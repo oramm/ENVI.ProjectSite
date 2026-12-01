@@ -21,6 +21,22 @@ export default function RolesSearch({ title }: { title: string }) {
                 <h6>
                     {role.groupName}: <strong>{role.name}</strong> | {role._person?._nameSurnameEmail} |{" "}
                     {isProjectRole(role) && "rola projektowa"}
+                    {role.fidmanPhoneConsent && (
+                        <span
+                            className="ms-1"
+                            style={{
+                                padding: "2px 8px",
+                                borderRadius: 10,
+                                background: "#cfe2ff",
+                                color: "#052c65",
+                                fontSize: 12,
+                                fontWeight: 400,
+                                whiteSpace: "nowrap",
+                            }}
+                        >
+                            telefon widoczny w FIDmanie
+                        </span>
+                    )}
                 </h6>
                 <div className="text-muted">{role.description}</div>
                 {renderContractData(role)} {renderProjectData(role)}

@@ -17,7 +17,7 @@ export function ProjectRoleModalBody(props: ModalBodyProps<ProjectRoleData>) {
     return (
         <>
             <ProjectSelector name="_project" />
-            <CommonRoleFieldsModalBody {...props} />
+            <CommonRoleFieldsModalBody {...props} isProjectRole />
         </>
     );
 }

@@ -8,19 +8,26 @@ import { personsRepository } from "../RolesController";
 import { RoleGroupSelector } from "../../../View/Modals/CommonFormComponents/OtherAttributesSelectors";
 import { ContractRoleData } from "../../../../Typings/bussinesTypes";
 
-export function CommonRoleFieldsModalBody({ isEditing, initialData }: ModalBodyProps<ContractRoleData>) {
+export function CommonRoleFieldsModalBody({
+    isEditing,
+    initialData,
+    isProjectRole = false,
+}: ModalBodyProps<ContractRoleData> & { isProjectRole?: boolean }) {
     const {
         register,
         reset,
+        watch,
         formState: { dirtyFields, errors, isValid },
         trigger,
     } = useFormContext();
+    const cellphone: string | undefined = watch("_person")?.cellphone?.trim();
 
     useEffect(() => {
         const resetData: Partial<ContractRoleData> = {
             name: initialData?.name || "",
             description: initialData?.description || "",
             groupName: initialData?.groupName || "",
+            fidmanPhoneConsent: !!initialData?.fidmanPhoneConsent,
             _person: initialData?._person,
         };
         reset(resetData);
@@ -58,6 +65,29 @@ export function CommonRoleFieldsModalBody({ isEditing, initialData }: ModalBodyP
                 <Form.Label>Osoba</Form.Label>
                 <PersonSelector name="_person" />
             </Form.Group>
+
+            <div className="border rounded p-2 mb-3" style={{ background: "#f3f8ff", borderColor: "#b6d4fe" }}>
+                <Form.Check
+                    type="checkbox"
+                    id="fidmanPhoneConsent"
+                    className="fw-medium"
+                    label="Pokaż telefon tej osoby stronom kontraktu w FIDmanie"
+                    {...register("fidmanPhoneConsent")}
+                />
+                {watch("_person") && (
+                    <div className="small text-secondary ps-4">
+                        {cellphone
+                            ? `Telefon komórkowy z danych osoby w PS: ${cellphone}.`
+                            : "Ta osoba nie ma telefonu komórkowego w swoich danych w PS. Zgoda zostanie zapisana, a telefon pokaże się stronom, gdy ktoś go dopisze."}
+                    </div>
+                )}
+                <div className="small text-muted ps-4">
+                    {isProjectRole
+                        ? "Dotyczy wszystkich kontraktów tego projektu, które PS wysyła do FIDmana (zakładka „Zespół”)."
+                        : "Dotyczy tylko tego kontraktu i tylko wtedy, gdy PS wysyła go do FIDmana (zakładka „Zespół”)."}{" "}
+                    Bez zaznaczenia strony widzą tylko imię i nazwisko, nazwę roli i e-mail.
+                </div>
+            </div>
         </>
     );
 }

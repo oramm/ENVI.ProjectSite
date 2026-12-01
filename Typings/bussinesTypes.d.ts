@@ -1069,6 +1069,8 @@ export interface ContractRoleData extends RepositoryDataItem {
     name: string;
     description: string;
     groupName: string;
+    /** Zgoda na pokazanie telefonu osoby stronom kontraktu w FIDmanie (zakładka „Zespół”). */
+    fidmanPhoneConsent?: boolean;
     contractId?: number | null;
     _contract?: OurContract | OtherContract;
 }
