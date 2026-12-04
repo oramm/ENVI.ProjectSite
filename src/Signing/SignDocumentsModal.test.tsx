@@ -78,6 +78,44 @@ afterEach(() => {
 });
 
 describe("SignDocumentsModal — wybór plików", () => {
+    it("wybiera paczkę z konkretnego podfolderu i wysyła jej pliki do podpisu", async () => {
+        const [main, pdf] = SIGNABLE.files;
+        const folder = { folderId: "FOLDER_A", folderPath: "Załączniki / Formularze" };
+        const word = { ...pdf, ...folder, gdFileId: "WORD1", name: "Formularz.docx",
+            mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+        const nestedPdf = { ...pdf, ...folder, gdFileId: "PDF1" };
+        const other = { ...pdf, folderId: "FOLDER_B", folderPath: "Dowody", gdFileId: "PDF2", signedNameHint: true };
+        api.listSignableFiles.mockResolvedValue({ ...SIGNABLE, maxFiles: 2, files: [main, word, nestedPdf, other] });
+        api.getJobState.mockResolvedValue(jobState({ status: "prepared", files: [
+            { index: 0, kind: "DRIVE_FILE", name: word.name, withGraphic: false, pages: 1, checkCode: "3F9AC12B",
+                previewAvailable: true, signedGdFileId: null, signedName: null, signedUrl: null },
+        ] }));
+        renderModal();
+        expect(await screen.findByText("Word (DOCX) — zamienię go na PDF")).toBeInTheDocument();
+
+        const folderHeading = screen.getByText(folder.folderPath).parentElement!;
+        fireEvent.click(within(folderHeading).getByRole("button", { name: /^Zaznacz pliki z folderu.*Załączniki/ }));
+        expect(footerButton(/^Podpisz/)).toBeDisabled();
+        expect(screen.getByText(/W jednej paczce możesz podpisać do 2 plików/)).toBeInTheDocument();
+
+        fireEvent.click(within(folderHeading).getByRole("button", { name: /^Odznacz pliki z folderu/ }));
+        expect(document.getElementById("sign-F:WORD1")).not.toBeChecked();
+        fireEvent.click(document.getElementById("sign-F:PDF2")!);
+        fireEvent.click(screen.getByRole("button", { name: /^Odznacz pliki z folderu.*Dowody/ }));
+        expect(document.getElementById("sign-F:PDF2")).not.toBeChecked();
+        fireEvent.click(document.getElementById("sign-LETTER_DOC")!);
+        fireEvent.click(within(folderHeading).getByRole("button", { name: /^Zaznacz pliki z folderu/ }));
+        fireEvent.click(footerButton(/^Podpisz/));
+        await waitFor(() => expect(api.createJob).toHaveBeenCalledWith(
+            6168, [
+                { kind: "DRIVE_FILE", gdFileId: "WORD1", withGraphic: false },
+                { kind: "DRIVE_FILE", gdFileId: "PDF1", withGraphic: false },
+            ]
+        ));
+        await screen.findByRole("link", { name: /Zobacz gotowy PDF/ });
+        expect(screen.getByText(folder.folderPath)).toBeInTheDocument();
+    });
+
     it.each([true, false])("plik z podpowiedzia podpisu jest opisany i niezaznaczony (preselect=%s)", async (preselectFiles) => {
         const hinted = { ...SIGNABLE.files[1], name: "Umowa-sig.pdf", signedNameHint: true };
         api.listSignableFiles.mockResolvedValue({ ...SIGNABLE, files: [SIGNABLE.files[0], hinted, SIGNABLE.files[2]] });

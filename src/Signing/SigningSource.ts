@@ -16,14 +16,14 @@ import {
 export type SigningSource = {
     /** Unikalny na stronie klucz do identyfikatorów pól, np. "letter-6168". */
     key: string;
-    listFiles(): Promise<{ files: SignableFile[]; notSignable: NotSignableFile[] }>;
+    listFiles(): Promise<{ files: SignableFile[]; notSignable: NotSignableFile[]; maxFiles?: number }>;
     createJob(files: RequestedSigningFile[]): Promise<CreatedSigningJob>;
     /** Już istniejące podpisy (ostrzeżenie przed kolejnym), najnowszy pierwszy. */
     listSignatures(): Promise<LetterSignature[]>;
     uploadSigned(file: File): Promise<ManualUploadResult>;
     /** Po podpisie albo wgraniu pliku: odświeżenie plakietek i podobnych. */
     onChanged(): void;
-    /** false = lista otwiera się bez zaznaczonych plików (umowa: w folderze leży wiele dokumentów). Domyślnie wszystkie zaznaczone. */
+    /** false = lista otwiera się bez zaznaczonych plików (umowa: w folderze leży wiele dokumentów). Domyślnie zaznaczone są pliki z folderu głównego. */
     preselectFiles?: boolean;
     /**
      * Wybór miejsca grafiki w zwykłych plikach (oferta, D-SIG-10). Gdy źródło to ma, okno po włączeniu

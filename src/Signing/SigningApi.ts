@@ -33,6 +33,8 @@ export type SignableFile = {
     withGraphic: boolean;
     graphicLocked: boolean;
     signedNameHint?: boolean;
+    folderPath?: string;
+    folderId?: string;
 };
 
 export type NotSignableFile = {
@@ -40,6 +42,7 @@ export type NotSignableFile = {
     name: string;
     mimeType: string;
     reason: string;
+    folderPath?: string;
 };
 
 export type SignableFilesResult = {
@@ -47,6 +50,7 @@ export type SignableFilesResult = {
     letterNumber: string | null;
     files: SignableFile[];
     notSignable: NotSignableFile[];
+    maxFiles?: number;
 };
 
 /** Miejsce grafiki podpisu: strona od 1, prostokąt w punktach PDF (początek układu: lewy dolny róg strony). */
@@ -73,6 +77,7 @@ export type OfferSignableFilesResult = {
     folder: "OFERTA" | "CASE";
     files: SignableFile[];
     notSignable: NotSignableFile[];
+    maxFiles?: number;
 };
 
 /** Dokumenty umowy ENVI z folderu sprawy „Umowa i zmiany”; serwer zwraca je wprost, bez podfolderu. */
@@ -81,6 +86,7 @@ export type ContractSignableFilesResult = {
     contractLabel: string;
     files: SignableFile[];
     notSignable: NotSignableFile[];
+    maxFiles?: number;
 };
 
 export type RequestedSigningFile = {

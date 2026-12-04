@@ -51,6 +51,7 @@ const fileKey = (file: Pick<SignableFile, "kind" | "gdFileId">) =>
 
 function describeFormat(file: SignableFile): string {
     if (file.mimeType === "application/pdf") return "PDF";
+    if (file.mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") return "Word (DOCX) — zamienię go na PDF";
     if (file.mimeType === "application/vnd.google-apps.document") return "Dokument Google — zamienię go na PDF";
     if (file.mimeType === "application/vnd.google-apps.spreadsheet") return "Arkusz Google — zamienię go na PDF";
     return file.mimeType;
@@ -181,7 +182,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
             if (!mounted.current) return;
             setSignable(result);
             const initial: Selection = {};
-            for (const file of result.files) initial[fileKey(file)] = { sign: source.preselectFiles !== false && !file.signedNameHint, graphic: source.graphicPlace ? false : file.withGraphic };
+            for (const file of result.files) initial[fileKey(file)] = { sign: source.preselectFiles !== false && !file.folderId && !file.signedNameHint, graphic: source.graphicPlace ? false : file.withGraphic };
             setSelection(initial);
             setPhase("select");
         } catch (error) {
@@ -246,6 +247,8 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
     // ------------------------------------------------------------------ 2. zakładanie zlecenia
 
     const selectedFiles = (signable?.files ?? []).filter((file) => selection[fileKey(file)]?.sign);
+    const maxFiles = signable?.maxFiles;
+    const tooManyFiles = maxFiles !== undefined && selectedFiles.length > maxFiles;
     const missingPlaces = source.graphicPlace ? selectedFiles.filter((file) => {
         const key = fileKey(file);
         const place = places[key];
@@ -253,7 +256,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
     }) : [];
 
     async function startJob() {
-        if (!signable || selectedFiles.length === 0 || missingPlaces.length > 0) return;
+        if (!signable || selectedFiles.length === 0 || missingPlaces.length > 0 || tooManyFiles) return;
         setStartError(null);
         setActionError(null);
         setPhase("starting");
@@ -463,6 +466,13 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         const letterFile = signable.files.find((file) => file.kind === "LETTER_DOC");
         const attachments = signable.files.filter((file) => file.kind !== "LETTER_DOC");
         const rows = letterFile ? [letterFile, ...attachments] : attachments;
+        const folders = new Map<string | undefined, SignableFile[]>();
+        for (const file of rows) {
+            const group = folders.get(file.folderId) ?? [];
+            group.push(file);
+            folders.set(file.folderId, group);
+        }
+        const hasSubfolders = folders.size > 1 || attachments.some((file) => file.folderId);
 
         function setSign(file: SignableFile, sign: boolean) {
             setSelection((prev) => ({ ...prev, [fileKey(file)]: { ...prev[fileKey(file)], sign } }));
@@ -481,9 +491,9 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     <strong>Zaznacz pliki, które mają zostać podpisane kartą kwalifikowaną.</strong>
                 </p>
                 <p className="text-muted small">
-                    Podpisane kopie zapiszę {texts.inFolder} na Dysku Google jako „nazwa_pdp.pdf”. Oryginały
-                    zostają bez zmian. Po kliknięciu „Podpisz” otworzy się program ENVI Podpis na Twoim komputerze:
-                    tam wybierzesz certyfikat i wpiszesz PIN.
+                    Podpisane kopie zapiszę {hasSubfolders ? "w folderach źródłowych" : texts.inFolder} na Dysku Google
+                    jako „nazwa_pdp.pdf”. Po kliknięciu „Podpisz” otworzy się ENVI Podpis, gdzie wybierzesz
+                    certyfikat i wpiszesz PIN.
                 </p>
 
                 {existing.length > 0 && (
@@ -507,13 +517,33 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                 )}
 
                 <div className="mb-3">
-                    {rows.map((file) => {
+                    {rows.map((file, index) => {
                         const key = fileKey(file);
-                        const choice = selection[key] ?? { sign: source.preselectFiles !== false && !file.signedNameHint, graphic: file.withGraphic };
+                        const choice = selection[key] ?? { sign: source.preselectFiles !== false && !file.folderId && !file.signedNameHint, graphic: file.withGraphic };
                         const isLetter = file.kind === "LETTER_DOC";
+                        const startsFolder = hasSubfolders && (index === 0 || rows[index - 1].folderId !== file.folderId);
+                        const group = startsFolder ? folders.get(file.folderId) ?? [] : [];
+                        const eligible = group.filter((item) => !item.signedNameHint);
+                        const select = eligible.some((item) => !selection[fileKey(item)]?.sign);
+                        const folderLabel = file.folderPath ?? "Folder główny";
+                        const groupAction = select ? "Zaznacz pliki z folderu" : "Odznacz pliki z folderu";
                         return (
+                            <React.Fragment key={key}>
+                            {startsFolder && (
+                                    <div className="d-flex flex-wrap justify-content-between align-items-center mt-3 mb-2 gap-2">
+                                        <span className="fw-semibold">{folderLabel}</span>
+                                        <Button size="sm" variant="outline-secondary"
+                                            aria-label={groupAction + " „" + folderLabel + "”"}
+                                            disabled={!select && !group.some((item) => selection[fileKey(item)]?.sign)}
+                                            onClick={() => {
+                                                for (const item of select ? eligible : group)
+                                                    if (Boolean(selection[fileKey(item)]?.sign) !== select) setSign(item, select);
+                                            }}>
+                                            {groupAction}
+                                        </Button>
+                                    </div>
+                            )}
                             <div
-                                key={key}
                                 className="border rounded p-2 mb-2"
                                 style={{ backgroundColor: choice.sign ? "#f7fbf8" : "transparent" }}
                             >
@@ -564,6 +594,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                     )
                                 )}
                             </div>
+                            </React.Fragment>
                         );
                     })}
                     {!letterFile && texts.noMainDocNote && (
@@ -582,16 +613,22 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                             >
                                 <FontAwesomeIcon icon={faFilePdf} className="me-2" style={{ opacity: 0.45 }} />
                                 <span>{file.name}</span>
+                                {file.folderPath && <div>{file.folderPath}</div>}
                                 <div>{file.reason}</div>
                             </div>
                         ))}
                     </div>
                 )}
 
+                {tooManyFiles && (
+                    <Alert variant="warning" className="py-2">
+                        W jednej paczce możesz podpisać do {maxFiles} plików. Wybrano {selectedFiles.length}.
+                    </Alert>
+                )}
+
                 {rows.length === 0 ? (
                     <Alert variant="info" className="py-2">
-                        Nie ma plików, które można podpisać {texts.inFolder} na Dysku Google. Włóż tam pliki PDF i
-                        odśwież listę.
+                        Nie ma plików, które można podpisać {texts.inFolder} na Dysku Google. Dodaj pliki i odśwież listę.
                         <div className="mt-2">
                             <Button size="sm" variant="outline-secondary" onClick={loadFiles}>
                                 Odśwież listę plików
@@ -740,6 +777,9 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                 <div style={{ flex: "1 1 240px", minWidth: 0 }}>
                                     <FontAwesomeIcon icon={faFilePdf} className="text-danger me-2" />
                                     <strong>{file.name}</strong>
+                                    {selectedFiles[file.index]?.folderPath && (
+                                        <div className="small text-muted">{selectedFiles[file.index].folderPath}</div>
+                                    )}
                                     <div className="small text-muted">
                                         {file.pages ? pluralPages(file.pages) : ""}
                                         {file.withGraphic ? " · z grafiką podpisu" : " · bez grafiki"}
@@ -790,7 +830,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                 <>
                     <Alert variant="success">
                         <FontAwesomeIcon icon={faCircleCheck} className="me-2" />
-                        <strong>Gotowe. Podpisane pliki są już {texts.inFolder} na Dysku Google.</strong>
+                        <strong>Gotowe. Podpisane pliki są już {selectedFiles.some((file) => file.folderId) ? "w folderach źródłowych" : texts.inFolder} na Dysku Google.</strong>
                         {texts.doneNote && <div className="mt-1">{texts.doneNote}</div>}
                     </Alert>
                     {state?.files.map((file) => (
@@ -802,6 +842,9 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                 </a>
                             ) : (
                                 <span>{file.signedName ?? file.name}</span>
+                            )}
+                            {selectedFiles[file.index]?.folderPath && (
+                                <div className="small text-muted">{selectedFiles[file.index].folderPath}</div>
                             )}
                         </div>
                     ))}
@@ -918,7 +961,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     <Button variant="outline-primary" onClick={openUpload}>
                         Wgraj podpisany
                     </Button>
-                    <Button variant="success" disabled={selectedFiles.length === 0 || missingPlaces.length > 0} onClick={startJob}>
+                    <Button variant="success" disabled={selectedFiles.length === 0 || missingPlaces.length > 0 || tooManyFiles} onClick={startJob}>
                         Podpisz {selectedFiles.length > 0 ? `(${pluralFiles(selectedFiles.length)})` : ""}
                     </Button>
                 </>
