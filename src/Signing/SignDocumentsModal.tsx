@@ -347,7 +347,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         if (state?.status === "done" && !reportedDone.current) {
             reportedDone.current = true;
             source.onChanged();
-            onSigned?.(state.files.length);
+            onSigned?.(state.files.filter((file) => !file.skipped).length);
         }
     }, [state, source, onSigned]);
 
@@ -675,7 +675,21 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
 
     function renderJob() {
         if (!job) return null;
-        const files = state?.files ?? [];
+        const files = state?.files.filter((file) => !file.skipped) ?? [];
+        const skipped = state?.files.filter((file) => file.skipped) ?? [];
+        const skippedNotice = skipped.length > 0 && (
+            <Alert variant="warning">
+                <strong>Pominięte pliki ({skipped.length})</strong>
+                <ul className="mb-0 mt-1">
+                    {skipped.map((file) => (
+                        <li key={file.index}>
+                            {file.name}
+                            {selectedFiles[file.index]?.folderPath && " · " + selectedFiles[file.index].folderPath}
+                        </li>
+                    ))}
+                </ul>
+            </Alert>
+        );
         const expiresAt = state?.expiresAt ?? job.expiresAt;
 
         const problem = pollProblem && (
@@ -755,7 +769,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                 <>
                     {problem}
                     <Waiting title="Program przesłał certyfikat. Przygotowuję pliki do podpisu…">
-                        Pobieram pliki z Dysku Google i dodaję grafikę podpisu. To trwa zwykle kilka sekund — nic nie
+                        Pobieram pliki z Dysku Google i przygotowuję je do podpisu. Przy większej paczce potrwa to dłużej — nic nie
                         klikaj.
                     </Waiting>
                 </>
@@ -767,6 +781,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
             return (
                 <>
                     {problem}
+                    {skippedNotice}
                     {finalizing ? (
                         <Waiting title="Zapisuję podpisane pliki na Dysku…">
                             PIN został przyjęty. Nie zamykaj tego okna, to potrwa chwilę.
@@ -852,7 +867,8 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         <strong>Gotowe. Podpisane pliki są już {selectedFiles.some((file) => file.folderId) ? "w folderach źródłowych" : texts.inFolder} na Dysku Google.</strong>
                         {texts.doneNote && <div className="mt-1">{texts.doneNote}</div>}
                     </Alert>
-                    {state?.files.map((file) => (
+                    {skippedNotice}
+                    {files.map((file) => (
                         <div key={file.index} className="mb-2" style={{ wordBreak: "break-word" }}>
                             <FontAwesomeIcon icon={faFilePdf} className="text-danger me-2" />
                             {file.signedUrl ? (

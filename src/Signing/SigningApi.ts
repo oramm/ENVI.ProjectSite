@@ -111,6 +111,7 @@ export type SigningJobFileStatus = {
     pages: number | null;
     checkCode: string | null;
     previewAvailable: boolean;
+    skipped?: boolean;
     signedGdFileId: string | null;
     signedName: string | null;
     signedUrl: string | null;

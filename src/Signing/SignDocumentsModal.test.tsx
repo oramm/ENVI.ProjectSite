@@ -245,6 +245,23 @@ describe("SignDocumentsModal — przebieg zlecenia", () => {
         expect(await screen.findByText(/ta karta ma inny certyfikat niż ostatnio używany/)).toBeInTheDocument();
     });
 
+    it("pokazuje pominięty plik i zlicza tylko podpisane kopie", async () => {
+        api.getJobState.mockResolvedValue(jobState({
+            status: "done",
+            files: [
+                { index: 0, kind: "LETTER_DOC", name: "Pismo", withGraphic: true, pages: 1, checkCode: "3F9AC12B",
+                    previewAvailable: false, signedGdFileId: "S0", signedName: "Pismo_pdp.pdf", signedUrl: "https://drive.google.com/file/d/S0/view" },
+                { index: 1, kind: "DRIVE_FILE", name: "Szyfrowany.pdf", withGraphic: false, pages: null, checkCode: null,
+                    previewAvailable: false, skipped: true, signedGdFileId: null, signedName: null, signedUrl: null },
+            ],
+        }));
+        const { onSigned } = await startJob();
+        expect(await screen.findByText("Pominięte pliki (1)")).toBeInTheDocument();
+        expect(screen.getByText("Szyfrowany.pdf")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Pismo_pdp.pdf" })).toBeInTheDocument();
+        expect(onSigned).toHaveBeenCalledWith(1);
+    });
+
     it("zapis na Dysku blokuje zamykanie okna i mówi, na co czekamy", async () => {
         api.getJobState.mockResolvedValue(jobState({ status: "finalizing", files: [] }));
         await startJob();
