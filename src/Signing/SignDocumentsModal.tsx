@@ -347,7 +347,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         if (state?.status === "done" && !reportedDone.current) {
             reportedDone.current = true;
             source.onChanged();
-            onSigned?.(state.files.filter((file) => !file.skipped).length);
+            onSigned?.(state.files.filter((file) => !!file.signedGdFileId).length);
         }
     }, [state, source, onSigned]);
 
@@ -685,6 +685,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         <li key={file.index}>
                             {file.name}
                             {selectedFiles[file.index]?.folderPath && " · " + selectedFiles[file.index].folderPath}
+                            {file.skipReason && <div className="small">{file.skipReason}</div>}
                         </li>
                     ))}
                 </ul>
@@ -860,6 +861,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         }
 
         if (status === "done") {
+            const saved = files.filter((file) => !!file.signedGdFileId);
             return (
                 <>
                     <Alert variant="success">
@@ -868,7 +870,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         {texts.doneNote && <div className="mt-1">{texts.doneNote}</div>}
                     </Alert>
                     {skippedNotice}
-                    {files.map((file) => (
+                    {saved.map((file) => (
                         <div key={file.index} className="mb-2" style={{ wordBreak: "break-word" }}>
                             <FontAwesomeIcon icon={faFilePdf} className="text-danger me-2" />
                             {file.signedUrl ? (
@@ -901,15 +903,18 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
 
         if (status === "failed") {
             return (
-                <Alert variant="danger">
-                    <strong>Podpisywanie się nie udało.</strong>
-                    <div className="mt-1">
-                        {state?.failureMessage ?? "Coś poszło nie tak po stronie PS."}
-                    </div>
-                    <div className="mt-1 small">
-                        Kliknij „Spróbuj ponownie”. Jeśli błąd się powtarza, użyj „Wgraj podpisany” albo zgłoś problem.
-                    </div>
-                </Alert>
+                <>
+                    <Alert variant="danger">
+                        <strong>Podpisywanie się nie udało.</strong>
+                        <div className="mt-1">
+                            {state?.failureMessage ?? "Coś poszło nie tak po stronie PS."}
+                        </div>
+                        <div className="mt-1 small">
+                            Kliknij „Spróbuj ponownie”. Jeśli błąd się powtarza, użyj „Wgraj podpisany” albo zgłoś problem.
+                        </div>
+                    </Alert>
+                    {skippedNotice}
+                </>
             );
         }
 

@@ -252,14 +252,39 @@ describe("SignDocumentsModal — przebieg zlecenia", () => {
                 { index: 0, kind: "LETTER_DOC", name: "Pismo", withGraphic: true, pages: 1, checkCode: "3F9AC12B",
                     previewAvailable: false, signedGdFileId: "S0", signedName: "Pismo_pdp.pdf", signedUrl: "https://drive.google.com/file/d/S0/view" },
                 { index: 1, kind: "DRIVE_FILE", name: "Szyfrowany.pdf", withGraphic: false, pages: null, checkCode: null,
-                    previewAvailable: false, skipped: true, signedGdFileId: null, signedName: null, signedUrl: null },
+                    previewAvailable: false, skipped: true, skipReason: "Do otwarcia tego pliku potrzebne jest hasło",
+                    signedGdFileId: null, signedName: null, signedUrl: null },
+                { index: 2, kind: "DRIVE_FILE", name: "Bez zapisanej kopii.pdf", withGraphic: false, pages: 1,
+                    checkCode: "1A23-456B", previewAvailable: false, signedGdFileId: null, signedName: null, signedUrl: null },
             ],
         }));
         const { onSigned } = await startJob();
         expect(await screen.findByText("Pominięte pliki (1)")).toBeInTheDocument();
         expect(screen.getByText("Szyfrowany.pdf")).toBeInTheDocument();
+        expect(screen.getByText("Do otwarcia tego pliku potrzebne jest hasło")).toBeInTheDocument();
+        expect(screen.queryByText("Bez zapisanej kopii.pdf")).not.toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Pismo_pdp.pdf" })).toBeInTheDocument();
         expect(onSigned).toHaveBeenCalledWith(1);
+    });
+
+    it("przy całej pominiętej paczce pokazuje przyczyny i nie zgłasza zapisu", async () => {
+        api.getJobState.mockResolvedValue(jobState({
+            status: "failed",
+            failureMessage: "Wszystkie wybrane pliki zostały pominięte.",
+            files: [
+                { index: 0, kind: "LETTER_DOC", name: "Pismo", withGraphic: true, pages: null, checkCode: null,
+                    previewAvailable: false, skipped: true, skipReason: "Plik PDF jest uszkodzony.",
+                    signedGdFileId: null, signedName: null, signedUrl: null },
+                { index: 1, kind: "DRIVE_FILE", name: "Wadium.pdf", withGraphic: false, pages: null, checkCode: null,
+                    previewAvailable: false, skipped: true, skipReason: "Brak zgody na przygotowanie osobnej kopii bez szyfrowania.",
+                    signedGdFileId: null, signedName: null, signedUrl: null },
+            ],
+        }));
+        const { onSigned } = await startJob();
+        expect(await screen.findByText("Pominięte pliki (2)")).toBeInTheDocument();
+        expect(screen.getByText("Plik PDF jest uszkodzony.")).toBeInTheDocument();
+        expect(screen.getByText("Brak zgody na przygotowanie osobnej kopii bez szyfrowania.")).toBeInTheDocument();
+        expect(onSigned).not.toHaveBeenCalled();
     });
 
     it("zapis na Dysku blokuje zamykanie okna i mówi, na co czekamy", async () => {
