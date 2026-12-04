@@ -474,10 +474,20 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         }
         const hasSubfolders = folders.size > 1 || attachments.some((file) => file.folderId);
 
-        function setSign(file: SignableFile, sign: boolean) {
-            setSelection((prev) => ({ ...prev, [fileKey(file)]: { ...prev[fileKey(file)], sign } }));
-            if (!sign) clearPlace(file);
-            else if (selection[fileKey(file)]?.graphic) locatePlace(file);
+        const canSelectAll = rows.some((file) => !selection[fileKey(file)]?.sign);
+
+        function setSign(files: SignableFile[], sign: boolean) {
+            const changed = files.filter((file) => Boolean(selection[fileKey(file)]?.sign) !== sign);
+            if (changed.length === 0) return;
+            setSelection((prev) => {
+                const next = { ...prev };
+                for (const file of changed) next[fileKey(file)] = { ...prev[fileKey(file)], sign };
+                return next;
+            });
+            for (const file of changed) {
+                if (!sign) clearPlace(file);
+                else if (selection[fileKey(file)]?.graphic) locatePlace(file);
+            }
         }
         function setGraphic(file: SignableFile, graphic: boolean) {
             setSelection((prev) => ({ ...prev, [fileKey(file)]: { ...prev[fileKey(file)], graphic } }));
@@ -516,6 +526,18 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     </Alert>
                 )}
 
+                {rows.length > 1 && (
+                    <div className="d-flex flex-wrap gap-2 mb-2">
+                        <Button size="sm" variant="outline-secondary" disabled={!canSelectAll}
+                            onClick={() => setSign(rows, true)}>
+                            Zaznacz wszystkie pliki
+                        </Button>
+                        <Button size="sm" variant="outline-secondary" disabled={selectedFiles.length === 0}
+                            onClick={() => setSign(rows, false)}>
+                            Odznacz wszystkie pliki
+                        </Button>
+                    </div>
+                )}
                 <div className="mb-3">
                     {rows.map((file, index) => {
                         const key = fileKey(file);
@@ -535,10 +557,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                         <Button size="sm" variant="outline-secondary"
                                             aria-label={groupAction + " „" + folderLabel + "”"}
                                             disabled={!select && !group.some((item) => selection[fileKey(item)]?.sign)}
-                                            onClick={() => {
-                                                for (const item of select ? eligible : group)
-                                                    if (Boolean(selection[fileKey(item)]?.sign) !== select) setSign(item, select);
-                                            }}>
+                                            onClick={() => setSign(select ? eligible : group, select)}>
                                             {groupAction}
                                         </Button>
                                     </div>
@@ -571,7 +590,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                             id={`sign-${key}`}
                                             label="podpisz"
                                             checked={choice.sign}
-                                            onChange={(event) => setSign(file, event.target.checked)}
+                                            onChange={(event) => setSign([file], event.target.checked)}
                                         />
                                         <Form.Check
                                             type="checkbox"
@@ -857,8 +876,8 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                 <Alert variant="warning">
                     <strong>Zlecenie podpisu wygasło.</strong>
                     <div className="mt-1">
-                        Jest ważne 10 minut od kliknięcia „Podpisz”, a w tym czasie nie dokończono podpisywania w
-                        programie. Nic nie zostało podpisane ani zapisane. Kliknij „Spróbuj ponownie”.
+                        Minął czas na dokończenie podpisywania w programie. Nic nie zostało podpisane ani zapisane.
+                        Kliknij „Spróbuj ponownie”.
                     </div>
                 </Alert>
             );

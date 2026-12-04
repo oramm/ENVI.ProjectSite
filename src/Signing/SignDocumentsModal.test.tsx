@@ -78,6 +78,24 @@ afterEach(() => {
 });
 
 describe("SignDocumentsModal — wybór plików", () => {
+    it("zaznacza pliki ze wszystkich folderów i zakłada jedno zlecenie dla 24 plików", async () => {
+        const files = Array.from({ length: 24 }, (_, i) => ({
+            ...SIGNABLE.files[1],
+            gdFileId: "ATTACH_" + i,
+            name: "Załącznik " + i + ".pdf",
+            folderId: i < 12 ? "FOLDER_A" : "FOLDER_B",
+            folderPath: i < 12 ? "Folder A" : "Folder B",
+        }));
+        api.listSignableFiles.mockResolvedValue({ ...SIGNABLE, files });
+        renderModal();
+        fireEvent.click(await screen.findByRole("button", { name: "Zaznacz wszystkie pliki" }));
+        fireEvent.click(footerButton(/^Podpisz/));
+        await waitFor(() => expect(api.createJob).toHaveBeenCalledWith(6168,
+            files.map((file) => ({ kind: "DRIVE_FILE", gdFileId: file.gdFileId, withGraphic: false }))
+        ));
+    });
+
+
     it("wybiera paczkę z konkretnego podfolderu i wysyła jej pliki do podpisu", async () => {
         const [main, pdf] = SIGNABLE.files;
         const folder = { folderId: "FOLDER_A", folderPath: "Załączniki / Formularze" };
