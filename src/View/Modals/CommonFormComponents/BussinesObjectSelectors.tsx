@@ -2189,7 +2189,15 @@ export function LetterSelector({ name, label, _contract, showValidationInfo = tr
                                 handleOnChange(selected, field);
                                 setIsOpen(false);
                             }}
-                            selected={currentSelection ? [currentSelection] : []}
+                            // Numer spoza pism kontraktu (np. pismo z kontraktu robót) też ma być widoczny,
+                            // inaczej puste pole zachęca do nadpisania zapisanej wartości.
+                            selected={
+                                currentSelection
+                                    ? [currentSelection]
+                                    : normalizedFieldValue
+                                      ? [{ number: normalizedFieldValue } as OurLetterContract]
+                                      : []
+                            }
                             placeholder="-- Wybierz pismo z listy --"
                             isValid={showValidationInfo ? !errors?.[name] : undefined}
                             isInvalid={showValidationInfo ? !!errors?.[name] : undefined}
