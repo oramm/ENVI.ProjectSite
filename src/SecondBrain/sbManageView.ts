@@ -172,9 +172,9 @@ export function formatHealthDate(iso: string, now: Date = new Date()): string {
 }
 export function healthColumn(entry: SbEntry, now: Date = new Date()): { text: string; tone: HealthTone; date: string | null } {
     const health = entry.health;
-    if (!health) return { text: "nie zainstalowano", tone: "off", date: null };
+    if (!health) return { text: "Brak raportu z komputera", tone: "off", date: null };
     const date = formatHealthDate(health.reportedAt, now);
-    if (health.stale) return { text: "brak raportu", tone: "off", date };
+    if (health.stale) return { text: "Raport nieaktualny", tone: "off", date };
     return health.state === "ok" ? { text: "działa", tone: "ok", date } : { text: "błąd", tone: "bad", date };
 }
 export const healthToolLabel = (name: string) => name === "hasla-z-ps" ? "Hasła z PS na komputerze" : secretLabel(name);
@@ -186,7 +186,8 @@ export function secretHealthState(health: SbHealth | null | undefined, now: Date
 }
 export const healthVersions = (health: SbHealth, now: Date = new Date()) =>
     `SB ${health.sbVersion ?? "?"} · instalator ${health.installerVersion ?? "?"} · raport ${formatHealthDate(health.reportedAt, now)}`;
-export const canRequestHealth = (entry: SbEntry) => entry.statusCode === "INVITED" || entry.statusCode === "ACTIVE";
+export const healthPending = (entry: SbEntry) => !!entry.healthRefreshRequestedAt || !!entry.health?.refreshRequested;
+export const canRequestHealth = (entry: SbEntry) => !healthPending(entry) && (entry.statusCode === "INVITED" || entry.statusCode === "ACTIVE");
 // Stan i klasa trasy przychodzą z PS jako kody; na ekranie mają polską nazwę i spokojny kolor.
 export const agentStateTone = (state: SbAgentState): "ok" | "off" | "warn" => state === "ma" ? "ok" : state === "nie ma" ? "off" : "warn";
 export const routeAccessLabel = (access: SbAgentRoute["access"]) => access === "zamkniete" ? "zamknięte" : access;

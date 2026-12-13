@@ -25,6 +25,7 @@ export interface SbEntry {
     secretsGiven?: string[];
     /** Ostatni raport instalatora z komputera pracownika (SBD-4); null = nie było raportu. */
     health?: SbHealth | null;
+    healthRefreshRequestedAt?: string | null;
     createdAt: string;
     updatedAt: string;
     name: string;

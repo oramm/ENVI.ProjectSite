@@ -105,14 +105,14 @@ const health = (over: Partial<SbHealth> = {}): SbHealth => ({
     sbVersion: "1.14", installerVersion: "0.16.0", tools: [{ name: "dysk", ok: true }], events: [], ...over,
 });
 describe("Komputer - kolumna i panel", () => {
-    it("cztery stany kolumny: nie zainstalowano, działa, błąd, brak raportu (szary po 7 dniach wg PS)", () => {
-        expect(healthColumn(entry(), NOW)).toEqual({ text: "nie zainstalowano", tone: "off", date: null });
+    it("cztery stany kolumny: brak raportu, działa, błąd, nieaktualny (szary po 7 dniach wg PS)", () => {
+        expect(healthColumn(entry(), NOW)).toEqual({ text: "Brak raportu z komputera", tone: "off", date: null });
         expect(healthColumn(entry({ health: health() }), NOW)).toEqual({ text: "działa", tone: "ok", date: "dziś 08:12" });
         const failedAt = new Date(2026, 9, 18, 17, 40).toISOString();
         expect(healthColumn(entry({ health: health({ state: "fail", reportedAt: failedAt }) }), NOW)).toEqual({ text: "błąd", tone: "bad", date: "18.10 17:40" });
         const oldAt = new Date(2026, 9, 10, 9, 5).toISOString();
-        // Szarość rozstrzyga PS (stale): nawet raport z błędem jest wtedy "brak raportu", ale z datą.
-        expect(healthColumn(entry({ health: health({ state: "fail", stale: true, reportedAt: oldAt }) }), NOW)).toEqual({ text: "brak raportu", tone: "off", date: "10.10 09:05" });
+        // Szarość rozstrzyga PS (stale): nawet raport z błędem jest wtedy "Raport nieaktualny", ale z datą.
+        expect(healthColumn(entry({ health: health({ state: "fail", stale: true, reportedAt: oldAt }) }), NOW)).toEqual({ text: "Raport nieaktualny", tone: "off", date: "10.10 09:05" });
     });
     it("data: dziś z godziną, inny dzień z dniem i miesiącem, śmieci jako pusty tekst", () => {
         expect(formatHealthDate(new Date(2026, 9, 19, 0, 5).toISOString(), NOW)).toBe("dziś 00:05");

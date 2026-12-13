@@ -226,17 +226,36 @@ describe("Panel SB - Komputer", () => {
             renderPage();
             const table = await screen.findByRole("table");
             expect(within(table).getByRole("columnheader", { name: "Komputer" })).toBeVisible();
-            for (const [n, text] of [[1, "nie zainstalowano"], [2, "działa"], [3, "błąd"], [4, "brak raportu"]] as const)
+            for (const [n, text] of [[1, "Brak raportu z komputera"], [2, "działa"], [3, "błąd"], [4, "Raport nieaktualny"]] as const)
                 expect(within(screen.getByRole("row", { name: new RegExp(`Nowak${n} Anna`) })).getByText(text)).toBeVisible();
             expect(within(screen.getByRole("row", { name: /Nowak1 Anna/ })).queryByText(/dziś|\d\d\.\d\d/)).toBeNull();
             expect(within(screen.getByRole("row", { name: /Nowak2 Anna/ })).getByText(/^dziś \d\d:\d\d$/)).toBeVisible();
             expect(screen.getByText(/wysyłany raz dziennie.*starszy niż 7 dni jest szary/)).toBeVisible();
         });
-        it("bez raportu: panel mówi, że instalator nie był uruchomiony; pobranie wyłączone, prośba możliwa", async () => {
+        it("bez raportu: stan instalacji nieznany; pobranie wyłączone, prośba możliwa", async () => {
             renderPage(); await pick();
-            expect(within(computer()).getByText(/nie uruchomił jeszcze instalatora SB/)).toBeVisible();
+            expect(within(computer()).getByText("Brak raportu z komputera")).toBeVisible();
             expect(within(computer()).getByRole("button", { name: "Pobierz raport diagnostyczny" })).toBeDisabled();
             expect(within(computer()).getByRole("button", { name: "Poproś o świeży raport" })).toBeEnabled();
+        });
+        it("prośba bez raportu jest widoczna do nadejścia raportu, niezależnie od klucza", async () => {
+            rows = [row(1, { health: null, healthRefreshRequestedAt: new Date(2026, 10, 19, 9, 15).toISOString(),
+                publicKeyJwk: { kty: "RSA", n: "fake", e: "AQAB" }, keyThumbprint: "fake", keyFingerprint: "abcd" })];
+            renderPage(); await pick();
+            const line = within(screen.getByRole("row", { name: /Nowak1 Anna/ }));
+            expect(line.getByText("Klucz zapisany")).toBeVisible();
+            expect(within(computer()).getByText("Klucz zapisany")).toBeVisible();
+            expect(line.getByText("prośba czeka · 19.11 09:15")).toBeVisible();
+            expect(within(computer()).getByText("prośba czeka · 19.11 09:15")).toBeVisible();
+            const ask = () => within(computer()).getByRole("button", { name: "Poproś o świeży raport" });
+            expect(ask()).toBeDisabled();
+            fireEvent.click(ask());
+            expect(mutations()).toHaveLength(0);
+            cleanup();
+            rows = [row(1, { health: sbHealth(), healthRefreshRequestedAt: null })];
+            renderPage(); await pick();
+            expect(screen.queryByText(/prośba czeka/)).toBeNull();
+            expect(ask()).toBeEnabled();
         });
         it("z błędem: wersje, lista narzędzi działa/błąd, log w ramce, zdanie o zawartości raportu", async () => {
             rows = [row(1, { health: sbHealth({ state: "fail", tools: [{ name: "poczta-faktury", ok: true }, { name: "baza-ps", ok: false, error: "logowanie odrzucone" }],

@@ -7,7 +7,7 @@ import { addSbGeneralMailbox, fetchSbAgentAccess, fetchSbCandidates, fetchSbEntr
     rotateSbMailboxPasswords, setSbLevels, setSbMailboxAllEmployees, takeOverSbMailbox, takeSbSecret, SbAction, SbAgentAccess, SbCandidate, SbEntry, SbEvent, SbFetchResult, SbLevels, SbMailbox, SbRotationBatch, SbUnlinkedMember } from "./sbManageApi";
 import { mailboxAction } from "../Mailboxes/mailboxesService";
 import { agentStateTone, assignableEntries, availableActions, canReceiveSecret, canRequestHealth, confirmationContent, defaultSecretRecipients, describeDrive, describeFailure,
-    describeGithub, describeLevels, describeOutcome, entryGroups, groupKey, healthColumn, healthContentNote, healthRetentionNote,
+    describeGithub, describeLevels, describeOutcome, entryGroups, groupKey, formatHealthDate, healthColumn, healthPending, healthContentNote, healthRetentionNote,
     generalMailboxes, healthToolLabel, healthVersions, mailboxChoices, mailboxPeople, managedSecretNames, manualExplanation, manualPasswordWarning, noLevels, personSecrets,
     psDbOptions, repoOptions, roleLabel, secretCharacterCount, secretConfirmationError, secretHealthState, secretInputError, secretLabel, secretRecipients, secretsState, sharedSecretNames, statusViews, takeSecretConfirmation,
     routeAccessLabel, toggleMailbox } from "./sbManageView";
@@ -20,6 +20,10 @@ const loading = <Spinner animation="border" size="sm" role="status" aria-label="
 const pillTone = { ok: "bg-[#e3f3ea] text-[#1d7a46]", bad: "bg-[#fbe4e4] text-[#a32020]", warn: "bg-[#fbefd9] text-[#9a5b00]", off: "bg-[#eef1f5] text-[#5d6878]" };
 const Pill = ({ tone, children }: { tone: keyof typeof pillTone; children: React.ReactNode }) =>
     <span className={`inline-block whitespace-nowrap rounded-full px-2 py-px text-xs ${pillTone[tone]}`}>{children}</span>;
+const keyState = (entry: SbEntry) => entry.publicKeyJwk === undefined ? "Brak danych o kluczu" : entry.publicKeyJwk ? "Klucz zapisany" : "Brak klucza";
+const PendingHealth = ({ entry }: { entry: SbEntry }) => healthPending(entry)
+    ? <Pill tone="warn">prośba czeka{entry.healthRefreshRequestedAt && " · " + formatHealthDate(entry.healthRefreshRequestedAt)}</Pill>
+    : null;
 const levelPill = (label: string, high: boolean) => label === "brak" ? <Pill tone="off">brak</Pill> : <Pill tone={high ? "warn" : "ok"}>{label}</Pill>;
 const chip = "whitespace-nowrap rounded bg-[#eef1f5] px-1.5 font-mono text-xs";
 const issuedPill = (given: boolean) => given ? <Pill tone="ok">wydane</Pill> : <Pill tone="warn">czeka na komputer</Pill>;
@@ -236,7 +240,7 @@ export default function SbAccessManagePage({ title }: { title: string }) {
     }
 
     async function requestHealth(entry: SbEntry) {
-        if (busy) return;
+        if (busy || !canRequestHealth(entry)) return;
         setBusy(`${entry.personId}/healthRequest`); setHealthError(null);
         const result = await requestSbHealth(entry.personId);
         if (result.ok) await refresh(); else setHealthError(describeFailure(result.status, result.message));
@@ -319,7 +323,9 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                                             <td className="p-2">{(state => state.text === "—" ? <span className="text-[#5d6878]">—</span>
                                                 : <Pill tone={state.tone}>{state.text}</Pill>)(secretsState(entry))}</td>
                                             <td className="p-2">{(state => <><Pill tone={state.tone}>{state.text}</Pill>
-                                                {state.date && <div className="mt-0.5 text-xs text-[#5d6878]">{state.date}</div>}</>)(healthColumn(entry))}</td>
+                                                {state.date && <div className="mt-0.5 text-xs text-[#5d6878]">{state.date}</div>}</>)(healthColumn(entry))}
+                                                <div className="text-xs text-[#5d6878]">{keyState(entry)}</div>
+                                                <PendingHealth entry={entry} /></td>
                                         </tr>;
                                     })}
                                 </React.Fragment>;
@@ -427,10 +433,10 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                     </section>
                     <section className="flex flex-col gap-2 border-t border-[#dfe3ea] pt-3" aria-label="Komputer">
                         <h3 className="text-sm font-semibold">Komputer</h3>
-                        {!selected.health ? <p className="mb-0 text-xs text-[#5d6878]"><Pill tone="off">nie zainstalowano</Pill>{" "}
-                            Pracownik nie uruchomił jeszcze instalatora SB, więc nie ma raportu ani klucza komputera.</p> : <>
+                        <p className="mb-0 text-xs text-[#5d6878]">{keyState(selected)}</p>
+                        {!selected.health ? <p className="mb-0 text-xs text-[#5d6878]"><Pill tone="off">{healthColumn(selected).text}</Pill></p> : <>
                             <p className="mb-0 text-xs text-[#5d6878]">{healthVersions(selected.health)}
-                                {selected.health.stale && <> <Pill tone="off">brak raportu</Pill> Raport jest starszy niż 7 dni.</>}</p>
+                                {selected.health.stale && <> <Pill tone="off">{healthColumn(selected).text}</Pill> Raport jest starszy niż 7 dni.</>}</p>
                             {!selected.health.tools.length ? <p className="mb-0 text-xs text-[#5d6878]">Raport nie wymienia narzędzi.</p>
                                 : <ul className="mb-0 flex list-none flex-col gap-1 p-0 text-sm">{selected.health.tools.map(tool => <li key={tool.name} className="flex items-center justify-between gap-2">
                                     <span>{healthToolLabel(tool.name)}</span>
@@ -442,11 +448,11 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                         </>}
                         {healthError && <Alert className="mb-0" variant="danger">{healthError}</Alert>}
                         <div className="flex flex-wrap items-center gap-2">
-                            <Button size="sm" variant="outline-secondary" disabled={!!busy || !canRequestHealth(selected) || !!selected.health?.refreshRequested}
+                            <Button size="sm" variant="outline-secondary" disabled={!!busy || !canRequestHealth(selected)}
                                 onClick={() => void requestHealth(selected)}>{busy === `${selected.personId}/healthRequest` && loading} Poproś o świeży raport</Button>
                             <Button size="sm" variant="outline-secondary" disabled={!!busy || !selected.health}
                                 onClick={() => void downloadHealth(selected)}>{busy === `${selected.personId}/healthReport` && loading} Pobierz raport diagnostyczny</Button>
-                            {selected.health?.refreshRequested && <Pill tone="warn">prośba czeka</Pill>}
+                            <PendingHealth entry={selected} />
                         </div>
                         <p className="mb-0 text-xs text-[#5d6878]">{healthContentNote}</p>
                     </section>
