@@ -2,7 +2,7 @@ import { faCircleCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, { useRef, useState } from "react";
 import { Alert, Button, Form, Spinner } from "react-bootstrap";
-import { ManualUploadResult } from "./SigningApi";
+import { ManualUploadResult, SignableFileKind } from "./SigningApi";
 import { SigningSource } from "./SigningSource";
 
 /** Zgodny z limitem serwera (MAX_UPLOAD_BYTES = 10 MB); serwer i tak sprawdza to sam. */
@@ -27,6 +27,7 @@ export function UploadSignedPanel({
     onUploaded?: (result: ManualUploadResult) => void;
 }) {
     const [state, setState] = useState<UploadState>({ kind: "idle" });
+    const [signedKind, setSignedKind] = useState<SignableFileKind>();
     const inputRef = useRef<HTMLInputElement>(null);
 
     async function handleFile(file: File | undefined) {
@@ -41,9 +42,10 @@ export function UploadSignedPanel({
         }
         setState({ kind: "uploading", fileName: file.name });
         try {
-            const result = await source.uploadSigned(file);
+            const result = await source.uploadSigned(file, signedKind);
             source.onChanged();
             setState({ kind: "done", result });
+            setSignedKind(undefined); // następny plik może być czymś innym
             onUploaded?.(result);
         } catch (error) {
             setState({
@@ -68,13 +70,35 @@ export function UploadSignedPanel({
                 podpisem kwalifikowanym (do {MAX_UPLOAD_MB} MB).
             </p>
 
+            {source.asksUploadKind && (
+                <fieldset className="mb-3" disabled={busy}>
+                    <legend className="fs-6">Co jest podpisane?</legend>
+                    <Form.Check
+                        type="radio"
+                        id={`signed-kind-letter-${source.key}`}
+                        name={`signed-kind-${source.key}`}
+                        label="Pismo (PS oznaczy je jako zatwierdzone)"
+                        checked={signedKind === "LETTER_DOC"}
+                        onChange={() => setSignedKind("LETTER_DOC")}
+                    />
+                    <Form.Check
+                        type="radio"
+                        id={`signed-kind-attachment-${source.key}`}
+                        name={`signed-kind-${source.key}`}
+                        label="Załącznik (status pisma bez zmian)"
+                        checked={signedKind === "DRIVE_FILE"}
+                        onChange={() => setSignedKind("DRIVE_FILE")}
+                    />
+                </fieldset>
+            )}
+
             <Form.Group controlId={`signed-upload-${source.key}`} className="mb-3">
                 <Form.Label className="visually-hidden">Podpisany plik PDF</Form.Label>
                 <Form.Control
                     ref={inputRef}
                     type="file"
                     accept=".pdf,application/pdf"
-                    disabled={busy}
+                    disabled={busy || (source.asksUploadKind && !signedKind)}
                     onChange={(event) => handleFile((event.target as HTMLInputElement).files?.[0])}
                 />
             </Form.Group>

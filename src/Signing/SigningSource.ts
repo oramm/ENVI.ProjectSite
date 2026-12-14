@@ -6,6 +6,7 @@ import {
     NotSignableFile,
     RequestedSigningFile,
     SignableFile,
+    SignableFileKind,
 } from "./SigningApi";
 
 /**
@@ -20,7 +21,9 @@ export type SigningSource = {
     createJob(files: RequestedSigningFile[]): Promise<CreatedSigningJob>;
     /** Już istniejące podpisy (ostrzeżenie przed kolejnym), najnowszy pierwszy. */
     listSignatures(): Promise<LetterSignature[]>;
-    uploadSigned(file: File): Promise<ManualUploadResult>;
+    uploadSigned(file: File, kind?: SignableFileKind): Promise<ManualUploadResult>;
+    /** Pismo: przed wgraniem trzeba wskazać, czy to samo pismo (podpis je zatwierdza), czy załącznik. */
+    asksUploadKind?: boolean;
     /** Po podpisie albo wgraniu pliku: odświeżenie plakietek i podobnych. */
     onChanged(): void;
     /** false = lista otwiera się bez zaznaczonych plików (umowa: w folderze leży wiele dokumentów). Domyślnie zaznaczone są pliki z folderu głównego. */

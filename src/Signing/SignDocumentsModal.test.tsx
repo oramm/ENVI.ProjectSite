@@ -397,6 +397,10 @@ describe("SignDocumentsModal — wgraj podpisany", () => {
     it("przyjęty plik pokazuje nazwisko z certyfikatu, a odrzucony — powód po polsku", async () => {
         renderModal({ startInUpload: true });
         const input = (await screen.findByLabelText("Podpisany plik PDF")) as HTMLInputElement;
+        expect(input).toBeDisabled(); // najpierw: pismo czy załącznik
+        fireEvent.click(screen.getByLabelText(/^Załącznik/));
+        expect(input).toBeEnabled();
+        fireEvent.click(screen.getByLabelText(/^Pismo/));
 
         api.uploadSigned.mockRejectedValueOnce(new Error("Ten PDF nie ma podpisu elektronicznego."));
         fireEvent.change(input, { target: { files: [new File(["%PDF-1.4"], "a.pdf", { type: "application/pdf" })] } });
@@ -405,6 +409,8 @@ describe("SignDocumentsModal — wgraj podpisany", () => {
         api.uploadSigned.mockResolvedValueOnce({ signedGdFileId: "U1", signedName: "Pismo_pdp.pdf", signedUrl: "https://drive.google.com/file/d/U1/view", signerName: "Anna Nowak", certChangedWarning: false });
         fireEvent.change(input, { target: { files: [new File(["%PDF-1.4"], "b.pdf", { type: "application/pdf" })] } });
         expect(await screen.findByText(/Plik podpisał\(a\): Anna Nowak/)).toBeInTheDocument();
+        expect(api.uploadSigned).toHaveBeenLastCalledWith(expect.any(Number), expect.any(File), "LETTER_DOC");
+        expect(input).toBeDisabled(); // kolejny plik wymaga nowego wyboru
         expect(screen.getByRole("link", { name: "Pismo_pdp.pdf" })).toHaveAttribute("href", "https://drive.google.com/file/d/U1/view");
     });
 

@@ -9,7 +9,8 @@ export function letterSigningSource(letterId: number, letterNumber?: string | nu
         listFiles: () => SigningApi.listSignableFiles(letterId),
         createJob: (files) => SigningApi.createJob(letterId, files),
         listSignatures: async () => (await SigningApi.listLetterSignatures(letterId)).signatures,
-        uploadSigned: (file) => SigningApi.uploadSigned(letterId, file),
+        uploadSigned: (file, kind) => SigningApi.uploadSigned(letterId, file, kind),
+        asksUploadKind: true,
         onChanged: () => invalidateLetterSignatures(letterId),
         texts: {
             subject: `pismo ${letterNumber ?? ""}`.trim(),

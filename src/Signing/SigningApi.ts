@@ -230,8 +230,8 @@ export const SigningApi = {
         });
     },
 
-    uploadSigned(letterId: number, file: File): Promise<ManualUploadResult> {
-        return uploadSignedTo(`letter/${letterId}/signedPdf`, file);
+    uploadSigned(letterId: number, file: File, kind?: SignableFileKind): Promise<ManualUploadResult> {
+        return uploadSignedTo(`letter/${letterId}/signedPdf`, file, kind);
     },
 
     // ------------------------------------------------------------------ oferta (pliki z folderu „Oferta”)
@@ -336,8 +336,9 @@ async function pageImage(path: string): Promise<Blob> {
     return response.blob();
 }
 
-function uploadSignedTo(path: string, file: File): Promise<ManualUploadResult> {
+function uploadSignedTo(path: string, file: File, kind?: SignableFileKind): Promise<ManualUploadResult> {
     const form = new FormData();
+    if (kind) form.append("kind", kind);
     form.append("file", file);
     // Bez nagłówka Content-Type: przeglądarka sama dopisze granicę multipart.
     return ToolsFetch.fetchJsonWithSafeError(url(path), {

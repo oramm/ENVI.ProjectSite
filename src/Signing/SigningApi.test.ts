@@ -87,6 +87,10 @@ describe("SigningApi — umowa (adresy i treść zapytań)", () => {
         const body = postSpy.mock.calls[0][1]?.body as FormData;
         expect(body).toBeInstanceOf(FormData);
         expect(body.get("file")).toBeInstanceOf(File);
+        expect(body.has("kind")).toBe(false);
+
+        await SigningApi.uploadSigned(5, file, "DRIVE_FILE");
+        expect((postSpy.mock.calls[1][1]?.body as FormData).get("kind")).toBe("DRIVE_FILE");
     });
 });
 
