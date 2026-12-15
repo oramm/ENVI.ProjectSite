@@ -1297,3 +1297,54 @@ export interface WadiumMatchResult {
     matchingTransfers: BankTransfer[];
     isReturned: boolean;
 }
+
+/** Skrzynka wiadomości na liście Korespondencja (kontrakt API etapu 2, sekcja 3). */
+export interface MailMessageMailbox {
+    id: number;
+    address: string;
+    projectId?: number | null;
+    projectOurId?: string | null;
+    contractId?: number | null;
+    /** Ostatni udany przebieg synchronizacji skrzynki (ISO). */
+    lastRunAt?: string | null;
+    lastError?: string | null;
+}
+
+export interface MailSentMatch {
+    level: "HIGH" | "LOW" | "CONFLICT" | "NONE";
+    letterId?: number;
+    letterNumber?: string | number;
+    reasons?: string[];
+}
+
+export interface MailAttachmentInfo {
+    part: string;
+    filename: string;
+    contentType: string;
+    size: number;
+    inline?: boolean;
+}
+
+/** Wiersz listy wątków (`POST /correspondenceMessages`) - najnowsza widoczna wiadomość wątku. */
+export interface MailMessageData extends RepositoryDataItem {
+    subject: string;
+    from: string;
+    to: string;
+    cc?: string | null;
+    date: string;
+    messagesInThread?: number;
+    hasAttachments?: boolean;
+    _mailbox?: MailMessageMailbox;
+    _letters?: { id: number; number: string | number }[];
+    _case?: { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string } | null;
+    _sentMatch?: MailSentMatch;
+}
+
+/** Wiadomość w wątku (`GET /correspondenceMessages/:id`). */
+export interface MailThreadMessage extends MailMessageData {
+    body?: string | null;
+    html?: string | null;
+    attachments?: MailAttachmentInfo[];
+    /** Polożenia wiadomości na serwerze; `deletedAt` = usunięta z serwera. */
+    locations?: { mailboxId: number; folder: string; direction: "IN" | "OUT"; deletedAt?: string | null }[];
+}

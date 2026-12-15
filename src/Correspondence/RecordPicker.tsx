@@ -1,0 +1,14 @@
+import React from "react";
+import { Typeahead } from "react-bootstrap-typeahead";
+
+/** Prosta lista wyboru zwracająca cały rekord (z `id`) - selektor formularzowy zwraca tylko numer i wymaga kontraktu. */
+export function RecordPicker<T extends { id: number }>({ options, label, placeholder, onPick, disabled }: {
+    options: T[];
+    label: (item: T) => string;
+    placeholder: string;
+    onPick: (item: T) => void;
+    disabled?: boolean;
+}) {
+    return <Typeahead id={placeholder} size="sm" options={options} labelKey={option => label(option as T)} placeholder={placeholder}
+        disabled={disabled} selected={[]} emptyLabel="Brak wyników" onChange={selected => { if (selected[0]) onPick(selected[0] as T); }} />;
+}

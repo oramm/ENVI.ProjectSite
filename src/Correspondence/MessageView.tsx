@@ -1,0 +1,140 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, Badge, Button, Card, Spinner } from "react-bootstrap";
+import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
+import RepositoryReact from "../React/RepositoryReact";
+import { AttachmentPreview } from "./AttachmentPreview";
+import { attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
+import { RecordPicker } from "./RecordPicker";
+import { buildMailSrcDoc } from "./sanitizeMailHtml";
+
+type LetterOption = { id: number; number: string | number; description?: string };
+type CaseOption = { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string };
+
+const formatDate = (value: string) => new Date(value).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
+const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} kB`);
+const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || `Sprawa ${item.id}`;
+
+export function MessageView({ messageId, scope, onChanged }: { messageId: number; scope?: MailMessageData["_mailbox"]; onChanged: () => void }) {
+    const [thread, setThread] = useState<MailThreadMessage[] | null>(null);
+    const [error, setError] = useState("");
+    const [letters, setLetters] = useState<LetterOption[]>([]);
+    const [cases, setCases] = useState<CaseOption[]>([]);
+
+    const load = useCallback(async () => {
+        try {
+            setError("");
+            setThread(await fetchThread(messageId));
+        } catch (e) {
+            setThread(null);
+            setError(e instanceof Error ? e.message : "Nie udało się odczytać wiadomości.");
+        }
+    }, [messageId]);
+
+    useEffect(() => { setThread(null); void load(); }, [load]);
+
+    // Wybór pisma i sprawy tylko w zakresie projektu (albo kontraktu) skrzynki.
+    const scopeKey = `${scope?.projectOurId ?? ""}|${scope?.projectId ?? ""}|${scope?.contractId ?? ""}`;
+    useEffect(() => {
+        let cancelled = false;
+        setLetters([]);
+        setCases([]);
+        const letterScope = scope?.contractId ? { contractId: scope.contractId } : scope?.projectOurId ? { _project: { ourId: scope.projectOurId } } : null;
+        const caseScope = scope?.contractId ? { contractId: scope.contractId, milestoneParentType: "CONTRACT" } : scope?.projectId ? { projectId: scope.projectId } : null;
+        if (letterScope) RepositoryReact.request<LetterOption[]>("contractsLetters", "POST", { orConditions: [letterScope] })
+            .then(items => { if (!cancelled) setLetters(items); }).catch(() => undefined);
+        if (caseScope) RepositoryReact.request<CaseOption[]>("cases", "POST", { orConditions: [caseScope] })
+            .then(items => { if (!cancelled) setCases(items); }).catch(() => undefined);
+        return () => { cancelled = true; };
+    }, [scopeKey]);
+
+    async function afterChange() { await load(); onChanged(); }
+
+    if (error) return <Alert variant="warning">{error}</Alert>;
+    if (!thread) return <div><Spinner animation="border" size="sm" /> Ładuję wiadomość…</div>;
+    if (thread.length === 0) return <Alert variant="secondary">Nie ma tej wiadomości albo nie masz do niej dostępu.</Alert>;
+    // Najnowsza na górze; kliknięta z listy rozwinięta, starsze zwinięte.
+    const ordered = [...thread].sort((a, b) => b.date.localeCompare(a.date));
+    return <div>{ordered.map(message => <MessageCard key={message.id} message={message} open={message.id === messageId}
+        letters={letters} cases={cases} onChanged={afterChange} />)}</div>;
+}
+
+function MessageCard({ message, open: initiallyOpen, letters, cases, onChanged }: {
+    message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; onChanged: () => Promise<void>;
+}) {
+    const [open, setOpen] = useState(initiallyOpen);
+    const [preview, setPreview] = useState<{ url: string; filename: string } | null>(null);
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
+    const srcDoc = useMemo(() => (message.html ? buildMailSrcDoc(message.html) : ""), [message.html]);
+    const attachments = (message.attachments ?? []).filter(item => !item.inline);
+    const deletedFromServer = !!message.locations?.length && message.locations.every(item => item.deletedAt);
+    const match = message._sentMatch;
+
+    async function run(action: () => Promise<unknown>) {
+        setBusy(true);
+        setError("");
+        try { await action(); await onChanged(); }
+        catch (e) { setError(e instanceof Error ? e.message : "Nie udało się zapisać zmiany."); }
+        finally { setBusy(false); }
+    }
+
+    return (
+        <Card className="mb-2">
+            <Card.Header role="button" onClick={() => setOpen(!open)} className="d-flex justify-content-between gap-2">
+                <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="text-muted">{message.from}</small></span>
+                <small className="text-muted text-nowrap">{formatDate(message.date)}</small>
+            </Card.Header>
+            {open && <Card.Body>
+                <div className="small mb-2">
+                    <div><strong>Do:</strong> {message.to}</div>
+                    {message.cc && <div><strong>DW:</strong> {message.cc}</div>}
+                    {message._mailbox && <div><strong>Skrzynka:</strong> {message._mailbox.address}</div>}
+                </div>
+                {deletedFromServer && <Alert variant="secondary" className="py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
+                {srcDoc
+                    ? <iframe title="Treść wiadomości" sandbox="allow-popups" srcDoc={srcDoc} style={{ width: "100%", height: 480, border: "1px solid #dee2e6" }} />
+                    : <pre style={{ whiteSpace: "pre-wrap" }}>{message.body}</pre>}
+                {attachments.length > 0 && <div className="mt-2">
+                    <strong>Załączniki</strong>
+                    {attachments.map(item => <div key={item.part} className="d-flex gap-2 align-items-center">
+                        <span>{item.filename}</span><small className="text-muted">{formatSize(item.size)}</small>
+                        {isPreviewable(item.contentType) && <Button size="sm" variant="outline-secondary"
+                            onClick={() => setPreview({ url: attachmentUrl(message.id, item.part), filename: item.filename })}>Podgląd</Button>}
+                        <Button size="sm" variant="outline-primary" onClick={() => void run(async () =>
+                            saveBlob(await fetchAttachmentBlob(attachmentUrl(message.id, item.part, true)), item.filename))}>Pobierz</Button>
+                    </div>)}
+                </div>}
+                <section className="mt-3 border-top pt-2" aria-label="Pisma i sprawa">
+                    <strong>Pisma i sprawa</strong>
+                    {match && (match.level === "HIGH" || match.level === "LOW") && match.letterId !== undefined && !message._letters?.length &&
+                        <Alert variant="info" className="mt-2 mb-2">
+                            <div>{match.level === "HIGH" ? "Wygląda na to, że" : "Możliwe, że"} pismo {match.letterNumber ?? match.letterId} zostało wysłane tym mailem.
+                                {" "}Mail leży w Wysłanych skrzynki projektu - to nie znaczy, że adresat go otrzymał.</div>
+                            <Button size="sm" className="mt-1" disabled={busy}
+                                onClick={() => void run(() => confirmSent(message.id, match.letterId!))}>Potwierdź</Button>
+                        </Alert>}
+                    {match?.level === "CONFLICT" && <Alert variant="warning" className="mt-2 mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
+                    <div className="my-2">
+                        Pisma: {message._letters?.length ? message._letters.map(letter => <Badge key={letter.id} bg="secondary" className="me-1">
+                            {letter.number} <span role="button" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
+                                onClick={() => void run(() => setMessageLetter(message.id, letter.id, true))}>×</span>
+                        </Badge>) : <span className="text-muted">brak</span>}
+                        <RecordPicker options={letters} placeholder="Przypisz pismo…" disabled={busy}
+                            label={item => `${item.number}${item.description ? ` - ${item.description}` : ""}`}
+                            onPick={item => void run(() => setMessageLetter(message.id, item.id))} />
+                    </div>
+                    <div className="my-2">
+                        Sprawa: {message._case ? <>
+                            <Badge bg="secondary">{caseLabel(message._case)}</Badge>{" "}
+                            <Button size="sm" variant="link" disabled={busy} onClick={() => void run(() => setMessageCase(message.id, null))}>Odepnij</Button>
+                        </> : <span className="text-muted">brak</span>}
+                        <RecordPicker options={cases} placeholder="Przypisz sprawę…" disabled={busy} label={caseLabel}
+                            onPick={item => void run(() => setMessageCase(message.id, item.id))} />
+                    </div>
+                    {error && <Alert variant="warning" className="py-1">{error}</Alert>}
+                </section>
+            </Card.Body>}
+            {preview && <AttachmentPreview {...preview} onClose={() => setPreview(null)} />}
+        </Card>
+    );
+}
