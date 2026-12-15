@@ -510,6 +510,11 @@ function makeCaseTitleLabel(caseItem: Case, isInTypeFolder = false) {
                         title="Sprawa może mieć podsprawy"
                     />
                 )}
+                {!MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES) && (
+                    <a href={`#/correspondence?caseId=${caseItem.id}`} className="ms-2 small" title="Poczta przypisana do tej sprawy">
+                        Korespondencja
+                    </a>
+                )}
             </span>
             <div>{caseItem.status && <CaseInlineStatusDropdown caseItem={caseItem} />}</div>
         </div>

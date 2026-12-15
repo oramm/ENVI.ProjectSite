@@ -10,6 +10,7 @@ import InvoiceDetails from "../../Erp/InvoicesList/InvoiceDetails/InvoiceDetails
 import InvoicePdfPreview from "../../Erp/InvoicesList/InvoiceDetails/InvoicePdfPreview";
 import InvoicesSearch from "../../Erp/InvoicesList/InvoicesSearch";
 import LettersSearch from "../../Letters/LettersList/LettersSearch";
+import CorrespondencePage from "../../Correspondence/CorrespondencePage";
 import EnviPodpisPage from "../../Signing/EnviPodpisPage";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
 import GoogleButton from "../GoogleLoginButton";
@@ -221,6 +222,10 @@ function AppRoutes() {
                     <Route path="/admin/systemUsers" element={<Navigate to="/admin/staffMembers" replace />} />
                     <Route path="/public/experience-update/:token" element={<PublicProfileSubmissionPage />} />
                     <Route path="/letters" element={<LettersSearch title={"Rejestr pism"} />} />
+                    {/* Poczta projektów: role zakresowe bez poczty (pracownik kontraktowy, klient) jej nie mają. */}
+                    <Route element={<ProtectedRoute allowedRoles={MainSetup.CONTRACT_SCOPED_ROLES.filter(role => !MainSetup.NO_PROJECT_MAIL_ROLES.includes(role))} />}>
+                        <Route path="/correspondence" element={<CorrespondencePage />} />
+                    </Route>
                     {/* Widoki kontraktowe - także dla ról zakresowych (pracownik kontraktowy, klient).
                         Backend zawęża im dane do przypisanych projektów, więc widzą te same ekrany, ale
                         mniej rekordów. Dostęp do kilometrówki i rejestrowania wizyt rozstrzyga dodatkowo

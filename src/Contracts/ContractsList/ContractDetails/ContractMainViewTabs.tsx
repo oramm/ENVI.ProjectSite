@@ -4,6 +4,8 @@ import { useLocation, useParams } from "react-router-dom";
 import { OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpinnerBootstrap } from "../../../View/Resultsets/CommonComponents";
+import CorrespondencePage from "../../../Correspondence/CorrespondencePage";
+import MainSetup from "../../../React/MainSetupReact";
 import { ContractDetailsProvider } from "./ContractDetailsContext";
 import { ContractMainHeader } from "./ContractMainHeader";
 import ContractOtherDetails from "./ContractOtherDetails";
@@ -86,6 +88,11 @@ export function ContractMainViewTabs() {
                         <Tab eventKey="meetings" title="Spotkania">
                             <Meetings />
                         </Tab>
+                        {!MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES) && (
+                            <Tab eventKey="correspondence" title="Korespondencja" mountOnEnter>
+                                <CorrespondencePage embedded contractId={contract.id} />
+                            </Tab>
+                        )}
                     </Tabs>
                 </>
             </ContractDetailsProvider>

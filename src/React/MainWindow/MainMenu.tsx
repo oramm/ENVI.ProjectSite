@@ -168,6 +168,11 @@ export default function MainMenu() {
                             <Nav.Link as={Link} to="/letters" className={isActive("/letters")}>
                                 Pisma
                             </Nav.Link>
+                            {MainSetup.CONTRACT_SCOPED_ROLES.includes(systemRoleName) && !MainSetup.NO_PROJECT_MAIL_ROLES.includes(systemRoleName) && (
+                                <Nav.Link as={Link} to="/correspondence" className={isActive("/correspondence")}>
+                                    Korespondencja
+                                </Nav.Link>
+                            )}
                             {isStaff && (
                                 <NavDropdown title="Oferty" id="basic-nav-dropdown" className={isActive("/offers")}>
                                     <NavDropdown.Item as={Link} to="/offers/list">
