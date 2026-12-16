@@ -3,7 +3,6 @@ import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { RepositoryDataItem } from "../../Typings/bussinesTypes";
 import ConfirmModal from "../View/Modals/ConfirmModal";
 import { ModalSaveCallback } from "../View/Modals/ModalsTypes";
-import { MailboxAddressChange } from "./MailboxAddressChange";
 import { fetchMailboxes, mailboxAction, MailboxCreationResult, MailboxRecord } from "./mailboxesService";
 
 export function MailboxStatus({ initialMailbox, showInitialPassword = false }: {
@@ -39,14 +38,6 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false }: {
         }
     }, [showInitialPassword, mailbox.id, mailbox.statusCode, managed]);
 
-    async function refresh() {
-        try {
-            const list = await fetchMailboxes(mailbox.contractId ? { contractId: mailbox.contractId } : { projectId: mailbox.projectId ?? undefined });
-            const current = list.find(item => item.id === mailbox.id);
-            if (current) setMailbox(current);
-        } catch { /* adres odświeży się przy następnym otwarciu */ }
-    }
-
     async function act(action: "provision" | "project" | "agentCopy") {
         setBusy(true);
         setError("");
@@ -81,8 +72,6 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false }: {
                 {mailbox.contractId && <Button size="sm" variant="outline-secondary" disabled={busy}
                     onClick={() => void act("project")}>Przenieś skrzynkę do projektu</Button>}
             </div>
-            {mailbox.statusCode === "ACTIVE" && managed && <MailboxAddressChange mailboxId={mailbox.id} address={mailbox.address}
-                onFinished={() => void refresh()} />}
             {busy && <div role="status" className="small text-muted">Zapisuję zmianę skrzynki…</div>}
             {error && <Alert variant="warning" className="mt-2">{error}</Alert>}
             {password !== null && <Alert variant="warning" className="mt-2">
