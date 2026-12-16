@@ -73,7 +73,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
             const chosenProject = repository.lastCriteria.projectOurId as string | undefined;
             const result = await syncMailboxes(hasProjectScope || !chosenProject ? mailboxScope : { ...mailboxScope, projectOurId: chosenProject });
             showStatus(result.mailboxes);
-            setRemaining(result.remaining);
+            setRemaining(result.remaining - (result.held ?? 0));
             setRefreshKey(key => key + 1);
         } catch (e) {
             setSyncError(e instanceof Error ? e.message : "Nie udało się pobrać nowej poczty.");

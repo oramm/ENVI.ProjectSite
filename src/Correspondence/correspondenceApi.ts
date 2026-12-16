@@ -10,6 +10,8 @@ export interface MailboxSyncStatus { id: number; address: string; lastAttemptAt:
 export interface SyncResult {
     mailboxes: MailboxSyncStatus[];
     remaining: number;
+    /** Z `remaining`: skrzynki, w których serwer nie oddał wiadomości - ponowne kliknięcie nic nie da, błąd widać przy skrzynce. */
+    held?: number;
 }
 
 /** Zawężenie ekranu (skrzynka, projekt, kontrakt): ten sam zakres dla stanu i synchronizacji. */
