@@ -11,6 +11,7 @@ import InvoicePdfPreview from "../../Erp/InvoicesList/InvoiceDetails/InvoicePdfP
 import InvoicesSearch from "../../Erp/InvoicesList/InvoicesSearch";
 import LettersSearch from "../../Letters/LettersList/LettersSearch";
 import CorrespondencePage from "../../Correspondence/CorrespondencePage";
+import DispatchEditor from "../../Correspondence/DispatchEditor";
 import EnviPodpisPage from "../../Signing/EnviPodpisPage";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
 import GoogleButton from "../GoogleLoginButton";
@@ -225,6 +226,7 @@ function AppRoutes() {
                     {/* Poczta projektów: role zakresowe bez poczty (pracownik kontraktowy, klient) jej nie mają. */}
                     <Route element={<ProtectedRoute allowedRoles={MainSetup.CONTRACT_SCOPED_ROLES.filter(role => !MainSetup.NO_PROJECT_MAIL_ROLES.includes(role))} />}>
                         <Route path="/correspondence" element={<CorrespondencePage />} />
+                        <Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} />
                     </Route>
                     {/* Widoki kontraktowe - także dla ról zakresowych (pracownik kontraktowy, klient).
                         Backend zawęża im dane do przypisanych projektów, więc widzą te same ekrany, ale

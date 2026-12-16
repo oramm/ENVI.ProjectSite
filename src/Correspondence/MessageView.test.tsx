@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RepositoryReact from "../React/RepositoryReact";
 import { MessageView } from "./MessageView";
+import { dispatchApi, Dispatch } from "./dispatchApi";
 
 const mocks = vi.hoisted(() => ({ fetchThread: vi.fn(), confirmSent: vi.fn() }));
 vi.mock("./correspondenceApi", async importOriginal => ({
@@ -13,6 +14,16 @@ vi.mock("./correspondenceApi", async importOriginal => ({
 const base = { id: 5, subject: "Temat", from: "a@x.pl", to: "b@x.pl", date: "2026-12-01T10:00:00Z", _mailbox: { id: 1, address: "p@envi.com.pl", projectOurId: "ABC" } };
 
 describe("MessageView", () => {
+    it.each([["Odpowiedz", "REPLY"], ["Odpowiedz wszystkim", "REPLY_ALL"], ["Przekaż", "FORWARD"]])(
+        "%s tworzy szkic ze skrzynki źródłowej", async (label, kind) => {
+            const create = vi.spyOn(dispatchApi, "create").mockResolvedValue({ id: 41 } as Dispatch);
+            mocks.fetchThread.mockResolvedValue([{ ...base, locations: [{ mailboxId: 1 }] }]);
+            render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);
+            const button = await screen.findByRole("button", { name: label });
+            await act(async () => { button.click(); });
+            expect(create).toHaveBeenCalledWith({ sourceMailId: 5, mailboxId: 1, kind });
+            expect(window.location.hash).toBe("#/correspondence/dispatch/41");
+        });
     beforeEach(() => { vi.clearAllMocks(); vi.spyOn(RepositoryReact, "request").mockResolvedValue([]); });
 
     it("HTML maila w iframe z sandbox allow-popups, bez skryptów i bez same-origin, z CSP w srcDoc", async () => {

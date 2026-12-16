@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import CorrespondencePage, { formatSyncTime } from "./CorrespondencePage";
 import { attachmentUrl, normalizeCriteria } from "./correspondenceApi";
 import RepositoryReact from "../React/RepositoryReact";
+import { dispatchApi, DispatchSummary } from "./dispatchApi";
 
 const mocks = vi.hoisted(() => ({ table: vi.fn(), sync: vi.fn(), status: vi.fn() }));
 vi.mock("../View/Resultsets/FilterableTable/FilterableTable", () => ({
@@ -21,7 +22,17 @@ const lastCriteria = () => mocks.table.mock.calls[mocks.table.mock.calls.length 
 describe("CorrespondencePage", () => {
     beforeEach(() => { vi.clearAllMocks(); mocks.status.mockResolvedValue({ mailboxes: [] }); });
 
-    it("zmiana zakładki zmienia folder w kryteriach, a Szkice nie pytają o nic", () => {
+    it("Szkice korzystają z listy wysyłek i zachowują zawężenie do skrzynki", async () => {
+        mocks.status.mockResolvedValue({ mailboxes: [{ id: 3, address: "test@example.org" }] });
+        const row = { mailboxId: 3, state: "DRAFT", copyState: "NONE" } as DispatchSummary;
+        vi.spyOn(dispatchApi, "list").mockResolvedValue([
+            { ...row, id: 8, subject: "Do poprawy" },
+            { ...row, id: 9, subject: "W toku", state: "SENDING" },
+            { ...row, id: 10, subject: "Sprawdź", state: "TO_CLARIFY" },
+            { ...row, id: 11, subject: "Bez kopii", state: "SENT", copyState: "FAILED" },
+            { ...row, id: 12, subject: "Z kopią", state: "SENT", copyState: "OK" },
+            { ...row, id: 13, subject: "Inna skrzynka", mailboxId: 2 },
+        ]);
         open("/correspondence?mailboxId=3&caseId=7");
         expect(lastCriteria()).toMatchObject({ folder: "INBOX", mailboxId: 3, caseId: 7 });
         fireEvent.click(screen.getByText("Wysłane"));
@@ -31,7 +42,24 @@ describe("CorrespondencePage", () => {
         mocks.table.mockClear();
         fireEvent.click(screen.getByText("Szkice"));
         expect(mocks.table).not.toHaveBeenCalled();
-        expect(screen.getByText(/Szkice pism powstają w PS/)).toBeInTheDocument();
+        expect(await screen.findByRole("link", { name: /Do poprawy/ })).toHaveAttribute("href", "/correspondence/dispatch/8");
+        expect(screen.getByText("W toku")).toBeInTheDocument();
+        expect(screen.getByText("Sprawdź")).toBeInTheDocument();
+        expect(screen.getByText(/brak potwierdzonej kopii/)).toBeInTheDocument();
+        expect(screen.queryByText("Z kopią")).toBeNull();
+        expect(screen.queryByText("Inna skrzynka")).toBeNull();
+        fireEvent.click(screen.getByText("Odśwież szkice"));
+        expect(await screen.findByText("Do poprawy")).toBeInTheDocument();
+        expect(screen.queryByText("Inna skrzynka")).toBeNull();
+        expect(mocks.status).toHaveBeenLastCalledWith({ mailboxId: 3, contractId: undefined, projectOurId: undefined });
+        expect(mocks.sync).not.toHaveBeenCalled();
+    });
+
+    it("powrót z edytora otwiera zakładkę Szkice bez ładowania listy wątków", async () => {
+        vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
+        open("/correspondence?folder=DRAFTS");
+        expect(await screen.findByText(/Brak szkiców/)).toBeInTheDocument();
+        expect(mocks.table).not.toHaveBeenCalled();
     });
 
     it("nie synchronizuje przy otwarciu; Odśwież synchronizuje tylko skrzynki zawężenia i pokazuje godzinę oraz błąd skrzynki", async () => {

@@ -1,0 +1,176 @@
+import React, { useEffect, useState } from "react";
+import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { fetchThread, LetterOption, mailboxLetters } from "./correspondenceApi";
+import { Dispatch, dispatchApi, dispatchError, DispatchFiles, TextChanges } from "./dispatchApi";
+import { DispatchAttachments } from "./DispatchAttachments";
+import { DispatchStatus } from "./DispatchStatus";
+import { RecordPicker } from "./RecordPicker";
+import { useDispatch } from "./useDispatch";
+
+export default function DispatchEditor() {
+    const { id } = useParams();
+    const [revision, setRevision] = useState(0);
+    return <div className="container-fluid py-3" style={{ overflowWrap: "anywhere" }}>
+        <LoadDispatch key={`${id}-${revision}`} id={Number(id)} reload={() => setRevision(n => n + 1)} />
+    </div>;
+}
+
+function LoadDispatch({ id, reload }: { id: number; reload: () => void }) {
+    const [initial, setInitial] = useState<Dispatch>();
+    const [error, setError] = useState("");
+    useEffect(() => {
+        let cancelled = false;
+        dispatchApi.get(id).then(d => { if (!cancelled) setInitial(d); })
+            .catch(e => { if (!cancelled) setError(dispatchError(e)); });
+        return () => { cancelled = true; };
+    }, [id]);
+    if (error) return <Alert variant="warning">{error} <Button size="sm" onClick={reload}>Spróbuj ponownie</Button></Alert>;
+    return initial ? <Editor initial={initial} reload={reload} /> : <Spinner animation="border" size="sm" />;
+}
+
+function addressList(items: Dispatch["to"]) {
+    return items.map(a => a.name ? `${JSON.stringify(a.name)} <${a.address}>` : a.address).join(", ");
+}
+
+function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) {
+    const { draft, changes, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+        pollError, resume, save, send, resolve, copy } = useDispatch(initial);
+    const [catalog, setCatalog] = useState<DispatchFiles>();
+    const [filesError, setFilesError] = useState("");
+    const [refresh, setRefresh] = useState(0);
+    const [deleting, setDeleting] = useState(false);
+    const [removeError, setRemoveError] = useState("");
+    const navigate = useNavigate();
+    const { state } = useLocation();
+    const params = new URLSearchParams({ folder: "DRAFTS" });
+    for (const key of ["mailboxId", "contractId", "projectOurId"]) {
+        if (state?.scope?.[key]) params.set(key, String(state.scope[key]));
+    }
+    const draftsPath = "/correspondence?" + params;
+
+    useEffect(() => {
+        if (!editable) return;
+        let cancelled = false;
+        setCatalog(undefined);
+        setFilesError("");
+        dispatchApi.files(draft.id).then(result => { if (!cancelled) setCatalog(result); })
+            .catch(e => { if (!cancelled) setFilesError(dispatchError(e)); });
+        return () => { cancelled = true; };
+    }, [draft.id, draft.letterId, editable, refresh]);
+
+    async function remove() {
+        if (!window.confirm("Usunąć ten szkic?")) return;
+        setDeleting(true);
+        try {
+            await dispatchApi.remove(draft);
+            navigate(draftsPath, { replace: true });
+        } catch (e) { setRemoveError(dispatchError(e)); setDeleting(false); }
+    }
+
+    function field(name: keyof TextChanges, label: string, rows = 1) {
+        const value = changes[name] ?? (name === "to" || name === "cc" ? addressList(draft[name]) : draft[name]);
+        return <Form.Group controlId={name} className="mb-2">
+            <Form.Label className="mb-1">{label}</Form.Label>
+            <Form.Control {...(rows > 1 ? { as: "textarea" as const, rows } : {})} value={value}
+                maxLength={name === "subject" ? 200 : undefined} readOnly={!editable || conflict || busy === "action" || deleting}
+                onChange={e => edit({ [name]: e.target.value })} />
+        </Form.Group>;
+    }
+
+    const disabled = locked || deleting;
+    return <>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 className="h4 mb-0">Wysyłka wiadomości</h2>
+            {!dirty && !busy && <Link to={draftsPath}>Szkice</Link>}
+        </div>
+        <DispatchStatus key={draft.attempt} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />
+        {pollError && <Alert variant="warning">{pollError} <Button size="sm" onClick={resume}>Wznów sprawdzanie</Button></Alert>}
+        {(error || removeError) && <Alert variant="danger">
+            {error || removeError}{" "}
+            {conflict && <>
+                {dirty && <span>Skopiuj niezapisane zmiany przed odświeżeniem. </span>}
+                <Button size="sm" onClick={reload}>Odśwież widok</Button>
+            </>}
+        </Alert>}
+        {draft.warnings.length > 0 && <Alert variant="warning" className="py-2">
+            {draft.warnings.map(w => <div key={w}>{w}</div>)}
+        </Alert>}
+        <Row className="g-3">
+            <Col xs={12} lg={6}>
+                <div className="mb-2"><strong>Od:</strong> {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
+                {field("to", "Do")}
+                {field("cc", "DW")}
+                {editable && <div className="small text-muted mb-2">Adresy oddziel przecinkami. Łącznie do 150 adresatów.</div>}
+                {field("subject", "Temat")}
+                {field("bodyText", "Treść wiadomości", 9)}
+                <details className="small text-muted mb-2">
+                    <summary>Stopka wiadomości</summary>
+                    <div style={{ whiteSpace: "pre-wrap" }}>{draft.footer}</div>
+                </details>
+                {draft.letterId && <p className="mb-1">Pismo w rejestrze · wpis {draft.letterId}</p>}
+                {editable && draft.sourceMailId && !draft.attempt &&
+                    <AttachLetter draft={draft} disabled={disabled} onPick={letterId => save({ letterId })} />}
+                {editable && draft.letterId && catalog && <>
+                    {catalog.singleReplyWarning && <Alert variant="warning" className="py-2">
+                        Pasuje kilka pism. PS oznaczy jako zamknięte tylko wybrane pismo.
+                    </Alert>}
+                    <Form.Group controlId="replyLetter" className="my-2">
+                        <Form.Label>Pismo źródłowe</Form.Label>
+                        <Form.Select disabled={disabled} value={draft.needsReplyChoice ? "" : draft.repliesToLetterId ?? "none"}
+                            onChange={e => save({ repliesToLetterId: e.target.value === "none" ? null : Number(e.target.value) })}>
+                            <option disabled value="">Wybierz pismo źródłowe</option>
+                            <option value="none">To nie jest odpowiedź</option>
+                            {catalog.repliesTo.map(l => <option value={l.id} key={l.id}>{l.number} (wpis {l.id})</option>)}
+                            {draft.repliesToLetterId && !catalog.repliesTo.some(l => l.id === draft.repliesToLetterId) &&
+                                <option value={draft.repliesToLetterId}>Wpis {draft.repliesToLetterId}</option>}
+                        </Form.Select>
+                    </Form.Group>
+                </>}
+            </Col>
+            <Col xs={12} lg={6}>
+                {filesError && <Alert variant="warning">{filesError}</Alert>}
+                <DispatchAttachments draft={draft} catalog={catalog} disabled={disabled}
+                    reload={() => setRefresh(n => n + 1)} select={selection => save({ selection })} />
+                {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="mt-2" disabled={disabled}
+                    checked={draft.pdfOlderToken === draft.pdfOlderAck} label="Chcę wysłać ten PDF mimo późniejszych zmian dokumentu."
+                    onChange={e => save({ pdfOlderAck: e.target.checked ? draft.pdfOlderToken : null })} />}
+            </Col>
+        </Row>
+        {editable && <div className="border-top mt-3 pt-3 d-flex align-items-center gap-3 flex-wrap">
+            <Button disabled={!canSend || deleting} onClick={() => void send()}>Wyślij</Button>
+            <span role="status">{busy === "save" ? "Zapisuję…" : dirty ? "Niezapisane zmiany" : savedAt && `Zapisano ${savedAt}`}</span>
+            {dirty && error && <small className="text-danger">Nie zapisano zmian. Sprawdź komunikat u góry.</small>}
+            {!draft.to.length && <small>Wpisz adres w polu Do.</small>}
+            {!draft.subject.trim() && <small>Wpisz temat.</small>}
+            {!draft.attempt && <Button variant="outline-danger" size="sm" className="ms-auto" disabled={disabled} onClick={remove}>Usuń szkic</Button>}
+        </div>}
+    </>;
+}
+
+function AttachLetter({ draft, disabled, onPick }: { draft: Dispatch; disabled: boolean; onPick: (id: number | null) => void }) {
+    const [letters, setLetters] = useState<LetterOption[]>();
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    async function load() {
+        setLoading(true);
+        setError("");
+        try {
+            const thread = await fetchThread(draft.sourceMailId!, draft.mailboxId);
+            const scope = thread.find(m => m.id === draft.sourceMailId && m._mailbox?.id === draft.mailboxId)?._mailbox;
+            const items = await mailboxLetters(scope);
+            setLetters(items.filter(l => l.isOur));
+        } catch { setError("Nie udało się odczytać pism skrzynki."); }
+        finally { setLoading(false); }
+    }
+
+    if (draft.letterId) return <Button size="sm" variant="outline-secondary" disabled={disabled}
+        onClick={() => onPick(null)}>Odłącz pismo i jego pliki</Button>;
+    return <>
+        {error && <Alert variant="warning">{error}</Alert>}
+        {letters ? <RecordPicker options={letters} placeholder="Wybierz nasze pismo…" disabled={disabled}
+            label={l => `${l.number} · ${l.description ?? ""}`} onPick={l => onPick(l.id)} />
+            : <Button size="sm" variant="outline-primary" disabled={disabled || loading} onClick={load}>Dołącz pismo</Button>}
+    </>;
+}

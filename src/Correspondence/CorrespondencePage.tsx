@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Col, Nav, Row } from "react-bootstrap";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { dispatchApi, dispatchError, dispatchPath, DispatchSummary, stateLabel } from "./dispatchApi";
 import { MailMessageData } from "../../Typings/bussinesTypes";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
-import { CorrespondenceRepository, fetchSyncStatus, MailboxSyncStatus, MailFolder, syncMailboxes } from "./correspondenceApi";
+import { CorrespondenceRepository, fetchSyncStatus, MailboxScope, MailboxSyncStatus, MailFolder, syncMailboxes } from "./correspondenceApi";
 import { makeCorrespondenceFilterBody } from "./CorrespondenceFilterBody";
 import { MessageView } from "./MessageView";
 
@@ -28,8 +29,11 @@ function oldestRun(runs: (string | null | undefined)[]): Date | null {
 }
 
 export default function CorrespondencePage({ embedded = false, contractId }: { embedded?: boolean; contractId?: number }) {
-    const [params] = useSearchParams();
-    const [folder, setFolder] = useState<MailFolder | "DRAFTS">("INBOX");
+    const [params, setParams] = useSearchParams();
+    const [embeddedFolder, setEmbeddedFolder] = useState<MailFolder | "DRAFTS">("INBOX");
+    const folder = embedded ? embeddedFolder : FOLDERS.find(f => f.key === params.get("folder"))?.key ?? "INBOX";
+    const [boxes, setBoxes] = useState<MailboxSyncStatus[]>();
+    const [statusRefresh, setStatusRefresh] = useState(0);
     const [selected, setSelected] = useState<MailMessageData | null>(null);
     const [refreshKey, setRefreshKey] = useState(0);
     const [syncing, setSyncing] = useState(false);
@@ -47,21 +51,25 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     const hasProjectScope = !!(scope.projectOurId || scope.contractId || scope.mailboxId);
 
     const repository = useMemo(() => new CorrespondenceRepository(), []);
-    const mailboxScope = useMemo(() => ({ mailboxId: scope.mailboxId, projectOurId: scope.projectOurId, contractId: scope.contractId }), [scope]);
+    const mailboxScope = useMemo(() => ({ mailboxId: scope.mailboxId, projectOurId: scope.projectOurId, contractId: scope.contractId }),
+        [scope.mailboxId, scope.projectOurId, scope.contractId]);
 
     // Stan skrzynek z osobnej trasy, niezależnie od wyników listy: skrzynka bez wiadomości albo z błędem logowania też się liczy.
     // Ekran nie synchronizuje się sam przy otwarciu.
     const showStatus = useCallback((boxes: MailboxSyncStatus[]) => {
+        setBoxes(boxes);
         setSyncedAt(oldestRun(boxes.map(box => box.lastSuccessAt)));
         setMailboxProblems(boxes.filter(box => box.error).map(box => `${box.address}: ${box.error}`));
     }, []);
     useEffect(() => {
         let cancelled = false;
+        setSyncError("");
+        setBoxes(undefined);
         fetchSyncStatus(mailboxScope)
             .then(result => { if (!cancelled) showStatus(result.mailboxes); })
             .catch(e => { if (!cancelled) setSyncError(e instanceof Error ? e.message : "Nie udało się odczytać stanu skrzynek."); });
         return () => { cancelled = true; };
-    }, [mailboxScope, showStatus]);
+    }, [mailboxScope, showStatus, statusRefresh]);
     const FilterBody = useMemo(() => makeCorrespondenceFilterBody({ showProject: !hasProjectScope, showToReview: folder === "SENT" }), [hasProjectScope, folder]);
     const fixedCriteria = useMemo(() => ({ ...scope, folder }), [scope, folder]);
 
@@ -83,18 +91,28 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     return (
         <div className={embedded ? "" : "container-fluid py-3"}>
             {!embedded && <h2 className="h4">Korespondencja</h2>}
-            <div className="d-flex align-items-center gap-2 mb-2 flex-wrap">
+            {folder !== "DRAFTS" && <div className="d-flex align-items-center gap-2 mb-2 flex-wrap">
                 <Button size="sm" variant="outline-primary" disabled={syncing} onClick={() => void refresh()}>{syncing ? "Odświeżam…" : "Odśwież"}</Button>
                 <small className="text-muted">{syncedAt ? `Zsynchronizowano ${formatSyncTime(syncedAt)}` : "Brak informacji o ostatniej synchronizacji"}</small>
                 {remaining > 0 && <small className="text-muted">Jest jeszcze więcej poczty do pobrania - kliknij „Odśwież” ponownie.</small>}
-            </div>
+            </div>}
             {syncError && <Alert variant="warning">{syncError}</Alert>}
             {mailboxProblems.length > 0 && <Alert variant="warning">Nie udało się pobrać poczty ze skrzynki: {mailboxProblems.join("; ")}</Alert>}
-            <Nav variant="tabs" activeKey={folder} onSelect={key => { setFolder(key as MailFolder | "DRAFTS"); setSelected(null); }} className="mb-3">
+            <Nav variant="tabs" activeKey={folder} onSelect={key => {
+                if (!key) return;
+                setSelected(null);
+                if (embedded) setEmbeddedFolder(key as MailFolder | "DRAFTS");
+                else {
+                    const next = new URLSearchParams(params);
+                    next.set("folder", key);
+                    setParams(next, { replace: true });
+                }
+            }} className="mb-3">
                 {FOLDERS.map(item => <Nav.Item key={item.key}><Nav.Link eventKey={item.key}>{item.label}</Nav.Link></Nav.Item>)}
             </Nav>
             {folder === "DRAFTS"
-                ? <p className="text-muted">Szkice pism powstają w PS od etapu wysyłki (POCZTA_PROJEKTU-3).</p>
+                ? <Drafts boxes={boxes} scope={hasProjectScope ? mailboxScope : undefined}
+                    refreshStatus={() => setStatusRefresh(n => n + 1)} />
                 : <Row className="g-3">
                     <Col xs={12} lg={5}>
                         <FilterableTable<MailMessageData>
@@ -132,4 +150,37 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                 </Row>}
         </div>
     );
+}
+
+function Drafts({ boxes, scope, refreshStatus }: { boxes?: MailboxSyncStatus[]; scope?: MailboxScope; refreshStatus: () => void }) {
+    const [items, setItems] = useState<DispatchSummary[]>();
+    const [error, setError] = useState("");
+    const [refresh, setRefresh] = useState(0);
+    useEffect(() => {
+        let cancelled = false;
+        setError("");
+        setItems(undefined);
+        dispatchApi.list().then(rows => {
+            if (!cancelled) setItems(rows.filter(d => d.state !== "SENT" || d.copyState !== "OK"));
+        }).catch(e => { if (!cancelled) setError(dispatchError(e)); });
+        return () => { cancelled = true; };
+    }, [refresh]);
+    const visible = items?.filter(d => !scope || boxes?.some(b => b.id === d.mailboxId));
+    return <section aria-label="Szkice i wysyłki">
+        <Button size="sm" variant="outline-primary" className="mb-2" onClick={() => {
+            refreshStatus();
+            setRefresh(n => n + 1);
+        }}>Odśwież szkice</Button>
+        {error ? <Alert variant="warning">{error}</Alert> : !visible ? <p>Ładuję szkice…</p>
+            : scope && !boxes ? <p>Czekam na listę skrzynek.</p>
+            : !visible.length ? <p>Brak szkiców i wysyłek wymagających uwagi.</p>
+            : <div className="list-group" style={{ overflowWrap: "anywhere" }}>
+                {visible.map(d => <Link key={d.id} to={dispatchPath(d.id)} state={{ scope }}
+                    className="list-group-item list-group-item-action d-flex flex-wrap gap-2 justify-content-between">
+                    <span><strong>{d.subject || "(bez tematu)"}</strong><br />
+                        <small>{boxes?.find(b => b.id === d.mailboxId)?.address}</small></span>
+                    <span>Wysyłka: {stateLabel[d.state]}{d.state === "SENT" && " · brak potwierdzonej kopii"}</span>
+                </Link>)}
+            </div>}
+    </section>;
 }

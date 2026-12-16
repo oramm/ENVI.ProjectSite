@@ -1,0 +1,102 @@
+import type { MailAttachmentInfo } from "../../Typings/bussinesTypes";
+import MainSetup from "../React/MainSetupReact";
+import ToolsFetch from "../React/Tools/ToolsFetch";
+import { json } from "./correspondenceApi";
+
+export type ReplyKind = "REPLY" | "REPLY_ALL" | "FORWARD";
+export interface DispatchSummary {
+    id: number;
+    version: number;
+    kind: "LETTER" | ReplyKind;
+    mailboxId: number;
+    letterId: number | null;
+    sourceMailId: number | null;
+    subject: string;
+    state: "DRAFT" | "SENDING" | "SENT" | "TO_CLARIFY";
+    clarifyReason: "UNKNOWN" | "PARTIAL" | "REJECTED" | null;
+    copyState: "NONE" | "PENDING" | "OK" | "FAILED";
+}
+
+export type Pin = {
+    kind: "DRIVE"; gdFileId: string; name: string; mimeType: string; size: number;
+    md5Checksum: string; version: string; modifiedTime: string;
+} | (MailAttachmentInfo & {
+    kind: "MAIL"; sourceMailId: number; mailboxId: number; folder: string; uidValidity: string; uid: number;
+});
+
+export interface DispatchFiles {
+    version: number;
+    files: (Pin & { key: string })[];
+    repliesTo: { id: number; number: string }[];
+    singleReplyWarning: boolean;
+    hint: string;
+}
+
+type Address = { name: string; address: string };
+export type AttemptOutcome = NonNullable<DispatchSummary["clarifyReason"]> | "ACCEPTED" | "PRE_FAILURE";
+export interface Dispatch extends DispatchSummary {
+    attempt: number;
+    attempts?: { attempt: number; claimedAt: string; finishedAt: string | null; outcome: AttemptOutcome | null }[];
+    repliesToLetterId: number | null;
+    fromName: string;
+    fromAddress: string;
+    to: Address[];
+    cc: Address[];
+    bodyText: string;
+    footer: string;
+    attachments: Pin[];
+    warnings: string[];
+    estimatedSize: number;
+    pdfOlderToken: string | null;
+    pdfOlderAck: string | null;
+    needsReplyChoice: boolean;
+    sentAt: string | null;
+    lastError: string | null;
+    acceptedRecipients: string[];
+    rejectedRecipients: string[];
+    copyAttempts: number;
+    copyError: string | null;
+}
+
+export type TextChanges = Partial<Record<"to" | "cc" | "subject" | "bodyText", string>>;
+export type Selection = { key: string; version?: string; refresh?: boolean }[];
+export type DraftChanges = TextChanges & {
+    letterId?: number | null;
+    repliesToLetterId?: number | null;
+    pdfOlderAck?: string | null;
+    selection?: Selection;
+};
+export type Resolution = { action: "BACK_TO_DRAFT" } | { action: "RESEND"; acceptDuplicateRisk: true }
+    | { action: "CONFIRM_SENT"; basis: string; sentAt: string };
+type NewDispatch = { letterId: number } | { sourceMailId: number; mailboxId: number; kind: ReplyKind };
+
+export const stateLabel = { DRAFT: "szkic", SENDING: "wysyłanie", SENT: "wysłano z PS", TO_CLARIFY: "do wyjaśnienia" };
+export const dispatchPath = (id: number) => `/correspondence/dispatch/${id}`;
+export const attachmentPath = (d: Dispatch, index: number, mode: "preview" | "download") =>
+    `${MainSetup.serverUrl}mailDispatches/${d.id}/attachments/${index}/content?version=${d.version}&${mode}=1`;
+
+export function dispatchError(error: unknown) {
+    const status = (error as { status?: number })?.status;
+    if (status === 404) return "Wysyłka lub powiązane dane są niedostępne. Sprawdź dostęp do skrzynki i pisma.";
+    if (status === 403) return "Nie masz uprawnień do tej czynności.";
+    if (error instanceof Error && status && status < 500 && !error.message.startsWith("Błąd serwera")) return error.message;
+    return "Nie udało się połączyć z PS. Sprawdź stan wysyłki.";
+}
+
+const request = <T>(path: string, method = "GET", data?: object): Promise<T> =>
+    ToolsFetch.fetchJsonWithSafeError(MainSetup.serverUrl + path, { ...json(method, data), cache: "no-store" });
+
+export const dispatchApi = {
+    list: (letterId?: number) => request<DispatchSummary[]>("mailDispatches", "POST", { letterId }),
+    create: (input: NewDispatch) => request<Dispatch>("mailDispatch", "POST", input),
+    get: (id: number) => request<Dispatch>(`mailDispatches/${id}`),
+    files: (id: number) => request<DispatchFiles>(`mailDispatches/${id}/files`),
+    save: ({ id, version }: Dispatch, changes: DraftChanges) =>
+        request<Dispatch>(`mailDispatches/${id}`, "PUT", { version, ...changes }),
+    send: ({ id, version }: Dispatch) =>
+        request<Pick<Dispatch, "version" | "attempt"> & { state: "SENDING" }>(`mailDispatches/${id}/send`, "POST", { version }),
+    resolve: ({ id, version }: Dispatch, choice: Resolution) =>
+        request<Dispatch>(`mailDispatches/${id}/resolve`, "POST", { version, ...choice }),
+    copy: (id: number) => request<{ copyState: "PENDING" }>(`mailDispatches/${id}/copy`, "POST", {}),
+    remove: ({ id, version }: Dispatch) => request<{ deleted: true }>(`mailDispatches/${id}?version=${version}`, "DELETE"),
+};

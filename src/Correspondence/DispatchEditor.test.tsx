@@ -1,0 +1,205 @@
+import React from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import DispatchEditor from "./DispatchEditor";
+import { Dispatch, DispatchFiles, Pin } from "./dispatchApi";
+
+const file: Pin = { kind: "DRIVE", gdFileId: "pdf", version: "3", name: "Pismo.pdf", size: 54000,
+    mimeType: "application/pdf", md5Checksum: "abc", modifiedTime: "2026-01-15T12:00:00Z" };
+const draft: Dispatch = {
+    id: 8, version: 4, attempt: 0, state: "DRAFT", kind: "LETTER", clarifyReason: null, mailboxId: 7,
+    letterId: 6, repliesToLetterId: null, sourceMailId: null, fromAddress: "test@example.org", fromName: "Projekt",
+    to: [{ name: "", address: "a@example.org" }], cc: [], subject: "Pismo", bodyText: "Tekst", footer: "Stopka",
+    attachments: [file], warnings: [], estimatedSize: 72000, pdfOlderToken: null, pdfOlderAck: null, needsReplyChoice: false,
+    sentAt: null, lastError: null, acceptedRecipients: [], rejectedRecipients: [], copyState: "NONE", copyAttempts: 0, copyError: null,
+};
+const catalog: DispatchFiles = { version: 4, files: [{ ...file, key: "DRIVE:pdf" }], repliesTo: [], singleReplyWarning: false, hint: "" };
+const http = vi.fn();
+const response = (data: object, status = 200) => ({ status, ok: status < 400, json: async () => data });
+const answer = (data: object, status?: number) => http.mockResolvedValueOnce(response(data, status));
+const payload = (index: number) => JSON.parse(http.mock.calls[index][1].body);
+const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const button = (name: string) => screen.getByRole("button", { name });
+const change = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const click = (name: string) => act(async () => { fireEvent.click(button(name)); });
+
+async function open(data = draft, files = catalog) {
+    answer(data);
+    if (data.state === "DRAFT") answer(files);
+    await act(async () => {
+        render(<MemoryRouter initialEntries={["/correspondence/dispatch/8"]}>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+        </MemoryRouter>);
+    });
+}
+
+describe("DispatchEditor", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubGlobal("fetch", http.mockReset());
+    });
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+    it("blokuje wysyłkę do końca obu zapisów, następnie wysyła nową wersję i odpytuje po przyjęciu", async () => {
+        await open();
+        let finish!: (data: object) => void;
+        http.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        change("Temat", "Nowy temat");
+        await tick(999);
+        expect(http).toHaveBeenCalledTimes(2);
+        expect(button("Wyślij")).toBeDisabled();
+        await tick(1);
+        expect(http.mock.calls[2][1]).toMatchObject({ method: "PUT", credentials: "include" });
+        expect(payload(2)).toEqual({ version: 4, subject: "Nowy temat" });
+        change("Treść wiadomości", "Dopisek");
+        await click("Wyślij");
+        expect(http).toHaveBeenCalledTimes(3);
+        const first = { ...draft, subject: "Nowy temat", version: 5 };
+        await act(async () => { finish(response(first)); });
+        expect(screen.getByLabelText("Treść wiadomości")).toHaveValue("Dopisek");
+        expect(button("Wyślij")).toBeDisabled();
+        answer({ ...first, bodyText: "Dopisek", version: 6 });
+        await tick(1000);
+        expect(payload(3)).toEqual({ version: 5, bodyText: "Dopisek" });
+        expect(screen.getByText(/Zapisano/)).toBeInTheDocument();
+        expect(button("Wyślij")).toBeEnabled();
+        answer({ version: 7, state: "SENDING", attempt: 1 }, 202);
+        await click("Wyślij");
+        expect(http.mock.calls[4][0]).toMatch(/mailDispatches\/8\/send$/);
+        expect(payload(4)).toEqual({ version: 6 });
+        expect(screen.getByText("Wysyłka: wysyłanie")).toBeInTheDocument();
+        await tick(1999);
+        expect(http).toHaveBeenCalledTimes(5);
+        answer({ ...first, state: "SENDING", version: 7 });
+        await tick(1);
+        expect(http.mock.calls[5][1].method).toBe("GET");
+        answer({ ...first, state: "SENT", copyState: "OK" });
+        await tick(2000);
+        expect(screen.getByText("Wysyłka: wysłano z PS")).toBeInTheDocument();
+        await tick(4000);
+        expect(http).toHaveBeenCalledTimes(7);
+    });
+
+    it("po konflikcie zachowuje tekst do skopiowania i nie ponawia zapisu", async () => {
+        await open();
+        answer({ errorMessage: "Stan lub wersja zlecenia uległy zmianie. Odśwież widok." }, 409);
+        change("Temat", "Mój tekst");
+        await tick(4000);
+        expect(screen.getByText(/wersja zlecenia/)).toBeInTheDocument();
+        expect(screen.getByLabelText("Temat")).toHaveValue("Mój tekst");
+        expect(button("Wyślij")).toBeDisabled();
+        expect(http).toHaveBeenCalledTimes(3);
+    });
+
+    it("wymaga podstawy i rzeczywistej daty potwierdzenia", async () => {
+        await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "UNKNOWN" });
+        const date = "2024-06-10T11:30";
+        change("Rzeczywista data i godzina wysyłki", date);
+        change("Podstawa potwierdzenia wysyłki", "   ");
+        expect(button("Potwierdź wysłanie")).toBeDisabled();
+        change("Podstawa potwierdzenia wysyłki", "Telefon od adresata");
+        answer({ ...draft, state: "SENT", copyState: "OK" });
+        await click("Potwierdź wysłanie");
+        expect(http.mock.calls[1][0]).toMatch(/\/resolve$/);
+        expect(payload(1)).toEqual({ version: 4, action: "CONFIRM_SENT", basis: "Telefon od adresata", sentAt: new Date(date).toISOString() });
+    });
+
+    it("przywraca szkic po zgodzie na ryzyko duplikatu bez wysyłania", async () => {
+        await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "UNKNOWN" });
+        const label = "Przywróć szkic do ponownej wysyłki";
+        expect(button(label)).toBeDisabled();
+        fireEvent.click(screen.getByLabelText(/dwa razy/));
+        answer({ ...draft, attempt: 2 });
+        answer(catalog);
+        await click(label);
+        expect(payload(1)).toEqual({ version: 4, action: "RESEND", acceptDuplicateRisk: true });
+        expect(button("Wyślij")).toBeEnabled();
+        expect(http.mock.calls.some(([url]) => url.endsWith("/send"))).toBe(false);
+    });
+
+    it("pokazuje ostrzeżenia, zapisuje jedno pismo i zgodę dla właściwej pary wersji", async () => {
+        const warning = { ...draft, pdfOlderToken: "para", needsReplyChoice: true, estimatedSize: 56000000,
+            warnings: ["Pominięto wewnętrzne adresy ENVI w DW.", "Dokument zmieniono po utworzeniu PDF."] };
+        await open(warning, { ...catalog, singleReplyWarning: true, repliesTo: [{ id: 2, number: "A" }, { id: 3, number: "A" }] });
+        expect(screen.getByText(/Pominięto wewnętrzne/)).toBeInTheDocument();
+        expect(screen.getByText(/tylko wybrane/)).toBeInTheDocument();
+        expect(screen.getByText(/przekraczać limit/)).toBeInTheDocument();
+        expect(button("Wyślij")).toBeDisabled();
+        const chosen = { ...warning, repliesToLetterId: 2, needsReplyChoice: false, version: 5 };
+        answer(chosen);
+        await act(async () => { change("Pismo źródłowe", "2"); });
+        expect(payload(2)).toEqual({ version: 4, repliesToLetterId: 2 });
+        expect(button("Wyślij")).toBeDisabled();
+        answer({ ...chosen, pdfOlderAck: "para", version: 6 });
+        await act(async () => { fireEvent.click(screen.getByLabelText(/Chcę wysłać ten PDF/)); });
+        expect(payload(3)).toEqual({ version: 5, pdfOlderAck: "para" });
+        expect(button("Wyślij")).toBeEnabled();
+    });
+
+    it("podgląd podaje wersję szkicu, a dopiero jawne odświeżenie zmienia przypięcie", async () => {
+        const newer = { ...file, version: "8" };
+        await open(draft, { ...catalog, files: [{ ...newer, key: "DRIVE:pdf" }] });
+        answer({ errorMessage: "Załącznik uległ zmianie." }, 409);
+        await click("Podgląd");
+        expect(http.mock.calls[2][0]).toMatch(/attachments\/0\/content\?version=4&preview=1$/);
+        expect(screen.getByText("Załącznik uległ zmianie.")).toBeInTheDocument();
+        answer({ ...draft, version: 5, attachments: [newer] });
+        await click("Użyj nowej wersji");
+        expect(payload(3)).toEqual({ version: 4, selection: [{ key: "DRIVE:pdf", version: "8", refresh: true }] });
+    });
+
+    it("ponawia tylko kopię i sprawdza jej stan", async () => {
+        await open({ ...draft, state: "SENT", copyState: "PENDING" });
+        answer({ copyState: "PENDING" }, 202);
+        await click("Ponów kopię");
+        expect(http.mock.calls[1][0]).toMatch(/\/copy$/);
+        answer({ ...draft, state: "SENT", copyState: "OK" });
+        await tick(2000);
+        expect(screen.getByText(/Kopia zapisana/)).toBeInTheDocument();
+    });
+
+    it("po błędzie przygotowania przywraca edycję i pokazuje wynik z serwera", async () => {
+        await open({ ...draft, state: "SENDING", attempt: 1 });
+        answer({ ...draft, attempt: 2, version: 6, lastError: "Wiadomość po złożeniu przekracza limit rozmiaru." });
+        answer(catalog);
+        await tick(2000);
+        expect(screen.getByText(/po złożeniu przekracza/)).toBeInTheDocument();
+        expect(screen.getByLabelText("Temat")).not.toHaveAttribute("readonly");
+        expect(screen.queryByText("Usuń szkic")).toBeNull();
+        await tick(4000);
+        expect(http).toHaveBeenCalledTimes(3);
+    });
+
+    it("po odrzuceniu wraca do szkicu, bez ponowienia wysyłki", async () => {
+        await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "REJECTED", attempt: 1 });
+        answer({ ...draft, attempt: 2, version: 5 });
+        answer(catalog);
+        await click("Wróć do szkicu");
+        expect(payload(1)).toEqual({ version: 4, action: "BACK_TO_DRAFT" });
+        expect(button("Wyślij")).toBeEnabled();
+    });
+
+    it("przy częściowym przyjęciu i niejednoznacznej kopii nie pozwala potwierdzić ani ponowić", async () => {
+        await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "FAILED",
+            acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] });
+        expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
+        expect(screen.getByText(/tylko część adresatów/)).toBeInTheDocument();
+        expect(screen.queryByText("Ponów kopię")).toBeNull();
+        expect(screen.queryByText("Potwierdź wysłanie")).toBeNull();
+        expect(screen.queryByText("Wyślij")).toBeNull();
+    });
+
+    it("wybór dodatkowego pliku zachowuje przypięcie pozostałych, a brak odpowiedzi wymaga jawnego wyboru", async () => {
+        const next = { ...file, gdFileId: "drugi", version: "9", name: "Drugi.pdf" };
+        const files = { ...catalog, files: [...catalog.files, { ...next, key: "DRIVE:drugi" }] };
+        await open({ ...draft, needsReplyChoice: true }, files);
+        expect(button("Wyślij")).toBeDisabled();
+        answer({ ...draft, version: 5 });
+        await act(async () => { change("Pismo źródłowe", "none"); });
+        expect(payload(2)).toEqual({ version: 4, repliesToLetterId: null });
+        answer({ ...draft, version: 6, attachments: [file, next] });
+        await click("Dołącz");
+        expect(payload(3)).toEqual({ version: 5, selection: [{ key: "DRIVE:pdf" }, { key: "DRIVE:drugi", version: "9" }] });
+    });
+});

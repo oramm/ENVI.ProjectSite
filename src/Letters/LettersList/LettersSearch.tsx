@@ -17,6 +17,7 @@ import {
 } from "./Modals/LetterModalButtons";
 import { SignOurLetterPdfButton, UploadSignedLetterButton } from "../Signing/SigningRowActions";
 import MainSetup from "../../React/MainSetupReact";
+import { SendLetterButton } from "./SendLetterButton";
 
 export default function LettersSearch({ title }: { title: string }) {
     useEffect(() => {
@@ -105,6 +106,7 @@ export default function LettersSearch({ title }: { title: string }) {
             EditButtonComponent={readOnly ? undefined : LetterEditModalButton}
             RowActionMenuComponents={readOnly ? [] : [
                 RespondToLetterButton,
+                SendLetterButton,
                 ExportOurLetterContractToPDFButton,
                 SignOurLetterPdfButton,
                 UploadSignedLetterButton,

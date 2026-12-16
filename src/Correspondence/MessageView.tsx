@@ -3,11 +3,12 @@ import { Alert, Badge, Button, Card, Spinner } from "react-bootstrap";
 import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
 import RepositoryReact from "../React/RepositoryReact";
 import { AttachmentPreview } from "./AttachmentPreview";
-import { attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
+import { attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
+import { dispatchApi, dispatchError, dispatchPath, ReplyKind } from "./dispatchApi";
 import { RecordPicker } from "./RecordPicker";
 import { buildMailSrcDoc } from "./sanitizeMailHtml";
 
-type LetterOption = { id: number; number: string | number; description?: string };
+const actions: [ReplyKind, string][] = [["REPLY", "Odpowiedz"], ["REPLY_ALL", "Odpowiedz wszystkim"], ["FORWARD", "Przekaż"]];
 type CaseOption = { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string };
 
 const formatDate = (value: string) => new Date(value).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
@@ -52,10 +53,9 @@ export function MessageView({ messageId, scope, viewedMailboxId, onChanged }: {
         setLetters([]);
         setCases([]);
         setPickError("");
-        const letterScope = scope?.contractId ? { contractId: scope.contractId } : scope?.projectOurId ? { _project: { ourId: scope.projectOurId } } : null;
         const caseScope = scope?.contractId ? { contractId: scope.contractId, milestoneParentType: "CONTRACT" } : scope?.projectOurId ? { projectId: scope.projectOurId } : null;
         const failed = (what: string) => (e: unknown) => { if (!cancelled) setPickError(`Nie udało się pobrać listy ${what}: ${e instanceof Error ? e.message : "błąd serwera"}`); };
-        if (letterScope) RepositoryReact.request<LetterOption[]>("contractsLetters", "POST", { orConditions: [letterScope] })
+        mailboxLetters(scope)
             .then(items => { if (!cancelled) setLetters(items); }).catch(failed("pism"));
         if (caseScope) RepositoryReact.request<CaseOption[]>("cases", "POST", { orConditions: [caseScope] })
             .then(items => { if (!cancelled) setCases(items); }).catch(failed("spraw"));
@@ -91,6 +91,21 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
     const attachments = (message.attachments ?? []).filter(item => !item.inline);
     const deletedFromServer = !!message.locations?.length && message.locations.every(item => item.deletedAt);
     const match = message._sentMatch;
+    const mailboxId = viewedMailboxId ?? message._mailbox?.id;
+    const available = mailboxId && (!message.locations?.length || message.locations.some(l => l.mailboxId === mailboxId && !l.deletedAt));
+    const [replyError, setReplyError] = useState("");
+
+    async function reply(kind: ReplyKind) {
+        if (!mailboxId || !available || busy) return;
+        const origin = window.location.hash;
+        setBusy(true);
+        setReplyError("");
+        try {
+            const draft = await dispatchApi.create({ sourceMailId: message.id, mailboxId, kind });
+            if (window.location.hash === origin) window.location.hash = dispatchPath(draft.id);
+        } catch (e) { setReplyError(dispatchError(e)); }
+        finally { setBusy(false); }
+    }
 
     async function run(action: () => Promise<unknown>) {
         setBusy(true);
@@ -101,8 +116,8 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
     }
 
     return (
-        <Card className="mb-2">
-            <Card.Header role="button" onClick={() => setOpen(!open)} className="d-flex justify-content-between gap-2">
+        <Card className="mb-2" style={{ overflowWrap: "anywhere" }}>
+            <Card.Header role="button" onClick={() => setOpen(!open)} className="d-flex flex-wrap justify-content-between gap-2">
                 <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="text-muted">{message.from}</small></span>
                 <small className="text-muted text-nowrap">{formatDate(message.date)}</small>
             </Card.Header>
@@ -113,12 +128,17 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
                     {message._mailbox && <div><strong>Skrzynka:</strong> {message._mailbox.address}</div>}
                 </div>
                 {deletedFromServer && <Alert variant="secondary" className="py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
+                <div className="d-flex flex-wrap gap-2 mb-2">
+                    {actions.map(([kind, label]) => <Button key={kind} size="sm" variant="outline-primary"
+                        disabled={!available || busy} onClick={() => void reply(kind)}>{label}</Button>)}
+                </div>
+                {replyError && <Alert variant="warning">{replyError}</Alert>}
                 {srcDoc
                     ? <iframe title="Treść wiadomości" sandbox="allow-popups" srcDoc={srcDoc} style={{ width: "100%", height: 480, border: "1px solid #dee2e6" }} />
                     : <pre style={{ whiteSpace: "pre-wrap" }}>{message.body}</pre>}
                 {attachments.length > 0 && <div className="mt-2">
                     <strong>Załączniki</strong>
-                    {attachments.map(item => <div key={item.part} className="d-flex gap-2 align-items-center">
+                    {attachments.map(item => <div key={item.part} className="d-flex flex-wrap gap-2 align-items-center">
                         <span>{item.filename}</span><small className="text-muted">{formatSize(item.size)}</small>
                         {isPreviewable(item.contentType) && <Button size="sm" variant="outline-secondary"
                             onClick={() => setPreview({ url: attachmentUrl(message.id, item.part, "preview"), filename: item.filename })}>Podgląd</Button>}

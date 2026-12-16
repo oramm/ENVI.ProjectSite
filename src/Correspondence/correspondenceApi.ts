@@ -17,8 +17,14 @@ export interface SyncResult {
 /** Zawężenie ekranu (skrzynka, projekt, kontrakt): ten sam zakres dla stanu i synchronizacji. */
 export type MailboxScope = { mailboxId?: number; projectOurId?: string; contractId?: number };
 
+export type LetterOption = { id: number; number: string | number; description?: string; isOur: boolean };
+export function mailboxLetters(scope: MailMessageData["_mailbox"]) {
+    const filter = scope?.contractId ? { contractId: scope.contractId } : scope?.projectOurId ? { _project: { ourId: scope.projectOurId } } : null;
+    return filter ? RepositoryReact.request<LetterOption[]>("contractsLetters", "POST", { orConditions: [filter] }) : Promise.resolve([]);
+}
+
 const base = () => `${MainSetup.serverUrl}correspondenceMessages`;
-const json = (method: string, body?: object): RequestInit => ({
+export const json = (method: string, body?: object): RequestInit => ({
     method,
     credentials: "include",
     headers: { "Content-Type": "application/json" },
@@ -87,7 +93,7 @@ export async function fetchAttachmentBlob(url: string): Promise<Blob> {
     const response = await fetch(url, { credentials: "include" });
     if (!response.ok) {
         const details = await response.json().catch(() => ({}));
-        throw new Error(details.errorMessage || (typeof details.error === "string" ? details.error : details.error?.message) || `Błąd serwera (${response.status})`);
+        throw new Error(details.errorMessage || (typeof details.error === "string" ? details.error : details.error?.message) || "Nie udało się pobrać załącznika.");
     }
     return response.blob();
 }
