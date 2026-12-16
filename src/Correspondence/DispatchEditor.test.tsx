@@ -203,9 +203,11 @@ describe("DispatchEditor", () => {
             expect(button("Ponów kopię")).toBeEnabled();
             await click("Wróć do szkicu");
             expect(http).toHaveBeenCalledTimes(1);
-            answer({ ...pending, copyState });
+            answer({ ...pending, copyState, copyError: copyState === "FAILED" ? "Po 5 próbach PS nie potwierdził zapisu kopii." : null });
             await tick(2000);
             expect(button("Wróć do szkicu")).toBeEnabled();
+            if (copyState === "FAILED") expect(screen.getByText(/Po 5 próbach/)).toBeInTheDocument();
+            expect(screen.queryByText("Ponów kopię")).toBeNull();
             expect(screen.queryByText(/Do szkicu.*kopi.*Wysłanych/)).toBeNull();
         });
 

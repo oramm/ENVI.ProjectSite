@@ -65,13 +65,13 @@ function LetterAction({ letter, layout }: { letter: OurLetterContract; layout: P
         } finally { setBusy(false); }
     }
 
-    if (!available) return null;
+    if (!available && !blocked) return null;
     const label = existing ? `Wysyłka: ${stateLabel[existing.state]}` : "Wyślij pismo";
     const icon = existing?.state === "SENT" ? faCircleCheck : existing?.state === "TO_CLARIFY" ? faTriangleExclamation
         : existing?.state === "DRAFT" ? faEnvelope : faPaperPlane;
     return <span title={blocked || label} onClick={e => e.stopPropagation()}>
         <button type="button" className={`border-0 p-0 bg-transparent icon icon-${layout} ${blocked || busy ? "text-muted" : "text-primary"}`}
-            aria-label={label} disabled={busy || !!blocked} onClick={open}>
+            aria-label={label} aria-description={blocked || undefined} disabled={busy || !!blocked} onClick={open}>
             <FontAwesomeIcon icon={icon} size="lg" />
         </button>
         <Toast show={!!error} onClose={() => setError("")} autohide delay={6000}

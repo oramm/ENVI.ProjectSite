@@ -42,6 +42,16 @@ describe("SendLetterButton", () => {
         expect(create).not.toHaveBeenCalled();
     });
 
+    it("po błędzie sprawdzania skrzynek pokazuje zablokowaną akcję z wyjaśnieniem", async () => {
+        vi.mocked(correspondence.fetchSyncStatus).mockRejectedValue(new Error("offline"));
+        const list = vi.spyOn(dispatchApi, "list");
+        open();
+        const button = await screen.findByRole("button", { name: "Wyślij pismo" });
+        expect(button).toBeDisabled();
+        expect(screen.getByTitle("Nie udało się sprawdzić dostępności wysyłki.")).toContainElement(button);
+        expect(list).not.toHaveBeenCalled();
+    });
+
     it("udostępnia wysyłkę wielu pismom po jednym pobraniu skrzynek", async () => {
         vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
         open(true, 3);

@@ -77,6 +77,8 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
             {draft.copyError || "Trwa zapisywanie kopii w Wysłanych."}{" "}
             <Button size="sm" variant="outline-primary" disabled={disabled} onClick={copy}>Ponów kopię</Button>
         </div>}
-        {draft.copyState === "FAILED" && <Alert variant="warning">Sprawdź kopię w Wysłanych. PS nie mógł jej jednoznacznie potwierdzić.</Alert>}
+        {draft.copyState === "FAILED" && <Alert variant="warning">
+            Sprawdź kopię w Wysłanych. {draft.copyError || "PS nie mógł jej jednoznacznie potwierdzić."}
+        </Alert>}
     </section>;
 }
