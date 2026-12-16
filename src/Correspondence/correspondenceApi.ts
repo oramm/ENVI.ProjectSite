@@ -5,10 +5,15 @@ import ToolsFetch from "../React/Tools/ToolsFetch";
 
 export type MailFolder = "INBOX" | "SENT" | "ATTENTION";
 
+export interface MailboxSyncStatus { id: number; address: string; lastRunAt: string | null; error?: string | null; busy?: boolean }
+
 export interface SyncResult {
-    mailboxes: { id: number; address: string; lastRunAt: string | null; error?: string | null; busy?: boolean }[];
+    mailboxes: MailboxSyncStatus[];
     remaining: number;
 }
+
+/** Zawężenie ekranu (skrzynka, projekt, kontrakt): ten sam zakres dla stanu i synchronizacji. */
+export type MailboxScope = { mailboxId?: number; projectOurId?: string; contractId?: number };
 
 const base = () => `${MainSetup.serverUrl}correspondenceMessages`;
 const json = (method: string, body?: object): RequestInit => ({
@@ -31,13 +36,11 @@ export function normalizeCriteria(criteria: Record<string, any>) {
 
 /** Repozytorium listy wątków: sprowadza kryteria formularza do kontraktu i nie zapisuje wyników w sessionStorage. */
 export class CorrespondenceRepository extends RepositoryReact<MailMessageData> {
-    constructor(private onLoaded?: (items: MailMessageData[]) => void) {
+    constructor() {
         super({ name: "correspondenceMessages_temp", actionRoutes: { getRoute: "correspondenceMessages", addNewRoute: "", editRoute: "", deleteRoute: "" } });
     }
     async loadItemsFromServerPOST(orConditions: any[] = [], specialActionRoute?: string) {
-        const items = await super.loadItemsFromServerPOST(orConditions.map(normalizeCriteria), specialActionRoute, { skipCache: true });
-        this.onLoaded?.(items);
-        return items;
+        return super.loadItemsFromServerPOST(orConditions.map(normalizeCriteria), specialActionRoute, { skipCache: true });
     }
 }
 
@@ -56,11 +59,19 @@ export const setMessageLetter = (id: number, letterId: number, unlink = false) =
 export const confirmSent = (id: number, letterId: number) =>
     ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/confirmSent`, json("POST", { letterId }));
 
-export const syncMailboxes = (): Promise<SyncResult> =>
-    ToolsFetch.fetchJsonWithSafeError(`${MainSetup.serverUrl}correspondence/sync`, json("POST", {}));
+const scopeBody = ({ mailboxId, projectOurId, contractId }: MailboxScope) => ({ mailboxId, projectOurId, contractId });
 
-export const attachmentUrl = (messageId: number, part: string, download = false) =>
-    `${base()}/${messageId}/attachments/${encodeURIComponent(part)}${download ? "?download=1" : ""}`;
+/** Pobiera nową pocztę tylko skrzynek widocznych w zawężeniu ekranu. */
+export const syncMailboxes = (scope: MailboxScope = {}): Promise<SyncResult> =>
+    ToolsFetch.fetchJsonWithSafeError(`${MainSetup.serverUrl}correspondence/sync`, json("POST", scopeBody(scope)));
+
+/** Stan synchronizacji skrzynek w zawężeniu ekranu - niezależny od wyników listy, bez synchronizowania. */
+export const fetchSyncStatus = (scope: MailboxScope = {}): Promise<{ mailboxes: MailboxSyncStatus[] }> =>
+    ToolsFetch.fetchJsonWithSafeError(`${MainSetup.serverUrl}correspondence/status`, json("POST", scopeBody(scope)));
+
+/** `preview`: serwer odrzuca (415) plik, którego bajty nie są PDF ani obrazem - decyzja o podglądzie należy do backendu. */
+export const attachmentUrl = (messageId: number, part: string, mode: "preview" | "download") =>
+    `${base()}/${messageId}/attachments/${encodeURIComponent(part)}?${mode === "preview" ? "preview=1" : "download=1"}`;
 
 /** Załącznik jako blob z ciasteczkami sesji (API jest na innej domenie niż front - bez <iframe src=API>). */
 export async function fetchAttachmentBlob(url: string): Promise<Blob> {

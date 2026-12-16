@@ -1336,7 +1336,8 @@ export interface MailMessageData extends RepositoryDataItem {
     hasAttachments?: boolean;
     _mailbox?: MailMessageMailbox;
     _letters?: { id: number; number: string | number }[];
-    _case?: { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string } | null;
+    /** `fromLetter`: sprawa wynika z powiązanego pisma - odpina się ją w piśmie, nie w mailu. */
+    _case?: { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string; fromLetter?: boolean } | null;
     _sentMatch?: MailSentMatch;
 }
 

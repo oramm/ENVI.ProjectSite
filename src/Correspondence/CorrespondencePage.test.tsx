@@ -2,23 +2,23 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import CorrespondencePage from "./CorrespondencePage";
-import { normalizeCriteria } from "./correspondenceApi";
+import CorrespondencePage, { formatSyncTime } from "./CorrespondencePage";
+import { attachmentUrl, normalizeCriteria } from "./correspondenceApi";
 
-const mocks = vi.hoisted(() => ({ table: vi.fn(), sync: vi.fn() }));
+const mocks = vi.hoisted(() => ({ table: vi.fn(), sync: vi.fn(), status: vi.fn() }));
 vi.mock("../View/Resultsets/FilterableTable/FilterableTable", () => ({
     default: (props: any) => { mocks.table(props); return <div data-testid="table" />; },
 }));
 vi.mock("./MessageView", () => ({ MessageView: () => null }));
 vi.mock("./correspondenceApi", async importOriginal => ({
-    ...(await importOriginal<typeof import("./correspondenceApi")>()), syncMailboxes: mocks.sync,
+    ...(await importOriginal<typeof import("./correspondenceApi")>()), syncMailboxes: mocks.sync, fetchSyncStatus: mocks.status,
 }));
 
 const open = (url = "/correspondence") => render(<MemoryRouter initialEntries={[url]}><CorrespondencePage /></MemoryRouter>);
 const lastCriteria = () => mocks.table.mock.calls[mocks.table.mock.calls.length - 1][0].fixedCriteria;
 
 describe("CorrespondencePage", () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => { vi.clearAllMocks(); mocks.status.mockResolvedValue({ mailboxes: [] }); });
 
     it("zmiana zakładki zmienia folder w kryteriach, a Szkice nie pytają o nic", () => {
         open("/correspondence?mailboxId=3&caseId=7");
@@ -33,14 +33,36 @@ describe("CorrespondencePage", () => {
         expect(screen.getByText(/Szkice pism powstają w PS/)).toBeInTheDocument();
     });
 
-    it("nie synchronizuje przy otwarciu; Odśwież synchronizuje i pokazuje godzinę oraz błąd skrzynki", async () => {
-        mocks.sync.mockResolvedValue({ remaining: 0, mailboxes: [{ id: 1, address: "nys@envi.com.pl", lastRunAt: "2026-12-16T10:05:00Z", error: "Logowanie odrzucone" }] });
-        open();
+    it("nie synchronizuje przy otwarciu; Odśwież synchronizuje tylko skrzynki zawężenia i pokazuje godzinę oraz błąd skrzynki", async () => {
+        mocks.sync.mockResolvedValue({ remaining: 0, mailboxes: [{ id: 1, address: "nys@envi.com.pl", lastRunAt: new Date().toISOString(), error: "Logowanie odrzucone" }] });
+        open("/correspondence?contractId=12");
         expect(mocks.sync).not.toHaveBeenCalled();
         fireEvent.click(screen.getByText("Odśwież"));
-        expect(await screen.findByText(/Zsynchronizowano \d\d:\d\d/)).toBeInTheDocument();
+        expect(await screen.findByText(/Zsynchronizowano \d\d:\d\d$/)).toBeInTheDocument();
         expect(screen.getByText(/nys@envi.com.pl: Logowanie odrzucone/)).toBeInTheDocument();
         expect(mocks.sync).toHaveBeenCalledTimes(1);
+        expect(mocks.sync.mock.calls[0][0]).toEqual({ mailboxId: undefined, projectOurId: undefined, contractId: 12 }); // pkt 17
+    });
+
+    it("pkt 17: stan skrzynek z osobnej trasy przy otwarciu - błąd skrzynki bez wiadomości widać bez listy", async () => {
+        mocks.status.mockResolvedValue({ mailboxes: [{ id: 4, address: "nys@envi.com.pl", lastRunAt: null, error: "Logowanie odrzucone" }] });
+        open("/correspondence?mailboxId=4");
+        expect(await screen.findByText(/nys@envi.com.pl: Logowanie odrzucone/)).toBeInTheDocument();
+        expect(screen.getByText("Brak informacji o ostatniej synchronizacji")).toBeInTheDocument();
+        expect(mocks.status).toHaveBeenCalledWith({ mailboxId: 4, projectOurId: undefined, contractId: undefined });
+        expect(mocks.sync).not.toHaveBeenCalled();
+    });
+
+    it("pkt 14: tabela zapamiętuje w przeglądarce tylko kryteria, nie treść poczty", () => {
+        open();
+        expect(mocks.table.mock.calls[mocks.table.mock.calls.length - 1][0].snapshotMode).toBe("criteria-only");
+    });
+});
+
+describe("attachmentUrl", () => {
+    it("pkt 6: podgląd idzie trasą, na której backend odrzuca pliki niezgodne z PDF i obrazem", () => {
+        expect(attachmentUrl(5, "2.1", "preview")).toMatch(/\/correspondenceMessages\/5\/attachments\/2\.1\?preview=1$/);
+        expect(attachmentUrl(5, "2", "download")).toMatch(/\?download=1$/);
     });
 });
 
@@ -48,5 +70,13 @@ describe("normalizeCriteria", () => {
     it("zamienia _project na projectOurId i wyrzuca puste pola", () => {
         expect(normalizeCriteria({ folder: "SENT", _project: { ourId: "ABC" }, searchText: "  ", toReview: false, dateFrom: "", mailboxId: 3, extra: 1 }))
             .toEqual({ folder: "SENT", projectOurId: "ABC", mailboxId: 3 });
+    });
+});
+
+describe("formatSyncTime (przegląd ekranu: status z innego dnia z datą)", () => {
+    it("dziś sama godzina, inny dzień - data i godzina", () => {
+        const now = new Date(2026, 11, 16, 12, 0);
+        expect(formatSyncTime(new Date(2026, 11, 16, 0, 45), now)).toBe("00:45");
+        expect(formatSyncTime(new Date(2026, 11, 15, 23, 10), now)).toBe("15.12.2026 23:10");
     });
 });

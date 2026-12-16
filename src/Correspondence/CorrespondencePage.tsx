@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Col, Nav, Row } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { MailMessageData } from "../../Typings/bussinesTypes";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
-import { CorrespondenceRepository, MailFolder, syncMailboxes } from "./correspondenceApi";
+import { CorrespondenceRepository, fetchSyncStatus, MailboxSyncStatus, MailFolder, syncMailboxes } from "./correspondenceApi";
 import { makeCorrespondenceFilterBody } from "./CorrespondenceFilterBody";
 import { MessageView } from "./MessageView";
 
@@ -14,7 +14,11 @@ const FOLDERS: { key: MailFolder | "DRAFTS"; label: string }[] = [
     { key: "ATTENTION", label: "Wymagające reakcji" },
 ];
 
-const hhmm = (date: Date) => date.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+/** Godzina, a gdy synchronizacja była innego dnia niż dziś - data i godzina. */
+export function formatSyncTime(date: Date, now = new Date()): string {
+    const time = date.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    return date.toDateString() === now.toDateString() ? time : `${date.toLocaleDateString("pl-PL")} ${time}`;
+}
 const toNumber = (value: string | number | null | undefined) => (value !== null && value !== undefined && value !== "" && !Number.isNaN(Number(value)) ? Number(value) : undefined);
 
 /** Najstarszy udany przebieg synchronizacji z podanych skrzynek (null = którejś jeszcze nie synchronizowano). */
@@ -42,12 +46,22 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     }), [params, contractId]);
     const hasProjectScope = !!(scope.projectOurId || scope.contractId || scope.mailboxId);
 
-    // Czas i błędy skrzynek bierzemy z samej listy - ekran nie synchronizuje się sam przy otwarciu.
-    const repository = useMemo(() => new CorrespondenceRepository(items => {
-        const boxes = new Map(items.filter(item => item._mailbox).map(item => [item._mailbox!.id, item._mailbox!]));
-        setSyncedAt(oldestRun([...boxes.values()].map(box => box.lastRunAt)));
-        setMailboxProblems([...boxes.values()].filter(box => box.lastError).map(box => `${box.address}: ${box.lastError}`));
-    }), []);
+    const repository = useMemo(() => new CorrespondenceRepository(), []);
+    const mailboxScope = useMemo(() => ({ mailboxId: scope.mailboxId, projectOurId: scope.projectOurId, contractId: scope.contractId }), [scope]);
+
+    // Stan skrzynek z osobnej trasy, niezależnie od wyników listy: skrzynka bez wiadomości albo z błędem logowania też się liczy.
+    // Ekran nie synchronizuje się sam przy otwarciu.
+    const showStatus = useCallback((boxes: MailboxSyncStatus[]) => {
+        setSyncedAt(oldestRun(boxes.map(box => box.lastRunAt)));
+        setMailboxProblems(boxes.filter(box => box.error).map(box => `${box.address}: ${box.error}`));
+    }, []);
+    useEffect(() => {
+        let cancelled = false;
+        fetchSyncStatus(mailboxScope)
+            .then(result => { if (!cancelled) showStatus(result.mailboxes); })
+            .catch(e => { if (!cancelled) setSyncError(e instanceof Error ? e.message : "Nie udało się odczytać stanu skrzynek."); });
+        return () => { cancelled = true; };
+    }, [mailboxScope, showStatus]);
     const FilterBody = useMemo(() => makeCorrespondenceFilterBody({ showProject: !hasProjectScope, showToReview: folder === "SENT" }), [hasProjectScope, folder]);
     const fixedCriteria = useMemo(() => ({ ...scope, folder }), [scope, folder]);
 
@@ -55,9 +69,8 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
         setSyncing(true);
         setSyncError("");
         try {
-            const result = await syncMailboxes();
-            setSyncedAt(oldestRun(result.mailboxes.map(box => box.lastRunAt)) ?? new Date());
-            setMailboxProblems(result.mailboxes.filter(box => box.error).map(box => `${box.address}: ${box.error}`));
+            const result = await syncMailboxes(mailboxScope);
+            showStatus(result.mailboxes);
             setRemaining(result.remaining);
             setRefreshKey(key => key + 1);
         } catch (e) {
@@ -70,7 +83,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
             {!embedded && <h2 className="h4">Korespondencja</h2>}
             <div className="d-flex align-items-center gap-2 mb-2 flex-wrap">
                 <Button size="sm" variant="outline-primary" disabled={syncing} onClick={() => void refresh()}>{syncing ? "Odświeżam…" : "Odśwież"}</Button>
-                <small className="text-muted">{syncedAt ? `Zsynchronizowano ${hhmm(syncedAt)}` : "Brak informacji o ostatniej synchronizacji"}</small>
+                <small className="text-muted">{syncedAt ? `Zsynchronizowano ${formatSyncTime(syncedAt)}` : "Brak informacji o ostatniej synchronizacji"}</small>
                 {remaining > 0 && <small className="text-muted">Jest jeszcze więcej poczty do pobrania - kliknij „Odśwież” ponownie.</small>}
             </div>
             {syncError && <Alert variant="warning">{syncError}</Alert>}
@@ -88,6 +101,8 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                             repository={repository}
                             fixedCriteria={fixedCriteria}
                             searchOnMount
+                            // Treść poczty nie trafia do sessionStorage przeglądarki: zapamiętujemy tylko kryteria.
+                            snapshotMode="criteria-only"
                             isDeletable={false}
                             showTableHeader={false}
                             FilterBodyComponent={FilterBody}

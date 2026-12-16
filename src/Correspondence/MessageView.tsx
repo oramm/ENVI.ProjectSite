@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, Spinner } from "react-bootstrap";
 import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
 import RepositoryReact from "../React/RepositoryReact";
@@ -19,12 +19,18 @@ export function MessageView({ messageId, scope, onChanged }: { messageId: number
     const [error, setError] = useState("");
     const [letters, setLetters] = useState<LetterOption[]>([]);
     const [cases, setCases] = useState<CaseOption[]>([]);
+    const [pickError, setPickError] = useState("");
 
+    // Numer żądania: odpowiedź dla wcześniej klikniętej wiadomości, która przyjdzie później, jest pomijana.
+    const latest = useRef(0);
     const load = useCallback(async () => {
+        const request = ++latest.current;
         try {
             setError("");
-            setThread(await fetchThread(messageId));
+            const result = await fetchThread(messageId);
+            if (request === latest.current) setThread(result);
         } catch (e) {
+            if (request !== latest.current) return;
             setThread(null);
             setError(e instanceof Error ? e.message : "Nie udało się odczytać wiadomości.");
         }
@@ -33,17 +39,20 @@ export function MessageView({ messageId, scope, onChanged }: { messageId: number
     useEffect(() => { setThread(null); void load(); }, [load]);
 
     // Wybór pisma i sprawy tylko w zakresie projektu (albo kontraktu) skrzynki.
-    const scopeKey = `${scope?.projectOurId ?? ""}|${scope?.projectId ?? ""}|${scope?.contractId ?? ""}`;
+    // Trasa spraw pod nazwą `projectId` oczekuje oznaczenia projektu (Contracts.ProjectOurId), nie numeru z bazy.
+    const scopeKey = `${scope?.projectOurId ?? ""}|${scope?.contractId ?? ""}`;
     useEffect(() => {
         let cancelled = false;
         setLetters([]);
         setCases([]);
+        setPickError("");
         const letterScope = scope?.contractId ? { contractId: scope.contractId } : scope?.projectOurId ? { _project: { ourId: scope.projectOurId } } : null;
-        const caseScope = scope?.contractId ? { contractId: scope.contractId, milestoneParentType: "CONTRACT" } : scope?.projectId ? { projectId: scope.projectId } : null;
+        const caseScope = scope?.contractId ? { contractId: scope.contractId, milestoneParentType: "CONTRACT" } : scope?.projectOurId ? { projectId: scope.projectOurId } : null;
+        const failed = (what: string) => (e: unknown) => { if (!cancelled) setPickError(`Nie udało się pobrać listy ${what}: ${e instanceof Error ? e.message : "błąd serwera"}`); };
         if (letterScope) RepositoryReact.request<LetterOption[]>("contractsLetters", "POST", { orConditions: [letterScope] })
-            .then(items => { if (!cancelled) setLetters(items); }).catch(() => undefined);
+            .then(items => { if (!cancelled) setLetters(items); }).catch(failed("pism"));
         if (caseScope) RepositoryReact.request<CaseOption[]>("cases", "POST", { orConditions: [caseScope] })
-            .then(items => { if (!cancelled) setCases(items); }).catch(() => undefined);
+            .then(items => { if (!cancelled) setCases(items); }).catch(failed("spraw"));
         return () => { cancelled = true; };
     }, [scopeKey]);
 
@@ -54,8 +63,11 @@ export function MessageView({ messageId, scope, onChanged }: { messageId: number
     if (thread.length === 0) return <Alert variant="secondary">Nie ma tej wiadomości albo nie masz do niej dostępu.</Alert>;
     // Najnowsza na górze; kliknięta z listy rozwinięta, starsze zwinięte.
     const ordered = [...thread].sort((a, b) => b.date.localeCompare(a.date));
-    return <div>{ordered.map(message => <MessageCard key={message.id} message={message} open={message.id === messageId}
-        letters={letters} cases={cases} onChanged={afterChange} />)}</div>;
+    return <div>
+        {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
+        {ordered.map(message => <MessageCard key={message.id} message={message} open={message.id === messageId}
+            letters={letters} cases={cases} onChanged={afterChange} />)}
+    </div>;
 }
 
 function MessageCard({ message, open: initiallyOpen, letters, cases, onChanged }: {
@@ -99,9 +111,9 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, onChanged }
                     {attachments.map(item => <div key={item.part} className="d-flex gap-2 align-items-center">
                         <span>{item.filename}</span><small className="text-muted">{formatSize(item.size)}</small>
                         {isPreviewable(item.contentType) && <Button size="sm" variant="outline-secondary"
-                            onClick={() => setPreview({ url: attachmentUrl(message.id, item.part), filename: item.filename })}>Podgląd</Button>}
+                            onClick={() => setPreview({ url: attachmentUrl(message.id, item.part, "preview"), filename: item.filename })}>Podgląd</Button>}
                         <Button size="sm" variant="outline-primary" onClick={() => void run(async () =>
-                            saveBlob(await fetchAttachmentBlob(attachmentUrl(message.id, item.part, true)), item.filename))}>Pobierz</Button>
+                            saveBlob(await fetchAttachmentBlob(attachmentUrl(message.id, item.part, "download")), item.filename))}>Pobierz</Button>
                     </div>)}
                 </div>}
                 <section className="mt-3 border-top pt-2" aria-label="Pisma i sprawa">
@@ -126,7 +138,9 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, onChanged }
                     <div className="my-2">
                         Sprawa: {message._case ? <>
                             <Badge bg="secondary">{caseLabel(message._case)}</Badge>{" "}
-                            <Button size="sm" variant="link" disabled={busy} onClick={() => void run(() => setMessageCase(message.id, null))}>Odepnij</Button>
+                            {message._case.fromLetter
+                                ? <small className="text-muted">(z powiązanego pisma - zmienisz ją w piśmie)</small>
+                                : <Button size="sm" variant="link" disabled={busy} onClick={() => void run(() => setMessageCase(message.id, null))}>Odepnij</Button>}
                         </> : <span className="text-muted">brak</span>}
                         <RecordPicker options={cases} placeholder="Przypisz sprawę…" disabled={busy} label={caseLabel}
                             onPick={item => void run(() => setMessageCase(message.id, item.id))} />

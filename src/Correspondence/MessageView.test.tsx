@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RepositoryReact from "../React/RepositoryReact";
 import { MessageView } from "./MessageView";
@@ -35,5 +35,36 @@ describe("MessageView", () => {
         expect(screen.getByText(/Mail leży w Wysłanych skrzynki projektu/)).toBeInTheDocument();
         screen.getByText("Potwierdź").click();
         await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9));
+    });
+
+    it("pkt 7: sprawy skrzynki projektu pobierane po oznaczeniu projektu (ProjectOurId), błąd listy widoczny", async () => {
+        const request = vi.spyOn(RepositoryReact, "request").mockImplementation(async (route: string) => {
+            if (route === "cases") throw new Error("Brak uprawnień");
+            return [];
+        });
+        mocks.fetchThread.mockResolvedValue([{ ...base, body: "x" }]);
+        render(<MessageView messageId={5} scope={{ ...base._mailbox, projectId: 112 }} onChanged={vi.fn()} />);
+        expect(await screen.findByText(/Nie udało się pobrać listy spraw: Brak uprawnień/)).toBeInTheDocument();
+        expect(request).toHaveBeenCalledWith("cases", "POST", { orConditions: [{ projectId: "ABC" }] });
+    });
+
+    it("pkt 18: wolniejsza odpowiedź poprzednio klikniętej wiadomości nie zastępuje bieżącej", async () => {
+        let resolveOld: (v: unknown) => void = () => undefined;
+        mocks.fetchThread.mockImplementation((id: number) => id === 5
+            ? new Promise(resolve => { resolveOld = resolve; })
+            : Promise.resolve([{ ...base, id: 6, subject: "Nowa", body: "nowa" }]));
+        const view = render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);
+        view.rerender(<MessageView messageId={6} scope={base._mailbox} onChanged={vi.fn()} />);
+        expect(await screen.findByText("Nowa")).toBeInTheDocument();
+        await act(async () => resolveOld([{ ...base, subject: "Stara", body: "stara" }]));
+        expect(screen.queryByText("Stara")).toBeNull();
+        expect(screen.getByText("Nowa")).toBeInTheDocument();
+    });
+
+    it("pkt 19: sprawy z pisma nie da się odpiąć w mailu", async () => {
+        mocks.fetchThread.mockResolvedValue([{ ...base, body: "x", _case: { id: 20, name: "S20", fromLetter: true } }]);
+        render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);
+        expect(await screen.findByText(/z powiązanego pisma/)).toBeInTheDocument();
+        expect(screen.queryByText("Odepnij")).toBeNull();
     });
 });

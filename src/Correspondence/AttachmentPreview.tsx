@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Button, Modal, Spinner } from "react-bootstrap";
-import { fetchAttachmentBlob, saveBlob } from "./correspondenceApi";
+import { fetchAttachmentBlob, isPreviewable, saveBlob } from "./correspondenceApi";
 
-/** Podgląd PDF albo obrazu: pobiera plik z ciasteczkami sesji do blobu i zwalnia go przy zamknięciu. */
+/**
+ * Podgląd PDF albo obrazu: pobiera plik z ciasteczkami sesji do blobu i zwalnia go przy zamknięciu.
+ * `url` to adres podglądu (`?preview=1`): backend sprawdza bajty pliku i odrzuca niezgodne, a ekran pokazuje
+ * tylko typ, który backend potwierdził w odpowiedzi (PDF w ramce, obraz jako <img>), nic innego.
+ */
 export function AttachmentPreview({ url, filename, onClose }: { url: string; filename: string; onClose: () => void }) {
     const [blob, setBlob] = useState<Blob | null>(null);
     const [objectUrl, setObjectUrl] = useState("");
@@ -14,6 +18,7 @@ export function AttachmentPreview({ url, filename, onClose }: { url: string; fil
         fetchAttachmentBlob(url)
             .then(result => {
                 if (cancelled) return;
+                if (!isPreviewable(result.type)) { setError("Tego pliku nie można pokazać w przeglądarce - pobierz go."); return; }
                 created = URL.createObjectURL(result);
                 setBlob(result);
                 setObjectUrl(created);

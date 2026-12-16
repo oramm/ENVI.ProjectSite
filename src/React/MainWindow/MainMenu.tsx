@@ -144,6 +144,12 @@ export default function MainMenu() {
                                     <NavDropdown.Item as={Link} to="/tasksGlobal" className={isActive("/tasksGlobal")}>
                                         Projekty i zadania
                                     </NavDropdown.Item>
+                                    {/* W rozwijanym menu, nie na pasku: osobna pozycja poszerzała pasek ponad ekran 1024 px. */}
+                                    {!MainSetup.NO_PROJECT_MAIL_ROLES.includes(systemRoleName) && (
+                                        <NavDropdown.Item as={Link} to="/correspondence" className={isActive("/correspondence")}>
+                                            Korespondencja
+                                        </NavDropdown.Item>
+                                    )}
                                     {MainSetup.STAFF_ROLES.includes(systemRoleName) && (
                                         <NavDropdown.Item as={Link} to="/contracts/roles" className={isActive("/contracts/roles")}>
                                             Role kontrakowe
@@ -168,11 +174,6 @@ export default function MainMenu() {
                             <Nav.Link as={Link} to="/letters" className={isActive("/letters")}>
                                 Pisma
                             </Nav.Link>
-                            {MainSetup.CONTRACT_SCOPED_ROLES.includes(systemRoleName) && !MainSetup.NO_PROJECT_MAIL_ROLES.includes(systemRoleName) && (
-                                <Nav.Link as={Link} to="/correspondence" className={isActive("/correspondence")}>
-                                    Korespondencja
-                                </Nav.Link>
-                            )}
                             {isStaff && (
                                 <NavDropdown title="Oferty" id="basic-nav-dropdown" className={isActive("/offers")}>
                                     <NavDropdown.Item as={Link} to="/offers/list">
