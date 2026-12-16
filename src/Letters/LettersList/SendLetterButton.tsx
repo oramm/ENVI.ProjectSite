@@ -11,12 +11,24 @@ import { RowActionMenuItemProps } from "../../View/Resultsets/FilterableTable/Fi
 
 type Props = RowActionMenuItemProps<OurLetterContract | IncomingLetterContract>;
 
+const DispatchProjects = React.createContext<() => Promise<Set<string>>>(async () => new Set());
+
+export function SendLetterProvider({ children }: { children: React.ReactNode }) {
+    const request = React.useRef<Promise<Set<string>>>();
+    const projects = React.useCallback(() => request.current ??= fetchSyncStatus()
+        .then(({ mailboxes }) => new Set(mailboxes.flatMap(box => box.canDispatch && box.projectOurId ? [box.projectOurId] : [])))
+        .catch(error => { request.current = undefined; throw error; }), []);
+    return <DispatchProjects.Provider value={projects}>{children}</DispatchProjects.Provider>;
+}
+
 export function SendLetterButton({ dataObject, layout }: Props) {
     if (!dataObject.isOur || MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES)) return null;
     return <LetterAction key={dataObject.id} letter={dataObject} layout={layout} />;
 }
 
 function LetterAction({ letter, layout }: { letter: OurLetterContract; layout: Props["layout"] }) {
+    const projects = React.useContext(DispatchProjects);
+    const [available, setAvailable] = useState(false);
     const [existing, setExisting] = useState<DispatchSummary>();
     const [busy, setBusy] = useState(true);
     const [blocked, setBlocked] = useState("");
@@ -28,18 +40,16 @@ function LetterAction({ letter, layout }: { letter: OurLetterContract; layout: P
     useEffect(() => {
         let cancelled = false;
         async function check() {
+            if (!projectOurId || !(await projects()).has(projectOurId) || cancelled) return;
+            setAvailable(true);
+            // Tylko aktywny wiersz. Lista ogólna pomija wysłane pisma z potwierdzoną kopią.
             const [dispatch] = await dispatchApi.list(letter.id);
-            if (cancelled) return;
-            if (dispatch) { setExisting(dispatch); return; }
-            if (!projectOurId) { setBlocked("Nie udało się ustalić projektu pisma."); return; }
-            // Stan synchronizacji potwierdza tylko dostęp do skrzynki. Pilotaż sprawdza serwer przy tworzeniu szkicu.
-            const status = await fetchSyncStatus({ projectOurId });
-            if (!cancelled && !status.mailboxes.length) setBlocked(unavailable);
+            if (!cancelled) setExisting(dispatch);
         }
         check().catch(() => { if (!cancelled) setBlocked("Nie udało się sprawdzić dostępności wysyłki."); })
             .finally(() => { if (!cancelled) setBusy(false); });
         return () => { cancelled = true; };
-    }, [letter.id, projectOurId]);
+    }, [letter.id, projectOurId, projects]);
 
     async function open() {
         if (existing) { navigate(dispatchPath(existing.id)); return; }
@@ -55,6 +65,7 @@ function LetterAction({ letter, layout }: { letter: OurLetterContract; layout: P
         } finally { setBusy(false); }
     }
 
+    if (!available) return null;
     const label = existing ? `Wysyłka: ${stateLabel[existing.state]}` : "Wyślij pismo";
     const icon = existing?.state === "SENT" ? faCircleCheck : existing?.state === "TO_CLARIFY" ? faTriangleExclamation
         : existing?.state === "DRAFT" ? faEnvelope : faPaperPlane;

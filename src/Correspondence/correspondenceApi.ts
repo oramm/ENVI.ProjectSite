@@ -5,7 +5,10 @@ import ToolsFetch from "../React/Tools/ToolsFetch";
 
 export type MailFolder = "INBOX" | "SENT" | "ATTENTION";
 
-export interface MailboxSyncStatus { id: number; address: string; lastAttemptAt: string | null; lastSuccessAt: string | null; error?: string | null; busy?: boolean }
+export interface MailboxSyncStatus {
+    id: number; address: string; projectOurId?: string; canDispatch?: boolean;
+    lastAttemptAt: string | null; lastSuccessAt: string | null; error?: string | null; busy?: boolean;
+}
 
 export interface SyncResult {
     mailboxes: MailboxSyncStatus[];

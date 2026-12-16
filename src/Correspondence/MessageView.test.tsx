@@ -14,11 +14,25 @@ vi.mock("./correspondenceApi", async importOriginal => ({
 const base = { id: 5, subject: "Temat", from: "a@x.pl", to: "b@x.pl", date: "2026-12-01T10:00:00Z", _mailbox: { id: 1, address: "p@envi.com.pl", projectOurId: "ABC" } };
 
 describe("MessageView", () => {
+    const box = { ...base._mailbox, canDispatch: true, lastAttemptAt: null, lastSuccessAt: null };
+
+    it("bez skrzynki w pilotażu pokazuje treść bez akcji wysyłki", async () => {
+        mocks.fetchThread.mockResolvedValue([{ ...base, body: "Widoczna treść" }]);
+        const view = render(<MessageView messageId={5} mailboxes={[]} onChanged={vi.fn()} />);
+        expect(await screen.findByText("Widoczna treść")).toBeInTheDocument();
+        const actions = () => screen.queryAllByRole("button", { name: /Odpowiedz|Przekaż/ });
+        expect(actions()).toHaveLength(0);
+        view.rerender(<MessageView messageId={5} mailboxes={[{ ...box, canDispatch: false }]} onChanged={vi.fn()} />);
+        expect(actions()).toHaveLength(0);
+        view.rerender(<MessageView messageId={5} mailboxes={[box]} onChanged={vi.fn()} />);
+        expect(actions()).toHaveLength(3);
+    });
+
     it.each([["Odpowiedz", "REPLY"], ["Odpowiedz wszystkim", "REPLY_ALL"], ["Przekaż", "FORWARD"]])(
         "%s tworzy szkic ze skrzynki źródłowej", async (label, kind) => {
             const create = vi.spyOn(dispatchApi, "create").mockResolvedValue({ id: 41 } as Dispatch);
             mocks.fetchThread.mockResolvedValue([{ ...base, locations: [{ mailboxId: 1 }] }]);
-            render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);
+            render(<MessageView messageId={5} scope={base._mailbox} mailboxes={[box]} onChanged={vi.fn()} />);
             const button = await screen.findByRole("button", { name: label });
             await act(async () => { button.click(); });
             expect(create).toHaveBeenCalledWith({ sourceMailId: 5, mailboxId: 1, kind });

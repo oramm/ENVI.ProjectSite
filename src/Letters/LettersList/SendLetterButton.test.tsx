@@ -1,21 +1,26 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OurLetterContract, IncomingLetterContract } from "../../../Typings/bussinesTypes";
 import * as correspondence from "../../Correspondence/correspondenceApi";
 import { dispatchApi, Dispatch, DispatchSummary } from "../../Correspondence/dispatchApi";
-import { SendLetterButton } from "./SendLetterButton";
+import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
 
-function open(isOur = true) {
+const box = { id: 4, address: "test@example.org", projectOurId: "ABC", canDispatch: true, lastAttemptAt: null, lastSuccessAt: null };
+function open(isOur = true, count = 1) {
     const letter = { id: 8, isOur, _project: { ourId: "ABC" } } as OurLetterContract | IncomingLetterContract;
     render(<MemoryRouter><Routes>
-        <Route path="/" element={<SendLetterButton layout="vertical" dataObject={letter} />} />
+        <Route path="/" element={<SendLetterProvider>
+            {Array.from({ length: count }, (_, i) =>
+                <SendLetterButton key={i} layout="vertical" dataObject={{ ...letter, id: letter.id + i }} />)}
+        </SendLetterProvider>} />
         <Route path="/correspondence/dispatch/11" element={<p>Edytor</p>} />
     </Routes></MemoryRouter>);
 }
 
 describe("SendLetterButton", () => {
+    beforeEach(() => { vi.spyOn(correspondence, "fetchSyncStatus").mockResolvedValue({ mailboxes: [box] }); });
     afterEach(() => vi.restoreAllMocks());
 
     it("pomija pisma przychodzące", () => {
@@ -25,27 +30,32 @@ describe("SendLetterButton", () => {
         expect(list).not.toHaveBeenCalled();
     });
 
-    it("wyłącza akcję bez skrzynki i nie tworzy szkicu przy sprawdzaniu", async () => {
-        vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
-        const status = vi.spyOn(correspondence, "fetchSyncStatus").mockResolvedValue({ mailboxes: [] });
+    it.each([[], [{ ...box, canDispatch: false }], [{ ...box, projectOurId: "XYZ" }]].map(mailboxes => ({ mailboxes })))(
+        "ukrywa akcję bez skrzynki projektu w pilotażu, jedno sprawdzenie na listę %#", async status => {
+        const list = vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
+        vi.mocked(correspondence.fetchSyncStatus).mockResolvedValue(status);
         const create = vi.spyOn(dispatchApi, "create");
-        open();
-        expect(await screen.findByTitle(/Brak dostępnej skrzynki/)).toBeInTheDocument();
-        expect(status).toHaveBeenCalledWith({ projectOurId: "ABC" });
-        expect(screen.getByRole("button", { name: "Wyślij pismo" })).toBeDisabled();
+        open(true, 3);
+        await waitFor(() => expect(correspondence.fetchSyncStatus).toHaveBeenCalledTimes(1));
+        expect(screen.queryByRole("button")).toBeNull();
+        expect(list).not.toHaveBeenCalled();
         expect(create).not.toHaveBeenCalled();
+    });
+
+    it("udostępnia wysyłkę wielu pismom po jednym pobraniu skrzynek", async () => {
+        vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
+        open(true, 3);
+        await waitFor(() => expect(screen.getAllByRole("button", { name: "Wyślij pismo" })).toHaveLength(3));
+        expect(correspondence.fetchSyncStatus).toHaveBeenCalledTimes(1);
     });
 
     it.each(["szkic", "odmowa"])("jawne otwarcie pisma bez zlecenia – %s", async outcome => {
         vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
-        vi.spyOn(correspondence, "fetchSyncStatus").mockResolvedValue({ mailboxes: [
-            { id: 4, address: "test@example.org", lastAttemptAt: null, lastSuccessAt: null },
-        ] });
         const create = vi.spyOn(dispatchApi, "create");
         if (outcome === "szkic") create.mockResolvedValue({ id: 11 } as Dispatch);
         else create.mockRejectedValue({ status: 404 });
         open();
-        const button = screen.getByRole("button", { name: "Wyślij pismo" });
+        const button = await screen.findByRole("button", { name: "Wyślij pismo" });
         await waitFor(() => expect(button).toBeEnabled());
         fireEvent.click(button);
         expect(create).toHaveBeenCalledWith({ letterId: 8 });

@@ -17,7 +17,7 @@ import {
 } from "./Modals/LetterModalButtons";
 import { SignOurLetterPdfButton, UploadSignedLetterButton } from "../Signing/SigningRowActions";
 import MainSetup from "../../React/MainSetupReact";
-import { SendLetterButton } from "./SendLetterButton";
+import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
 
 export default function LettersSearch({ title }: { title: string }) {
     useEffect(() => {
@@ -88,6 +88,7 @@ export default function LettersSearch({ title }: { title: string }) {
     }
 
     return (
+        <SendLetterProvider>
         <FilterableTable<OurLetterContract | IncomingLetterContract>
             id="contractsLetters"
             title={title}
@@ -115,5 +116,6 @@ export default function LettersSearch({ title }: { title: string }) {
             repository={lettersRepository}
             selectedObjectRoute={"/letter/"}
         />
+        </SendLetterProvider>
     );
 }

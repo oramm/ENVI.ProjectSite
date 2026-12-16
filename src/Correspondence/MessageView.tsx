@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Card, Spinner } from "react-bootstrap";
 import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
 import RepositoryReact from "../React/RepositoryReact";
 import { AttachmentPreview } from "./AttachmentPreview";
-import { attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
+import { attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, MailboxSyncStatus, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
 import { dispatchApi, dispatchError, dispatchPath, ReplyKind } from "./dispatchApi";
 import { RecordPicker } from "./RecordPicker";
 import { buildMailSrcDoc } from "./sanitizeMailHtml";
@@ -16,7 +16,8 @@ const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFi
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, onChanged }: {
+export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged }: {
+    mailboxes?: MailboxSyncStatus[];
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
 }) {
     const [thread, setThread] = useState<MailThreadMessage[] | null>(null);
@@ -76,11 +77,13 @@ export function MessageView({ messageId, scope, viewedMailboxId, onChanged }: {
     return <div>
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
         {ordered.map(message => <MessageCard key={message.id} message={message} open={message.id === messageId}
+            canDispatch={!!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
             letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange} />)}
     </div>;
 }
 
-function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailboxId, onChanged }: {
+function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged }: {
+    canDispatch: boolean;
     message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(initiallyOpen);
@@ -128,10 +131,10 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
                     {message._mailbox && <div><strong>Skrzynka:</strong> {message._mailbox.address}</div>}
                 </div>
                 {deletedFromServer && <Alert variant="secondary" className="py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
-                <div className="d-flex flex-wrap gap-2 mb-2">
+                {canDispatch && <div className="d-flex flex-wrap gap-2 mb-2">
                     {actions.map(([kind, label]) => <Button key={kind} size="sm" variant="outline-primary"
                         disabled={!available || busy} onClick={() => void reply(kind)}>{label}</Button>)}
-                </div>
+                </div>}
                 {replyError && <Alert variant="warning">{replyError}</Alert>}
                 {srcDoc
                     ? <iframe title="Treść wiadomości" sandbox="allow-popups" srcDoc={srcDoc} style={{ width: "100%", height: 480, border: "1px solid #dee2e6" }} />
