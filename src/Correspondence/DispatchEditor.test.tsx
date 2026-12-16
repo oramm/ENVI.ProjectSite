@@ -192,14 +192,38 @@ describe("DispatchEditor", () => {
         expect(button("Wyślij")).toBeEnabled();
     });
 
-    it("przy częściowym przyjęciu i niejednoznacznej kopii nie pozwala potwierdzić ani ponowić", async () => {
+    it("po częściowym przyjęciu wymaga podstawy i daty, także przy błędzie kopii", async () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "FAILED",
             acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] });
         expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
-        expect(screen.getByText(/tylko część adresatów/)).toBeInTheDocument();
+        expect(screen.getByText(/Część adresatów już dostała/)).toBeInTheDocument();
         expect(screen.queryByText("Ponów kopię")).toBeNull();
-        expect(screen.queryByText("Potwierdź wysłanie")).toBeNull();
+        expect(button("Wróć do szkicu")).toBeEnabled();
         expect(screen.queryByText("Wyślij")).toBeNull();
+        expect(button("Uznaj za wysłane")).toBeDisabled();
+        change("Podstawa potwierdzenia wysyłki", "Telefon");
+        expect(button("Uznaj za wysłane")).toBeDisabled();
+        const date = "2024-06-10T11:30";
+        change("Rzeczywista data i godzina wysyłki", date);
+        answer({ ...draft, state: "SENT" });
+        await click("Uznaj za wysłane");
+        expect(payload(1)).toEqual({ version: 4, action: "CONFIRM_SENT", basis: "Telefon", sentAt: new Date(date).toISOString() });
+    });
+
+    it("UNKNOWN z dowodem PARTIAL ostrzega i przywraca szkic bez ponowienia", async () => {
+        await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "UNKNOWN", attempt: 1,
+            attempts: [{ attempt: 1, claimedAt: "2024-06-10T11:30Z", finishedAt: null, outcome: "PARTIAL",
+                acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"], resolutionNote: null }] });
+        expect(screen.getByText(/Część adresatów już dostała/)).toBeInTheDocument();
+        expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
+        expect(screen.queryByText("Przywróć szkic do ponownej wysyłki")).toBeNull();
+        expect(button("Uznaj za wysłane")).toBeDisabled();
+        answer({ ...draft, attempt: 2 });
+        answer(catalog);
+        await click("Wróć do szkicu");
+        expect(payload(1)).toEqual({ version: 4, action: "BACK_TO_DRAFT" });
+        expect(button("Wyślij")).toBeEnabled();
+        expect(http.mock.calls.some(([url]) => url.endsWith("/send"))).toBe(false);
     });
 
     it("wybór dodatkowego pliku zachowuje przypięcie pozostałych, a brak odpowiedzi wymaga jawnego wyboru", async () => {

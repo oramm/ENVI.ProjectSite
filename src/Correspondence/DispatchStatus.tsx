@@ -18,8 +18,10 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
     const [risk, setRisk] = useState(false);
     const sentAt = new Date(date);
     const clarify = draft.state === "TO_CLARIFY";
-    const outcome = draft.attempts?.find(item => item.attempt === draft.attempt)?.outcome;
-    const partial = draft.clarifyReason === "PARTIAL" || outcome === "PARTIAL";
+    const attempt = draft.attempts?.find(item => item.attempt === draft.attempt);
+    const outcome = attempt?.outcome;
+    const partial = draft.clarifyReason === "PARTIAL" || (draft.clarifyReason === "UNKNOWN" && outcome === "PARTIAL");
+    const recipients = outcome === "PARTIAL" && attempt ? attempt : draft;
     return <section aria-label="Stan wysyłki" className="mb-3">
         <strong role="status">Wysyłka: {stateLabel[draft.state]}</strong>
         {draft.sentAt && <> · {new Date(draft.sentAt).toLocaleString("pl-PL")}</>}
@@ -28,19 +30,24 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
             <summary>Historia prób wysyłki</summary>
             {draft.attempts.map(item => <div key={item.attempt}>
                 {new Date(item.finishedAt ?? item.claimedAt).toLocaleString("pl-PL")} · {item.outcome ? outcomes[item.outcome] : "brak zapisanego wyniku"}
+                {item.outcome === "PARTIAL" && <>
+                    <div>Przyjęte adresy w tej próbie: {item.acceptedRecipients.join(", ")}</div>
+                    <div>Odrzucone adresy w tej próbie: {item.rejectedRecipients.join(", ")}</div>
+                </>}
+                {item.resolutionNote && <div>{item.resolutionNote}</div>}
             </div>)}
         </details>}
-        {draft.acceptedRecipients.length > 0 && <div>Serwer przyjął adresy: {draft.acceptedRecipients.join(", ")}</div>}
-        {draft.rejectedRecipients.length > 0 && <div className="text-danger">Odrzucone adresy: {draft.rejectedRecipients.join(", ")}</div>}
+        {recipients.acceptedRecipients.length > 0 && <div>Serwer przyjął adresy: {recipients.acceptedRecipients.join(", ")}</div>}
+        {recipients.rejectedRecipients.length > 0 && <div className="text-danger">Odrzucone adresy: {recipients.rejectedRecipients.join(", ")}</div>}
         {clarify && <Alert variant="warning" className="my-2">
-            {partial && "Serwer przyjął tylko część adresatów. Sprawdź listy adresów i skontaktuj się z adresatami przed dalszą wysyłką."}
-            {draft.clarifyReason === "REJECTED" && <>
-                <p>Serwer odrzucił wiadomość. Możesz poprawić szkic.</p>
+            {(partial || draft.clarifyReason === "REJECTED") && <>
+                <p>{partial ? "Część adresatów już dostała wiadomość. Po powrocie do szkicu sprawdź adresy, aby nie wysłać jej do nich ponownie."
+                    : "Serwer odrzucił wiadomość. Możesz poprawić szkic."}</p>
                 <Button disabled={disabled} onClick={() => resolve({ action: "BACK_TO_DRAFT" })}>Wróć do szkicu</Button>
             </>}
-            {draft.clarifyReason === "UNKNOWN" && !partial && <>
-                <p>{outcome === "ACCEPTED" ? "Potwierdź wysyłkę na podstawie historii próby."
-                    : "Nie wiadomo, czy wiadomość została wysłana. Sprawdź to u adresata lub w skrzynce."}</p>
+            {(draft.clarifyReason === "UNKNOWN" || partial) && <>
+                {!partial && <p>{outcome === "ACCEPTED" ? "Potwierdź wysyłkę na podstawie historii próby."
+                    : "Nie wiadomo, czy wiadomość została wysłana. Sprawdź to u adresata lub w skrzynce."}</p>}
                 <Form.Group controlId="basis">
                     <Form.Label>Podstawa potwierdzenia wysyłki</Form.Label>
                     <Form.Control required maxLength={2000} value={basis} onChange={e => setBasis(e.target.value)}
@@ -52,9 +59,9 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
                 </Form.Group>
                 <Button disabled={disabled || !basis.trim() || !(sentAt.getTime() <= Date.now())}
                     onClick={() => resolve({ action: "CONFIRM_SENT", basis: basis.trim(), sentAt: sentAt.toISOString() })}>
-                    Potwierdź wysłanie
+                    {partial ? "Uznaj za wysłane" : "Potwierdź wysłanie"}
                 </Button>
-                {draft.copyState === "NONE" && outcome !== "ACCEPTED" && <div className="mt-3 border-top pt-2">
+                {!partial && draft.copyState === "NONE" && outcome !== "ACCEPTED" && <div className="mt-3 border-top pt-2">
                     <Form.Check id="duplicateRisk" checked={risk} onChange={e => setRisk(e.target.checked)}
                         label="Rozumiem, że przy ponownej wysyłce adresat może dostać wiadomość dwa razy." />
                     <Button variant="outline-danger" className="mt-1" disabled={disabled || !risk}
