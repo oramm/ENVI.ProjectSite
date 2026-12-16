@@ -64,8 +64,9 @@ export const setMessageCase = (id: number, caseId: number | null) =>
 export const setMessageLetter = (id: number, letterId: number, unlink = false) =>
     ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/letter`, json("PUT", unlink ? { letterId, unlink: true } : { letterId }));
 
-export const confirmSent = (id: number, letterId: number, mailboxId?: number) =>
-    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/confirmSent`, json("POST", mailboxId ? { letterId, mailboxId } : { letterId }));
+/** `locationId` = kopia w Wysłanych z propozycji; serwer odmawia, gdy sam wskazałby inną. */
+export const confirmSent = (id: number, letterId: number, locationId: number, mailboxId?: number) =>
+    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/confirmSent`, json("POST", mailboxId ? { letterId, locationId, mailboxId } : { letterId, locationId }));
 
 const scopeBody = ({ mailboxId, projectOurId, contractId }: MailboxScope) => ({ mailboxId, projectOurId, contractId });
 

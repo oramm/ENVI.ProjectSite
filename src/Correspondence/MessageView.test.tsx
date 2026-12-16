@@ -27,22 +27,42 @@ describe("MessageView", () => {
     });
 
     it("bez HTML pokazuje tekst, a propozycję wysłania potwierdza jednym kliknięciem", async () => {
-        mocks.fetchThread.mockResolvedValue([{ ...base, body: "Zwykły tekst", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093" } }]);
+        mocks.fetchThread.mockResolvedValue([{ ...base, body: "Zwykły tekst", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093", locationId: 31, to: "klient@gmina.pl" } }]);
         mocks.confirmSent.mockResolvedValue({});
         render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);
         expect(await screen.findByText("Zwykły tekst")).toBeInTheDocument();
         expect(screen.queryByTitle("Treść wiadomości")).toBeNull();
         expect(screen.getByText(/Mail leży w Wysłanych skrzynki projektu/)).toBeInTheDocument();
         screen.getByText("Potwierdź").click();
-        await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9, undefined));
+        await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9, 31, undefined));
+    });
+
+    it("r5 B3: propozycja pokazuje podpisanych adresatów kopii w Wysłanych (nie adresatów z nagłówka) i odsyła jej numer", async () => {
+        mocks.fetchThread.mockResolvedValue([{ ...base, to: "kopia-in@x.pl", body: "x",
+            _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093", locationId: 44, to: "Klient <klient@gmina.pl>", cc: "dw@gmina.pl" } }]);
+        mocks.confirmSent.mockResolvedValue({});
+        render(<MessageView messageId={5} scope={base._mailbox} viewedMailboxId={2} onChanged={vi.fn()} />);
+        const recipients = await screen.findByLabelText("Adresaci kopii w Wysłanych");
+        expect(recipients).toHaveTextContent("Do (wg kopii w Wysłanych): Klient <klient@gmina.pl>");
+        expect(recipients).toHaveTextContent("DW (wg kopii w Wysłanych): dw@gmina.pl");
+        expect(recipients).not.toHaveTextContent("kopia-in@x.pl");
+        screen.getByText("Potwierdź").click();
+        await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9, 44, 2));
+    });
+
+    it("r5 B3: propozycja bez numeru kopii nie pokazuje przycisku potwierdzenia", async () => {
+        mocks.fetchThread.mockResolvedValue([{ ...base, body: "x", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093" } }]);
+        render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);
+        expect(await screen.findByText("x")).toBeInTheDocument();
+        expect(screen.queryByText("Potwierdź")).toBeNull();
     });
 
     it("r3 pkt 3: skrzynka wybrana na ekranie idzie do szczegółów i do potwierdzenia", async () => {
-        mocks.fetchThread.mockResolvedValue([{ ...base, body: "x", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093" } }]);
+        mocks.fetchThread.mockResolvedValue([{ ...base, body: "x", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093", locationId: 31, to: "klient@gmina.pl" } }]);
         mocks.confirmSent.mockResolvedValue({});
         render(<MessageView messageId={5} scope={base._mailbox} viewedMailboxId={2} onChanged={vi.fn()} />);
         (await screen.findByText("Potwierdź")).click();
-        await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9, 2));
+        await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9, 31, 2));
         expect(mocks.fetchThread).toHaveBeenCalledWith(5, 2);
     });
 
@@ -50,7 +70,7 @@ describe("MessageView", () => {
         let finishSave: (v: unknown) => void = () => undefined;
         mocks.confirmSent.mockImplementation(() => new Promise(resolve => { finishSave = resolve; }));
         mocks.fetchThread.mockImplementation(async (id: number) => id === 5
-            ? [{ ...base, subject: "Stara", body: "a", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093" } }]
+            ? [{ ...base, subject: "Stara", body: "a", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093", locationId: 31, to: "klient@gmina.pl" } }]
             : [{ ...base, id: 6, subject: "Nowa", body: "b" }]);
         const onChanged = vi.fn();
         const view = render(<MessageView messageId={5} scope={base._mailbox} onChanged={onChanged} />);
@@ -69,7 +89,7 @@ describe("MessageView", () => {
         let finishSave: (v: unknown) => void = () => undefined;
         mocks.confirmSent.mockImplementation(() => new Promise(resolve => { finishSave = resolve; }));
         mocks.fetchThread.mockImplementation(async (_id: number, mailboxId?: number) => mailboxId === 1
-            ? [{ ...base, subject: "Skrzynka 1", body: "a", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093" } }]
+            ? [{ ...base, subject: "Skrzynka 1", body: "a", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093", locationId: 31, to: "klient@gmina.pl" } }]
             : [{ ...base, subject: "Skrzynka 2", body: "b" }]);
         const onChanged = vi.fn();
         const view = render(<MessageView messageId={5} scope={base._mailbox} viewedMailboxId={1} onChanged={onChanged} />);

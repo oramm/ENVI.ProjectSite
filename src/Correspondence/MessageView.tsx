@@ -128,12 +128,16 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
                 </div>}
                 <section className="mt-3 border-top pt-2" aria-label="Pisma i sprawa">
                     <strong>Pisma i sprawa</strong>
-                    {match && (match.level === "HIGH" || match.level === "LOW") && match.letterId !== undefined && !message._letters?.length &&
+                    {match && (match.level === "HIGH" || match.level === "LOW") && match.letterId !== undefined && match.locationId !== undefined && !message._letters?.length &&
                         <Alert variant="info" className="mt-2 mb-2">
                             <div>{match.level === "HIGH" ? "Wygląda na to, że" : "Możliwe, że"} pismo {match.letterNumber ?? match.letterId} zostało wysłane tym mailem.
                                 {" "}Mail leży w Wysłanych skrzynki projektu - to nie znaczy, że adresat go otrzymał.</div>
+                            <div className="small mt-1" aria-label="Adresaci kopii w Wysłanych">
+                                <div><strong>Do (wg kopii w Wysłanych):</strong> {match.to}</div>
+                                {match.cc && <div><strong>DW (wg kopii w Wysłanych):</strong> {match.cc}</div>}
+                            </div>
                             <Button size="sm" className="mt-1" disabled={busy}
-                                onClick={() => void run(() => confirmSent(message.id, match.letterId!, viewedMailboxId))}>Potwierdź</Button>
+                                onClick={() => void run(() => confirmSent(message.id, match.letterId!, match.locationId!, viewedMailboxId))}>Potwierdź</Button>
                         </Alert>}
                     {match?.level === "CONFLICT" && <Alert variant="warning" className="mt-2 mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
                     <div className="my-2">

@@ -1317,6 +1317,10 @@ export interface MailSentMatch {
     letterId?: number;
     letterNumber?: string | number;
     reasons?: string[];
+    /** Kopia w Wysłanych, na której stoi propozycja: jej numer (odsyłany przy potwierdzeniu) i jej adresaci. */
+    locationId?: number;
+    to?: string;
+    cc?: string | null;
 }
 
 export interface MailAttachmentInfo {
