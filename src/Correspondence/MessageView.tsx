@@ -26,8 +26,9 @@ export function MessageView({ messageId, scope, viewedMailboxId, onChanged }: {
 
     // Numer żądania: odpowiedź dla wcześniej klikniętej wiadomości, która przyjdzie później, jest pomijana.
     const latest = useRef(0);
-    const shown = useRef(messageId);
-    shown.current = messageId;
+    // Widok = wiadomość i oglądana skrzynka: zmiana którejkolwiek unieważnia zapis rozpoczęty w poprzednim widoku.
+    const shown = useRef({ messageId, viewedMailboxId });
+    shown.current = { messageId, viewedMailboxId };
     const load = useCallback(async () => {
         const request = ++latest.current;
         try {
@@ -63,7 +64,7 @@ export function MessageView({ messageId, scope, viewedMailboxId, onChanged }: {
 
     // Zapis skończony po przejściu do innej wiadomości nie przeładowuje jej wątku starym (`load` z tamtego renderu).
     async function afterChange() {
-        if (shown.current === messageId) await load();
+        if (shown.current.messageId === messageId && shown.current.viewedMailboxId === viewedMailboxId) await load();
         onChanged();
     }
 

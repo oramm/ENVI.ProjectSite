@@ -65,6 +65,25 @@ describe("MessageView", () => {
         expect(screen.getByText("Nowa")).toBeInTheDocument();
     });
 
+    it("r4 P2 4.5: zapis zakończony po zmianie oglądanej skrzynki (ta sama wiadomość) nie przeładowuje wątku ze starą skrzynką", async () => {
+        let finishSave: (v: unknown) => void = () => undefined;
+        mocks.confirmSent.mockImplementation(() => new Promise(resolve => { finishSave = resolve; }));
+        mocks.fetchThread.mockImplementation(async (_id: number, mailboxId?: number) => mailboxId === 1
+            ? [{ ...base, subject: "Skrzynka 1", body: "a", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093" } }]
+            : [{ ...base, subject: "Skrzynka 2", body: "b" }]);
+        const onChanged = vi.fn();
+        const view = render(<MessageView messageId={5} scope={base._mailbox} viewedMailboxId={1} onChanged={onChanged} />);
+        (await screen.findByText("Potwierdź")).click();
+        view.rerender(<MessageView messageId={5} scope={base._mailbox} viewedMailboxId={2} onChanged={onChanged} />);
+        expect(await screen.findByText("Skrzynka 2")).toBeInTheDocument();
+        mocks.fetchThread.mockClear();
+        await act(async () => finishSave({}));
+        await waitFor(() => expect(onChanged).toHaveBeenCalled());
+        expect(mocks.fetchThread).not.toHaveBeenCalledWith(5, 1);
+        expect(screen.queryByText("Skrzynka 1")).toBeNull();
+        expect(screen.getByText("Skrzynka 2")).toBeInTheDocument();
+    });
+
     it("pkt 7: sprawy skrzynki projektu pobierane po oznaczeniu projektu (ProjectOurId), błąd listy widoczny", async () => {
         const request = vi.spyOn(RepositoryReact, "request").mockImplementation(async (route: string) => {
             if (route === "cases") throw new Error("Brak uprawnień");
