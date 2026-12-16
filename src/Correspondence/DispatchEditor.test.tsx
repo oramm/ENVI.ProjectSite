@@ -192,6 +192,23 @@ describe("DispatchEditor", () => {
         expect(button("Wyślij")).toBeEnabled();
     });
 
+    it.each([["PARTIAL", "OK"], ["UNKNOWN", "FAILED"]] as const)(
+        "po częściowym przyjęciu (%s) blokuje powrót do czasu wyniku kopii %s", async (clarifyReason, copyState) => {
+            const pending: Dispatch = { ...draft, state: "TO_CLARIFY", clarifyReason, attempt: 1, copyState: "PENDING",
+                attempts: [{ attempt: 1, claimedAt: "2024-06-10T11:30Z", finishedAt: null, outcome: "PARTIAL",
+                    acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"], resolutionNote: null }] };
+            await open(pending);
+            expect(button("Wróć do szkicu")).toBeDisabled();
+            expect(screen.getByText(/Do szkicu.*kopi.*Wysłanych/)).toBeInTheDocument();
+            expect(button("Ponów kopię")).toBeEnabled();
+            await click("Wróć do szkicu");
+            expect(http).toHaveBeenCalledTimes(1);
+            answer({ ...pending, copyState });
+            await tick(2000);
+            expect(button("Wróć do szkicu")).toBeEnabled();
+            expect(screen.queryByText(/Do szkicu.*kopi.*Wysłanych/)).toBeNull();
+        });
+
     it("po częściowym przyjęciu wymaga podstawy i daty, także przy błędzie kopii", async () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "FAILED",
             acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] });

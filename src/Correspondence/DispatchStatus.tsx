@@ -21,6 +21,7 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
     const attempt = draft.attempts?.find(item => item.attempt === draft.attempt);
     const outcome = attempt?.outcome;
     const partial = draft.clarifyReason === "PARTIAL" || (draft.clarifyReason === "UNKNOWN" && outcome === "PARTIAL");
+    const waitingForCopy = partial && draft.copyState === "PENDING";
     const recipients = outcome === "PARTIAL" && attempt ? attempt : draft;
     return <section aria-label="Stan wysyłki" className="mb-3">
         <strong role="status">Wysyłka: {stateLabel[draft.state]}</strong>
@@ -43,7 +44,9 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
             {(partial || draft.clarifyReason === "REJECTED") && <>
                 <p>{partial ? "Część adresatów już dostała wiadomość. Po powrocie do szkicu sprawdź adresy, aby nie wysłać jej do nich ponownie."
                     : "Serwer odrzucił wiadomość. Możesz poprawić szkic."}</p>
-                <Button disabled={disabled} onClick={() => resolve({ action: "BACK_TO_DRAFT" })}>Wróć do szkicu</Button>
+                {waitingForCopy && <p id="dispatch-copy-wait">Do szkicu możesz wrócić, gdy PS zapisze kopię w Wysłanych lub zgłosi błąd kończący próby zapisu.</p>}
+                <Button disabled={disabled || waitingForCopy} aria-describedby={waitingForCopy ? "dispatch-copy-wait" : undefined}
+                    onClick={() => resolve({ action: "BACK_TO_DRAFT" })}>Wróć do szkicu</Button>
             </>}
             {(draft.clarifyReason === "UNKNOWN" || partial) && <>
                 {!partial && <p>{outcome === "ACCEPTED" ? "Potwierdź wysyłkę na podstawie historii próby."
