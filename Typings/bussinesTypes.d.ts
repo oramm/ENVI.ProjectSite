@@ -1305,8 +1305,10 @@ export interface MailMessageMailbox {
     projectId?: number | null;
     projectOurId?: string | null;
     contractId?: number | null;
-    /** Ostatni udany przebieg synchronizacji skrzynki (ISO). */
-    lastRunAt?: string | null;
+    /** Ostatnia próba synchronizacji (także przerwana albo nieudana, ISO). */
+    lastAttemptAt?: string | null;
+    /** Ostatnia synchronizacja doczytana do końca bez błędu (ISO): tylko z niej ekran pisze "Zsynchronizowano". */
+    lastSuccessAt?: string | null;
     lastError?: string | null;
 }
 

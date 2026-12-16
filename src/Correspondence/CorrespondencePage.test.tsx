@@ -1,9 +1,10 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CorrespondencePage, { formatSyncTime } from "./CorrespondencePage";
 import { attachmentUrl, normalizeCriteria } from "./correspondenceApi";
+import RepositoryReact from "../React/RepositoryReact";
 
 const mocks = vi.hoisted(() => ({ table: vi.fn(), sync: vi.fn(), status: vi.fn() }));
 vi.mock("../View/Resultsets/FilterableTable/FilterableTable", () => ({
@@ -34,7 +35,7 @@ describe("CorrespondencePage", () => {
     });
 
     it("nie synchronizuje przy otwarciu; Odśwież synchronizuje tylko skrzynki zawężenia i pokazuje godzinę oraz błąd skrzynki", async () => {
-        mocks.sync.mockResolvedValue({ remaining: 0, mailboxes: [{ id: 1, address: "nys@envi.com.pl", lastRunAt: new Date().toISOString(), error: "Logowanie odrzucone" }] });
+        mocks.sync.mockResolvedValue({ remaining: 0, mailboxes: [{ id: 1, address: "nys@envi.com.pl", lastAttemptAt: new Date().toISOString(), lastSuccessAt: new Date().toISOString(), error: "Logowanie odrzucone" }] });
         open("/correspondence?contractId=12");
         expect(mocks.sync).not.toHaveBeenCalled();
         fireEvent.click(screen.getByText("Odśwież"));
@@ -45,12 +46,29 @@ describe("CorrespondencePage", () => {
     });
 
     it("pkt 17: stan skrzynek z osobnej trasy przy otwarciu - błąd skrzynki bez wiadomości widać bez listy", async () => {
-        mocks.status.mockResolvedValue({ mailboxes: [{ id: 4, address: "nys@envi.com.pl", lastRunAt: null, error: "Logowanie odrzucone" }] });
+        mocks.status.mockResolvedValue({ mailboxes: [{ id: 4, address: "nys@envi.com.pl", lastAttemptAt: null, lastSuccessAt: null, error: "Logowanie odrzucone" }] });
         open("/correspondence?mailboxId=4");
         expect(await screen.findByText(/nys@envi.com.pl: Logowanie odrzucone/)).toBeInTheDocument();
         expect(screen.getByText("Brak informacji o ostatniej synchronizacji")).toBeInTheDocument();
         expect(mocks.status).toHaveBeenCalledWith({ mailboxId: 4, projectOurId: undefined, contractId: undefined });
         expect(mocks.sync).not.toHaveBeenCalled();
+    });
+
+    it("r3 pkt 12: próba bez zakończonej synchronizacji nie daje napisu „Zsynchronizowano”", async () => {
+        mocks.status.mockResolvedValue({ mailboxes: [{ id: 4, address: "p@envi.com.pl", lastAttemptAt: new Date().toISOString(), lastSuccessAt: null, error: null }] });
+        open("/correspondence?mailboxId=4");
+        expect(await screen.findByText("Brak informacji o ostatniej synchronizacji")).toBeInTheDocument();
+        expect(screen.queryByText(/Zsynchronizowano/)).toBeNull();
+    });
+
+    it("r3 pkt 9: projekt wybrany w formularzu wyszukiwania zawęża „Odśwież”", async () => {
+        vi.spyOn(RepositoryReact.prototype, "loadItemsFromServerPOST").mockResolvedValue([]);
+        mocks.sync.mockResolvedValue({ remaining: 0, mailboxes: [] });
+        open("/correspondence");
+        const repository = mocks.table.mock.calls[mocks.table.mock.calls.length - 1][0].repository;
+        await repository.loadItemsFromServerPOST([{ folder: "INBOX", _project: { ourId: "XYZ.01" } }]); // jak FilterPanel po „Szukaj”
+        fireEvent.click(screen.getByText("Odśwież"));
+        await waitFor(() => expect(mocks.sync).toHaveBeenCalledWith({ mailboxId: undefined, projectOurId: "XYZ.01", contractId: undefined }));
     });
 
     it("pkt 14: tabela zapamiętuje w przeglądarce tylko kryteria, nie treść poczty", () => {

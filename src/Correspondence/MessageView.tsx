@@ -14,7 +14,10 @@ const formatDate = (value: string) => new Date(value).toLocaleString("pl-PL", { 
 const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} kB`);
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || `Sprawa ${item.id}`;
 
-export function MessageView({ messageId, scope, onChanged }: { messageId: number; scope?: MailMessageData["_mailbox"]; onChanged: () => void }) {
+/** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
+export function MessageView({ messageId, scope, viewedMailboxId, onChanged }: {
+    messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
+}) {
     const [thread, setThread] = useState<MailThreadMessage[] | null>(null);
     const [error, setError] = useState("");
     const [letters, setLetters] = useState<LetterOption[]>([]);
@@ -23,18 +26,20 @@ export function MessageView({ messageId, scope, onChanged }: { messageId: number
 
     // Numer żądania: odpowiedź dla wcześniej klikniętej wiadomości, która przyjdzie później, jest pomijana.
     const latest = useRef(0);
+    const shown = useRef(messageId);
+    shown.current = messageId;
     const load = useCallback(async () => {
         const request = ++latest.current;
         try {
             setError("");
-            const result = await fetchThread(messageId);
+            const result = await fetchThread(messageId, viewedMailboxId);
             if (request === latest.current) setThread(result);
         } catch (e) {
             if (request !== latest.current) return;
             setThread(null);
             setError(e instanceof Error ? e.message : "Nie udało się odczytać wiadomości.");
         }
-    }, [messageId]);
+    }, [messageId, viewedMailboxId]);
 
     useEffect(() => { setThread(null); void load(); }, [load]);
 
@@ -56,7 +61,11 @@ export function MessageView({ messageId, scope, onChanged }: { messageId: number
         return () => { cancelled = true; };
     }, [scopeKey]);
 
-    async function afterChange() { await load(); onChanged(); }
+    // Zapis skończony po przejściu do innej wiadomości nie przeładowuje jej wątku starym (`load` z tamtego renderu).
+    async function afterChange() {
+        if (shown.current === messageId) await load();
+        onChanged();
+    }
 
     if (error) return <Alert variant="warning">{error}</Alert>;
     if (!thread) return <div><Spinner animation="border" size="sm" /> Ładuję wiadomość…</div>;
@@ -66,12 +75,12 @@ export function MessageView({ messageId, scope, onChanged }: { messageId: number
     return <div>
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
         {ordered.map(message => <MessageCard key={message.id} message={message} open={message.id === messageId}
-            letters={letters} cases={cases} onChanged={afterChange} />)}
+            letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange} />)}
     </div>;
 }
 
-function MessageCard({ message, open: initiallyOpen, letters, cases, onChanged }: {
-    message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; onChanged: () => Promise<void>;
+function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailboxId, onChanged }: {
+    message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(initiallyOpen);
     const [preview, setPreview] = useState<{ url: string; filename: string } | null>(null);
@@ -123,7 +132,7 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, onChanged }
                             <div>{match.level === "HIGH" ? "Wygląda na to, że" : "Możliwe, że"} pismo {match.letterNumber ?? match.letterId} zostało wysłane tym mailem.
                                 {" "}Mail leży w Wysłanych skrzynki projektu - to nie znaczy, że adresat go otrzymał.</div>
                             <Button size="sm" className="mt-1" disabled={busy}
-                                onClick={() => void run(() => confirmSent(message.id, match.letterId!))}>Potwierdź</Button>
+                                onClick={() => void run(() => confirmSent(message.id, match.letterId!, viewedMailboxId))}>Potwierdź</Button>
                         </Alert>}
                     {match?.level === "CONFLICT" && <Alert variant="warning" className="mt-2 mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
                     <div className="my-2">

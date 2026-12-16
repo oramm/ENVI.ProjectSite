@@ -21,7 +21,7 @@ export function formatSyncTime(date: Date, now = new Date()): string {
 }
 const toNumber = (value: string | number | null | undefined) => (value !== null && value !== undefined && value !== "" && !Number.isNaN(Number(value)) ? Number(value) : undefined);
 
-/** Najstarszy udany przebieg synchronizacji z podanych skrzynek (null = którejś jeszcze nie synchronizowano). */
+/** Najstarsza zakończona synchronizacja z podanych skrzynek (null = którejś jeszcze nie doczytano do końca). */
 function oldestRun(runs: (string | null | undefined)[]): Date | null {
     if (runs.length === 0 || runs.some(run => !run)) return null;
     return new Date(Math.min(...runs.map(run => new Date(run!).getTime())));
@@ -52,7 +52,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     // Stan skrzynek z osobnej trasy, niezależnie od wyników listy: skrzynka bez wiadomości albo z błędem logowania też się liczy.
     // Ekran nie synchronizuje się sam przy otwarciu.
     const showStatus = useCallback((boxes: MailboxSyncStatus[]) => {
-        setSyncedAt(oldestRun(boxes.map(box => box.lastRunAt)));
+        setSyncedAt(oldestRun(boxes.map(box => box.lastSuccessAt)));
         setMailboxProblems(boxes.filter(box => box.error).map(box => `${box.address}: ${box.error}`));
     }, []);
     useEffect(() => {
@@ -69,7 +69,9 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
         setSyncing(true);
         setSyncError("");
         try {
-            const result = await syncMailboxes(mailboxScope);
+            // Projekt wybrany w formularzu wyszukiwania (bez zawężenia z adresu) zawęża też synchronizację.
+            const chosenProject = repository.lastCriteria.projectOurId as string | undefined;
+            const result = await syncMailboxes(hasProjectScope || !chosenProject ? mailboxScope : { ...mailboxScope, projectOurId: chosenProject });
             showStatus(result.mailboxes);
             setRemaining(result.remaining);
             setRefreshKey(key => key + 1);
@@ -124,7 +126,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                         />
                     </Col>
                     <Col xs={12} lg={7}>
-                        {selected ? <MessageView messageId={selected.id} scope={selected._mailbox} onChanged={() => setRefreshKey(key => key + 1)} />
+                        {selected ? <MessageView messageId={selected.id} scope={selected._mailbox} viewedMailboxId={scope.mailboxId} onChanged={() => setRefreshKey(key => key + 1)} />
                             : <p className="text-muted">Wybierz wiadomość z listy.</p>}
                     </Col>
                 </Row>}

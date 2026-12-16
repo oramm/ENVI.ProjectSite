@@ -34,7 +34,35 @@ describe("MessageView", () => {
         expect(screen.queryByTitle("Treść wiadomości")).toBeNull();
         expect(screen.getByText(/Mail leży w Wysłanych skrzynki projektu/)).toBeInTheDocument();
         screen.getByText("Potwierdź").click();
-        await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9));
+        await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9, undefined));
+    });
+
+    it("r3 pkt 3: skrzynka wybrana na ekranie idzie do szczegółów i do potwierdzenia", async () => {
+        mocks.fetchThread.mockResolvedValue([{ ...base, body: "x", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093" } }]);
+        mocks.confirmSent.mockResolvedValue({});
+        render(<MessageView messageId={5} scope={base._mailbox} viewedMailboxId={2} onChanged={vi.fn()} />);
+        (await screen.findByText("Potwierdź")).click();
+        await waitFor(() => expect(mocks.confirmSent).toHaveBeenCalledWith(5, 9, 2));
+        expect(mocks.fetchThread).toHaveBeenCalledWith(5, 2);
+    });
+
+    it("r3 pkt 10: zapis na A zakończony po przejściu do B nie przeładowuje wątku A w miejsce B", async () => {
+        let finishSave: (v: unknown) => void = () => undefined;
+        mocks.confirmSent.mockImplementation(() => new Promise(resolve => { finishSave = resolve; }));
+        mocks.fetchThread.mockImplementation(async (id: number) => id === 5
+            ? [{ ...base, subject: "Stara", body: "a", _sentMatch: { level: "HIGH", letterId: 9, letterNumber: "7093" } }]
+            : [{ ...base, id: 6, subject: "Nowa", body: "b" }]);
+        const onChanged = vi.fn();
+        const view = render(<MessageView messageId={5} scope={base._mailbox} onChanged={onChanged} />);
+        (await screen.findByText("Potwierdź")).click();
+        view.rerender(<MessageView messageId={6} scope={base._mailbox} onChanged={onChanged} />);
+        expect(await screen.findByText("Nowa")).toBeInTheDocument();
+        mocks.fetchThread.mockClear();
+        await act(async () => finishSave({}));
+        await waitFor(() => expect(onChanged).toHaveBeenCalled()); // lista odświeżona
+        expect(mocks.fetchThread).not.toHaveBeenCalledWith(5, undefined);
+        expect(screen.queryByText("Stara")).toBeNull();
+        expect(screen.getByText("Nowa")).toBeInTheDocument();
     });
 
     it("pkt 7: sprawy skrzynki projektu pobierane po oznaczeniu projektu (ProjectOurId), błąd listy widoczny", async () => {

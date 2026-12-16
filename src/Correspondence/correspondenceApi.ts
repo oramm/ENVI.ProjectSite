@@ -5,7 +5,7 @@ import ToolsFetch from "../React/Tools/ToolsFetch";
 
 export type MailFolder = "INBOX" | "SENT" | "ATTENTION";
 
-export interface MailboxSyncStatus { id: number; address: string; lastRunAt: string | null; error?: string | null; busy?: boolean }
+export interface MailboxSyncStatus { id: number; address: string; lastAttemptAt: string | null; lastSuccessAt: string | null; error?: string | null; busy?: boolean }
 
 export interface SyncResult {
     mailboxes: MailboxSyncStatus[];
@@ -36,16 +36,22 @@ export function normalizeCriteria(criteria: Record<string, any>) {
 
 /** Repozytorium listy wątków: sprowadza kryteria formularza do kontraktu i nie zapisuje wyników w sessionStorage. */
 export class CorrespondenceRepository extends RepositoryReact<MailMessageData> {
+    /** Kryteria ostatniego wyszukania (po normalizacji): projekt wybrany w formularzu zawęża też „Odśwież”. */
+    lastCriteria: Record<string, unknown> = {};
     constructor() {
         super({ name: "correspondenceMessages_temp", actionRoutes: { getRoute: "correspondenceMessages", addNewRoute: "", editRoute: "", deleteRoute: "" } });
     }
     async loadItemsFromServerPOST(orConditions: any[] = [], specialActionRoute?: string) {
-        return super.loadItemsFromServerPOST(orConditions.map(normalizeCriteria), specialActionRoute, { skipCache: true });
+        const normalized = orConditions.map(normalizeCriteria);
+        this.lastCriteria = normalized.length === 1 ? normalized[0] : {};
+        return super.loadItemsFromServerPOST(normalized, specialActionRoute, { skipCache: true });
     }
 }
 
-export async function fetchThread(id: number): Promise<MailThreadMessage[]> {
-    const result = await ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}`, { credentials: "include", cache: "no-store" });
+/** `mailboxId`: skrzynka wybrana na ekranie - z jej kopii w Wysłanych serwer liczy propozycję pisma. */
+export async function fetchThread(id: number, mailboxId?: number): Promise<MailThreadMessage[]> {
+    const query = mailboxId ? `?mailboxId=${mailboxId}` : "";
+    const result = await ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}${query}`, { credentials: "include", cache: "no-store" });
     // shortcut: kontrakt nie rozstrzyga kształtu odpowiedzi - przyjmujemy tablicę albo { messages }.
     return Array.isArray(result) ? result : result.messages ?? [];
 }
@@ -56,8 +62,8 @@ export const setMessageCase = (id: number, caseId: number | null) =>
 export const setMessageLetter = (id: number, letterId: number, unlink = false) =>
     ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/letter`, json("PUT", unlink ? { letterId, unlink: true } : { letterId }));
 
-export const confirmSent = (id: number, letterId: number) =>
-    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/confirmSent`, json("POST", { letterId }));
+export const confirmSent = (id: number, letterId: number, mailboxId?: number) =>
+    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/confirmSent`, json("POST", mailboxId ? { letterId, mailboxId } : { letterId }));
 
 const scopeBody = ({ mailboxId, projectOurId, contractId }: MailboxScope) => ({ mailboxId, projectOurId, contractId });
 

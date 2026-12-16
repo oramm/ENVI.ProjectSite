@@ -104,6 +104,8 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
     }
 
     function getObjectsFromStorage() {
+        // Tryb "tylko kryteria": obiekty zapisane wcześniej (np. starszą wersją ekranu) nie są odczytywane.
+        if (snapshotMode === "criteria-only") return;
         const storedSnapshot = sessionStorage.getItem(snapshotName);
         if (!storedSnapshot) return;
 
