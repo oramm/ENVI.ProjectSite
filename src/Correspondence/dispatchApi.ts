@@ -24,10 +24,11 @@ export type Pin = {
     kind: "MAIL"; sourceMailId: number; mailboxId: number; folder: string; uidValidity: string; uid: number;
 });
 
+export type LetterSummary = { number: string | number; description?: string | null };
 export interface DispatchFiles {
     version: number;
     files: (Pin & { key: string })[];
-    repliesTo: { id: number; number: string }[];
+    repliesTo: (LetterSummary & { id: number })[];
     singleReplyWarning: boolean;
     hint: string;
 }
@@ -35,6 +36,8 @@ export interface DispatchFiles {
 type Address = { name: string; address: string };
 export type AttemptOutcome = NonNullable<DispatchSummary["clarifyReason"]> | "ACCEPTED" | "PRE_FAILURE";
 export interface Dispatch extends DispatchSummary {
+    letter: LetterSummary | null;
+    repliesToLetter: LetterSummary | null;
     attempt: number;
     attempts?: { attempt: number; claimedAt: string; finishedAt: string | null; outcome: AttemptOutcome | null }[];
     repliesToLetterId: number | null;
@@ -79,6 +82,7 @@ export function dispatchError(error: unknown) {
     const status = (error as { status?: number })?.status;
     if (status === 404) return "Wysyłka lub powiązane dane są niedostępne. Sprawdź dostęp do skrzynki i pisma.";
     if (status === 403) return "Nie masz uprawnień do tej czynności.";
+    if (status === 503 && error instanceof Error && error.message.startsWith("Nie udało się połączyć ze skrzynką ")) return error.message;
     if (error instanceof Error && status && status < 500 && !error.message.startsWith("Błąd serwera")) return error.message;
     return "Nie udało się połączyć z PS. Sprawdź stan wysyłki.";
 }

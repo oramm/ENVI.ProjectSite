@@ -3,11 +3,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DispatchEditor from "./DispatchEditor";
-import { Dispatch, DispatchFiles, Pin } from "./dispatchApi";
+import { Dispatch, dispatchError, DispatchFiles, Pin } from "./dispatchApi";
 
 const file: Pin = { kind: "DRIVE", gdFileId: "pdf", version: "3", name: "Pismo.pdf", size: 54000,
     mimeType: "application/pdf", md5Checksum: "abc", modifiedTime: "2026-01-15T12:00:00Z" };
 const draft: Dispatch = {
+    letter: { number: "99093", description: "Pismo testowe ETAP2" }, repliesToLetter: null,
     id: 8, version: 4, attempt: 0, state: "DRAFT", kind: "LETTER", clarifyReason: null, mailboxId: 7,
     letterId: 6, repliesToLetterId: null, sourceMailId: null, fromAddress: "test@example.org", fromName: "Projekt",
     to: [{ name: "", address: "a@example.org" }], cc: [], subject: "Pismo", bodyText: "Tekst", footer: "Stopka",
@@ -40,6 +41,13 @@ describe("DispatchEditor", () => {
         vi.stubGlobal("fetch", http.mockReset());
     });
     afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+    it("pokazuje komunikat skrzynki i ukrywa inne błędy infrastruktury", () => {
+        const message = "Nie udało się połączyć ze skrzynką test@example.org. Spróbuj za chwilę.";
+        const error = (text: string) => Object.assign(new Error(text), { status: 503 });
+        expect(dispatchError(error(message))).toBe(message);
+        expect(dispatchError(error("SQL"))).not.toContain("SQL");
+    });
 
     it("blokuje wysyłkę do końca obu zapisów, następnie wysyła nową wersję i odpytuje po przyjęciu", async () => {
         await open();
@@ -121,7 +129,11 @@ describe("DispatchEditor", () => {
     it("pokazuje ostrzeżenia, zapisuje jedno pismo i zgodę dla właściwej pary wersji", async () => {
         const warning = { ...draft, pdfOlderToken: "para", needsReplyChoice: true, estimatedSize: 56000000,
             warnings: ["Pominięto wewnętrzne adresy ENVI w DW.", "Dokument zmieniono po utworzeniu PDF."] };
-        await open(warning, { ...catalog, singleReplyWarning: true, repliesTo: [{ id: 2, number: "A" }, { id: 3, number: "A" }] });
+        await open(warning, { ...catalog, singleReplyWarning: true, repliesTo: [
+            { id: 2, number: "A", description: "Wniosek" }, { id: 3, number: "A", description: "Zmiana" }] });
+        expect(screen.getByText("Pismo 99093 - Pismo testowe ETAP2")).toBeInTheDocument();
+        expect(screen.getByRole("option", { name: "A - Wniosek" })).toHaveValue("2");
+        expect(screen.queryByText(/wpis \d/i)).toBeNull();
         expect(screen.getByText(/Pominięto wewnętrzne/)).toBeInTheDocument();
         expect(screen.getByText(/tylko wybrane/)).toBeInTheDocument();
         expect(screen.getByText(/przekraczać limit/)).toBeInTheDocument();

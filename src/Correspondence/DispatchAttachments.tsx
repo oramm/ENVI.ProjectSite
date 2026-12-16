@@ -64,7 +64,7 @@ export function DispatchAttachments({ draft, catalog, disabled, select, reload }
                 </Button>
                 {filename(file)} <small>({file.kind === "DRIVE" ? "Dysk" : "wiadomość"}, {size(file.size)})</small>
             </div>)}
-            {draft.letterId && <small className="text-muted">{catalog?.hint}</small>}
+            {draft.letterId && <small className="d-block mt-1 text-muted">{catalog?.hint}</small>}
         </div>}
         {error && <Alert variant="warning">{error}</Alert>}
         {active && preview && <div className="mt-3">

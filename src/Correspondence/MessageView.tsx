@@ -13,7 +13,7 @@ type CaseOption = { id: number; name?: string; _typeFolderNumber_TypeName_Number
 
 const formatDate = (value: string) => new Date(value).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
 const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} kB`);
-const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || `Sprawa ${item.id}`;
+const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
 export function MessageView({ messageId, scope, viewedMailboxId, onChanged }: {
@@ -150,7 +150,7 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
                     <strong>Pisma i sprawa</strong>
                     {match && (match.level === "HIGH" || match.level === "LOW") && match.letterId !== undefined && match.locationId !== undefined && !message._letters?.length &&
                         <Alert variant="info" className="mt-2 mb-2">
-                            <div>{match.level === "HIGH" ? "Wygląda na to, że" : "Możliwe, że"} pismo {match.letterNumber ?? match.letterId} zostało wysłane tym mailem.
+                            <div>{match.level === "HIGH" ? "Wygląda na to, że" : "Możliwe, że"} pismo {match.letterNumber || "bez numeru"} zostało wysłane tym mailem.
                                 {" "}Mail leży w Wysłanych skrzynki projektu - to nie znaczy, że adresat go otrzymał.</div>
                             <div className="small mt-1" aria-label="Adresaci kopii w Wysłanych">
                                 <div><strong>Do (wg kopii w Wysłanych):</strong> {match.to}</div>

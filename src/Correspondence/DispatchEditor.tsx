@@ -2,11 +2,13 @@ import React, { useEffect, useState } from "react";
 import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchThread, LetterOption, mailboxLetters } from "./correspondenceApi";
-import { Dispatch, dispatchApi, dispatchError, DispatchFiles, TextChanges } from "./dispatchApi";
+import { Dispatch, dispatchApi, dispatchError, DispatchFiles, LetterSummary, TextChanges } from "./dispatchApi";
 import { DispatchAttachments } from "./DispatchAttachments";
 import { DispatchStatus } from "./DispatchStatus";
 import { RecordPicker } from "./RecordPicker";
 import { useDispatch } from "./useDispatch";
+
+const letterLabel = (letter: LetterSummary) => [letter.number, letter.description].filter(Boolean).join(" - ") || "bez numeru";
 
 export default function DispatchEditor() {
     const { id } = useParams();
@@ -108,7 +110,7 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
                     <summary>Stopka wiadomości</summary>
                     <div style={{ whiteSpace: "pre-wrap" }}>{draft.footer}</div>
                 </details>
-                {draft.letterId && <p className="mb-1">Pismo w rejestrze · wpis {draft.letterId}</p>}
+                {draft.letter && <p className="mb-1">Pismo {letterLabel(draft.letter)}</p>}
                 {editable && draft.sourceMailId && !draft.attempt &&
                     <AttachLetter draft={draft} disabled={disabled} onPick={letterId => save({ letterId })} />}
                 {editable && draft.letterId && catalog && <>
@@ -121,9 +123,9 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
                             onChange={e => save({ repliesToLetterId: e.target.value === "none" ? null : Number(e.target.value) })}>
                             <option disabled value="">Wybierz pismo źródłowe</option>
                             <option value="none">To nie jest odpowiedź</option>
-                            {catalog.repliesTo.map(l => <option value={l.id} key={l.id}>{l.number} (wpis {l.id})</option>)}
+                            {catalog.repliesTo.map(l => <option value={l.id} key={l.id}>{letterLabel(l)}</option>)}
                             {draft.repliesToLetterId && !catalog.repliesTo.some(l => l.id === draft.repliesToLetterId) &&
-                                <option value={draft.repliesToLetterId}>Wpis {draft.repliesToLetterId}</option>}
+                                <option value={draft.repliesToLetterId}>{draft.repliesToLetter ? letterLabel(draft.repliesToLetter) : "Wybrane pismo"}</option>}
                         </Form.Select>
                     </Form.Group>
                 </>}
@@ -170,7 +172,7 @@ function AttachLetter({ draft, disabled, onPick }: { draft: Dispatch; disabled: 
     return <>
         {error && <Alert variant="warning">{error}</Alert>}
         {letters ? <RecordPicker options={letters} placeholder="Wybierz nasze pismo…" disabled={disabled}
-            label={l => `${l.number} · ${l.description ?? ""}`} onPick={l => onPick(l.id)} />
+            label={letterLabel} onPick={l => onPick(l.id)} />
             : <Button size="sm" variant="outline-primary" disabled={disabled || loading} onClick={load}>Dołącz pismo</Button>}
     </>;
 }
