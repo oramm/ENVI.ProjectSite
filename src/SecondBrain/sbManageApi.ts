@@ -153,3 +153,15 @@ export async function fetchSbHealthReport(personId: number): Promise<SbFetchResu
     const fileName = /filename="([^"]+)"/.exec(response.headers?.get("Content-Disposition") ?? "")?.[1] ?? "raport-sb.json";
     return { ok: true, data: { blob: await response.blob(), fileName } };
 }
+
+export type ConflictChoice = "mine" | "theirs";
+export interface SbConflict {
+    id: string;
+    personId: number;
+    createdAt: string;
+    state: "pending" | "decided";
+    items: { key: string; mine: string; theirs: string; hint: string }[];
+}
+export const fetchSbConflicts = () => request<{ conflicts: SbConflict[] }>("conflicts", { cache: "no-store" });
+export const decideSbConflict = (id: string, choices: { key: string; choice: ConflictChoice }[]) =>
+    request<{ state: "decided" }>(`conflicts/${encodeURIComponent(id)}/decision`, json({ choices }));

@@ -673,3 +673,65 @@ describe("Skrzynki pocztowe firmy (SKO)", () => {
         expect(screen.queryByText(/PS da hasło, gdy komputer/)).toBeNull();
     });
 });
+
+describe("Kolejka konfliktów", () => {
+    const sample = { id: "c".repeat(64), personId: 1, createdAt: "2026-12-18T10:00:00Z", state: "pending" as const,
+        items: [{ key: "a".repeat(32), mine: "12 maja", theirs: "15 maja", hint: "Sprawdź datę." }] };
+    async function openQueue() {
+        renderPage();
+        await pick();
+        fireEvent.click(screen.getByRole("button", { name: "Konflikty synchronizacji" }));
+    }
+    it("po odmowie nie pokazuje danych ani opcji kopiowania", async () => {
+        vi.spyOn(sbManageApi, "fetchSbConflicts").mockResolvedValueOnce({ ok: false, status: 403, message: "" });
+        await openQueue();
+        expect(await screen.findByText(/Tylko administrator/)).toBeVisible();
+        expect(screen.queryByText(/Kopiuj fragmenty/)).toBeNull();
+    });
+    it("do agenta trafiają wyłącznie oczekujące fragmenty bez identyfikatorów", async () => {
+        const writeText = vi.fn();
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+        vi.spyOn(sbManageApi, "fetchSbConflicts").mockResolvedValueOnce(responseQueue([sample, { ...sample,
+            id: "d".repeat(64), state: "decided", items: [{ ...sample.items[0], mine: "ukryte" }] }]));
+        await openQueue();
+        fireEvent.click(await screen.findByText(/Kopiuj fragmenty/));
+        await screen.findByText(/Skopiowano fragmenty/);
+        expect(writeText.mock.calls[0][0]).toContain("12 maja");
+        expect(writeText.mock.calls[0][0]).not.toMatch(/ukryte|Nowak|personId|cccccccc/);
+    });
+    it.each([200, 409])("wymaga decyzji dla całej sprawy, ponownie pobiera listę po %s", async status => {
+        const other = { ...sample.items[0], key: "b".repeat(32) };
+        operationStatus = status;
+        const load = vi.spyOn(sbManageApi, "fetchSbConflicts")
+            .mockResolvedValueOnce(responseQueue([{ ...sample, items: [...sample.items, other] }]))
+            .mockResolvedValueOnce(responseQueue([]));
+        await openQueue();
+        const submit = await screen.findByText(/Zatwierdź wybór/);
+        expect(submit).toBeDisabled();
+        fireEvent.click(screen.getAllByLabelText(/Wersja pracownika/)[0]);
+        expect(submit).toBeDisabled();
+        fireEvent.click(screen.getAllByLabelText(/Wersja wspólna/)[1]);
+        fireEvent.click(submit);
+        await screen.findByText("Nie ma zaległych zgłoszeń.");
+        expect(load).toHaveBeenCalledTimes(2);
+        expect(mutations()[0][0]).toBe("http://localhost:3000/sbAccess/conflicts/" + sample.id + "/decision");
+        expect(JSON.parse(mutations()[0][1].body)).toEqual({ choices: [
+            { key: sample.items[0].key, choice: "mine" }, { key: other.key, choice: "theirs" },
+        ] });
+        expect(screen.getByText(status === 409 ? /już nieaktualne/ : /Zapisano decyzję/)).toBeVisible();
+    });
+    it("po usunięciu pierwszego zgłoszenia zachowuje numer drugiej sprawy dla agenta", async () => {
+        const second = { ...sample, id: "d".repeat(64) };
+        vi.spyOn(sbManageApi, "fetchSbConflicts")
+            .mockResolvedValueOnce(responseQueue([sample, second]))
+            .mockResolvedValueOnce(responseQueue([second]));
+        await openQueue();
+        await screen.findByText(/Sprawa 1 ·/);
+        fireEvent.click(screen.getByText("Odśwież kolejkę"));
+        await waitFor(() => expect(screen.queryByText(/Sprawa 1 ·/)).toBeNull());
+        expect(await screen.findByText(/Sprawa 2 ·/)).toBeVisible();
+    });
+    function responseQueue(conflicts: sbManageApi.SbConflict[]) {
+        return { ok: true as const, data: { conflicts } };
+    }
+});
