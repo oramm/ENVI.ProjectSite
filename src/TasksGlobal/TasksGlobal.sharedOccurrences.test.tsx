@@ -72,9 +72,13 @@ describe('shared work occurrences', () => {
             { caseItem: groupedCase, tasks: [], subCasesWithTasks: [{ caseItem: subcase, tasks: [] }] },
         ] };
         const contracts = [1, 2].map(id => ({ id, contract: { id, ourId: `TEST/${id}` }, milestonesWithCases: [entry] })) as unknown as ContractsWithChildren[];
-        const leavesRepository = { items: [] } as unknown as RepositoryReact<Task>;
-
-        const tree = buildTree(contracts, undefined, undefined, { leavesRepository });
+        const leavesRepository = new RepositoryReact<Task>({ name: "shared", actionRoutes: tasksGlobalRepository.actionRoutes });
+        const before = tasksGlobalRepository.items;
+        const tree = buildTree(contracts);
+        expect(tasksGlobalRepository.items).toBe(before);
+        const table = render(<MemoryRouter><FilterableTable<Task> id="shared" repository={leavesRepository}
+            initialSections={tree} tableStructure={[]} /></MemoryRouter>);
+        table.unmount();
         const milestones = tree.map(contract => contract.children[0]);
         const cases = milestones.map(node => node.children[0]);
         const allNodes = tree.flatMap(contract => [contract, ...contract.children.flatMap(milestoneNode =>
@@ -137,7 +141,7 @@ describe('shared work occurrences', () => {
                 expect(a.querySelector('.section-header')?.classList.contains('state-active')).toBe(false);
             });
             expect(edit).toHaveBeenCalledTimes(1);
-            expect(refresh).toHaveBeenCalledWith(criteria);
+            expect(refresh).toHaveBeenCalledWith(criteria, expect.any(Function));
         } finally {
             sessionStorage.removeItem(snapshotKey);
             edit.mockRestore();

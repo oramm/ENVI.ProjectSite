@@ -14,9 +14,9 @@ export type RowActionMenuItemProps<DataItemType extends RepositoryDataItem = Rep
 };
 
 export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
-    onSubmitSections: (criteria: FieldValues) => Promise<SectionNode<DataItemType>[]>;
+    onSubmitSections: (criteria: FieldValues, current: () => boolean) => Promise<SectionNode<DataItemType>[]>;
     onResetSections: () => SectionNode<DataItemType>[];
-    onRefreshSections?: (criteria: FieldValues) => Promise<SectionNode<DataItemType>[]>;
+    onRefreshSections?: (criteria: FieldValues, current: () => boolean) => Promise<SectionNode<DataItemType>[]>;
 };
 
 export type FilterableTableProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
@@ -63,6 +63,7 @@ export type FilterableTableSnapShot<DataItemType extends RepositoryDataItem = Re
 };
 
 export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> = {
+    requests?: { sequence: number; stopSpinner: () => void };
     scope?: string;
     initialCriteria?: FieldValues;
     saveSnapshot?: (snapshot: FilterableTableSnapShot<T>, result?: T[], cache?: boolean) => void;

@@ -172,7 +172,7 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
         change("Tekst", "test");
         search();
         await waitFor(() => expect(context.setSections).toHaveBeenCalledWith(sections));
-        expect(onSubmitSections).toHaveBeenCalledWith({ scope: "", text: "test" });
+        expect(onSubmitSections).toHaveBeenCalledWith({ scope: "", text: "test" }, expect.any(Function));
         reset();
         expect(onResetSections).toHaveBeenCalledTimes(1);
         expect(context.setSections).toHaveBeenLastCalledWith([]);

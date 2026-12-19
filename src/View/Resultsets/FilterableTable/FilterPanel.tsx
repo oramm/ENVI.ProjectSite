@@ -19,6 +19,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     resetCriteria,
     autoSearchOnReset = false,
     searchOnMount = false,
+    requests: sharedRequests,
     scope,
     initialCriteria,
     saveSnapshot,
@@ -37,13 +38,15 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     const snapshotName = `filtersableTableSnapshot_${id}`;
     const effectiveFixedCriteria = fixedCriteria ?? EMPTY_FIXED_CRITERIA;
     const scopeKey = useDataScope({ repository, fixedCriteria }, scope);
-    const requests = useMemo(() => ({ sequence: 0 }), [id, repository, scopeKey]);
+    const requests = useMemo(() => sharedRequests ?? { sequence: 0, stopSpinner: () => {} },
+        [sharedRequests, id, repository, scopeKey]);
     const active = useRef<typeof requests | null>(null);
     useLayoutEffect(() => {
         active.current = requests;
+        requests.stopSpinner = () => setIsReady(true);
         setIsReady(true);
         setError(null);
-        return () => { active.current = null; };
+        return () => { active.current = null; requests.stopSpinner = () => {}; };
     }, [requests]);
 
     const { reset } = formMethods;
@@ -99,7 +102,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         try {
             const criteria = mergeFixedCriteria(data);
             if (sectionsFilterHandlers) {
-                const newSections = await sectionsFilterHandlers.onSubmitSections(criteria);
+                const newSections = await sectionsFilterHandlers.onSubmitSections(criteria, current);
                 if (!current()) return;
                 setSections(newSections);
                 saveSnapshotToStorage(criteria);

@@ -21,7 +21,7 @@ type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
     handleEditSection: (sectionObject: RepositoryDataItem) => void;
     handleDeleteSection: (sectionObjectId: number) => void;
     refreshSectionsAfterMutation: () => Promise<boolean>;
-    setSections: React.Dispatch<React.SetStateAction<SectionNode<DataItemType>[]>>;
+    setSections: (sections: SectionNode<DataItemType>[]) => void;
     selectedObjectRoute: string;
     activeRowId: number;
     activeSectionId: string;
@@ -121,7 +121,7 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
                 setObjects: setObjects as React.Dispatch<React.SetStateAction<Item[]>>,
                 repository,
                 sections,
-                setSections: setSections as React.Dispatch<React.SetStateAction<SectionNode<Item>[]>>,
+                setSections,
                 handleAddSection,
                 handleEditSection,
                 handleDeleteSection,

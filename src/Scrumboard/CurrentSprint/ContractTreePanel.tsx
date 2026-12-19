@@ -57,7 +57,6 @@ export default function ContractTreePanel({ contract }: Props) {
                 ownerId,
                 onlyInProgress: true,
                 excludeBacklog: true,
-                leavesRepository: scrumTasksRepository,
             }),
         [data, ownerId]
     );

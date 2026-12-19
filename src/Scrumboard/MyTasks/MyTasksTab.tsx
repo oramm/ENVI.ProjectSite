@@ -106,7 +106,6 @@ export default function MyTasksTab() {
     const sections: SectionNode<Task>[] = useMemo(
         () =>
             buildScrumTree(data, {
-                leavesRepository: scrumMyTasksRepository,
                 ownerId: onlyMine ? selfId : undefined,
                 hoursFilledOnly,
                 caseId: filterCaseId,

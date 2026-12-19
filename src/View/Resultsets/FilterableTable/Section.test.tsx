@@ -39,6 +39,21 @@ describe("Section – akordeon i wybór w drzewie", () => {
         expect(accordion(10)).toHaveAttribute("aria-expanded", String(initialExpanded));
     });
 
+    it("puste drzewo nie odtwarza płaskich wyników, także po externalUpdate", () => {
+        sessionStorage.setItem("filtersableTableSnapshot_lista", JSON.stringify({
+            criteria: {}, storedObjects: items(9), activeRowId: 9,
+        }));
+        const { repo, update } = mount([], { initialObjects: undefined, initialSections: [] });
+        expect(screen.queryByText("Wpis 9")).toBeNull();
+        expect(repo.items).toEqual([]);
+        update({ initialSections: [section(10, { leaves: items(1) })], externalUpdate: 1 });
+        click("Wpis 1");
+        update({ initialSections: [], externalUpdate: 2 });
+        expect(screen.queryByText(/^Wpis/)).toBeNull();
+        expect(repo.currentItems).toEqual([]);
+        expect(snapshot().activeRowId).toBe(0);
+    });
+
     it("globalnie zwija i rozwija również zagnieżdżone akordeony", () => {
         const child = section(11, { isInAccordion: true });
         mount([], { initialSections: [section(10, { isInAccordion: true, children: [child] })] });
@@ -212,7 +227,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
             .mockReturnValueOnce(new DOMRect(0, 40)).mockReturnValue(new DOMRect(0, 65));
         click("Odśwież");
         await screen.findByText("Po zmianie");
-        expect(refresh).toHaveBeenCalledWith({ text: "abc" });
+        expect(refresh).toHaveBeenCalledWith({ text: "abc" }, expect.any(Function));
         expect(accordion(10)).toHaveAttribute("aria-expanded", "true");
         expect(row("Po zmianie")).toHaveClass("bg-primary");
         expect(scroll).toHaveBeenCalledWith(0, 25);

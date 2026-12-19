@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Card, Col, Container, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
@@ -38,7 +38,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     title,
     showTableHeader = true,
     repository,
-    initialSections = [],
+    initialSections,
     tableStructure,
     AddNewButtonComponents = [],
     EditButtonComponent,
@@ -66,11 +66,12 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
     ));
     const snapshot = useRef(initial);
-    const [objects, setObjects] = useState(() =>
+    const isTree = initialSections !== undefined || !!sectionsFilterHandlers;
+    const [objects, setObjects] = useState(() => isTree ? [] :
         initialObjects ?? (snapshotMode === "criteria-only" ? [] : initial.storedObjects ?? [])
     );
     const [activeRowId, setActiveRowId] = useState(initial.activeRowId ?? 0);
-    const [sections, setSections] = useState(initialSections);
+    const [sections, setSections] = useState(initialSections ?? []);
     const [activeSectionId, setActiveSectionId] = useState(initial.activeRowSectionId ?? "");
     const [editingSectionId, setEditingSectionId] = useState("");
     const [globalExpandTrigger, setGlobalExpandTrigger] = useState<ExpandTrigger>(null);
@@ -138,21 +139,49 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }
 
     function saveSearch(next: Snapshot, result?: LeafDataItemType[], cache?: boolean) {
-        const id = result ? synchronize(result, snapshot.current.activeRowId ?? 0) : activeRowId;
+        const { activeRowId: candidate = 0, activeRowSectionId } = snapshot.current;
+        const id = result ? synchronize(result, candidate) : candidate;
         if (cache) repository.saveToSessionStorage();
-        save(id ? { ...next, activeRowId: id, activeRowSectionId: activeSectionId } : next);
+        save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
+    }
+
+    const [requests] = useState(() => ({ sequence: 0, mounted: false, stopSpinner: () => {} }));
+    useLayoutEffect(() => {
+        requests.mounted = true;
+        return () => { requests.mounted = false; };
+    }, [requests]);
+
+    // Tylko zatwierdzone drzewo dostarcza liści. Wspólne wystąpienia mają jeden wpis po ID.
+    function applySections(next: SectionNode<LeafDataItemType>[]) {
+        const leaves = new Map<number, LeafDataItemType>();
+        function collect(node: SectionNode<LeafDataItemType>) {
+            node.leaves?.forEach(item => leaves.set(item.id, item));
+            node.children.forEach(collect);
+        }
+        next.forEach(collect);
+        repository.items = [...leaves.values()];
+        const { activeRowId: candidate, activeRowSectionId: parent } = snapshot.current;
+        const selected = candidate && (!parent || findNodeById(next, parent)?.leaves?.some(item => item.id === candidate))
+            ? leaves.get(candidate) : undefined;
+        repository.currentItems = selected ? [selected] : [];
+        if (candidate && !selected) storeActiveRowId(0);
+        if (!next.length) {
+            setActiveSectionId("");
+            setEditingSectionId("");
+        }
+        setSections(next);
     }
 
     const previousUpdate = useRef(externalUpdate);
     useLayoutEffect(() => {
         const changed = previousUpdate.current !== externalUpdate;
         previousUpdate.current = externalUpdate;
-        if (initialSections.length || sectionsFilterHandlers) {
-            if (changed && initialSections.length) setSections(initialSections);
-            if (activeRowId) {
-                const leaf = repository.items.find(item => item.id === activeRowId);
-                repository.currentItems = leaf ? [leaf] : [];
+        if (isTree) {
+            if (changed) {
+                ++requests.sequence;
+                requests.stopSpinner();
             }
+            applySections(initialSections ?? []);
             return;
         }
         if (changed && !initialObjects) return;
@@ -163,12 +192,6 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             updateSnapshot({ activeRowId: selected, storedObjects: rows });
         }
     }, [externalUpdate]);
-
-    useEffect(() => {
-        if (!sectionsFilterHandlers && sections.length === 0 && initialSections.length > 0) {
-            setSections(initialSections as SectionNode<LeafDataItemType>[]);
-        }
-    }, [initialSections]);
 
     function handleAddObject() {
         setObjects([...repository.items]);
@@ -202,14 +225,18 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     async function refreshSectionsFromHandlers(): Promise<boolean> {
         const refresh = sectionsFilterHandlers?.onRefreshSections;
-        if (!refresh) {
+        if (!refresh || !requests.mounted) {
             return false;
         }
 
+        const sequence = ++requests.sequence;
+        requests.stopSpinner();
+        const current = () => requests.mounted && sequence === requests.sequence;
         const { criteria } = snapshot.current;
 
         try {
-            const refreshedSections = await refresh(criteria);
+            const refreshedSections = await refresh(criteria, current);
+            if (!current()) return false;
             const anchor = document.getElementById(activeSectionId);
             pendingScrollRef.current = {
                 id: activeSectionId,
@@ -222,22 +249,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                 setActiveSectionId(nearestAncestor);
                 setEditingSectionId(nearestAncestor);
             }
-            const activeRowSection = activeSectionId ? findNodeById(refreshedSections, activeSectionId) : undefined;
-            if (activeRowId && (activeSectionId
-                ? !activeRowSection?.leaves?.some((leaf) => leaf.id === activeRowId)
-                : !refreshedSections.some((node) => containsLeaf(node, activeRowId)))) {
-                storeActiveRowId(0);
-            }
-            setSections(refreshedSections);
+            applySections(refreshedSections);
             return true;
         } catch (error) {
+            if (!current()) return false;
             console.error("Nie udało się odświeżyć sekcji po zmianie", error);
             return false;
         }
-    }
-
-    function containsLeaf(node: SectionNode<LeafDataItemType>, id: number): boolean {
-        return Boolean(node.leaves?.some((leaf) => leaf.id === id) || node.children.some((child) => containsLeaf(child, id)));
     }
 
     function removeLeafFromSections(
@@ -339,7 +357,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             handleCopyObject={handleCopyObject}
             handleDeleteObject={handleDeleteObject}
             setObjects={setObjects}
-            setSections={setSections}
+            setSections={applySections}
             handleAddSection={handleAddSection}
             handleEditSection={handleEditSection}
             handleDeleteSection={handleDeleteSection}
@@ -382,6 +400,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                 {FilterBodyComponent && (
                     <Row className="bg-light p-3 rounded-3 mb-3">
                         <FilterPanel<LeafDataItemType>
+                            requests={requests}
                             scope={scope}
                             initialCriteria={initial.criteria}
                             saveSnapshot={saveSearch}
@@ -396,7 +415,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                 )}
                 <Row>
                     <Col>
-                        {sections.length > 0 ? (
+                        {isTree ? (
                             <Sections
                                 onClick={handleHeaderClick}
                                 resulsetTableProps={{

@@ -189,7 +189,7 @@ export default function ContractsList() {
         <Card>
             <Card.Body>
                 <Card.Title>Kończące się Kontrakty</Card.Title>
-                <FilterableTable<OurContract | OtherContract>
+                {dataLoaded && <FilterableTable<OurContract | OtherContract>
                     id="contracts"
                     snapshotScope="dashboard"
                     title={""}
@@ -199,7 +199,7 @@ export default function ContractsList() {
                     repository={contractsRepository}
                     selectedObjectRoute={"/contract/"}
                     externalUpdate={externalUpdate}
-                />
+                />}
             </Card.Body>
         </Card>
     );
