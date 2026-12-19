@@ -8,8 +8,9 @@ import { fetchSyncStatus } from "../../Correspondence/correspondenceApi";
 import { dispatchApi, dispatchError, dispatchPath, DispatchSummary, stateLabel } from "../../Correspondence/dispatchApi";
 import MainSetup from "../../React/MainSetupReact";
 import { RowActionMenuItemProps } from "../../View/Resultsets/FilterableTable/FilterableTableTypes";
+import { PsAppearance, psIcon } from "../../View/psAppearance";
 
-type Props = RowActionMenuItemProps<OurLetterContract | IncomingLetterContract>;
+type Props = RowActionMenuItemProps<OurLetterContract | IncomingLetterContract> & { appearance?: PsAppearance };
 
 const DispatchProjects = React.createContext<() => Promise<Set<string>>>(async () => new Set());
 
@@ -21,12 +22,12 @@ export function SendLetterProvider({ children }: { children: React.ReactNode }) 
     return <DispatchProjects.Provider value={projects}>{children}</DispatchProjects.Provider>;
 }
 
-export function SendLetterButton({ dataObject, layout }: Props) {
+export function SendLetterButton({ dataObject, layout, appearance = "legacy" }: Props) {
     if (!dataObject.isOur || MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES)) return null;
-    return <LetterAction key={dataObject.id} letter={dataObject} layout={layout} />;
+    return <LetterAction key={dataObject.id} letter={dataObject} layout={layout} appearance={appearance} />;
 }
 
-function LetterAction({ letter, layout }: { letter: OurLetterContract; layout: Props["layout"] }) {
+function LetterAction({ letter, layout, appearance }: { letter: OurLetterContract; layout: Props["layout"]; appearance: PsAppearance }) {
     const projects = React.useContext(DispatchProjects);
     const [available, setAvailable] = useState(false);
     const [existing, setExisting] = useState<DispatchSummary>();
@@ -70,9 +71,9 @@ function LetterAction({ letter, layout }: { letter: OurLetterContract; layout: P
     const icon = existing?.state === "SENT" ? faCircleCheck : existing?.state === "TO_CLARIFY" ? faTriangleExclamation
         : existing?.state === "DRAFT" ? faEnvelope : faPaperPlane;
     return <span title={blocked || label} onClick={e => e.stopPropagation()}>
-        <button type="button" className={`border-0 p-0 bg-transparent icon icon-${layout} ${blocked || busy ? "text-muted" : "text-primary"}`}
+        <button type="button" className={appearance === "ps" ? psIcon : `border-0 p-0 bg-transparent icon icon-${layout} ${blocked || busy ? "text-muted" : "text-primary"}`}
             aria-label={label} aria-description={blocked || undefined} disabled={busy || !!blocked} onClick={open}>
-            <FontAwesomeIcon icon={icon} size="lg" />
+            <FontAwesomeIcon icon={icon} size="lg" aria-hidden={appearance === "ps" ? "true" : undefined} />
         </button>
         <Toast show={!!error} onClose={() => setError("")} autohide delay={6000}
             className="position-fixed bottom-0 end-0 m-2" style={{ zIndex: 1080, maxWidth: "calc(100vw - 1rem)" }}>

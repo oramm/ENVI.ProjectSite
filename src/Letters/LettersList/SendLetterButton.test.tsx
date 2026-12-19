@@ -8,12 +8,12 @@ import { dispatchApi, Dispatch, DispatchSummary } from "../../Correspondence/dis
 import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
 
 const box = { id: 4, address: "test@example.org", projectOurId: "ABC", canDispatch: true, lastAttemptAt: null, lastSuccessAt: null };
-function open(isOur = true, count = 1) {
+function open(isOur = true, count = 1, appearance?: "legacy" | "ps") {
     const letter = { id: 8, isOur, _project: { ourId: "ABC" } } as OurLetterContract | IncomingLetterContract;
     render(<MemoryRouter><Routes>
         <Route path="/" element={<SendLetterProvider>
             {Array.from({ length: count }, (_, i) =>
-                <SendLetterButton key={i} layout="vertical" dataObject={{ ...letter, id: letter.id + i }} />)}
+                <SendLetterButton key={i} layout="vertical" appearance={appearance} dataObject={{ ...letter, id: letter.id + i }} />)}
         </SendLetterProvider>} />
         <Route path="/correspondence/dispatch/11" element={<p>Edytor</p>} />
     </Routes></MemoryRouter>);
@@ -74,6 +74,34 @@ describe("SendLetterButton", () => {
             expect(await screen.findByText(/Brak dostępnej skrzynki/)).toBeInTheDocument();
             expect(button).toBeDisabled();
         }
+    });
+
+    it("ps: natywny przycisk z dostępną nazwą, blokada, brak propagacji kliknięcia do wiersza", async () => {
+        vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
+        vi.spyOn(dispatchApi, "create").mockResolvedValue({ id: 11 } as Dispatch);
+        const row = vi.fn();
+        render(<MemoryRouter><Routes>
+            <Route path="/" element={<SendLetterProvider><div onClick={row}>
+                <SendLetterButton layout="vertical" appearance="ps" dataObject={{ id: 8, isOur: true, _project: { ourId: "ABC" } } as OurLetterContract} />
+            </div></SendLetterProvider>} />
+            <Route path="/correspondence/dispatch/11" element={<p>Edytor</p>} />
+        </Routes></MemoryRouter>);
+        const button = await screen.findByRole("button", { name: "Wyślij pismo" });
+        expect(button).toHaveClass("tw-text-ps-primary-outline", "disabled:tw-text-ps-disabled-text");
+        expect(button.className).not.toMatch(/icon|text-primary/);
+        expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+        await waitFor(() => expect(button).toBeEnabled());
+        fireEvent.click(button);
+        expect(await screen.findByText("Edytor")).toBeInTheDocument();
+        expect(row).not.toHaveBeenCalled();
+    });
+
+    it("ps: po błędzie sprawdzania blokada zostaje, a nazwa i wyjaśnienie są dostępne", async () => {
+        vi.mocked(correspondence.fetchSyncStatus).mockRejectedValue(new Error("offline"));
+        open(true, 1, "ps");
+        const button = await screen.findByRole("button", { name: "Wyślij pismo" });
+        expect(button).toBeDisabled();
+        expect(button).toHaveAttribute("aria-description", "Nie udało się sprawdzić dostępności wysyłki.");
     });
 
     it.each([["DRAFT", "szkic"], ["TO_CLARIFY", "do wyjaśnienia"], ["SENT", "wysłano z PS"]])(

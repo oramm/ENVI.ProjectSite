@@ -121,3 +121,6 @@ export const psIconButtonBase =
 
 /** Kolor domyslny przycisku ikonowego (komunikat uzywa koloru tekstu komunikatu). */
 export const psIconButton = `${psIconButtonBase} tw-text-ps-primary-outline`;
+
+/** Przycisk ikonowy, ktory bywa zablokowany (np. wysylka pisma): ten sam wyglad, wyszarzony przy `disabled`. */
+export const psIcon = `${psIconButton} disabled:tw-text-ps-disabled-text disabled:tw-cursor-not-allowed`;

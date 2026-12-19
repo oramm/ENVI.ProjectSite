@@ -41,20 +41,25 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
     const ps = appearance === "ps";
     const pill = ([tone, text]: readonly [keyof typeof psTone, string]) => <span key={text} className={`${psStatusBase} ${psTone[tone]}`}>{text}</span>;
     // Ostrzezenie: Alert Bootstrapa albo (ps) jasny komunikat bez klas `alert-*`; wywolanie funkcji, nie komponent, wiec pola formularza nie traca fokusu.
-    const warn = (children: ReactNode, legacyClassName: string, psClassName = "") => ps
-        ? <div className={`${psAlertBase} ${psAlertTone.warning} ${psClassName}`}><div className="tw-min-w-0 tw-flex-1">{children}</div></div>
+    // `alert`: istotny blad oglaszany od razu (Alert Bootstrapa ma role="alert"); ostrzezenie z formularzem nie dostaje aktywnego regionu.
+    const warn = (children: ReactNode, legacyClassName: string, psClassName = "", alert = false) => ps
+        ? <div role={alert ? "alert" : undefined} className={`${psAlertBase} ${psAlertTone.warning} ${psClassName}`}><div className="tw-min-w-0 tw-flex-1">{children}</div></div>
         : <Alert variant="warning" className={legacyClassName}>{children}</Alert>;
     const pills = !ps ? [] : [
         draft.clarifyReason && pill(clarifyPills[draft.clarifyReason]),
         outcome && outcome in outcomePills && pill(outcomePills[outcome as keyof typeof outcomePills]),
         draft.copyState && draft.copyState in copyPills && pill(copyPills[draft.copyState as keyof typeof copyPills]),
     ].filter(Boolean);
-    return <section aria-label="Stan wysyłki" className="mb-3">
-        {ps ? <span role="status" className={`${psStatusBase} ${psTone[stateTone[draft.state]]}`}>Wysyłka: {stateLabel[draft.state]}</span>
+    const head = <>
+        {ps ? <span className={`${psStatusBase} ${psTone[stateTone[draft.state]]}`}>Wysyłka: {stateLabel[draft.state]}</span>
             : <strong role="status">Wysyłka: {stateLabel[draft.state]}</strong>}
         {draft.sentAt && <> · {new Date(draft.sentAt).toLocaleString("pl-PL")}</>}
         {pills.length > 0 && <div className="tw-flex tw-flex-wrap tw-gap-ps-6 tw-my-ps-8">{pills}</div>}
-        {draft.lastError && warn(draft.lastError, "my-2", "tw-my-ps-8")}
+    </>;
+    return <section aria-label="Stan wysyłki" className="mb-3">
+        {/* ps: jeden region status (stan, powod, kopia), zamontowany od poczatku, wiec zmiana kopii PENDING -> OK/FAILED jest ogłaszana. */}
+        {ps ? <div role="status">{head}</div> : head}
+        {draft.lastError && warn(draft.lastError, "my-2", "tw-my-ps-8", true)}
         {!!draft.attempts?.length && <details className="small my-1">
             <summary>Historia prób wysyłki</summary>
             {draft.attempts.map(item => <div key={item.attempt}>
@@ -107,6 +112,6 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
         </div>}
         {draft.copyState === "FAILED" && warn(<>
             Sprawdź kopię w Wysłanych. {draft.copyError || "PS nie mógł jej jednoznacznie potwierdzić."}
-        </>, "")}
+        </>, "", "", true)}
     </section>;
 }
