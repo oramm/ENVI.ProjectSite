@@ -62,6 +62,7 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     const localDay = useLocalDay(memoized);
     const select = React.useCallback((id: number) => onRowClick(id, parentSectionId), [onRowClick, parentSectionId]);
 
+    const listClass = "d-flex flex-column gap-2";
     const renderRow = (dataObject: DataItemType, index: number) => {
         const isActive = dataObject.id === activeRowId && (!parentSectionId || parentSectionId === activeSectionId);
         const isStripedRow = isStriped && objectsToShow.length > 5 && index % 2 === 1;
@@ -96,11 +97,10 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                         </Row>
                     </div>
                 )}
-                <div className="d-flex flex-column gap-2">
-                    {incremental ? (
-                        <IncrementalRows {...incremental} rows={objectsToShow} id={id} renderRow={renderRow} />
-                    ) : objectsToShow.map(renderRow)}
-                </div>
+                {incremental ? (
+                    <IncrementalRows {...incremental} rows={objectsToShow} id={id} renderRow={renderRow}
+                        activeRowId={activeRowId} className={listClass} />
+                ) : <div className={listClass}>{objectsToShow.map(renderRow)}</div>}
             </div>
         </RowProviders>
     );

@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RepositoryReact from "../../../../React/RepositoryReact";
 import MainSetup from "../../../../React/MainSetupReact";
@@ -19,7 +19,7 @@ import { resetLetterSignaturesStore } from "../../../../Letters/Signing/letterSi
 import { lettersRepository as offerLetters } from "../../../../Offers/OffersLettersList/LettersController";
 import { offersRepository } from "../../../../Offers/OffersList/OffersController";
 import { milestoneDatesRepository } from "../../../../Contracts/Dates/MilestoneDatesController";
-import { isolateRepositories, row } from "./table";
+import { isolateRepositories, items, mount, row } from "./table";
 
 function open(page: React.ReactElement, id: string, storedObjects: object[]) {
     sessionStorage.setItem("filtersableTableSnapshot_" + id, JSON.stringify({ criteria: {}, storedObjects }));
@@ -136,6 +136,64 @@ it("duży rejestr po kolejnym wyszukaniu nie dopisuje starych wierszy", async ()
     } finally {
         view.unmount();
         vi.useRealTimers();
+    }
+});
+
+it("duży rejestr udostępnia pełne dane do eksportu, zgłasza uzupełnianie i kończy je przed drukiem", () => {
+    const records = letters(Array.from({ length: 85 }, (_, i) => i + 1));
+    open(<LettersSearch title="Pisma" />, "contractsLetters", records);
+    expect(numbers()).toHaveLength(30);
+    expect(lettersRepository.items.map(item => item.number)).toEqual(records.map(item => item.number));
+    const status = screen.getByText(/Uzupełnianie listy/);
+    expect(status).toHaveAttribute("role", "status");
+    expect(status).toHaveTextContent("85");
+    act(() => {
+        window.dispatchEvent(new Event("beforeprint"));
+        expect(numbers()).toEqual(records.map(item => item.number));
+    });
+    expect(screen.queryByText(/Uzupełnianie listy/)).toBeNull();
+});
+
+it.each([29, 30])("duży rejestr udostępnia następną kontrolkę przed Tab z wiersza %i", lastId => {
+    mount(items(...Array.from({ length: 85 }, (_, i) => i + 1)), {
+        prepareIncrementalRows: vi.fn(),
+        tableStructure: [{ renderTdBody: item => item.id > lastId && item.id <= 30
+            ? <span>{item.name}</span> : <button>{item.name}</button> }],
+    });
+    const last = screen.getByText("Wpis " + lastId);
+    last.focus();
+    fireEvent.keyDown(last, { key: "Tab", shiftKey: true });
+    expect(screen.queryByText("Wpis 31")).toBeNull();
+    expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(true);
+    expect(last).toHaveFocus();
+    expect(screen.getByText("Wpis 31")).toBeEnabled();
+    expect(screen.queryByText("Wpis 85")).toBeNull();
+});
+
+it.each([1, 42, 85])("duży rejestr przy powrocie ze szczegółów przywraca pozycję i fokus P-%i", id => {
+    function Details() {
+        const navigate = useNavigate();
+        return <button onClick={() => navigate(-1)}>Powrót</button>;
+    }
+    const scroll = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scroll;
+    try {
+        open(<Routes>
+            <Route path="/" element={<LettersSearch title="Pisma" />} />
+            <Route path="/letter/:id" element={<Details />} />
+        </Routes>, "contractsLetters", letters(Array.from({ length: 85 }, (_, i) => i + 1)));
+        act(() => { window.dispatchEvent(new Event("beforeprint")); });
+        const label = "P-" + id;
+        fireEvent.click(screen.getByText(label));
+        fireEvent.doubleClick(screen.getByText(label));
+        fireEvent.click(screen.getByText("Powrót"));
+        expect(row(label)).toHaveClass("bg-primary");
+        expect(row(label)!.parentElement).toHaveFocus();
+        expect(scroll.mock.instances).toContain(document.activeElement);
+        expect(lettersRepository.currentItems[0].id).toBe(id);
+    } finally {
+        HTMLElement.prototype.scrollIntoView = original;
     }
 });
 
