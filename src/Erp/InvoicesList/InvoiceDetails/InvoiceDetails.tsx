@@ -42,13 +42,16 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
     useEffect(() => {
         if (!id) throw new Error("Nie znaleziono id w adresie url");
         const idNumber = Number(id);
+        let active = true;
+        const current = () => active;
 
         async function fetchData() {
             // Zawsze pobieraj świeże dane z serwera (żeby mieć aktualne _corrections)
-            const fetchInvoice = invoicesRepository.loadItemsFromServerPOST([{ id: idNumber }]);
-            const fetchItems = invoiceItemsRepository.loadItemsFromServerPOST([{ invoiceId: id }]);
+            const fetchInvoice = invoicesRepository.loadItemsFromServerPOST([{ id: idNumber }], undefined, { current });
+            const fetchItems = invoiceItemsRepository.loadItemsFromServerPOST([{ invoiceId: id }], undefined, { current });
             try {
                 const [invoicesData, itemsData] = await Promise.all([fetchInvoice, fetchItems]);
+                if (!active) return;
                 const invoiceData = invoicesData?.find((inv: Invoice) => inv.id === idNumber);
                 if (invoiceData) {
                     setInvoice(invoiceData);
@@ -56,7 +59,8 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                     
                     // Jeśli to korekta, pobierz numer faktury źródłowej
                     if (invoiceData.correctedInvoiceId && !invoiceData._correctedInvoice?.number) {
-                        const correctedInvoices = await invoicesRepository.loadItemsFromServerPOST([{ id: invoiceData.correctedInvoiceId }]);
+                        const correctedInvoices = await invoicesRepository.loadItemsFromServerPOST([{ id: invoiceData.correctedInvoiceId }], undefined, { current });
+                        if (!active) return;
                         const correctedInvoice = correctedInvoices?.[0];
                         if (correctedInvoice?.number) {
                             setCorrectedInvoiceNumber(correctedInvoice.number);
@@ -66,6 +70,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                 }
                 setInvoiceItems(itemsData);
             } catch (error) {
+                if (!active) return;
                 console.error("Error fetching data", error);
                 if (error instanceof Error) setErrorMessage(error.message);
             }
@@ -78,6 +83,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
         setErrorMessage("");
         
         fetchData();
+        return () => { active = false; };
     }, [id]);
 
     // Callback po utworzeniu korekty

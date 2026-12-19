@@ -124,3 +124,67 @@ it.each(["panel", "load"])("mapowanie słownika, licencji i poczty – %s", asyn
     expect(sessionStorage.getItem(mail.name)).toBeNull();
     expect(sessionStorage.getItem("filtersableTableSnapshot_lista") ?? "").not.toContain("Treść");
 });
+
+const key = "filtersableTableSnapshot_lista";
+
+function limitSnapshot(limit: number) {
+    const write = sessionStorage.setItem.bind(sessionStorage);
+    vi.stubGlobal("sessionStorage", {
+        getItem: sessionStorage.getItem.bind(sessionStorage),
+        setItem(name: string, value: string) {
+            if (name === key && value.length > limit) throw new DOMException("Limit", "QuotaExceededError");
+            write(name, value);
+        },
+    });
+}
+
+it("limit mieści jeden zakres, poprzedni nie obciąża zapisu", async () => {
+    const rows = [{ id: 1, name: "x".repeat(300) }];
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(rows);
+    limitSnapshot(550);
+    const { update } = mount([], { FilterBodyComponent: Fields, snapshotScope: "A" });
+    search("a");
+    await waitFor(() => expect(snapshot()?.criteria.text).toBe("a"));
+    update({ snapshotScope: "B" });
+    search("b");
+    await screen.findByText(rows[0].name);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(snapshot().criteria.text).toBe("b");
+    expect(snapshot().storedObjects).toEqual(rows);
+});
+
+it("po przekroczeniu limitu ostrzega i pamięta kryteria oraz wybór bez wyników", async () => {
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue([{ id: 1, name: "x".repeat(500) }]);
+    mount(items(1), { FilterBodyComponent: Fields });
+    fireEvent.click(screen.getByText("Wpis 1"));
+    limitSnapshot(250);
+    search("nowe");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Zbyt dużo wyników");
+    expect(snapshot()).toMatchObject({ criteria: { text: "nowe" }, activeRowId: 1 });
+    expect(snapshot().storedObjects).toBeUndefined();
+});
+
+it("błąd obu zapisów zachowuje ostatni udany wpis także w pamięci tabeli", async () => {
+    const old = { criteria: { text: "stare" }, storedObjects: items(1), activeRowId: 1 };
+    sessionStorage.setItem(key, JSON.stringify(old));
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(items(2));
+    mount([], { initialObjects: undefined, FilterBodyComponent: Fields });
+    expect(screen.getByText("Wpis 1").closest(".row")).toHaveClass("bg-primary");
+    limitSnapshot(0);
+    search("nowe");
+    await screen.findByRole("alert");
+    expect(snapshot()).toEqual(old);
+    vi.unstubAllGlobals();
+    fireEvent.click(screen.getByText("Wpis 2"));
+    expect(snapshot().criteria.text).toBe("stare");
+});
+
+it("przy odświeżeniu przez rodzica ostrzega o ograniczeniu zapisu i zachowuje wybór", async () => {
+    const { update } = mount(items(1));
+    fireEvent.click(screen.getByText("Wpis 1"));
+    limitSnapshot(250);
+    update({ initialObjects: [{ id: 1, name: "x".repeat(500) }], externalUpdate: 1 });
+    expect(screen.getByRole("alert")).toHaveTextContent("Zbyt dużo wyników");
+    expect(snapshot().activeRowId).toBe(1);
+    expect(snapshot().storedObjects).toBeUndefined();
+});

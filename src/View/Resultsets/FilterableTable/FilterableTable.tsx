@@ -1,9 +1,9 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Card, Col, Container, Row } from "react-bootstrap";
+import { Alert, Card, Col, Container, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
-import { useDataScope, snapshotStore } from "./tableSnapshot";
+import { useDataScope, loadSnapshot, writeSnapshot, STORAGE_WARNING } from "./tableSnapshot";
 import { FilterPanel } from "./FilterPanel";
 import { ResultSetTable, ResultSetTableProps } from "./ResultSetTable";
 import { Section, SectionNode } from "./Section";
@@ -39,6 +39,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     showTableHeader = true,
     repository,
     initialSections,
+    emptyTreeContent,
     tableStructure,
     AddNewButtonComponents = [],
     EditButtonComponent,
@@ -62,7 +63,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     const snapshotName = `filtersableTableSnapshot_${id}`;
 
     type Snapshot = FilterableTableSnapShot<LeafDataItemType>;
-    const [{ initial, write }] = useState(() => snapshotStore<LeafDataItemType>(
+    const [storageWarning, setStorageWarning] = useState(false);
+    const [initial] = useState(() => loadSnapshot<LeafDataItemType>(
         snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
     ));
     const snapshot = useRef(initial);
@@ -112,15 +114,20 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }, [activeSectionId, sections]);
 
     function save(next: Snapshot) {
-        snapshot.current = { ...next, scope };
-        if (snapshotMode === "criteria-only") delete snapshot.current.storedObjects;
-        write(snapshot.current);
+        const entry = { ...next, scope };
+        if (snapshotMode === "criteria-only") delete entry.storedObjects;
+        snapshot.current = writeSnapshot(snapshotName, entry);
+        return snapshot.current;
     }
 
     function updateSnapshot(changes: Partial<Snapshot> = { storedObjects: repository.items }) {
         try {
-            save({ ...snapshot.current, ...changes });
+            const entry = { ...snapshot.current, ...changes };
+            const saved = save(entry);
+            if (snapshotMode !== "criteria-only" && entry.storedObjects && !saved.storedObjects)
+                setStorageWarning(true);
         } catch (error) {
+            if (error instanceof DOMException && error.name === "QuotaExceededError") setStorageWarning(true);
             console.warn(`Nie udało się zapisać snapshotu tabeli ${snapshotName}.`, error);
         }
     }
@@ -139,10 +146,11 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }
 
     function saveSearch(next: Snapshot, result?: LeafDataItemType[], cache?: boolean) {
+        setStorageWarning(false);
         const { activeRowId: candidate = 0, activeRowSectionId } = snapshot.current;
         const id = result ? synchronize(result, candidate) : candidate;
         if (cache) repository.saveToSessionStorage();
-        save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
+        return save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
     }
 
     const [requests] = useState(() => ({ sequence: 0, mounted: false, stopSpinner: () => {} }));
@@ -341,6 +349,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         }
     };
 
+    if (isTree && !sections.length && emptyTreeContent) return <>{emptyTreeContent}</>;
+
     return (
         <FilterableTableProvider<LeafDataItemType>
             id={id}
@@ -375,6 +385,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             sectionsFilterHandlers={sectionsFilterHandlers}
         >
             <Container>
+                {storageWarning && <Alert variant="danger" dismissible onClose={() => setStorageWarning(false)}>{STORAGE_WARNING}</Alert>}
                 <Row className="align-items-center">
                     <Col>{title && <TableTitle title={title} />}</Col>
                     {AddNewButtonComponents && (

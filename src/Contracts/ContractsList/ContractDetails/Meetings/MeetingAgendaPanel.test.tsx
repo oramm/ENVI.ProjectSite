@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MeetingArrangementData, MeetingData } from "../../../../../Typings/bussinesTypes";
 import MeetingAgendaPanel from "./MeetingAgendaPanel";
@@ -33,7 +33,7 @@ vi.mock("./Modals/MeetingArrangementModalButtons", () => ({
 }));
 
 vi.mock("../../../../View/Resultsets/FilterableTable/FilterableTable", () => ({
-    default: () => <div data-testid="filterable-table-mock" />,
+    default: ({ initialObjects }: any) => <div data-testid="filterable-table-mock">{initialObjects[0]?.name}</div>,
 }));
 
 vi.mock("./MeetingNoteSection", () => ({
@@ -73,6 +73,20 @@ describe("MeetingAgendaPanel", () => {
         hoisted.noteExists = false;
         hoisted.mockLoadArrangements.mockReset();
         hoisted.mockLoadArrangements.mockImplementation(async () => hoisted.arrangementItems);
+    });
+
+    it("po zmianie spotkania ignoruje spóźnioną agendę", async () => {
+        let finish!: () => void;
+        hoisted.mockLoadArrangements.mockImplementationOnce(() => new Promise(resolve => {
+            finish = () => resolve(hoisted.arrangementItems);
+        })).mockResolvedValueOnce([{ id: 2, meetingId: 45, name: "Punkt 2" }]);
+        const { rerender } = render(<MeetingAgendaPanel meeting={meeting} />);
+        rerender(<MeetingAgendaPanel meeting={{ ...meeting, id: 45 }} />);
+        await screen.findByText("Punkt 2");
+        await act(async () => finish());
+        expect(screen.getByText("Punkt 2")).toBeInTheDocument();
+        rerender(<MeetingAgendaPanel meeting={meeting} />);
+        expect(screen.queryByText("Punkt 2")).toBeNull();
     });
 
     it("renders generate button when no note exists for the meeting", async () => {

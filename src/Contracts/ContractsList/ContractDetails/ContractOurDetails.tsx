@@ -1,3 +1,4 @@
+import { useLatestRequest } from "../../../React/useLatestRequest";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Container, Card, Col, Row, Button, Alert, Placeholder } from "react-bootstrap";
 import { ContractsSettlementData, Invoice, OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
@@ -14,6 +15,8 @@ import ToolsFetch from "../../../React/Tools/ToolsFetch";
 export default function ContractOurDetails() {
     const { contract, setContract, contractsRepository } = useContractDetails();
     const [settlemenData, setSettlemenData] = useState(undefined as ContractsSettlementData | undefined);
+    const begin = useLatestRequest();
+    const [externalUpdate, setExternalUpdate] = useState(0);
     const [invoices, setInvoices] = useState<Invoice[]>();
     const [summarySheet, setSummarySheet] = useState(undefined as { url: string } | undefined);
     const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
@@ -22,29 +25,23 @@ export default function ContractOurDetails() {
     if (!contract) return <Alert variant="danger">Nie wybrano umowy</Alert>;
     if (!contract._lastUpdated) return <Alert variant="danger">Umowa nie ma daty aktualizacji</Alert>;
 
-    //fetch data
     useEffect(() => {
-        fetchData();
-    }, []);
+        void fetchData();
+    }, [contract.id]);
 
     async function fetchData() {
         if (!contract?.id) throw new Error("Nie wybrano kontraktu");
-        const contractIdString = contract.id.toString();
-        const fetchSettlementData = (
-            await contractsSettlementRepository.loadItemsFromServerPOST([{ id: contractIdString }])
-        )[0];
-        // Bez uprawnień do faktur nie ma po co pytać serwera - odpowiedziałby 403.
-        const fetchInvoicesData = MainSetup.canViewInvoices()
-            ? await invoicesRepository.loadItemsFromServerPOST([{ contractId: contractIdString }])
+        const current = begin();
+        const contractId = contract.id.toString();
+        const [settlement] = await contractsSettlementRepository.loadItemsFromServerPOST([{ id: contractId }], undefined, { current });
+        if (!current()) return;
+        const rows = MainSetup.canViewInvoices()
+            ? await invoicesRepository.loadItemsFromServerPOST([{ contractId }], undefined, { current })
             : [];
-        try {
-            const [settlementData] = await Promise.all([fetchSettlementData, fetchInvoicesData]);
-            setSettlemenData(settlementData);
-            setInvoices(fetchInvoicesData);
-        } catch (error) {
-            console.error("Error fetching data", error);
-            // Handle error as you see fit
-        }
+        if (!current()) return;
+        setSettlemenData(settlement);
+        setInvoices(rows);
+        setExternalUpdate(n => n + 1);
     }
 
     function renderInvoiceTotaValue(invoice: Invoice) {
@@ -265,6 +262,7 @@ export default function ContractOurDetails() {
                                     },
                                 ]}
                                 initialObjects={invoices}
+                                externalUpdate={externalUpdate}
                                 repository={invoicesRepository}
                                 selectedObjectRoute={"/invoice/"}
                                 isDeletable={false}

@@ -106,9 +106,16 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
      * @param orConditions - warunki filtrowania
      * @param specialActionRoute - jeżeli chcemy użyć innej ścieżki niż getRoute
      */
-    async loadItemsFromServerPOST(orConditions: any[] = [], specialActionRoute?: string, options: {skipCache?: boolean} = { skipCache: false }) {
-        const rows = await this.fetchItemsFromServerPOST(orConditions, specialActionRoute, this.pendingRequests);
-        this.publishItems(rows, options.skipCache);
+    async loadItemsFromServerPOST(
+        orConditions: any[] = [], specialActionRoute?: string,
+        options: { skipCache?: boolean; current?: () => boolean } = {}
+    ) {
+        // Kolejne wejście w ten sam zakres nie może przejąć trwającego odczytu poprzednika.
+        const rows = await this.fetchItemsFromServerPOST(orConditions, specialActionRoute, {
+            pendingRequests: options.current ? undefined : this.pendingRequests,
+            current: options.current,
+        });
+        if (!options.current || options.current()) this.publishItems(rows, options.skipCache);
         return rows;
     }
 
@@ -120,11 +127,16 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
 
     /** Sam odczyt. Niezależne wyszukania nie współdzielą trwających żądań. */
     async fetchItemsFromServerPOST(
-        orConditions: any[] = [], specialActionRoute?: string, pendingRequests = new Map<string, Promise<any>>()
+        orConditions: any[] = [], specialActionRoute?: string,
+        { pendingRequests = new Map(), current }: {
+            pendingRequests?: Map<string, Promise<any>>;
+            current?: () => boolean;
+        } = {}
     ): Promise<DataItemType[]> {
         const actionRoute = specialActionRoute ? specialActionRoute : this.actionRoutes.getRoute;
         const url = new URL(MainSetup.serverUrl + actionRoute);
         await warnRetiredRead(actionRoute,orConditions,MainSetup.serverUrl);
+        if (current && !current()) return [];
         const requestKey = JSON.stringify({ url: url.toString(), body: orConditions });
 
         if (pendingRequests.has(requestKey)) {

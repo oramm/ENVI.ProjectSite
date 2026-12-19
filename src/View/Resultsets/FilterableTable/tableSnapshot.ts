@@ -27,47 +27,41 @@ function parse(raw: string | null): Record<string, unknown> {
     return {};
 }
 
-// Jeden odczyt przy montowaniu. Przy zapisie innego zakresu zachowaj poprzedni
-// wpis, także gdy starsza wersja zapisała tylko jeden zakres pod tym samym kluczem.
-export function snapshotStore<T extends RepositoryDataItem>(name: string, scope?: string, acceptLegacy = true) {
+export const STORAGE_WARNING = "Zbyt dużo wyników. Zawęź kryteria wyszukiwania.";
+
+// Jeden ostatni zakres pod historycznym kluczem. setItem zastępuje wpis atomowo.
+export function writeSnapshot<T extends RepositoryDataItem>(name: string, next: FilterableTableSnapShot<T>): FilterableTableSnapShot<T> {
+    try {
+        sessionStorage.setItem(name, JSON.stringify(next));
+        return next;
+    } catch (error) {
+        if (!(error instanceof DOMException && error.name === "QuotaExceededError") || !next.storedObjects)
+            throw error;
+        const { storedObjects, ...compact } = next;
+        sessionStorage.setItem(name, JSON.stringify(compact));
+        return compact;
+    }
+}
+
+export function loadSnapshot<T extends RepositoryDataItem>(name: string, scope?: string, acceptLegacy = true) {
     let raw: string | null = null;
     try {
         raw = sessionStorage.getItem(name);
     } catch { /* Przeglądarka może blokować dostęp. */ }
-    let saved = parse(raw);
-    const initial = readSnapshot<T>(saved, scope, acceptLegacy);
-
-    function write(next: FilterableTableSnapShot<T>) {
-        if (!acceptLegacy) {
-            const latest = sessionStorage.getItem(name);
-            if (latest !== raw) saved = parse(latest);
-        }
-        const others = saved.version === 2 && isRecord(saved.others) ? { ...saved.others } : {};
-        const { version, others: previous, ...last } = saved;
-        if (typeof last.scope === "string" && last.scope !== scope) others[last.scope] = last;
-        if (scope) delete others[scope];
-        const value = Object.keys(others).length ? { ...next, version: 2, others } : { ...next };
-        const serialized = JSON.stringify(value);
-        sessionStorage.setItem(name, serialized);
-        raw = serialized;
-        saved = value;
-    }
-    return { initial, write };
+    return readSnapshot<T>(parse(raw), scope, acceptLegacy);
 }
 
 function readSnapshot<T extends RepositoryDataItem>(
-    latest: Record<string, unknown>, scope?: string, acceptLegacy = true
+    saved: Record<string, unknown>, scope?: string, acceptLegacy = true
 ): FilterableTableSnapShot<T> {
     const empty = { criteria: {} };
-    const saved = scope && latest.version === 2 && isRecord(latest.others) && scope in latest.others
-        ? latest.others[scope] : latest;
-    if (!isRecord(saved) || !isRecord(saved.criteria)) return empty;
+    if (!isRecord(saved.criteria)) return empty;
     // Zachowaj pola formularza. Panel nakłada na nie bieżące kryteria stałe.
     if (saved.scope !== scope && !(acceptLegacy && saved.scope === undefined)) return { criteria: saved.criteria };
     if (saved.storedObjects !== undefined && (!Array.isArray(saved.storedObjects) ||
         !saved.storedObjects.every(item => isRecord(item) && typeof item.id === "number"))) return empty;
     if (saved.activeRowId !== undefined && typeof saved.activeRowId !== "number") return empty;
     if (saved.activeRowSectionId !== undefined && typeof saved.activeRowSectionId !== "string") return empty;
-    const { version, others, ...entry } = saved;
-    return entry as FilterableTableSnapShot<T>;
+    const { criteria, storedObjects, activeRowId, activeRowSectionId } = saved;
+    return { criteria, scope, storedObjects, activeRowId, activeRowSectionId } as FilterableTableSnapShot<T>;
 }

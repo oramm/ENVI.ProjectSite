@@ -6,7 +6,7 @@ import { CorrespondenceRepository, normalizeCriteria } from "../../../Correspond
 import { FormProvider } from "../../Modals/FormContext";
 import { useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableSnapShot, FilterPanelProps } from "./FilterableTableTypes";
-import { snapshotStore, useDataScope } from "./tableSnapshot";
+import { loadSnapshot, writeSnapshot, STORAGE_WARNING, useDataScope } from "./tableSnapshot";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 const EMPTY_FIXED_CRITERIA: FieldValues = {};
@@ -65,7 +65,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     }
 
     useEffect(() => {
-        const criteria = initialCriteria ?? snapshotStore(snapshotName).initial.criteria;
+        const criteria = initialCriteria ?? loadSnapshot(snapshotName).criteria;
         applyCriteriaToForm(mergeFixedCriteria(criteria));
     }, [snapshotName, scopeKey]);
 
@@ -76,13 +76,13 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         };
 
         try {
-            if (saveSnapshot) saveSnapshot(filterableTableSnapshot, result, cache);
-            else sessionStorage.setItem(snapshotName, JSON.stringify(filterableTableSnapshot));
+            const saved = saveSnapshot
+                ? saveSnapshot(filterableTableSnapshot, result, cache)
+                : writeSnapshot(snapshotName, filterableTableSnapshot);
+            if (filterableTableSnapshot.storedObjects && !saved.storedObjects) setError(STORAGE_WARNING);
         } catch (storageError) {
             console.warn(`Nie udało się zapisać stanu filtra ${snapshotName} w sessionStorage`, storageError);
-            setError(
-                "Zbyt dużo wyników. Zawęź kryteria wyszukiwania."
-            );
+            setError(STORAGE_WARNING);
         }
     }
 

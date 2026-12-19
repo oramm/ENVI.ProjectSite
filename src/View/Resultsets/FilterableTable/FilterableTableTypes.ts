@@ -25,6 +25,7 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     snapshotScope?: string;
     title?: string;
     showTableHeader?: boolean;
+    emptyTreeContent?: React.ReactNode;
     initialSections?: SectionNode<DataItemType>[];
     tableStructure: RowStructure<DataItemType>[];
     repository: RepositoryReact<DataItemType>;
@@ -66,7 +67,7 @@ export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> 
     requests?: { sequence: number; stopSpinner: () => void };
     scope?: string;
     initialCriteria?: FieldValues;
-    saveSnapshot?: (snapshot: FilterableTableSnapShot<T>, result?: T[], cache?: boolean) => void;
+    saveSnapshot?: (snapshot: FilterableTableSnapShot<T>, result?: T[], cache?: boolean) => FilterableTableSnapShot<T>;
     FilterBodyComponent: React.ComponentType<FilterBodyProps>;
     repository: RepositoryReact<T>;
     validationSchema?: yup.ObjectSchema<any> | undefined;

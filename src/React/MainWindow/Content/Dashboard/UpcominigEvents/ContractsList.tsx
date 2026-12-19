@@ -31,6 +31,7 @@ export default function ContractsList() {
     const [dataLoaded, setDataLoaded] = useState(false);
 
     useEffect(() => {
+        let active = true;
         async function fetchData() {
             setDataLoaded(false);
             const endDateTo = ToolsDate.addDays(new Date(), 30);
@@ -41,7 +42,8 @@ export default function ContractsList() {
                     getRemainingValue: true,
                     _admin: filterByCurrentUser() ? MainSetup.getCurrentUserAsPerson() : undefined,
                 },
-            ])) as (OurContract | OtherContract)[];
+            ], undefined, { current: () => active })) as (OurContract | OtherContract)[];
+            if (!active) return;
             setContracts(contracts);
             setOurContracts(contracts.filter((c) => c._type.isOur) as OurContract[]);
             setOtherContracts(contracts.filter((c) => !c._type.isOur) as OtherContract[]);
@@ -50,6 +52,7 @@ export default function ContractsList() {
         }
 
         fetchData();
+        return () => { active = false; };
     }, []);
     /**
      * Filtrowanie będzie tylko dla użytkowników z uprawnieniami poniżej ENVI_MANAGER i ADMIN

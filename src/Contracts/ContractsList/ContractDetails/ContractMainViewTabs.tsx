@@ -14,20 +14,22 @@ import Meetings from "./Meetings/Meetings";
 import Tasks from "./Tasks/Tasks";
 
 export function ContractMainViewTabs() {
+    const { id } = useParams();
+    if (!id) throw new Error("Nie znaleziono id w adresie url");
+    return <ContractTabs key={id} id={id} />;
+}
+
+function ContractTabs({ id }: { id: string }) {
     const location = useLocation();
     const contractsRepository = createContractRepository();
 
     const [contract, setContract] = useState(undefined as OurContract | OtherContract | undefined);
-    let { id } = useParams();
 
     useEffect(() => {
-        console.log(`ContractMainViewTabs: useEffect(() => { id: ${contract?.id}`);
-    }, [contract]);
-
-    useEffect(() => {
+        let active = true;
         async function fetchData() {
-            if (!id) throw new Error("Nie znaleziono id w adresie url");
-            const contractData = (await contractsRepository.loadItemsFromServerPOST([{ id }]))[0];
+            const [contractData] = await contractsRepository.loadItemsFromServerPOST([{ id }], undefined, { current: () => active });
+            if (!active) return;
             setContract(contractData);
             initContractRepository(contractData);
             const idNumber = Number(id);
@@ -36,7 +38,8 @@ export function ContractMainViewTabs() {
         }
 
         fetchData();
-    }, []);
+        return () => { active = false; };
+    }, [id]);
 
     function createContractRepository() {
         // ✅ Lokalne repository dla szczegółów - nie koliduje z głównym "contracts"

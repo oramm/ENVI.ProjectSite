@@ -7,8 +7,8 @@ import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
 import { TaskEditModalButton } from "../../TasksGlobal/Modals/TasksGlobalModalButtons";
-import { ContractsWithChildren } from "../../TasksGlobal/TasksGlobalTypes";
-import { scrumContractsWithChildrenRepository, scrumTasksRepository } from "../ScrumboardController";
+import { useScrumTreeData } from "../useScrumTreeData";
+import { scrumTasksRepository } from "../ScrumboardController";
 import { buildScrumTree } from "./buildScrumTree";
 import ScrumTaskRow from "./ScrumTaskRow";
 
@@ -20,40 +20,23 @@ interface Props {
 
 /** Prawy panel: drzewo wybranej umowy ENVI + kontraktów powiązanych, z filtrem osoby. */
 export default function ContractTreePanel({ contract }: Props) {
-    const [data, setData] = useState<ContractsWithChildren[]>([]);
-    const [loading, setLoading] = useState(false);
+    const query = useMemo(() => {
+        if (!contract) return;
+        const conditions: object[] = [{ contractId: contract.id, statusType: "active" }];
+        if ("ourId" in contract) conditions.push({ ourIdRelated: contract.ourId, statusType: "active" });
+        return conditions;
+    }, [contract]);
+    const data = useScrumTreeData(query);
     const [ownerId, setOwnerId] = useState<number | undefined>(undefined);
     const [externalUpdate, setExternalUpdate] = useState(0);
 
     const employees = useMemo<PersonData[]>(() => MainSetup.personsEnviRepository?.items ?? [], []);
 
-    useEffect(() => {
-        if (!contract) {
-            setData([]);
-            return;
-        }
-        async function load() {
-            setLoading(true);
-            const orConditions: any[] = [{ contractId: contract!.id, statusType: "active" }];
-            if ("ourId" in contract!) {
-                orConditions.push({ ourIdRelated: (contract as OurContract).ourId, statusType: "active" });
-            }
-            const result = (await scrumContractsWithChildrenRepository.loadItemsFromServerPOST(
-                orConditions,
-                undefined,
-                { skipCache: true }
-            )) as ContractsWithChildren[];
-            setData(result);
-            setOwnerId(undefined);
-            setExternalUpdate((n) => n + 1);
-            setLoading(false);
-        }
-        load();
-    }, [contract]);
+    useEffect(() => setOwnerId(undefined), [contract]);
 
     const sections: SectionNode<Task>[] = useMemo(
         () =>
-            buildScrumTree(data, {
+            buildScrumTree(data ?? [], {
                 ownerId,
                 onlyInProgress: true,
                 excludeBacklog: true,
@@ -96,7 +79,7 @@ export default function ContractTreePanel({ contract }: Props) {
         );
     }
 
-    if (loading) return <SpinnerBootstrap />;
+    if (!data) return <SpinnerBootstrap />;
 
     return (
         <FilterableTable<Task>

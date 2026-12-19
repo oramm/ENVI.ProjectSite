@@ -7,6 +7,9 @@ import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import { isolateRepositories } from "./tests/table";
 import TasksGlobal from "../../../TasksGlobal/TasksGlobal";
 import { contractsWithChildrenRepository, tasksGlobalRepository } from "../../../TasksGlobal/TasksGlobalController";
+import ContractTreePanel from "../../../Scrumboard/CurrentSprint/ContractTreePanel";
+import ScrumboardApi from "../../../Scrumboard/ScrumboardApi";
+import { scrumTasksRepository, scrumContractsWithChildrenRepository } from "../../../Scrumboard/ScrumboardController";
 import MyTasksTab from "../../../Scrumboard/MyTasks/MyTasksTab";
 import { scrumMyTasksRepository } from "../../../Scrumboard/ScrumboardController";
 
@@ -17,11 +20,12 @@ vi.mock("../../../Scrumboard/CurrentSprint/ScrumTaskRow", () => ({
     default: ({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={onChanged}>Odśwież</button></>,
 }));
 vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
-    default: ({ toggles }: any) => <button onClick={() => toggles.setHoursFilledOnly(true)}>Godziny</button>,
+    default: ({ toggles }: any) => <><button onClick={() => toggles.setHoursFilledOnly(true)}>Godziny</button>
+        <button onClick={() => toggles.setFullTree(!toggles.fullTree)}>Pełne</button></>,
 }));
 
 function data(id: number) {
-    const contract = { id, ourId: "IK" + id };
+    const contract = { id, status: MainSetup.ContractStatuses.IN_PROGRESS, ourId: "IK" + id };
     const milestone = { id: 10, _contract: contract, _type: { id: 5, name: "Etap" }, _dates: [] };
     const caseItem = { id: 20, status: "W trakcie", _type: { id: 7, isUniquePerMilestone: true } };
     const tasks = [{ id, name: "Zadanie " + id, status: "W trakcie" }];
@@ -32,7 +36,7 @@ beforeEach(() => {
     sessionStorage.clear();
     MainSetup.currentUser = { id: 1, userName: "Tester", systemRoleName: "ENVI_EMPLOYEE" } as typeof MainSetup.currentUser;
     vi.spyOn(MainSetup, "getCurrentUserAsPerson").mockReturnValue({ id: 1 } as any);
-    return isolateRepositories(tasksGlobalRepository, scrumMyTasksRepository, contractsWithChildrenRepository);
+    return isolateRepositories(scrumTasksRepository, scrumContractsWithChildrenRepository, tasksGlobalRepository, scrumMyTasksRepository, contractsWithChildrenRepository);
 });
 afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
 
@@ -75,4 +79,61 @@ it("MyTasksTab usuwa wiersz i wybór po odfiltrowaniu wszystkich godzin", async 
     expect(scrumMyTasksRepository.items).toEqual([]);
     expect(scrumMyTasksRepository.currentItems).toEqual([]);
     expect(JSON.parse(sessionStorage.getItem("filtersableTableSnapshot_scrumMyTasks_1_own")!).activeRowId).toBe(0);
+});
+
+it.each(["kontrakt", "osoba", "pełne"])("%s A → B → A zachowuje wybór i ignoruje spóźnione B", async mode => {
+    const panel = mode === "kontrakt";
+    const repo = panel ? scrumTasksRepository : scrumMyTasksRepository;
+    vi.spyOn(MainSetup, "isRoleAllowed").mockReturnValue(true);
+    vi.mocked(MainSetup.getCurrentUserAsPerson).mockReturnValue({ id: 1, name: "Anna" } as any);
+    vi.spyOn(ScrumboardApi, "getPersons").mockResolvedValue([{ id: 2, name: "Jan" }] as any);
+    const pending: (() => void)[] = [];
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
+        const condition = JSON.parse(String(options.body)).orConditions[0];
+        const id = condition._owner?.id ?? condition.contractId;
+        if (mode === "pełne" && condition._owner) return data(id + 10);
+        return new Promise(resolve => pending.push(() => resolve(data(id))));
+    });
+    const view = (id: number) => <MemoryRouter>{panel
+        ? <ContractTreePanel contract={{ id } as any} /> : <MyTasksTab />}</MemoryRouter>;
+    const { rerender } = render(view(1));
+    if (mode === "pełne") {
+        await screen.findByText("Zadanie 11");
+        fireEvent.click(screen.getByText("Pełne"));
+    }
+    const label = mode === "pełne" ? "Zadanie 11" : "Zadanie 1";
+    const change = (id: number) => panel ? rerender(view(id)) : fireEvent.click(screen.getByText(id === 1 ? "Anna" : "Jan"));
+    const ready = (n: number) => waitFor(() => expect(pending).toHaveLength(n));
+    await ready(1);
+    await act(async () => pending[0]());
+    fireEvent.click(screen.getByText(label));
+    const selected = repo.currentItems[0].id;
+    change(2);
+    await ready(2);
+    await act(async () => pending[1]());
+    change(1);
+    await ready(3);
+    expect(screen.queryByText(label)).toBeNull();
+    await act(async () => pending[2]());
+    expect(repo.currentItems[0]?.id).toBe(selected);
+    change(2);
+    await ready(4);
+    change(1);
+    await ready(5);
+    await act(async () => pending[4]());
+    await act(async () => pending[3]());
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(repo.currentItems[0]?.id).toBe(selected);
+});
+
+it("dopiero załadowany brak kontraktów osoby czyści wybór", async () => {
+    const key = "filtersableTableSnapshot_scrumMyTasks_1_own";
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(data(1)).mockResolvedValueOnce([]);
+    const view = render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    fireEvent.click(await screen.findByText("Zadanie 1"));
+    view.unmount();
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await screen.findByText("Brak zadań przypisanych do tej osoby.");
+    expect(scrumMyTasksRepository.currentItems).toEqual([]);
+    expect(JSON.parse(sessionStorage.getItem(key)!).activeRowId).toBe(0);
 });

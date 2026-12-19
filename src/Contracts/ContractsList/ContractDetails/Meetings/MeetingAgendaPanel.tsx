@@ -1,3 +1,4 @@
+import { useLatestRequest } from "../../../../React/useLatestRequest";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card } from "react-bootstrap";
 import MainSetup from "../../../../React/MainSetupReact";
@@ -38,6 +39,11 @@ interface MeetingAgendaPanelProps {
 }
 
 export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps) {
+    return <MeetingAgenda key={meeting.id} meeting={meeting} />;
+}
+
+function MeetingAgenda({ meeting }: MeetingAgendaPanelProps) {
+    const begin = useLatestRequest();
     const { contract } = useContractDetails();
     const [arrangements, setArrangements] = useState<MeetingArrangementData[] | undefined>(undefined);
     const [arrangementsRefreshToken, setArrangementsRefreshToken] = useState(0);
@@ -53,10 +59,12 @@ export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps)
 
     const loadArrangements = useCallback(async () => {
         if (!meeting?.id) return;
+        const current = begin();
         try {
             const loadedItems: MeetingArrangementData[] = await meetingArrangementsRepository.loadItemsFromServerPOST([
                 { meetingId: meeting.id },
-            ]);
+            ], undefined, { current });
+            if (!current()) return;
 
             // Defensive guard: keep only rows that belong to the currently opened meeting.
             const filteredItems = loadedItems.filter((item: MeetingArrangementData) => item.meetingId === meeting.id);
@@ -72,10 +80,11 @@ export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps)
             setArrangements([...filteredItems]);
             setArrangementsRefreshToken((prev) => prev + 1);
         } catch (error) {
+            if (!current()) return;
             console.error("MeetingAgendaPanel: unable to load arrangements", error);
             setArrangements([]);
         }
-    }, [meeting?.id]);
+    }, [meeting?.id, begin]);
 
     useEffect(() => {
         loadArrangements();

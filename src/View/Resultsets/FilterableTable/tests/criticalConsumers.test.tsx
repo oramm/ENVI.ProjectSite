@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ToolsFetch from "../../../../React/Tools/ToolsFetch";
 import MailsToCheckList from "../../../../Offers/OffersList/MailInvitations/MailsToCheckList";
@@ -115,4 +115,26 @@ it("Korespondencja filtruje w skrzynce, otwiera wątek i zachowuje kryteria bez 
     await screen.findByText("Wiadomość 2");
     expect(filtered).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("Wiadomość 1")).toBeNull();
+});
+
+vi.mock("../../../../Persons/PersonProfile/Import/ProfileImportModal", () => ({
+    default: ({ onImportDone }: any) => <button onClick={onImportDone}>Zakończ import</button>,
+}));
+
+it("profil przełącza osobę i odświeża tabele po imporcie CV", async () => {
+    let school = "A";
+    request.mockImplementation(async url => url.endsWith("/educations/search")
+        ? [{ id: 5, schoolName: "Szkoła " + school }] : []);
+    render(<MemoryRouter initialEntries={["/person/17"]}>
+        <Link to="/person/18">Osoba 18</Link>
+        <Routes><Route path="/person/:id" element={<PersonProfilePage />} /></Routes>
+    </MemoryRouter>);
+    await screen.findByText("Szkoła A");
+    school = "B";
+    fireEvent.click(screen.getByText("Osoba 18"));
+    await screen.findByText("Szkoła B");
+    school = "C";
+    fireEvent.click(screen.getByText("Zakończ import"));
+    await screen.findByText("Szkoła C");
+    expect(screen.queryByText("Szkoła B")).toBeNull();
 });
