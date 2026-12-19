@@ -68,6 +68,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
     ));
     const snapshot = useRef(initial);
+    const appliedCriteria = useRef(initial.criteria);
     const isTree = initialSections !== undefined || !!sectionsFilterHandlers;
     const [{ objects, sections, dataRevision }, setData] = useState(() => ({
         objects: isTree ? [] : initialObjects ?? (snapshotMode === "criteria-only" ? [] : initial.storedObjects ?? []),
@@ -139,6 +140,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     const updateSnapshot = React.useCallback((changes: Partial<Snapshot> = { storedObjects: repository.items }) => {
         try {
             const entry = { ...snapshot.current, ...changes };
+            if (changes.storedObjects) entry.criteria = appliedCriteria.current;
             const saved = save(entry);
             if (snapshotMode !== "criteria-only" && entry.storedObjects && !saved.storedObjects)
                 setStorageWarning(true);
@@ -165,6 +167,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         setStorageWarning(false);
         const { activeRowId: candidate = 0, activeRowSectionId } = snapshot.current;
         const id = result ? synchronize(result, candidate) : candidate;
+        if (result || isTree) appliedCriteria.current = next.criteria;
         if (cache) repository.saveToSessionStorage();
         return save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
     }
@@ -258,7 +261,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         const sequence = ++requests.sequence;
         requests.stopSpinner();
         const current = () => requests.mounted && sequence === requests.sequence;
-        const { criteria } = snapshot.current;
+        const criteria = appliedCriteria.current;
 
         try {
             const refreshedSections = await refresh(criteria, current);

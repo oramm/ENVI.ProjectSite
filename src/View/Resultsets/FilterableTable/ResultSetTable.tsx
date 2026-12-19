@@ -20,8 +20,17 @@ function useLocalDay(enabled: boolean) {
             const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
             timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
         }
+        function onVisibilityChange() {
+            if (document.hidden) return;
+            window.clearTimeout(timer);
+            refresh();
+        }
         refresh();
-        return () => window.clearTimeout(timer);
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        return () => {
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+            window.clearTimeout(timer);
+        };
     }, [enabled]);
     return day;
 }

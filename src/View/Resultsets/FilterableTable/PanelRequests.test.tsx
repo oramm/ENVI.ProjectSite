@@ -205,7 +205,11 @@ it("błąd obu zapisów zachowuje ostatni udany wpis także w pamięci tabeli", 
     const old = { criteria: { text: "stare" }, storedObjects: items(1), activeRowId: 1 };
     sessionStorage.setItem(key, JSON.stringify(old));
     vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(items(2));
-    mount([], { initialObjects: undefined, FilterBodyComponent: Fields });
+    const options = { initialObjects: undefined, FilterBodyComponent: Fields };
+    const { repo, unmount } = mount([], {
+        ...options,
+        EditButtonComponent: ({ modalProps }) => <button onClick={() => modalProps.onEdit?.(repo.items[0])}>Zapisz B</button>,
+    });
     expect(screen.getByText("Wpis 1").closest(".row")).toHaveClass("bg-primary");
     limitSnapshot(0);
     search("nowe");
@@ -214,6 +218,12 @@ it("błąd obu zapisów zachowuje ostatni udany wpis także w pamięci tabeli", 
     vi.unstubAllGlobals();
     fireEvent.click(screen.getByText("Wpis 2"));
     expect(snapshot().criteria.text).toBe("stare");
+    repo.items[0].name = "Po edycji B";
+    fireEvent.click(screen.getByText("Zapisz B"));
+    unmount();
+    mount([], options);
+    expect(screen.getByLabelText("Fraza")).toHaveValue("nowe");
+    expect(screen.getByText("Po edycji B").closest(".row")).toHaveClass("bg-primary");
 });
 
 it("przy odświeżeniu przez rodzica ostrzega o ograniczeniu zapisu i zachowuje wybór", async () => {

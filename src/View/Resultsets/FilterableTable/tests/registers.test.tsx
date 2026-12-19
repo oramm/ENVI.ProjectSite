@@ -142,6 +142,29 @@ function offersRows(...ids: number[]) {
     }));
 }
 
+it("po zmianie zegara sprawdza dzień przy powrocie do karty i sprząta zegar po odmontowaniu", () => {
+    vi.useFakeTimers();
+    try {
+        vi.setSystemTime(new Date(2025, 0, 29, 12));
+        const view = open(<OffersSearch />, "Offers", offersRows(1, 2, 3).map(item => ({ ...item, submissionDeadline: "2025-02-01" })));
+        const third = within(row("Klient 3")! as HTMLElement);
+        expect(third.getByText("3 dni")).toBeInTheDocument();
+        vi.setSystemTime(new Date(2025, 0, 30, 23, 59, 59));
+        fireEvent(document, new Event("visibilitychange"));
+        expect(third.getByText("2 dni")).toBeInTheDocument();
+        act(() => { vi.advanceTimersByTime(1000); });
+        expect(third.getByText("1 dni")).toBeInTheDocument();
+        const before = vi.getTimerCount();
+        view.unmount();
+        expect(vi.getTimerCount()).toBeLessThan(before);
+        const timers = vi.getTimerCount();
+        fireEvent(document, new Event("visibilitychange"));
+        expect(vi.getTimerCount()).toBe(timers);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
 function datesRows(...ids: number[]) {
     return ids.map(id => ({
         id, description: "Termin " + id, startDate: "2025-01-01", endDate: "2025-02-01", lastUpdated: "2025-01-01",
@@ -167,9 +190,9 @@ it.each(["Klient ", "Termin ", "P-"])("po północy zmienia termin niezaznaczone
         if (label === "P-") expect(third().getByText("29-01-2025")).not.toHaveStyle({ fontWeight: "600" });
         else expect(third().getByText("3 dni")).toBeInTheDocument();
         act(() => { vi.advanceTimersByTime(1000); });
-        fireEvent.click(screen.getByText(label + 2));
         if (label === "P-") expect(third().getByText("29-01-2025")).toHaveStyle({ fontWeight: "600" });
         else expect(third().getByText("2 dni")).toBeInTheDocument();
+        fireEvent.click(screen.getByText(label + 2));
     } finally {
         vi.useRealTimers();
     }
