@@ -8,6 +8,24 @@ import ErrorBoundary from "../../Modals/ErrorBoundary";
 
 const FlatRow = React.memo(TableRowContent) as typeof TableRowContent;
 
+// Jeden zegar dla całej płaskiej listy. Lokalna północ uwzględnia zmianę czasu.
+function useLocalDay(enabled: boolean) {
+    const [day, setDay] = React.useState(() => new Date().toDateString());
+    React.useEffect(() => {
+        if (!enabled) return;
+        let timer: number;
+        function refresh() {
+            const now = new Date();
+            setDay(now.toDateString());
+            const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
+        }
+        refresh();
+        return () => window.clearTimeout(timer);
+    }, [enabled]);
+    return day;
+}
+
 export type ResultSetTableProps<DataItemType extends RepositoryDataItem> = {
     showTableHeader: boolean;
     onRowClick: (id: number, parentSectionId?: string) => void;
@@ -27,7 +45,9 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     const { objects, dataRevision, activeRowId, activeSectionId, tableStructure } = useFilterableTableContext<DataItemType>();
     const objectsToShow = filteredObjects ?? objects;
     // Drzewa i dawny Provider bez rewizji zachowują pełne renderowanie.
-    const TableRow = dataRevision !== undefined && !parentSectionId && !filteredObjects ? FlatRow : TableRowContent;
+    const memoized = dataRevision !== undefined && !parentSectionId && !filteredObjects;
+    const TableRow = memoized ? FlatRow : TableRowContent;
+    const localDay = useLocalDay(memoized);
     const select = React.useCallback((id: number) => onRowClick(id, parentSectionId), [onRowClick, parentSectionId]);
 
     return (
@@ -54,6 +74,7 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                                 <div>
                                     <TableRow<DataItemType>
                                         dataRevision={dataRevision}
+                                        localDay={localDay}
                                         dataObject={dataObject}
                                         isActive={isActive}
                                         isStriped={isStripedRow}

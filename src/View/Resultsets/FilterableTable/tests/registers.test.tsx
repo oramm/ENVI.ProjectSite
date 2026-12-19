@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RepositoryReact from "../../../../React/RepositoryReact";
@@ -69,7 +69,7 @@ async function changeStatus(label: string, from: string, to: string, route: stri
     return data;
 }
 
-const letters = () => [1, 2].map(id => ({
+const letters = (ids = [1, 2]) => ids.map(id => ({
     id, number: "P-" + id, isOur: false, description: "Opis " + id, status: "Zarejestrowany", _cases: [],
 }));
 
@@ -135,11 +135,48 @@ it("oferta o tym samym ID otrzymuje i traci status bez błędu hooków", async (
     expect(errors.mock.calls.flat().join(" ")).not.toMatch(/order of Hooks|Rendered (more|fewer) hooks/i);
 });
 
-it("oferty przełączają akcje wysyłki i wadium, zapisują status oferty obcej", async () => {
-    const offers = [1, 2].map(id => ({
+function offersRows(...ids: number[]) {
+    return ids.map(id => ({
         id, isOur: id === 1, form: "Email", employerName: "Klient " + id, status: "Do złożenia",
         _type: { name: "Projekt" }, _city: { name: "Opole" }, submissionDeadline: "2030-01-01",
     }));
+}
+
+function datesRows(...ids: number[]) {
+    return ids.map(id => ({
+        id, description: "Termin " + id, startDate: "2025-01-01", endDate: "2025-02-01", lastUpdated: "2025-01-01",
+        _milestone: { id: id + 10, status: "W trakcie", _type: { name: "Odbiór" },
+            _contract: { id: id + 20, status: "Nie rozpoczęty", name: "Budowa" } },
+    }));
+}
+
+it.each(["Klient ", "Termin ", "P-"])("po północy zmienia termin niezaznaczonego wiersza %s3", label => {
+    vi.useFakeTimers();
+    try {
+        vi.setSystemTime(new Date(2025, 0, 29, 23, 59, 59));
+        if (label === "Klient ") {
+            open(<OffersSearch />, "Offers", offersRows(1, 2, 3).map(item => ({ ...item, submissionDeadline: "2025-02-01" })));
+        } else if (label === "Termin ") {
+            MainSetup.contractRangesRepository = emptyRepository("ranges");
+            open(<MilestoneDatesSearch title="Daty" />, "milestone-dates", datesRows(1, 2, 3));
+        } else {
+            open(<LettersSearch title="Pisma" />, "contractsLetters", letters([1, 2, 3]).map(item => ({ ...item, responseDueDate: "2025-01-29" })));
+        }
+        fireEvent.click(screen.getByText(label + 1));
+        const third = () => within(row(label + 3)! as HTMLElement);
+        if (label === "P-") expect(third().getByText("29-01-2025")).not.toHaveStyle({ fontWeight: "600" });
+        else expect(third().getByText("3 dni")).toBeInTheDocument();
+        act(() => { vi.advanceTimersByTime(1000); });
+        fireEvent.click(screen.getByText(label + 2));
+        if (label === "P-") expect(third().getByText("29-01-2025")).toHaveStyle({ fontWeight: "600" });
+        else expect(third().getByText("2 dni")).toBeInTheDocument();
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+it("oferty przełączają akcje wysyłki i wadium, zapisują status oferty obcej", async () => {
+    const offers = offersRows(1, 2);
     open(<OffersSearch />, "Offers", offers);
     fireEvent.click(screen.getByText("Klient 1"));
     expect(screen.getByText("Wyślij mailem")).toBeInTheDocument();
@@ -154,11 +191,7 @@ it("oferty przełączają akcje wysyłki i wadium, zapisują status oferty obcej
 
 it.each(["milestoneDateContract", "milestoneDateMilestone"])("daty wysyłają status przez %s dla drugiej daty", async route => {
     MainSetup.contractRangesRepository = emptyRepository("ranges");
-    const dates = [1, 2].map(id => ({
-        id, description: "Termin " + id, startDate: "2025-01-01", endDate: "2025-02-01", lastUpdated: "2025-01-01",
-        _milestone: { id: id + 10, status: "W trakcie", _type: { name: "Odbiór" },
-            _contract: { id: id + 20, status: "Nie rozpoczęty", name: "Budowa" } },
-    }));
+    const dates = datesRows(1, 2);
     open(<MilestoneDatesSearch title="Daty" />, "milestone-dates", dates);
     fireEvent.click(screen.getByText("Termin 1"));
     const contract = route === "milestoneDateContract";

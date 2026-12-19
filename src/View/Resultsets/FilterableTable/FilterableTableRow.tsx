@@ -19,6 +19,8 @@ export type FilterTableRowProps<DataItemType extends RepositoryDataItem> = {
     dataObject: DataItemType;
     /** Unieważnia memoizację także po mutacji rekordu w miejscu. */
     dataRevision?: number;
+    /** Terminy w komórkach zależą od dnia także bez zmiany danych. */
+    localDay?: string;
     isActive: boolean;
     isStriped: boolean;
     onDoubleClick?: (object: DataItemType) => void;
