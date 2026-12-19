@@ -9,6 +9,7 @@ import { SectionNode } from "./Section";
 type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
     id: string;
     objects: DataItemType[];
+    dataRevision?: number;
     repository: RepositoryReact<DataItemType>;
     sections: SectionNode<DataItemType>[];
     tableStructure: RowStructure<DataItemType>[];
@@ -79,6 +80,7 @@ export const FilterableTableContext = createContext<FilterableTableContextProps<
 export function FilterableTableProvider<Item extends RepositoryDataItem>({
     id,
     objects,
+    dataRevision,
     setObjects,
     repository,
     handleAddObject,
@@ -118,6 +120,7 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
             value={{
                 id,
                 objects,
+                dataRevision,
                 setObjects: setObjects as React.Dispatch<React.SetStateAction<Item[]>>,
                 repository,
                 sections,

@@ -69,11 +69,24 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     ));
     const snapshot = useRef(initial);
     const isTree = initialSections !== undefined || !!sectionsFilterHandlers;
-    const [objects, setObjects] = useState(() => isTree ? [] :
-        initialObjects ?? (snapshotMode === "criteria-only" ? [] : initial.storedObjects ?? [])
-    );
+    const [{ objects, sections, dataRevision }, setData] = useState(() => ({
+        objects: isTree ? [] : initialObjects ?? (snapshotMode === "criteria-only" ? [] : initial.storedObjects ?? []),
+        sections: initialSections ?? [],
+        dataRevision: 0,
+    }));
+    // Nawet ta sama tablica może zawierać rekord zmieniony w miejscu.
+    const publish = React.useCallback((change: { objects: React.SetStateAction<LeafDataItemType[]> }
+        | { sections: SectionNode<LeafDataItemType>[] }) => {
+        setData(previous => {
+            const next = "objects" in change
+                ? { objects: typeof change.objects === "function" ? change.objects(previous.objects) : change.objects }
+                : change;
+            return { ...previous, ...next, dataRevision: previous.dataRevision + 1 };
+        });
+    }, []);
+    const setObjects = React.useCallback((objects: React.SetStateAction<LeafDataItemType[]>) => publish({ objects }), [publish]);
+    const setSections = (sections: SectionNode<LeafDataItemType>[]) => publish({ sections });
     const [activeRowId, setActiveRowId] = useState(initial.activeRowId ?? 0);
-    const [sections, setSections] = useState(initialSections ?? []);
     const [activeSectionId, setActiveSectionId] = useState(initial.activeRowSectionId ?? "");
     const [editingSectionId, setEditingSectionId] = useState("");
     const [globalExpandTrigger, setGlobalExpandTrigger] = useState<ExpandTrigger>(null);
@@ -208,7 +221,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         repository.currentItems = selected ? [selected] : [];
         setObjects([...repository.items]);
         updateSnapshot();
-    }, [repository, requests, updateSnapshot]);
+    }, [repository, requests, updateSnapshot, setObjects]);
 
     const latestTree = useRef({ sections, activeSectionId });
     useLayoutEffect(() => {
@@ -358,6 +371,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         <FilterableTableProvider<LeafDataItemType>
             id={id}
             objects={objects}
+            dataRevision={dataRevision}
             activeRowId={activeRowId}
             activeSectionId={activeSectionId}
             editingSectionId={editingSectionId}
