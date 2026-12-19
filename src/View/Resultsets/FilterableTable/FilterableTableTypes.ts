@@ -63,8 +63,9 @@ export type FilterableTableSnapShot<DataItemType extends RepositoryDataItem = Re
 };
 
 export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> = {
+    scope?: string;
     initialCriteria?: FieldValues;
-    saveSnapshot?: (snapshot: FilterableTableSnapShot<T>, result?: T[]) => void;
+    saveSnapshot?: (snapshot: FilterableTableSnapShot<T>, result?: T[], cache?: boolean) => void;
     FilterBodyComponent: React.ComponentType<FilterBodyProps>;
     repository: RepositoryReact<T>;
     validationSchema?: yup.ObjectSchema<any> | undefined;

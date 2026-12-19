@@ -3,7 +3,7 @@ import { Card, Col, Container, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
-import { dataScope, readSnapshot } from "./tableSnapshot";
+import { useDataScope, snapshotStore } from "./tableSnapshot";
 import { FilterPanel } from "./FilterPanel";
 import { ResultSetTable, ResultSetTableProps } from "./ResultSetTable";
 import { Section, SectionNode } from "./Section";
@@ -21,13 +21,13 @@ import { ExpandTrigger, ToggleExpandButton } from "./ToggleExpandButton";
  * @param selectedObjectRoute ścieżka do wyświetlenia szczegółów obiektu
  */
 export default function FilterableTable<LeafDataItemType extends RepositoryDataItem>(props: FilterableTableProps<LeafDataItemType>) {
+    const scope = useDataScope(props);
     const [instance, setInstance] = useState({ repository: props.repository, version: 0 });
     if (instance.repository !== props.repository) {
         setInstance({ repository: props.repository, version: instance.version + 1 });
         return null;
     }
-    const scope = dataScope(props);
-    const key = JSON.stringify([props.id, scope, instance.version]);
+    const key = `${instance.version}:${props.id}:${scope}`;
     return <TableInstance key={key} {...props} scope={scope} />;
 }
 
@@ -62,7 +62,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     const snapshotName = `filtersableTableSnapshot_${id}`;
 
     type Snapshot = FilterableTableSnapShot<LeafDataItemType>;
-    const [initial] = useState(() => readSnapshot<LeafDataItemType>(
+    const [{ initial, write }] = useState(() => snapshotStore<LeafDataItemType>(
         snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
     ));
     const snapshot = useRef(initial);
@@ -113,7 +113,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     function save(next: Snapshot) {
         snapshot.current = { ...next, scope };
         if (snapshotMode === "criteria-only") delete snapshot.current.storedObjects;
-        sessionStorage.setItem(snapshotName, JSON.stringify(snapshot.current));
+        write(snapshot.current);
     }
 
     function updateSnapshot(changes: Partial<Snapshot> = { storedObjects: repository.items }) {
@@ -131,14 +131,15 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     function synchronize(rows: LeafDataItemType[], candidate: number) {
         const selected = candidate ? rows.find(item => item.id === candidate) : undefined;
-        repository.items = rows;
+        repository.items = [...rows];
         repository.currentItems = selected ? [selected] : [];
         setActiveRowId(selected?.id ?? 0);
         return selected?.id ?? 0;
     }
 
-    function saveSearch(next: Snapshot, result?: LeafDataItemType[]) {
+    function saveSearch(next: Snapshot, result?: LeafDataItemType[], cache?: boolean) {
         const id = result ? synchronize(result, snapshot.current.activeRowId ?? 0) : activeRowId;
+        if (cache) repository.saveToSessionStorage();
         save(id ? { ...next, activeRowId: id, activeRowSectionId: activeSectionId } : next);
     }
 
@@ -169,7 +170,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         }
     }, [initialSections]);
 
-    function handleAddObject(object: LeafDataItemType) {
+    function handleAddObject() {
         setObjects([...repository.items]);
         updateSnapshot();
     }
@@ -184,7 +185,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             updateSnapshot();
         } else setSections(editNode(sections, activeSectionId, object as RepositoryDataItem));
     }
-    function handleCopyObject(object: LeafDataItemType) {
+    function handleCopyObject() {
         setObjects([...repository.items]);
         updateSnapshot();
     }
@@ -281,7 +282,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         })();
     }
 
-    function handleDeleteSection(sectionDataObject: number) {
+    function handleDeleteSection() {
         void (async () => {
             if (sectionsFilterHandlers?.onRefreshSections) {
                 await refreshSectionsFromHandlers();
@@ -381,6 +382,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                 {FilterBodyComponent && (
                     <Row className="bg-light p-3 rounded-3 mb-3">
                         <FilterPanel<LeafDataItemType>
+                            scope={scope}
                             initialCriteria={initial.criteria}
                             saveSnapshot={saveSearch}
                             FilterBodyComponent={FilterBodyComponent}
@@ -433,7 +435,7 @@ function Sections<DataItemType extends RepositoryDataItem>({
 
     return (
         <>
-            {sections.map((section, index) => {
+            {sections.map((section) => {
                 // Determine if this is a "Card Section" (like Contract) or regular list
                 // If it has a border color, Section.tsx will render its own Card style wrapper.
                 // We should avoid wrapping it in an extra Bootstrap Card to prevent double margins/padding.

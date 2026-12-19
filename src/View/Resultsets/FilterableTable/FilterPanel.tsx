@@ -2,11 +2,11 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
 import { FieldValues, useForm } from "react-hook-form";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
-import { fetchTableRows } from "../../../React/RepositoryReact";
+import { CorrespondenceRepository, normalizeCriteria } from "../../../Correspondence/correspondenceApi";
 import { FormProvider } from "../../Modals/FormContext";
 import { useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableSnapShot, FilterPanelProps } from "./FilterableTableTypes";
-import { readSnapshot } from "./tableSnapshot";
+import { snapshotStore, useDataScope } from "./tableSnapshot";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 const EMPTY_FIXED_CRITERIA: FieldValues = {};
@@ -19,6 +19,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     resetCriteria,
     autoSearchOnReset = false,
     searchOnMount = false,
+    scope,
     initialCriteria,
     saveSnapshot,
 }: FilterPanelProps<DataItemType>) {
@@ -35,10 +36,8 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
 
     const snapshotName = `filtersableTableSnapshot_${id}`;
     const effectiveFixedCriteria = fixedCriteria ?? EMPTY_FIXED_CRITERIA;
-    const fixedCriteriaKey = JSON.stringify(effectiveFixedCriteria);
-
-    // Osobna mapa również przy powrocie A → B → A z identycznym zapytaniem.
-    const requests = useMemo(() => new Map<string, Promise<any>>(), [id, repository, fixedCriteriaKey]);
+    const scopeKey = useDataScope({ repository, fixedCriteria }, scope);
+    const requests = useMemo(() => ({ sequence: 0 }), [id, repository, scopeKey]);
     const active = useRef<typeof requests | null>(null);
     useLayoutEffect(() => {
         active.current = requests;
@@ -63,18 +62,18 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     }
 
     useEffect(() => {
-        const criteria = initialCriteria ?? readSnapshot(snapshotName).criteria;
+        const criteria = initialCriteria ?? snapshotStore(snapshotName).initial.criteria;
         applyCriteriaToForm(mergeFixedCriteria(criteria));
-    }, [snapshotName, fixedCriteriaKey]);
+    }, [snapshotName, scopeKey]);
 
-    function saveSnapshotToStorage(criteria: FieldValues = formMethods.getValues(), result?: DataItemType[]) {
+    function saveSnapshotToStorage(criteria: FieldValues = formMethods.getValues(), result?: DataItemType[], cache?: boolean) {
         const filterableTableSnapshot: FilterableTableSnapShot<DataItemType> = {
             criteria: mergeFixedCriteria(criteria),
             ...(snapshotMode !== "criteria-only" ? { storedObjects: result || [] } : {}),
         };
 
         try {
-            if (saveSnapshot) saveSnapshot(filterableTableSnapshot, result);
+            if (saveSnapshot) saveSnapshot(filterableTableSnapshot, result, cache);
             else sessionStorage.setItem(snapshotName, JSON.stringify(filterableTableSnapshot));
         } catch (storageError) {
             console.warn(`Nie udało się zapisać stanu filtra ${snapshotName} w sessionStorage`, storageError);
@@ -84,8 +83,16 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         }
     }
 
-    async function handleSubmitSearch(data: FieldValues) {
-        const current = () => active.current === requests;
+    function submit(event?: React.FormEvent) {
+        const sequence = ++requests.sequence;
+        return formMethods.handleSubmit(
+            data => handleSubmitSearch(data, sequence),
+            () => { if (active.current === requests && requests.sequence === sequence) setIsReady(true); }
+        )(event);
+    }
+
+    async function handleSubmitSearch(data: FieldValues, sequence: number) {
+        const current = () => active.current === requests && requests.sequence === sequence;
         if (!current()) return;
         setIsReady(false);
         setError(null);
@@ -97,15 +104,15 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
                 setSections(newSections);
                 saveSnapshotToStorage(criteria);
             } else {
-                const { rows, cache } = await fetchTableRows(repository, criteria, requests);
+                // D7: istniejący ekran używa lastCriteria także do ręcznego odświeżenia.
+                const mail = repository instanceof CorrespondenceRepository;
+                const condition = mail ? normalizeCriteria(criteria) : criteria;
+                if (mail) repository.lastCriteria = condition;
+                const rows = await repository.fetchItemsFromServerPOST([condition]);
                 if (!current()) return;
-                if (!saveSnapshot) {
-                    repository.items = rows;
-                    repository.currentItems = [];
-                }
+                if (!saveSnapshot) repository.publishItems(rows, mail);
                 setObjects(rows);
-                saveSnapshotToStorage(criteria, rows);
-                if (cache) repository.saveToSessionStorage();
+                saveSnapshotToStorage(criteria, rows, !mail);
             }
         } catch (err) {
             if (current() && err instanceof Error)
@@ -122,10 +129,13 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     useEffect(() => {
         if (!searchOnMount || hasSearchedOnMount.current) return;
         hasSearchedOnMount.current = true;
-        void formMethods.handleSubmit(handleSubmitSearch)();
+        void submit();
     }, [searchOnMount]);
 
     const handleReset = async () => {
+        ++requests.sequence;
+        setIsReady(true);
+        setError(null);
         const allFields = formMethods.getValues();
         // "Wyczyść" czyści pola do pustych, ale pola z resetCriteria wracają do wartości
         // domyślnej (np. status "aktywny") — inaczej kolejne "Szukaj" nic nie znajduje.
@@ -145,7 +155,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         }
 
         if (autoSearchOnReset) {
-            await handleSubmitSearch(resetValues);
+            await handleSubmitSearch(resetValues, requests.sequence);
             return;
         }
 
@@ -154,7 +164,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
 
     return (
         <FormProvider value={formMethods}>
-            <Form onSubmit={formMethods.handleSubmit(handleSubmitSearch)}>
+            <Form onSubmit={submit}>
                 <FilterBodyComponent />
                 {error && (
                     <Alert variant="danger" onClose={() => setError(null)} dismissible>

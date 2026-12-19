@@ -125,10 +125,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         const onRowClick = vi.fn();
         const { repo, update } = mount(items(1, 2), { onRowClick, FilterBodyComponent: () => null });
         const fresh = { id: 2, name: "Wynik" };
-        vi.spyOn(repo, "loadItemsFromServerPOST").mockImplementation(async () => {
-            repo.items = [fresh];
-            return repo.items;
-        });
+        vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue([fresh]);
         fireEvent.click(screen.getByText("Szukaj"));
         await screen.findByText("Wynik");
         update({ initialObjects: items(3) });
@@ -207,11 +204,11 @@ describe("FilterableTable – źródło danych i wybór", () => {
         const rows = items(1);
         const added = items(2)[0];
         const { repo } = mount(rows, { AddNewButtonComponents: [({ modalProps }) =>
-            <button onClick={() => { rows.push(added); modalProps.onAddNew(added); }}>Dodaj</button>] });
+            <button onClick={() => { repo.items.push(added); modalProps.onAddNew(added); }}>Dodaj</button>] });
         fireEvent.click(screen.getByText("Wpis 1"));
         fireEvent.click(screen.getByText("Dodaj"));
         expect(screen.getByText("Znaleziono: 2 pozycji")).toBeInTheDocument();
-        expect(snapshot().storedObjects).toEqual(rows);
+        expect(snapshot().storedObjects).toEqual([...rows, added]);
         fireEvent.click(screen.getByText("Wpis 2"));
         expect(repo.currentItems[0]).toBe(added);
     });
@@ -270,7 +267,7 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
 
     it("wymiana źródła repozytorium odrzuca jego poprzednie wyniki", async () => {
         const { update, repo } = mount([], { ...filter, initialObjects: undefined });
-        vi.spyOn(repo, "loadItemsFromServerPOST").mockResolvedValue(items(8));
+        vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(items(8));
         fireEvent.click(screen.getByText("Szukaj"));
         fireEvent.click(await screen.findByText("Wpis 8"));
         const other = repository();

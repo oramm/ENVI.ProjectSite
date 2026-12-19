@@ -6,33 +6,6 @@ import ToolsDate from "./Tools/ToolsDate";
 import ToolsFetch from "./Tools/ToolsFetch";
 import { assertNewWorkAllowed } from "../TasksGlobal/ConsolidationWorkGuard";
 
-/**
- * Panel zatwierdza wynik dopiero po sprawdzeniu zakresu. Także nadpisane metody
- * POST mapują dane przez this.items i same decydują o zapisie do pamięci.
- * Pozostałe pola (np. kryteria wysłane przez ekran) zachowują zwykłą semantykę.
- */
-export async function fetchTableRows<T extends RepositoryDataItem>(
-    repository: RepositoryReact<T>, criteria: object, pendingRequests: RepositoryReact<T>["pendingRequests"]
-) {
-    let cache = false;
-    const local = { items: [] as T[], currentItems: [] as T[] };
-    const request = new Proxy(repository, {
-        get(target, key, receiver) {
-            if (key === "items" || key === "currentItems") return local[key];
-            if (key === "pendingRequests") return pendingRequests;
-            if (key === "saveToSessionStorage") return () => { cache = true; };
-            return Reflect.get(target, key, receiver);
-        },
-        set(target, key, value) {
-            if (key !== "items" && key !== "currentItems") return Reflect.set(target, key, value);
-            local[key] = value;
-            return true;
-        },
-    });
-    const rows: T[] = await request.loadItemsFromServerPOST([criteria]);
-    return { rows, cache };
-}
-
 export default class RepositoryReact<DataItemType extends RepositoryDataItem = RepositoryDataItem> {
     actionRoutes: ActionRoutes;
     items: DataItemType[];
@@ -130,17 +103,32 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
     }
     /**
      * Ładuje items z serwera i resetuje currentitems
-     * @param formData - klucze i wartości do wysłania w ciele żądania jako JSON (np. dla filtrowania)
+     * @param orConditions - warunki filtrowania
      * @param specialActionRoute - jeżeli chcemy użyć innej ścieżki niż getRoute
      */
     async loadItemsFromServerPOST(orConditions: any[] = [], specialActionRoute?: string, options: {skipCache?: boolean} = { skipCache: false }) {
+        const rows = await this.fetchItemsFromServerPOST(orConditions, specialActionRoute, this.pendingRequests);
+        this.publishItems(rows, options.skipCache);
+        return rows;
+    }
+
+    publishItems(rows: DataItemType[], skipCache = false) {
+        this.items = rows;
+        this.currentItems = [];
+        if (!skipCache) this.saveToSessionStorage();
+    }
+
+    /** Sam odczyt. Niezależne wyszukania nie współdzielą trwających żądań. */
+    async fetchItemsFromServerPOST(
+        orConditions: any[] = [], specialActionRoute?: string, pendingRequests = new Map<string, Promise<any>>()
+    ): Promise<DataItemType[]> {
         const actionRoute = specialActionRoute ? specialActionRoute : this.actionRoutes.getRoute;
         const url = new URL(MainSetup.serverUrl + actionRoute);
         await warnRetiredRead(actionRoute,orConditions,MainSetup.serverUrl);
         const requestKey = JSON.stringify({ url: url.toString(), body: orConditions });
 
-        if (this.pendingRequests.has(requestKey)) {
-            return this.pendingRequests.get(requestKey);
+        if (pendingRequests.has(requestKey)) {
+            return pendingRequests.get(requestKey);
         }
 
         try {
@@ -153,14 +141,11 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
                 body: JSON.stringify({ orConditions }),
                 credentials: "include",
             }).finally(() => {
-                this.pendingRequests.delete(requestKey);
+                pendingRequests.delete(requestKey);
             });
-            this.pendingRequests.set(requestKey, fetchPromise);
+            pendingRequests.set(requestKey, fetchPromise);
 
-            this.items = (await fetchPromise) as DataItemType[];
-            this.currentItems = [];
-            if(!options.skipCache) this.saveToSessionStorage();
-            return this.items;
+            return await fetchPromise;
         } catch (error) {
             ToolsFetch.sendClientErrorReport(error, {
                 repositoryName: this.name,

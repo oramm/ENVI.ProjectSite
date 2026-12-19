@@ -22,7 +22,7 @@ vi.mock("./FilterableTableContext", () => ({
 
 /** Repozytorium udaje tylko tyle, ile FilterPanel naprawdę woła przy wyszukiwaniu. */
 function makeRepositoryMock(items: any[] = [{ id: 1 }]) {
-    return { loadItemsFromServerPOST: vi.fn(async () => items) } as any;
+    return { publishItems: vi.fn(), fetchItemsFromServerPOST: vi.fn(async () => items) } as any;
 }
 
 function FilterBodyMock() {
@@ -49,7 +49,7 @@ describe("FilterPanel - searchOnMount", () => {
 
         render(<FilterPanel FilterBodyComponent={FilterBodyMock} repository={repository} searchOnMount={true} />);
 
-        await waitFor(() => expect(repository.loadItemsFromServerPOST).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(repository.fetchItemsFromServerPOST).toHaveBeenCalledTimes(1));
         expect(hoisted.contextMock.setObjects).toHaveBeenCalledWith([{ id: 7 }]);
     });
 
@@ -59,7 +59,7 @@ describe("FilterPanel - searchOnMount", () => {
         render(<FilterPanel FilterBodyComponent={FilterBodyMock} repository={repository} />);
 
         await waitFor(() => expect(hoisted.contextMock.setObjects).not.toHaveBeenCalled());
-        expect(repository.loadItemsFromServerPOST).not.toHaveBeenCalled();
+        expect(repository.fetchItemsFromServerPOST).not.toHaveBeenCalled();
     });
 
     it("wysyła jedno żądanie mimo podwójnego montowania w StrictMode", async () => {
@@ -71,7 +71,7 @@ describe("FilterPanel - searchOnMount", () => {
             </StrictMode>
         );
 
-        await waitFor(() => expect(repository.loadItemsFromServerPOST).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(repository.fetchItemsFromServerPOST).toHaveBeenCalledTimes(1));
     });
 
     it("bierze wartości domyślne ustawione przez pola filtra", async () => {
@@ -82,7 +82,7 @@ describe("FilterPanel - searchOnMount", () => {
         );
 
         await waitFor(() =>
-            expect(repository.loadItemsFromServerPOST).toHaveBeenCalledWith([{ issueDateFrom: "2026-01-01" }])
+            expect(repository.fetchItemsFromServerPOST).toHaveBeenCalledWith([{ issueDateFrom: "2026-01-01" }])
         );
     });
 
@@ -95,7 +95,7 @@ describe("FilterPanel - searchOnMount", () => {
 
         render(<FilterPanel FilterBodyComponent={FilterBodyMock} repository={repository} searchOnMount={true} />);
 
-        await waitFor(() => expect(repository.loadItemsFromServerPOST).toHaveBeenCalledWith([{ searchText: "abc" }]));
+        await waitFor(() => expect(repository.fetchItemsFromServerPOST).toHaveBeenCalledWith([{ searchText: "abc" }]));
     });
 });
 
@@ -137,7 +137,7 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
         change("Tekst", "nowa");
         search();
         const criteria = { scope: "B", text: "nowa" };
-        await waitFor(() => expect(repository.loadItemsFromServerPOST).toHaveBeenCalledWith([criteria]));
+        await waitFor(() => expect(repository.fetchItemsFromServerPOST).toHaveBeenCalledWith([criteria]));
         expect(saved()).toEqual({ criteria, storedObjects: [{ id: 1 }] });
     });
 
@@ -149,8 +149,8 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
         reset();
         await waitFor(() => expect(saved().criteria).toEqual({ scope: "A", text: "start" }));
         expect(screen.getByLabelText("Tekst")).toHaveValue("start");
-        expect(repository.loadItemsFromServerPOST).toHaveBeenCalledTimes(auto ? 1 : 0);
-        if (auto) expect(repository.loadItemsFromServerPOST).toHaveBeenCalledWith([saved().criteria]);
+        expect(repository.fetchItemsFromServerPOST).toHaveBeenCalledTimes(auto ? 1 : 0);
+        if (auto) expect(repository.fetchItemsFromServerPOST).toHaveBeenCalledWith([saved().criteria]);
         expect(saved().storedObjects).toEqual(auto ? [{ id: 1 }] : []);
     });
 
@@ -176,7 +176,7 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
         reset();
         expect(onResetSections).toHaveBeenCalledTimes(1);
         expect(context.setSections).toHaveBeenLastCalledWith([]);
-        expect(repository.loadItemsFromServerPOST).not.toHaveBeenCalled();
+        expect(repository.fetchItemsFromServerPOST).not.toHaveBeenCalled();
     });
 
     it("criteria-only zapisuje tylko kryteria mimo otrzymania treści", async () => {
@@ -191,7 +191,7 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
 
     it("po błędzie kończy ładowanie, ponowienie usuwa komunikat", async () => {
         const repository = makeRepositoryMock();
-        repository.loadItemsFromServerPOST.mockRejectedValueOnce(new Error("Brak połączenia"));
+        repository.fetchItemsFromServerPOST.mockRejectedValueOnce(new Error("Brak połączenia"));
         render(<FilterPanel FilterBodyComponent={Fields} repository={repository} />);
         search();
         expect(await screen.findByRole("alert")).toHaveTextContent("Brak połączenia");
@@ -224,7 +224,7 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
     it("spóźniona odpowiedź poprzedniego zakresu zachowuje nowsze wyniki i snapshot", async () => {
         const repository = makeRepositoryMock([{ id: 2 }]);
         let finish!: (rows: { id: number }[]) => void;
-        repository.loadItemsFromServerPOST.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+        repository.fetchItemsFromServerPOST.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
         const panel = (scope: string) =>
             <FilterPanel FilterBodyComponent={Fields} repository={repository} fixedCriteria={{ scope }} />;
         const { rerender } = render(panel("A"));

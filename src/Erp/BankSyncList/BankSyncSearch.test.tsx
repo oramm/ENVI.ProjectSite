@@ -177,9 +177,8 @@ it('dismisses only after confirmation and restores the transfer from the full li
         };
     }));
     vi.mocked(restoreTransfer).mockImplementation(async () => { dismissed = false; });
-    const loadTransfers = vi.spyOn(bankTransfersRepository, 'loadItemsFromServerPOST').mockImplementation(async () => {
+    const loadTransfers = vi.spyOn(bankTransfersRepository, 'fetchItemsFromServerPOST').mockImplementation(async () => {
         const items: BankTransfer[] = [dismissed ? { ...transfer, matchingStatus: 'MANUAL', canRestoreToQueue: true } : transfer];
-        bankTransfersRepository.items = items;
         return items;
     });
 

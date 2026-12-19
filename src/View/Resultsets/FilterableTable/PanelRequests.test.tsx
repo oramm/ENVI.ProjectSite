@@ -1,0 +1,119 @@
+import React from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import ToolsFetch from "../../../React/Tools/ToolsFetch";
+import { isolateRepositories } from "./tests/table";
+import { useFormContext } from "../../Modals/FormContext";
+import { items, mount, repository, snapshot } from "./tests/table";
+import { FilterPanel } from "./FilterPanel";
+import { FilterableTableContext } from "./FilterableTableContext";
+import { skillsDictionaryRepository as skills } from "../../../Admin/SkillsDictionary/SkillsDictionaryController";
+import { softwareLicensesRepository as licenses } from "../../../Admin/SoftwareLicenses/SoftwareLicensesController";
+import { CorrespondenceRepository } from "../../../Correspondence/correspondenceApi";
+
+function Fields() {
+    return <input aria-label="Fraza" {...useFormContext().register("text")} />;
+}
+const search = (value: string) => {
+    fireEvent.change(screen.getByLabelText("Fraza"), { target: { value } });
+    fireEvent.click(screen.getByText("Szukaj"));
+};
+
+beforeEach(() => {
+    sessionStorage.clear();
+    return isolateRepositories(skills, licenses);
+});
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear(); });
+
+it.each(["wynik", "błąd", "reset"])("jedna lista ignoruje starsze żądanie – %s", async mode => {
+    let finish!: () => void;
+    let newer!: () => void;
+    vi.spyOn(ToolsFetch, "sendClientErrorReport").mockResolvedValue(undefined);
+    vi.spyOn(ToolsFetch, "fetchWithRetry")
+        .mockImplementationOnce(() => new Promise((resolve, reject) => {
+            finish = () => mode === "błąd" ? reject(new Error("Stary błąd")) : resolve(items(1));
+        }))
+        .mockImplementationOnce(() => new Promise(resolve => { newer = () => resolve(items(2)); }));
+    const { repo } = mount([], { FilterBodyComponent: Fields });
+    search("a");
+    await waitFor(() => expect(finish).toBeDefined());
+    if (mode === "reset") fireEvent.click(screen.getByText("Wyczyść"));
+    else {
+        search("b");
+        await waitFor(() => expect(newer).toBeDefined());
+        if (mode === "wynik") await act(async () => newer());
+    }
+    await act(async () => finish());
+    if (mode === "błąd") {
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(screen.getByRole("status", { hidden: true })).toBeInTheDocument();
+        await act(async () => newer());
+    }
+    expect(screen.queryByRole("status", { hidden: true })).toBeNull();
+    expect(repo.items).toEqual(mode === "reset" ? [] : items(2));
+    expect(snapshot().criteria.text).toBe(mode === "reset" ? "" : "b");
+});
+
+it("samodzielny panel traktuje równoważne zakresy jak ten sam zakres", async () => {
+    const repo = repository();
+    const setObjects = vi.fn();
+    const panel = (nested: object) => <FilterableTableContext.Consumer>{context =>
+        <FilterableTableContext.Provider value={{ ...context, id: "panel", setObjects }}>
+            <FilterPanel repository={repo} FilterBodyComponent={Fields} fixedCriteria={{ nested }} />
+        </FilterableTableContext.Provider>
+    }</FilterableTableContext.Consumer>;
+    let finish!: () => void;
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(() => new Promise(resolve => {
+        finish = () => resolve(items(3));
+    }));
+    const view = render(panel({ ids: [2, 1], date: new Date(0) }));
+    search("abc");
+    await waitFor(() => expect(finish).toBeDefined());
+    view.rerender(panel({ date: new Date(0).toISOString(), ids: [2, 1] }));
+    await act(async () => finish());
+    expect(setObjects).toHaveBeenCalledWith(items(3));
+    expect(repo.items).toEqual(items(3));
+});
+
+it("dodawanie przez repozytorium nie modyfikuje zamrożonych danych rodzica", async () => {
+    const rows = items(1);
+    Object.freeze(rows);
+    const { repo } = mount(rows);
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(items(2)[0]);
+    vi.spyOn(ToolsFetch, "sendClientErrorReport").mockResolvedValue(undefined);
+    await repo.addNewItem({ name: "Wpis 2" });
+    expect(repo.items[0]).toBe(rows[0]);
+    expect(repo.items).toEqual(items(1, 2));
+    expect(rows).toHaveLength(1);
+});
+
+it.each(["panel", "load"])("mapowanie słownika, licencji i poczty – %s", async mode => {
+    const mail = new CorrespondenceRepository();
+    const criteria = { _project: { ourId: " P " }, searchText: " abc ", ignored: true };
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce([{ id: 1, name: "CAD" }])
+        .mockResolvedValueOnce([{ id: 3, subject: "Treść" }]);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([{ id: 2, product: "CAD", licenseKey: "test" }]))));
+    for (const repo of [skills, licenses, mail]) {
+        if (mode === "load") await repo.loadItemsFromServerPOST([criteria]);
+        else {
+            const view = mount([], { repository: repo as any, FilterBodyComponent: () => null,
+                fixedCriteria: criteria, snapshotMode: "criteria-only" });
+            fireEvent.click(screen.getByText("Szukaj"));
+            await waitFor(() => expect(repo.items).toHaveLength(1));
+            view.unmount();
+        }
+        expect(repo.currentItems).toEqual([]);
+    }
+    expect(skills.items[0].description).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem(skills.name)!).items[0].description).toBeNull();
+    expect(licenses.items[0].product).toBe("CAD");
+    expect(licenses.items[0]).not.toHaveProperty("licenseKey");
+    expect(JSON.parse(sessionStorage.getItem(licenses.name)!).items[0].product).toBe("CAD");
+    expect(sessionStorage.getItem(licenses.name)).not.toContain("licenseKey");
+    expect(mail.lastCriteria).toEqual({ projectOurId: "P", searchText: "abc" });
+    expect(JSON.parse(String(transport.mock.calls[1][1].body)).orConditions).toEqual([mail.lastCriteria]);
+    expect(mail.items[0].subject).toBe("Treść");
+    expect(sessionStorage.getItem(mail.name)).toBeNull();
+    expect(sessionStorage.getItem("filtersableTableSnapshot_lista") ?? "").not.toContain("Treść");
+});

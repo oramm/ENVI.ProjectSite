@@ -129,7 +129,7 @@ export default function SecuritiesList() {
         <Card>
             <Card.Body>
                 <Card.Title>ZNWu do zwrotu</Card.Title>
-                <FilterableTable<Security>
+                {dataLoaded && <FilterableTable<Security>
                     id="securities"
                     snapshotScope="dashboard"
                     title={""}
@@ -176,7 +176,7 @@ export default function SecuritiesList() {
                     selectedObjectRoute={"/contract/"}
                     externalUpdate={externalUpdate}
                     initialObjects={securities}
-                />
+                />}
             </Card.Body>
         </Card>
     );

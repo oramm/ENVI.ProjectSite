@@ -8,19 +8,9 @@ import {
 } from "./skillsDictionaryApi";
 
 class SkillsDictionaryRepository extends RepositoryReact<SkillDictionaryRecord> {
-    async loadItemsFromServerPOST(
-        orConditions: any[] = [],
-        specialActionRoute?: string,
-        options: { skipCache?: boolean } = { skipCache: false },
-    ) {
-        const items = (await super.loadItemsFromServerPOST(
-            orConditions,
-            specialActionRoute,
-            options,
-        )) as SkillDictionaryDto[];
-        this.items = items.map(mapSkillDictionaryDtoToModel);
-        if (!options.skipCache) this.saveToSessionStorage();
-        return this.items;
+    async fetchItemsFromServerPOST(...args: Parameters<RepositoryReact["fetchItemsFromServerPOST"]>) {
+        const items: SkillDictionaryDto[] = await super.fetchItemsFromServerPOST(...args);
+        return items.map(mapSkillDictionaryDtoToModel);
     }
 
     async addNewItem(newItem: any | FormData, specialActionRoute?: string, onProgress?: (task: SessionTask) => void) {

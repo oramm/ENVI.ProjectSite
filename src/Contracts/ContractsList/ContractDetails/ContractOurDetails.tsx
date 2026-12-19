@@ -14,8 +14,7 @@ import ToolsFetch from "../../../React/Tools/ToolsFetch";
 export default function ContractOurDetails() {
     const { contract, setContract, contractsRepository } = useContractDetails();
     const [settlemenData, setSettlemenData] = useState(undefined as ContractsSettlementData | undefined);
-    const [invoices, setInvoices] = useState([] as Invoice[]);
-    const [externalUpdate, setExternalUpdate] = useState(0);
+    const [invoices, setInvoices] = useState<Invoice[]>();
     const [summarySheet, setSummarySheet] = useState(undefined as { url: string } | undefined);
     const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
     const [summaryError, setSummaryError] = useState(undefined as string | undefined);
@@ -42,7 +41,6 @@ export default function ContractOurDetails() {
             const [settlementData] = await Promise.all([fetchSettlementData, fetchInvoicesData]);
             setSettlemenData(settlementData);
             setInvoices(fetchInvoicesData);
-            setExternalUpdate((prevState) => prevState + 1);
         } catch (error) {
             console.error("Error fetching data", error);
             // Handle error as you see fit
@@ -224,7 +222,7 @@ export default function ContractOurDetails() {
 
                     {/* Wartości rozliczenia widzą wszystkie role kontraktowe, ale sam rejestr
                         faktur jest zamknięty dla pracownika kontraktowego (backend też go blokuje). */}
-                    {MainSetup.canViewInvoices() && (
+                    {MainSetup.canViewInvoices() && invoices && (
                     <Row className="mt-3">
                         <Col sm={12}>
                             <div>Faktury</div>
@@ -270,7 +268,6 @@ export default function ContractOurDetails() {
                                 repository={invoicesRepository}
                                 selectedObjectRoute={"/invoice/"}
                                 isDeletable={false}
-                                externalUpdate={externalUpdate}
                             />
                         </Col>
                     </Row>
