@@ -5,6 +5,9 @@ import { Alert, Container } from "react-bootstrap";
 import ReactDOM from "react-dom/client";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
+// Kolejnosc arkuszy: Bootstrap -> zmienne i wspolne style PS -> reszta CSS komponentow -> Tailwind (ostatni, na dole pliku).
+import "../../Css/ps-tokens.css";
+import "../../Css/styles.css";
 import ContractsSearch from "../../Contracts/ContractsList/ContractsSearch";
 import InvoiceDetails from "../../Erp/InvoicesList/InvoiceDetails/InvoiceDetails";
 import InvoicePdfPreview from "../../Erp/InvoicesList/InvoiceDetails/InvoicePdfPreview";

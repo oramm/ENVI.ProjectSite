@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { ButtonHTMLAttributes, ReactNode, useState } from "react";
 import { Alert, Button, Form } from "react-bootstrap";
+import { PsAppearance, psAlertBase, psAlertTone, psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
 import { AttemptOutcome, Dispatch, Resolution, stateLabel } from "./dispatchApi";
 
 const outcomes: Record<AttemptOutcome, string> = {
@@ -10,8 +11,22 @@ const outcomes: Record<AttemptOutcome, string> = {
     UNKNOWN: "brak potwierdzenia wyniku",
 };
 
-export function DispatchStatus({ draft, disabled, resolve, copy }: {
-    draft: Dispatch; disabled: boolean; resolve: (choice: Resolution) => void; copy: () => void;
+/** Przycisk akcji: Bootstrap (legacy) albo natywny przycisk PS; `psClassName` dotyczy tylko wygladu ps. */
+function Act({ appearance, variant = "primary", size, className, psClassName, ...rest }: {
+    appearance: PsAppearance; variant?: "primary" | "outline-primary" | "outline-danger"; size?: "sm"; className?: string; psClassName?: string;
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className">) {
+    const psClass = appearance === "ps" ? psButtonClass(variant) : undefined;
+    return psClass ? <button type="button" className={psClassName ? `${psClass} ${psClassName}` : psClass} {...rest} />
+        : <Button variant={variant} size={size} className={className} {...rest} />;
+}
+
+const stateTone = { DRAFT: "draft", SENDING: "sending", SENT: "sent", TO_CLARIFY: "clarify" } as const;
+const clarifyPills = { PARTIAL: ["warning", "Częściowe przyjęcie"], REJECTED: ["failed", "Serwer odrzucił wiadomość"], UNKNOWN: ["warning", "Brak potwierdzenia wyniku"] } as const;
+const outcomePills = { PRE_FAILURE: ["error", "Nie udało się przygotować wiadomości"], ACCEPTED: ["success", "Serwer przyjął wiadomość"] } as const;
+const copyPills = { PENDING: ["info", "Trwa zapisywanie kopii"], OK: ["success", "Kopia zapisana w Wysłanych"], FAILED: ["warning", "Problem z potwierdzeniem kopii"] } as const;
+
+export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "legacy" }: {
+    draft: Dispatch; disabled: boolean; resolve: (choice: Resolution) => void; copy: () => void; appearance?: PsAppearance;
 }) {
     const [basis, setBasis] = useState("");
     const [date, setDate] = useState("");
@@ -23,10 +38,23 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
     const partial = draft.clarifyReason === "PARTIAL" || (draft.clarifyReason === "UNKNOWN" && outcome === "PARTIAL");
     const waitingForCopy = partial && draft.copyState === "PENDING";
     const recipients = outcome === "PARTIAL" && attempt ? attempt : draft;
+    const ps = appearance === "ps";
+    const pill = ([tone, text]: readonly [keyof typeof psTone, string]) => <span key={text} className={`${psStatusBase} ${psTone[tone]}`}>{text}</span>;
+    // Ostrzezenie: Alert Bootstrapa albo (ps) jasny komunikat bez klas `alert-*`; wywolanie funkcji, nie komponent, wiec pola formularza nie traca fokusu.
+    const warn = (children: ReactNode, legacyClassName: string, psClassName = "") => ps
+        ? <div className={`${psAlertBase} ${psAlertTone.warning} ${psClassName}`}><div className="tw-min-w-0 tw-flex-1">{children}</div></div>
+        : <Alert variant="warning" className={legacyClassName}>{children}</Alert>;
+    const pills = !ps ? [] : [
+        draft.clarifyReason && pill(clarifyPills[draft.clarifyReason]),
+        outcome && outcome in outcomePills && pill(outcomePills[outcome as keyof typeof outcomePills]),
+        draft.copyState && draft.copyState in copyPills && pill(copyPills[draft.copyState as keyof typeof copyPills]),
+    ].filter(Boolean);
     return <section aria-label="Stan wysyłki" className="mb-3">
-        <strong role="status">Wysyłka: {stateLabel[draft.state]}</strong>
+        {ps ? <span role="status" className={`${psStatusBase} ${psTone[stateTone[draft.state]]}`}>Wysyłka: {stateLabel[draft.state]}</span>
+            : <strong role="status">Wysyłka: {stateLabel[draft.state]}</strong>}
         {draft.sentAt && <> · {new Date(draft.sentAt).toLocaleString("pl-PL")}</>}
-        {draft.lastError && <Alert variant="warning" className="my-2">{draft.lastError}</Alert>}
+        {pills.length > 0 && <div className="tw-flex tw-flex-wrap tw-gap-ps-6 tw-my-ps-8">{pills}</div>}
+        {draft.lastError && warn(draft.lastError, "my-2", "tw-my-ps-8")}
         {!!draft.attempts?.length && <details className="small my-1">
             <summary>Historia prób wysyłki</summary>
             {draft.attempts.map(item => <div key={item.attempt}>
@@ -40,13 +68,13 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
         </details>}
         {recipients.acceptedRecipients.length > 0 && <div>Serwer przyjął adresy: {recipients.acceptedRecipients.join(", ")}</div>}
         {recipients.rejectedRecipients.length > 0 && <div className="text-danger">Odrzucone adresy: {recipients.rejectedRecipients.join(", ")}</div>}
-        {clarify && <Alert variant="warning" className="my-2">
+        {clarify && warn(<>
             {(partial || draft.clarifyReason === "REJECTED") && <>
                 <p>{partial ? "Część adresatów już dostała wiadomość. Po powrocie do szkicu sprawdź adresy, aby nie wysłać jej do nich ponownie."
                     : "Serwer odrzucił wiadomość. Możesz poprawić szkic."}</p>
                 {waitingForCopy && <p id="dispatch-copy-wait">Do szkicu możesz wrócić, gdy PS zapisze kopię w Wysłanych lub zgłosi błąd kończący próby zapisu.</p>}
-                <Button disabled={disabled || waitingForCopy} aria-describedby={waitingForCopy ? "dispatch-copy-wait" : undefined}
-                    onClick={() => resolve({ action: "BACK_TO_DRAFT" })}>Wróć do szkicu</Button>
+                <Act appearance={appearance} disabled={disabled || waitingForCopy} aria-describedby={waitingForCopy ? "dispatch-copy-wait" : undefined}
+                    onClick={() => resolve({ action: "BACK_TO_DRAFT" })}>Wróć do szkicu</Act>
             </>}
             {(draft.clarifyReason === "UNKNOWN" || partial) && <>
                 {!partial && <p>{outcome === "ACCEPTED" ? "Potwierdź wysyłkę na podstawie historii próby."
@@ -60,25 +88,25 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
                     <Form.Label>Rzeczywista data i godzina wysyłki</Form.Label>
                     <Form.Control type="datetime-local" required value={date} onChange={e => setDate(e.target.value)} />
                 </Form.Group>
-                <Button disabled={disabled || !basis.trim() || !(sentAt.getTime() <= Date.now())}
+                <Act appearance={appearance} disabled={disabled || !basis.trim() || !(sentAt.getTime() <= Date.now())}
                     onClick={() => resolve({ action: "CONFIRM_SENT", basis: basis.trim(), sentAt: sentAt.toISOString() })}>
                     {partial ? "Uznaj za wysłane" : "Potwierdź wysłanie"}
-                </Button>
+                </Act>
                 {!partial && draft.copyState === "NONE" && outcome !== "ACCEPTED" && <div className="mt-3 border-top pt-2">
                     <Form.Check id="duplicateRisk" checked={risk} onChange={e => setRisk(e.target.checked)}
                         label="Rozumiem, że przy ponownej wysyłce adresat może dostać wiadomość dwa razy." />
-                    <Button variant="outline-danger" className="mt-1" disabled={disabled || !risk}
-                        onClick={() => resolve({ action: "RESEND", acceptDuplicateRisk: true })}>Przywróć szkic do ponownej wysyłki</Button>
+                    <Act appearance={appearance} variant="outline-danger" className="mt-1" psClassName="tw-mt-ps-4" disabled={disabled || !risk}
+                        onClick={() => resolve({ action: "RESEND", acceptDuplicateRisk: true })}>Przywróć szkic do ponownej wysyłki</Act>
                 </div>}
             </>}
-        </Alert>}
-        {draft.copyState === "OK" && <div>Kopia zapisana w Wysłanych.</div>}
-        {draft.copyState === "PENDING" && <div className="mt-2">
-            {draft.copyError || "Trwa zapisywanie kopii w Wysłanych."}{" "}
-            <Button size="sm" variant="outline-primary" disabled={disabled} onClick={copy}>Ponów kopię</Button>
+        </>, "my-2", "tw-my-ps-8")}
+        {draft.copyState === "OK" && !ps && <div>Kopia zapisana w Wysłanych.</div>}
+        {draft.copyState === "PENDING" && <div className={ps ? "tw-mt-ps-8" : "mt-2"}>
+            {draft.copyError || (ps ? "" : "Trwa zapisywanie kopii w Wysłanych.")}{" "}
+            <Act appearance={appearance} size="sm" variant="outline-primary" disabled={disabled} onClick={copy}>Ponów kopię</Act>
         </div>}
-        {draft.copyState === "FAILED" && <Alert variant="warning">
+        {draft.copyState === "FAILED" && warn(<>
             Sprawdź kopię w Wysłanych. {draft.copyError || "PS nie mógł jej jednoznacznie potwierdzić."}
-        </Alert>}
+        </>, "")}
     </section>;
 }

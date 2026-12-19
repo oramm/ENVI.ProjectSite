@@ -7,6 +7,7 @@ import { attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreview
 import { dispatchApi, dispatchError, dispatchPath, ReplyKind } from "./dispatchApi";
 import { RecordPicker } from "./RecordPicker";
 import { buildMailSrcDoc } from "./sanitizeMailHtml";
+import { PsAppearance, psStatusBase, psTone } from "../View/psAppearance";
 
 const actions: [ReplyKind, string][] = [["REPLY", "Odpowiedz"], ["REPLY_ALL", "Odpowiedz wszystkim"], ["FORWARD", "Przekaż"]];
 type CaseOption = { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string };
@@ -16,9 +17,13 @@ const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFi
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged }: {
+export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", needsAction }: {
     mailboxes?: MailboxSyncStatus[];
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
+    /** "ps": status wiadomosci jako kapsulka (odebrana / wyslana / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
+    appearance?: PsAppearance;
+    /** kontekst folderu ATTENTION dla wiadomosci otwartej z listy (wazny tylko w wygladzie ps) */
+    needsAction?: boolean;
 }) {
     const [thread, setThread] = useState<MailThreadMessage[] | null>(null);
     const [error, setError] = useState("");
@@ -78,12 +83,13 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
         {ordered.map(message => <MessageCard key={message.id} message={message} open={message.id === messageId}
             canDispatch={!!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
-            letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange} />)}
+            letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange}
+            appearance={appearance} needsAction={needsAction && message.id === messageId} />)}
     </div>;
 }
 
-function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged }: {
-    canDispatch: boolean;
+function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged, appearance, needsAction }: {
+    canDispatch: boolean; appearance: PsAppearance; needsAction?: boolean;
     message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(initiallyOpen);
@@ -97,6 +103,13 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
     const mailboxId = viewedMailboxId ?? message._mailbox?.id;
     const available = mailboxId && (!message.locations?.length || message.locations.some(l => l.mailboxId === mailboxId && !l.deletedAt));
     const [replyError, setReplyError] = useState("");
+    // Kierunek tylko z aktywnych polozen w ogladanej skrzynce i tylko gdy jednoznaczny.
+    const directions = new Set((message.locations ?? []).filter(l => !l.deletedAt && (!mailboxId || l.mailboxId === mailboxId)).map(l => l.direction));
+    const statusPills = appearance !== "ps" ? [] : [
+        needsAction && ["attention", "Wymaga reakcji"],
+        directions.size === 1 && directions.has("IN") && ["received", "Odebrana"],
+        directions.size === 1 && directions.has("OUT") && ["sent", "Wysłana"],
+    ].filter((item): item is [keyof typeof psTone, string] => !!item);
 
     async function reply(kind: ReplyKind) {
         if (!mailboxId || !available || busy) return;
@@ -121,7 +134,10 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
     return (
         <Card className="mb-2" style={{ overflowWrap: "anywhere" }}>
             <Card.Header role="button" onClick={() => setOpen(!open)} className="d-flex flex-wrap justify-content-between gap-2">
-                <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="text-muted">{message.from}</small></span>
+                <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="text-muted">{message.from}</small>
+                    {statusPills.length > 0 && <span className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-gap-ps-6">
+                        {statusPills.map(([tone, text]) => <span key={text} className={`${psStatusBase} ${psTone[tone]}`}>{text}</span>)}
+                    </span>}</span>
                 <small className="text-muted text-nowrap">{formatDate(message.date)}</small>
             </Card.Header>
             {open && <Card.Body>
@@ -137,7 +153,7 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
                 </div>}
                 {replyError && <Alert variant="warning">{replyError}</Alert>}
                 {srcDoc
-                    ? <iframe title="Treść wiadomości" sandbox="allow-popups" srcDoc={srcDoc} style={{ width: "100%", height: 480, border: "1px solid #dee2e6" }} />
+                    ? <iframe title="Treść wiadomości" sandbox="allow-popups" srcDoc={srcDoc} style={{ width: "100%", height: 480, border: "var(--ps-border-width) solid var(--ps-border)" }} />
                     : <pre style={{ whiteSpace: "pre-wrap" }}>{message.body}</pre>}
                 {attachments.length > 0 && <div className="mt-2">
                     <strong>Załączniki</strong>

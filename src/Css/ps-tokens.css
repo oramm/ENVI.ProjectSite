@@ -1,0 +1,140 @@
+/* Jedyna tabela wartosci wygladu PS (kolory, pismo, odstepy, promienie, cienie, fokus).
+   Czyta z niej Tailwind (tailwind.config.cjs: var(--ps-...)), wspolne style PS i style Reacta.
+   Grupy: --ps-* (nowe warianty), --ps-legacy-* (wartosci dotychczasowego wygladu PS), --ps-sb-* (pilotaz Dostepow SB).
+   Tylko :root (okna React-Bootstrap i toasty ida przez portal do body). Format koloru: pelna wartosc, bez kanalow alfa Tailwinda. */
+:root {
+    /* Tekst, powierzchnie, obramowania */
+    --ps-text: #212529;
+    --ps-text-secondary: #505c69;
+    --ps-text-label: #495057;
+    --ps-text-placeholder: #55616e;
+    --ps-on-primary: #ffffff;
+    --ps-surface: var(--ps-on-primary);
+    --ps-surface-subtle: #f8f9fa;
+    --ps-surface-muted: #eef1f5;
+    --ps-surface-hover: #eff5ff;
+    --ps-surface-selected: #e7f1ff;
+    --ps-text-selected: #064a9e;
+    --ps-border: #dee2e6;
+    --ps-border-strong: #ced4da;
+    --ps-border-control: #555f69;
+    --ps-border-width: 1px;
+    --ps-disabled-bg: #e9ecef;
+    --ps-disabled-text: var(--ps-text-label);
+    --ps-disabled-border: var(--ps-border-strong);
+
+    /* Akcent i dzialania */
+    --ps-primary: #0966d9;
+    --ps-primary-hover: #094fae;
+    --ps-primary-active: #084298;
+    --ps-primary-subtle: #edf4ff;
+    --ps-primary-outline: #075cc4;
+    --ps-primary-outline-hover: #073d83;
+    --ps-link: #0759b9;
+    --ps-link-hover: #063c83;
+    --ps-secondary: var(--ps-border-control);
+    --ps-danger: #b02a37;
+    --ps-danger-hover: #a32020;
+    --ps-danger-active: #842029;
+
+    /* Stany semantyczne: para tlo (bg) + tekst (fg) */
+    --ps-neutral-bg: var(--ps-surface-muted);
+    --ps-neutral-fg: var(--ps-text-secondary);
+    --ps-success-bg: #e3f3ea;
+    --ps-success-fg: #14633a;
+    --ps-warning-bg: #fbefd9;
+    --ps-warning-fg: #784700;
+    --ps-error-bg: #fbe4e4;
+    --ps-error-fg: var(--ps-danger-hover);
+    --ps-info-bg: var(--ps-surface-selected);
+    --ps-info-fg: var(--ps-text-selected);
+    --ps-alert-warning-bg: #fff3cd;
+    --ps-alert-warning-fg: #664d03;
+
+    /* Statusy pism, wysylki i wiadomosci: aliasy istniejacych par */
+    --ps-status-draft-bg: var(--ps-warning-bg);
+    --ps-status-draft-fg: var(--ps-warning-fg);
+    --ps-status-queued-bg: var(--ps-info-bg);
+    --ps-status-queued-fg: var(--ps-info-fg);
+    --ps-status-sending-bg: var(--ps-info-bg);
+    --ps-status-sending-fg: var(--ps-info-fg);
+    --ps-status-sent-bg: var(--ps-success-bg);
+    --ps-status-sent-fg: var(--ps-success-fg);
+    --ps-status-failed-bg: var(--ps-error-bg);
+    --ps-status-failed-fg: var(--ps-error-fg);
+    --ps-status-received-bg: var(--ps-neutral-bg);
+    --ps-status-received-fg: var(--ps-neutral-fg);
+    --ps-status-attention-bg: var(--ps-warning-bg);
+    --ps-status-attention-fg: var(--ps-warning-fg);
+    --ps-status-clarify-bg: var(--ps-warning-bg);
+    --ps-status-clarify-fg: var(--ps-warning-fg);
+
+    /* Typografia (rem przy bazie 16 px; html i body bez zmian) */
+    --ps-font-sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", sans-serif;
+    --ps-font-mono: Consolas, monospace;
+    --ps-text-xs: 0.75rem;
+    --ps-text-sm: 0.8125rem;
+    --ps-text-base: 0.875rem;
+    --ps-text-md: 0.9375rem;
+    --ps-text-lg: 1rem;
+    --ps-text-xl: 1.125rem;
+    --ps-text-2xl: 1.4375rem;
+    --ps-weight-normal: 400;
+    --ps-weight-medium: 500;
+    --ps-weight-semibold: 600;
+    --ps-weight-bold: 700;
+    --ps-leading-tight: 1.22;
+    --ps-leading-normal: 1.4;
+    --ps-leading-readable: 1.55;
+
+    /* Odstepy (numer = piksele przy bazie 16 px), cele klikniecia, promienie, cienie */
+    --ps-space-1: 1px;
+    --ps-space-2: 0.125rem;
+    --ps-space-4: 0.25rem;
+    --ps-space-5: 0.3125rem;
+    --ps-space-6: 0.375rem;
+    --ps-space-8: 0.5rem;
+    --ps-space-10: 0.625rem;
+    --ps-space-12: 0.75rem;
+    --ps-space-16: 1rem;
+    --ps-space-18: 1.125rem;
+    --ps-space-20: 1.25rem;
+    --ps-space-24: 1.5rem;
+    --ps-target-compact: 2rem;
+    --ps-target-touch: 2.75rem;
+    --ps-radius-sm: 0.25rem;
+    --ps-radius-field: 0.3125rem;
+    --ps-radius-md: 0.375rem;
+    --ps-radius-lg: 0.5rem;
+    --ps-radius-pill: 999px;
+    --ps-shadow-surface: 0 1px 3px #0002;
+    --ps-shadow-menu: 0 4px 12px #0002;
+    --ps-shadow-drawer: -5px 4px 14px #0002;
+    --ps-shadow-dialog: 0 8px 24px rgba(0, 0, 0, 0.25);
+
+    /* Fokus */
+    --ps-focus: #164791;
+    --ps-focus-width: 3px;
+    --ps-focus-offset: 2px;
+
+    /* Wartosci zachowujace dotychczasowy wyglad (musza zostac dokladnie takie) */
+    --ps-legacy-nav-separator: #2f292959;
+    --ps-legacy-warning: #ffc107;
+    --ps-legacy-danger: #dc3545;
+    --ps-legacy-section-bg: aliceblue;
+    --ps-legacy-section-hover: #e3f2fd;
+    --ps-legacy-text-secondary: #6c757d;
+    --ps-legacy-text-success: rgb(50, 130, 50);
+    --ps-legacy-text-10: 0.625rem;
+    --ps-legacy-text-24: 1.5rem;
+
+    /* Pilotaz Dostepow SB: wartosci rozne od wspolnych (identyczne jak wspolne sa wspolne) */
+    --ps-sb-success-fg: #1d7a46;
+    --ps-sb-warning-fg: #9a5b00;
+    --ps-sb-muted: #5d6878;
+    --ps-sb-border: #dfe3ea;
+    --ps-sb-group-bg: #e8edf4;
+    --ps-sb-selected: #eaf1fb;
+    --ps-sb-error: #b42318;
+    --ps-sb-log-bg: #f6f8fb;
+}

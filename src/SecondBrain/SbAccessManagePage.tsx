@@ -17,7 +17,7 @@ const personLabel = (person: { name: string; surname: string; systemEmail: strin
     `${person.surname} ${person.name} - ${person.systemEmail || "brak adresu"}`;
 const loading = <Spinner animation="border" size="sm" role="status" aria-label="Wczytywanie" />;
 // Okno Dostępy SB jest stylowane Tailwindem (v3, przedrostek tw-, arkusz src/Css/tailwind.css); klasy bez przedrostka to Bootstrap (jego utility z !important wygrywały z Tailwindem już przed przedrostkiem).
-const pillTone = { ok: "tw-bg-[#e3f3ea] tw-text-[#1d7a46]", bad: "tw-bg-[#fbe4e4] tw-text-[#a32020]", warn: "tw-bg-[#fbefd9] tw-text-[#9a5b00]", off: "tw-bg-[#eef1f5] tw-text-[#5d6878]" };
+const pillTone = { ok: "tw-bg-ps-success-bg tw-text-ps-sb-success-fg", bad: "tw-bg-ps-error-bg tw-text-ps-error-fg", warn: "tw-bg-ps-warning-bg tw-text-ps-sb-warning-fg", off: "tw-bg-ps-surface-muted tw-text-ps-sb-muted" };
 const Pill = ({ tone, children }: { tone: keyof typeof pillTone; children: React.ReactNode }) =>
     <span className={`tw-inline-block tw-whitespace-nowrap tw-rounded-full px-2 tw-py-px tw-text-xs ${pillTone[tone]}`}>{children}</span>;
 const keyState = (entry: SbEntry) => entry.publicKeyJwk === undefined ? "Brak danych o kluczu" : entry.publicKeyJwk ? "Klucz zapisany" : "Brak klucza";
@@ -25,7 +25,7 @@ const PendingHealth = ({ entry }: { entry: SbEntry }) => healthPending(entry)
     ? <Pill tone="warn">prośba czeka{entry.healthRefreshRequestedAt && " · " + formatHealthDate(entry.healthRefreshRequestedAt)}</Pill>
     : null;
 const levelPill = (label: string, high: boolean) => label === "brak" ? <Pill tone="off">brak</Pill> : <Pill tone={high ? "warn" : "ok"}>{label}</Pill>;
-const chip = "tw-whitespace-nowrap rounded tw-bg-[#eef1f5] tw-px-1.5 tw-font-mono tw-text-xs";
+const chip = "tw-whitespace-nowrap rounded tw-bg-ps-surface-muted tw-px-1.5 tw-font-mono tw-text-xs";
 const issuedPill = (given: boolean) => given ? <Pill tone="ok">wydane</Pill> : <Pill tone="warn">czeka na komputer</Pill>;
 /** "Zmień hasła wszystkich skrzynek": postęp partii z PS; `total` znany po pierwszej odpowiedzi. */
 type Rotation = { total: number | null; rotated: number; afterId: number; failed: SbRotationBatch["failed"]; running: boolean; error: string | null };
@@ -298,11 +298,11 @@ export default function SbAccessManagePage({ title }: { title: string }) {
         <div id="sb-access-admin">
         <div className="mb-4 tw-grid tw-items-start gap-4 lg:tw-grid-cols-[1fr_340px]">
             <div className="tw-flex tw-min-w-0 tw-flex-col gap-4">
-            <div className="tw-min-w-0 overflow-x-auto tw-rounded-md border tw-border-[#dfe3ea] bg-white">
+            <div className="tw-min-w-0 overflow-x-auto tw-rounded-md border bg-white">
                 {!entries ? <div className="p-3">{loading}</div> : !entries.ok ? <Alert className="m-3" variant="danger">{describeFailure(entries.status, entries.message)}</Alert>
                     : !rows.length ? <p className="p-3">Nikt nie ma jeszcze wpisu w rejestrze.</p> :
                     <table className="mb-0 tw-w-full tw-min-w-[720px] tw-text-sm">
-                        <thead className="tw-border-b tw-border-[#dfe3ea] tw-text-left tw-text-xs tw-uppercase tw-tracking-wide tw-text-[#5d6878]">
+                        <thead className="tw-border-b tw-border-ps-sb-border tw-text-left tw-text-xs tw-uppercase tw-tracking-wide tw-text-ps-sb-muted">
                             <tr>{columns.map(label => <th className="p-2" key={label}>{label}</th>)}</tr>
                         </thead>
                         <tbody>
@@ -310,25 +310,25 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                                 const list = rows.filter(entry => groupKey(entry) === group.key);
                                 if (!list.length) return null;
                                 return <React.Fragment key={group.key}>
-                                    <tr><td colSpan={columns.length} className="tw-bg-[#e8edf4] p-2 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-[#5d6878]">
+                                    <tr><td colSpan={columns.length} className="tw-bg-ps-sb-group-bg p-2 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-ps-sb-muted">
                                         {group.label} · {list.length}{group.hint && <span className="tw-font-normal tw-normal-case"> - {group.hint}</span>}
                                     </td></tr>
                                     {list.map(entry => {
                                         const levels = entry.levels ?? noLevels, text = describeLevels(entry), active = entry.personId === selectedId;
                                         return <tr key={entry.personId} tabIndex={0} aria-selected={active}
-                                            className={`tw-cursor-pointer tw-border-b tw-border-[#dfe3ea] ${active ? "tw-bg-[#eaf1fb]" : "hover:tw-bg-[#eef1f5]"}`}
+                                            className={`tw-cursor-pointer tw-border-b tw-border-ps-sb-border ${active ? "tw-bg-ps-sb-selected" : "hover:tw-bg-ps-surface-muted"}`}
                                             onClick={() => selectEntry(entry)} onKeyDown={event => { if (event.key === "Enter") selectEntry(entry); }}>
-                                            <td className="tw-whitespace-nowrap p-2 tw-pl-4 tw-font-medium">{entry.surname} {entry.name}
-                                                <div className="tw-text-xs tw-font-normal tw-text-[#5d6878]">{entry.systemEmail || "brak adresu"}</div></td>
+                                            <td className="tw-whitespace-nowrap p-2 tw-font-medium">{entry.surname} {entry.name}
+                                                <div className="tw-text-xs tw-font-normal tw-text-ps-sb-muted">{entry.systemEmail || "brak adresu"}</div></td>
                                             <td className="p-2">{levelPill(text.repos, levels.repos === "write")}</td>
                                             <td className="p-2">{levels.mail.length ? <span className="tw-flex flex-wrap gap-1">{levels.mail.map(code =>
                                                 <span key={code} className={chip}>{code}</span>)}</span> : <Pill tone="off">brak</Pill>}</td>
                                             <td className="p-2">{levelPill(text.psDb, levels.psDb === "rw")}</td>
-                                            <td className="p-2">{(state => state.text === "—" ? <span className="tw-text-[#5d6878]">—</span>
+                                            <td className="p-2">{(state => state.text === "—" ? <span className="tw-text-ps-sb-muted">—</span>
                                                 : <Pill tone={state.tone}>{state.text}</Pill>)(secretsState(entry))}</td>
                                             <td className="p-2">{(state => <><Pill tone={state.tone}>{state.text}</Pill>
-                                                {state.date && <div className="tw-mt-0.5 tw-text-xs tw-text-[#5d6878]">{state.date}</div>}</>)(healthColumn(entry))}
-                                                <div className="tw-text-xs tw-text-[#5d6878]">{keyState(entry)}</div>
+                                                {state.date && <div className="tw-mt-0.5 tw-text-xs tw-text-ps-sb-muted">{state.date}</div>}</>)(healthColumn(entry))}
+                                                <div className="tw-text-xs tw-text-ps-sb-muted">{keyState(entry)}</div>
                                                 <PendingHealth entry={entry} /></td>
                                         </tr>;
                                     })}
@@ -336,7 +336,7 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                             })}
                         </tbody>
                     </table>}
-                {rows.length > 0 && <p className="mb-0 tw-border-t tw-border-[#dfe3ea] p-2 tw-text-xs tw-text-[#5d6878]">{healthRetentionNote}</p>}
+                {rows.length > 0 && <p className="mb-0 tw-border-t tw-border-ps-sb-border p-2 tw-text-xs tw-text-ps-sb-muted">{healthRetentionNote}</p>}
             </div>
             <section className="tw-flex tw-flex-col gap-2" aria-label="Skrzynki pocztowe firmy">
                 <div className="tw-flex flex-wrap tw-items-center gap-2">
@@ -345,17 +345,17 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                         onClick={() => { setNewAddress(""); setAddError(null); setAddingMailbox(true); }}>Dopisz skrzynkę</Button>
                     <Button size="sm" variant="outline-danger" disabled={!!busy || !mailboxes?.ok} onClick={() => setConfirmRotation(true)}>Zmień hasła wszystkich skrzynek</Button>
                 </div>
-                <p className="mb-0 tw-text-[13px] tw-text-[#5d6878]">Skrzynek projektów tu nie ma: każdy pracownik i kierownik ma je wszystkie z roli, współpracownik tylko swoich projektów. Przycisk „Zmień hasła wszystkich skrzynek” jest na czas, gdy ktoś odchodzi z firmy.</p>
-                <div className="tw-min-w-0 overflow-x-auto tw-rounded-md border tw-border-[#dfe3ea] bg-white">
+                <p className="mb-0 tw-text-[13px] tw-text-ps-sb-muted">Skrzynek projektów tu nie ma: każdy pracownik i kierownik ma je wszystkie z roli, współpracownik tylko swoich projektów. Przycisk „Zmień hasła wszystkich skrzynek” jest na czas, gdy ktoś odchodzi z firmy.</p>
+                <div className="tw-min-w-0 overflow-x-auto tw-rounded-md border bg-white">
                     {!mailboxes ? <div className="p-3">{loading}</div> : !mailboxes.ok ? <Alert className="m-3" variant="danger">Nie udało się pobrać spisu skrzynek z PS.</Alert>
                         : !general.length ? <p className="mb-0 p-3 tw-text-sm">Nie dopisano jeszcze żadnej skrzynki firmy.</p> :
                         <table className="mb-0 tw-w-full tw-min-w-[640px] tw-text-sm">
-                            <thead className="tw-border-b tw-border-[#dfe3ea] tw-text-left tw-text-xs tw-uppercase tw-tracking-wide tw-text-[#5d6878]">
+                            <thead className="tw-border-b tw-border-ps-sb-border tw-text-left tw-text-xs tw-uppercase tw-tracking-wide tw-text-ps-sb-muted">
                                 <tr><th className="p-2">Adres</th><th className="p-2">Kto ma dostęp</th><th className="p-2">Hasło</th><th className="p-2"><span className="tw-sr-only">Działania</span></th></tr>
                             </thead>
                             <tbody>{general.map(mailbox => {
                                 const people = mailboxPeople(rows, mailbox.code), fromPs = mailbox.passwordVersion != null;
-                                return <tr key={mailbox.id} className="tw-border-b tw-border-[#dfe3ea] last:tw-border-b-0">
+                                return <tr key={mailbox.id} className="tw-border-b tw-border-ps-sb-border last:tw-border-b-0">
                                     <td className="p-2 tw-font-medium">{mailbox.address}</td>
                                     <td className="p-2">
                                         <ToggleButtonGroup type="radio" size="sm" name={`sbMailboxScope${mailbox.id}`} aria-label={`Kto ma dostęp do ${mailbox.address}`}
@@ -363,38 +363,38 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                                             <ToggleButton id={`sbMailboxAll${mailbox.id}`} value="all" variant="outline-secondary" disabled={!!busy}>Wszyscy pracownicy</ToggleButton>
                                             <ToggleButton id={`sbMailboxPeople${mailbox.id}`} value="people" variant="outline-secondary" disabled={!!busy}>Wskazane osoby</ToggleButton>
                                         </ToggleButtonGroup>
-                                        {!mailbox.allEmployees && <div className="mt-1 tw-text-[13px] tw-text-[#5d6878]">{people.length ? people.join(", ") : "Nikt nie ma tej skrzynki w uprawnieniach."}</div>}
+                                        {!mailbox.allEmployees && <div className="mt-1 tw-text-[13px] tw-text-ps-sb-muted">{people.length ? people.join(", ") : "Nikt nie ma tej skrzynki w uprawnieniach."}</div>}
                                     </td>
                                     <td className="p-2">{fromPs ? "Wydaje PS" : "Ręczne"}</td>
                                     <td className="p-2 tw-text-right">{fromPs ? null : mailbox.allEmployees
                                         ? <Button size="sm" variant="outline-primary" disabled={!!busy} onClick={() => setTakingOver(mailbox)}>Niech PS wydaje hasło</Button>
-                                        : <span className="tw-text-[#5d6878]">Zostaje ręczna</span>}</td>
+                                        : <span className="tw-text-ps-sb-muted">Zostaje ręczna</span>}</td>
                                 </tr>;
                             })}</tbody>
                         </table>}
                 </div>
             </section>
             </div>
-            <aside className="tw-flex tw-min-w-0 tw-flex-col gap-3 tw-rounded-md border tw-border-[#dfe3ea] bg-white p-3" aria-label="Panel osoby">
-                {!selected || !selectedStatus ? <p className="mb-0 tw-text-sm tw-text-[#5d6878]">Kliknij osobę w tabeli, żeby zobaczyć i zmienić jej uprawnienia.</p> : <>
+            <aside className="tw-flex tw-min-w-0 tw-flex-col gap-3 tw-rounded-md border bg-white p-3" aria-label="Panel osoby">
+                {!selected || !selectedStatus ? <p className="mb-0 tw-text-sm tw-text-ps-sb-muted">Kliknij osobę w tabeli, żeby zobaczyć i zmienić jej uprawnienia.</p> : <>
                     <div>
                         <h2 className="tw-text-base tw-font-semibold">{selected.surname} {selected.name}</h2>
-                        <p className="mb-0 tw-text-xs tw-text-[#5d6878]">{selected.systemEmail || "brak adresu"} · <Badge bg={selectedStatus.variant} text={selected.statusCode === "INVITED" ? "dark" : undefined}>{selectedStatus.label}</Badge></p>
-                        <p className="mb-0 mt-1 tw-text-xs tw-text-[#5d6878]">Konto GitHub: {describeGithub(selected)} · Dysk SB.ENVI: {describeDrive(selected)}</p>
+                        <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">{selected.systemEmail || "brak adresu"} · <Badge bg={selectedStatus.variant} text={selected.statusCode === "INVITED" ? "dark" : undefined}>{selectedStatus.label}</Badge></p>
+                        <p className="mb-0 mt-1 tw-text-xs tw-text-ps-sb-muted">Konto GitHub: {describeGithub(selected)} · Dysk SB.ENVI: {describeDrive(selected)}</p>
                     </div>
                     <section className="tw-flex tw-flex-col gap-2">
                         <h3 className="tw-text-sm tw-font-semibold">Uprawnienia</h3>
                         <div className="tw-grid tw-grid-cols-[100px_1fr] tw-items-center gap-2 tw-text-sm">
                             {([["Repozytoria", "sbLevelRepos", "repos", repoOptions], ["Baza PS", "sbLevelPsDb", "psDb", psDbOptions]] as const).map(([label, id, key, options]) =>
                                 <React.Fragment key={id}>
-                                    <label htmlFor={id} className="mb-0 tw-text-[#5d6878]">{label}</label>
-                                    <select id={id} className="tw-rounded-md border tw-border-[#dfe3ea] bg-white tw-px-1.5 py-1 tw-text-[13px]" value={levelsDraft[key]} disabled={!!busy}
+                                    <label htmlFor={id} className="mb-0 tw-text-ps-sb-muted">{label}</label>
+                                    <select id={id} className="tw-rounded-md border bg-white tw-px-1.5 py-1 tw-text-[13px]" value={levelsDraft[key]} disabled={!!busy}
                                         onChange={event => setLevelsDraft({ ...levelsDraft, [key]: event.target.value } as SbLevels)}>
                                         {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                                     </select>
                                 </React.Fragment>)}
-                            <span className="tw-self-start tw-text-[#5d6878]">Poczta</span>
-                            <div className="tw-flex tw-flex-col gap-1">{mailboxes && !mailboxes.ok && <span className="tw-text-[#b42318]">Nie udało się pobrać spisu skrzynek z PS.</span>}
+                            <span className="tw-self-start tw-text-ps-sb-muted">Poczta</span>
+                            <div className="tw-flex tw-flex-col gap-1">{mailboxes && !mailboxes.ok && <span className="tw-text-ps-sb-error">Nie udało się pobrać spisu skrzynek z PS.</span>}
                                 {mailboxChoices(mailboxes?.ok ? mailboxes.data.map(mailbox => mailbox.code) : [], levelsDraft.mail).map(code => <label key={code} className="mb-0 tw-flex tw-items-center gap-2">
                                 <input type="checkbox" aria-label={`Skrzynka ${code}`} checked={levelsDraft.mail.includes(code)} disabled={!!busy}
                                     onChange={event => setLevelsDraft({ ...levelsDraft, mail: toggleMailbox(levelsDraft.mail, code, event.target.checked) })} />
@@ -407,20 +407,20 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                             <Button size="sm" variant="outline-secondary" onClick={() => setHistoryPerson(selected)}>Historia zmian</Button>
                         </div>
                     </section>
-                    <section className="tw-flex tw-flex-col gap-2 tw-border-t tw-border-[#dfe3ea] pt-3" aria-label="Hasła">
+                    <section className="tw-flex tw-flex-col gap-2 tw-border-t tw-border-ps-sb-border pt-3" aria-label="Hasła">
                         <h3 className="tw-text-sm tw-font-semibold">Hasła</h3>
-                        {secretHealth && <p role="status" className={`mb-0 tw-text-xs ${secretHealth.tone === "bad" ? "tw-text-[#a32020]" : "tw-text-[#5d6878]"}`}>{secretHealth.text}</p>}
-                        {!canReceiveSecret(selected) ? <p className="mb-0 tw-text-xs tw-text-[#5d6878]"><Pill tone="off">brak klucza</Pill>{" "}
+                        {secretHealth && <p role="status" className={`mb-0 tw-text-xs ${secretHealth.tone === "bad" ? "tw-text-ps-error-fg" : "tw-text-ps-sb-muted"}`}>{secretHealth.text}</p>}
+                        {!canReceiveSecret(selected) ? <p className="mb-0 tw-text-xs tw-text-ps-sb-muted"><Pill tone="off">brak klucza</Pill>{" "}
                             Hasło da się udostępnić dopiero po uruchomieniu instalatora u pracownika.</p> : <>
-                            <p className="mb-0 tw-text-xs tw-text-[#5d6878]">Klucz komputera <span className={chip}>{selected.keyFingerprint}</span>. Porównaj z ekranem instalatora u pracownika.</p>
-                            <p className="mb-0 tw-text-xs tw-text-[#5d6878]">Hasło wpisane tutaj zostaje zaszyfrowane w Twojej przeglądarce. PS zapisuje tylko szyfr.</p>
+                            <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">Klucz komputera <span className={chip}>{selected.keyFingerprint}</span>. Porównaj z ekranem instalatora u pracownika.</p>
+                            <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">Hasło wpisane tutaj zostaje zaszyfrowane w Twojej przeglądarce. PS zapisuje tylko szyfr.</p>
                         </>}
-                        {!secrets || !(selected.secretsExpected ?? []).length ? <p className="mb-0 tw-text-xs tw-text-[#5d6878]">Uprawnienia tej osoby nie obejmują żadnego hasła (skrzynki poczty, baza PS).</p> : <>
+                        {!secrets || !(selected.secretsExpected ?? []).length ? <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">Uprawnienia tej osoby nie obejmują żadnego hasła (skrzynki poczty, baza PS).</p> : <>
                             <ul className="mb-0 tw-flex tw-list-none tw-flex-col gap-1 p-0 tw-text-sm">
                                 {secrets.projects && <li className="tw-flex tw-items-center tw-justify-between gap-2">
-                                    <span>{secrets.projects.label} {issuedPill(secrets.projects.given)}</span><span className="tw-whitespace-nowrap tw-text-xs tw-text-[#5d6878]">Wydaje PS</span></li>}
+                                    <span>{secrets.projects.label} {issuedPill(secrets.projects.given)}</span><span className="tw-whitespace-nowrap tw-text-xs tw-text-ps-sb-muted">Wydaje PS</span></li>}
                                 {secrets.general.map(({ name, given }) => <li key={name} className="tw-flex tw-items-center tw-justify-between gap-2">
-                                    <span>{secretLabel(name)} {issuedPill(given)}</span><span className="tw-whitespace-nowrap tw-text-xs tw-text-[#5d6878]">Wydaje PS</span></li>)}
+                                    <span>{secretLabel(name)} {issuedPill(given)}</span><span className="tw-whitespace-nowrap tw-text-xs tw-text-ps-sb-muted">Wydaje PS</span></li>)}
                                 {secrets.manual.map(name => {
                                     const given = (selected.secretsGiven ?? []).includes(name);
                                     return <li key={name} className="tw-flex tw-items-center tw-justify-between gap-2">
@@ -430,25 +430,25 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                                 })}
                             </ul>
                             {(secrets.projects?.given === false || secrets.general.some(item => !item.given)) &&
-                                <p className="mb-0 tw-text-xs tw-text-[#5d6878]">„Czeka na komputer”: PS da hasło, gdy komputer tej osoby połączy się następnym razem. Nic nie trzeba robić.</p>}
+                                <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">„Czeka na komputer”: PS da hasło, gdy komputer tej osoby połączy się następnym razem. Nic nie trzeba robić.</p>}
                         </>}
                         <div><Button size="sm" disabled={!!busy || !canReceiveSecret(selected) || !secrets?.manual.length}
                             onClick={() => openShare(selected)}>Udostępnij hasło…</Button></div>
                     </section>
-                    <section className="tw-flex tw-flex-col gap-2 tw-border-t tw-border-[#dfe3ea] pt-3" aria-label="Komputer">
+                    <section className="tw-flex tw-flex-col gap-2 tw-border-t tw-border-ps-sb-border pt-3" aria-label="Komputer">
                         <h3 className="tw-text-sm tw-font-semibold">Komputer</h3>
-                        <p className="mb-0 tw-text-xs tw-text-[#5d6878]">{keyState(selected)}</p>
-                        {!selected.health ? <p className="mb-0 tw-text-xs tw-text-[#5d6878]"><Pill tone="off">{healthColumn(selected).text}</Pill></p> : <>
-                            <p className="mb-0 tw-text-xs tw-text-[#5d6878]">{healthVersions(selected.health)}
+                        <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">{keyState(selected)}</p>
+                        {!selected.health ? <p className="mb-0 tw-text-xs tw-text-ps-sb-muted"><Pill tone="off">{healthColumn(selected).text}</Pill></p> : <>
+                            <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">{healthVersions(selected.health)}
                                 {selected.health.stale && <> <Pill tone="off">{healthColumn(selected).text}</Pill> Raport jest starszy niż 7 dni.</>}</p>
-                            {!selected.health.tools.length ? <p className="mb-0 tw-text-xs tw-text-[#5d6878]">Raport nie wymienia narzędzi.</p>
+                            {!selected.health.tools.length ? <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">Raport nie wymienia narzędzi.</p>
                                 : <ul className="mb-0 tw-flex tw-list-none tw-flex-col gap-1 p-0 tw-text-sm">{selected.health.tools.map(tool => <li key={tool.name} className="tw-flex tw-items-center tw-justify-between gap-2">
                                     <span>{healthToolLabel(tool.name)}</span>
                                     <Pill tone={tool.ok ? "ok" : "bad"}>{tool.ok ? "działa" : "błąd"}</Pill>
                                 </li>)}</ul>}
-                            {selected.health.events.length ? <pre aria-label="Log komputera" className="mb-0 tw-max-h-40 overflow-auto tw-whitespace-pre-wrap rounded border tw-border-[#dfe3ea] tw-bg-[#f6f8fb] p-2 tw-font-mono tw-text-xs">{selected.health.events.join("\n")}</pre>
-                                : <p className="mb-0 tw-text-xs tw-text-[#5d6878]">{selected.health.tools.some(tool => !tool.ok) ? "Raport nie podaje opisów błędów." : "Brak problemów w ostatnim raporcie."}</p>}
-                            {selected.health.tools.filter(tool => !tool.ok && tool.error).map(tool => <p key={tool.name} className="mb-0 tw-text-xs tw-text-[#a32020]">{healthToolLabel(tool.name)}: {tool.error}</p>)}
+                            {selected.health.events.length ? <pre aria-label="Log komputera" className="mb-0 tw-max-h-40 overflow-auto tw-whitespace-pre-wrap rounded border tw-bg-ps-sb-log-bg p-2 tw-font-mono tw-text-xs">{selected.health.events.join("\n")}</pre>
+                                : <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">{selected.health.tools.some(tool => !tool.ok) ? "Raport nie podaje opisów błędów." : "Brak problemów w ostatnim raporcie."}</p>}
+                            {selected.health.tools.filter(tool => !tool.ok && tool.error).map(tool => <p key={tool.name} className="mb-0 tw-text-xs tw-text-ps-error-fg">{healthToolLabel(tool.name)}: {tool.error}</p>)}
                         </>}
                         {healthError && <Alert className="mb-0" variant="danger">{healthError}</Alert>}
                         <div className="tw-flex flex-wrap tw-items-center gap-2">
@@ -458,12 +458,12 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                                 onClick={() => void downloadHealth(selected)}>{busy === `${selected.personId}/healthReport` && loading} Pobierz raport diagnostyczny</Button>
                             <PendingHealth entry={selected} />
                         </div>
-                        <p className="mb-0 tw-text-xs tw-text-[#5d6878]">{healthContentNote}</p>
+                        <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">{healthContentNote}</p>
                     </section>
                     <AgentAccessSection key={`${selected.personId}-${selected.statusCode}-${JSON.stringify(selected.levels)}`} personId={selected.personId} />
-                    <section className="tw-flex tw-flex-col gap-2 tw-border-t tw-border-[#dfe3ea] pt-3">
+                    <section className="tw-flex tw-flex-col gap-2 tw-border-t tw-border-ps-sb-border pt-3">
                         <h3 className="tw-text-sm tw-font-semibold">Dostęp do Second Brain</h3>
-                        {selected.isGrantedManually && <p className="mb-0 tw-text-xs tw-text-[#5d6878]">{manualExplanation}</p>}
+                        {selected.isGrantedManually && <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">{manualExplanation}</p>}
                         <div className="tw-flex flex-wrap gap-2">
                             {availableActions(selected).map(item => <Button key={item.label} size="sm" variant="outline-primary" disabled={!!busy}
                                 onClick={() => item.confirm && (item.action === "block" || item.action === "revoke")
@@ -645,19 +645,19 @@ function AgentAccessSection({ personId }: { personId: number }) {
     const [showRoutes, setShowRoutes] = useState(false);
     const load = () => { if (!data) void fetchSbAgentAccess(personId).then(setData); };
     const routes = data?.ok ? data.data.psRoutes : null;
-    return <details className="tw-border-t tw-border-[#dfe3ea] pt-3" onToggle={event => event.currentTarget.open && load()}>
+    return <details className="tw-border-t tw-border-ps-sb-border pt-3" onToggle={event => event.currentTarget.open && load()}>
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold">Co może agent</summary>
         <div className="mt-2 tw-flex tw-flex-col gap-2">
-            <p className="mb-0 tw-text-xs tw-text-[#5d6878]">Pod każdym systemem: zdanie, które agent powie tej osobie.</p>
+            <p className="mb-0 tw-text-xs tw-text-ps-sb-muted">Pod każdym systemem: zdanie, które agent powie tej osobie.</p>
             {!data ? loading : !data.ok ? <Alert className="mb-0" variant="danger">{describeFailure(data.status, data.message)}</Alert> : <>
                 <ul className="mb-0 tw-flex tw-list-none tw-flex-col tw-gap-1.5 p-0 tw-text-sm">{data.data.systems.map(system => <li key={system.system}>
                     <span className="tw-flex tw-items-center tw-justify-between gap-2"><span>{system.label}</span><Pill tone={agentStateTone(system.state)}>{system.state}</Pill></span>
-                    <span className="tw-block tw-text-xs tw-text-[#5d6878]">{system.sentence}</span>
+                    <span className="tw-block tw-text-xs tw-text-ps-sb-muted">{system.sentence}</span>
                 </li>)}</ul>
-                {routes && <div className="tw-text-xs tw-text-[#5d6878]">
+                {routes && <div className="tw-text-xs tw-text-ps-sb-muted">
                     <p className="mb-1">Trasy PS: odczyt {routes.counts.odczyt}, zapis {routes.counts.zapis}, zamknięte {routes.counts.zamkniete}. Agent może użyć {routes.allowed} z nich.</p>
                     <Button size="sm" variant="outline-secondary" onClick={() => setShowRoutes(!showRoutes)}>{showRoutes ? "Ukryj trasy" : "Pokaż trasy"}</Button>
-                    {showRoutes && <ul className="mb-0 mt-2 tw-flex tw-max-h-64 tw-list-none tw-flex-col gap-1 overflow-auto rounded border tw-border-[#dfe3ea] p-2">{routes.routes.map(route =>
+                    {showRoutes && <ul className="mb-0 mt-2 tw-flex tw-max-h-64 tw-list-none tw-flex-col gap-1 overflow-auto rounded border p-2">{routes.routes.map(route =>
                         <li key={route.method + route.path}><span className={chip.replace("tw-whitespace-nowrap", "tw-break-all")}>{route.method} {route.path}</span>
                             <span className="tw-block">{routeAccessLabel(route.access)}, {route.allowed ? "dozwolona" : "niedozwolona"} - {route.reason}</span></li>)}</ul>}
                 </div>}

@@ -11,6 +11,7 @@ import {
     GeneralModalButtonButtonProps,
 } from "./ModalsTypes";
 import { DeleteIconButton, EditIconButton, CopyIconButton } from "../Resultsets/CommonComponents";
+import { psButtonClass } from "../psAppearance";
 
 /**
  *
@@ -103,12 +104,21 @@ function GeneraEditButton(buttonProps: GeneralModalButtonButtonProps & { onClick
         buttonVariant = "outline-success",
         onClick,
         layout = "vertical",
+        appearance = "legacy",
     } = {
         ...buttonProps,
     };
     if (!buttonCaption) {
-        return <EditIconButton layout={layout} onClick={onClick} />;
-    } else
+        return <EditIconButton layout={layout} onClick={onClick} appearance={appearance} />;
+    }
+    const psClass = appearance === "ps" ? psButtonClass(buttonVariant, { active: buttonIsActive }) : undefined;
+    if (psClass)
+        return (
+            <button key={buttonCaption} type="button" className={psClass} disabled={buttonIsDisabled} onClick={onClick}>
+                {buttonCaption}
+            </button>
+        );
+    else
         return (
             <Button
                 key={buttonCaption}
@@ -152,6 +162,7 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
         buttonIsActive = false,
         buttonIsDisabled = false,
         "data-pomoc": pomocMarker,
+        appearance = "legacy",
     },
 }: GeneralAddNewModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
@@ -162,19 +173,33 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
     function handleClose() {
         setShowForm(false);
     }
+    const psClass = appearance === "ps" ? psButtonClass(buttonVariant, { active: buttonIsActive }) : undefined;
     return (
         <>
-            <Button
-                data-pomoc={pomocMarker}
-                key={buttonCaption}
-                variant={buttonVariant}
-                size={buttonSize}
-                active={buttonIsActive}
-                disabled={buttonIsDisabled}
-                onClick={handleOpen}
-            >
-                {buttonCaption}
-            </Button>
+            {psClass ? (
+                <button
+                    data-pomoc={pomocMarker}
+                    key={buttonCaption}
+                    type="button"
+                    className={psClass}
+                    disabled={buttonIsDisabled}
+                    onClick={handleOpen}
+                >
+                    {buttonCaption}
+                </button>
+            ) : (
+                <Button
+                    data-pomoc={pomocMarker}
+                    key={buttonCaption}
+                    variant={buttonVariant}
+                    size={buttonSize}
+                    active={buttonIsActive}
+                    disabled={buttonIsDisabled}
+                    onClick={handleOpen}
+                >
+                    {buttonCaption}
+                </Button>
+            )}
             <GeneralModal<DataItemType>
                 onClose={handleClose}
                 show={showForm}
