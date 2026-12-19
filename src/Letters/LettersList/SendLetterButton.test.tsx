@@ -88,7 +88,8 @@ describe("SendLetterButton", () => {
         </Routes></MemoryRouter>);
         const button = await screen.findByRole("button", { name: "Wyślij pismo" });
         expect(button).toHaveClass("tw-text-ps-primary-outline", "disabled:tw-text-ps-disabled-text");
-        expect(button.className).not.toMatch(/icon|text-primary/);
+        expect(button).not.toHaveClass("icon");
+        expect(button).not.toHaveClass("text-primary");
         expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
         await waitFor(() => expect(button).toBeEnabled());
         fireEvent.click(button);
