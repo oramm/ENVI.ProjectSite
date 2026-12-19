@@ -200,14 +200,19 @@ describe("FilterableTable – źródło danych i wybór", () => {
         expect(screen.getByText("Wpis 1")).toBeInTheDocument();
     });
 
-    it("dodanie z przycisku aktualizuje licznik, snapshot i wybór", () => {
+    it("dodanie z przycisku aktualizuje licznik, snapshot i wybór", async () => {
         const rows = items(1);
+        Object.freeze(rows);
         const added = items(2)[0];
+        vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(added);
         const { repo } = mount(rows, { AddNewButtonComponents: [({ modalProps }) =>
-            <button onClick={() => { repo.items.push(added); modalProps.onAddNew(added); }}>Dodaj</button>] });
+            <button onClick={async () => {
+                const created = await repo.addNewItem({ name: added.name });
+                modalProps.onAddNew(created);
+            }}>Dodaj</button>] });
         fireEvent.click(screen.getByText("Wpis 1"));
         fireEvent.click(screen.getByText("Dodaj"));
-        expect(screen.getByText("Znaleziono: 2 pozycji")).toBeInTheDocument();
+        expect(await screen.findByText("Znaleziono: 2 pozycji")).toBeInTheDocument();
         expect(snapshot().storedObjects).toEqual([...rows, added]);
         fireEvent.click(screen.getByText("Wpis 2"));
         expect(repo.currentItems[0]).toBe(added);

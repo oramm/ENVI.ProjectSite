@@ -81,7 +81,7 @@ it("ContractsSearch → wybór w ContractsList → ContractsSearch zachowuje wyn
     fireEvent.click(await screen.findByText("Umowa 41"));
     expect(dashboard.currentItems[0].id).toBe(41);
     other.unmount();
-    show(<ContractsSearch title="Kontrakty" />);
+    await act(async () => { show(<ContractsSearch title="Kontrakty" />); });
     expect(screen.getByText("Umowa 12").closest(".row")).toHaveClass("bg-primary");
     expect(contractsRepository.currentItems[0].id).toBe(12);
 });

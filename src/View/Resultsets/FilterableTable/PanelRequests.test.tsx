@@ -3,9 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
-import { isolateRepositories } from "./tests/table";
 import { useFormContext } from "../../Modals/FormContext";
-import { items, mount, repository, snapshot } from "./tests/table";
+import { isolateRepositories, items, mount, repository, snapshot } from "./tests/table";
 import { FilterPanel } from "./FilterPanel";
 import { FilterableTableContext } from "./FilterableTableContext";
 import { skillsDictionaryRepository as skills } from "../../../Admin/SkillsDictionary/SkillsDictionaryController";
@@ -55,7 +54,7 @@ it.each(["wynik", "błąd", "reset"])("jedna lista ignoruje starsze żądanie �
     expect(snapshot().criteria.text).toBe(mode === "reset" ? "" : "b");
 });
 
-it("samodzielny panel traktuje równoważne zakresy jak ten sam zakres", async () => {
+it.each([true, false])("samodzielny panel porównuje zakresy (ta sama kolejność tablicy: %s)", async same => {
     const repo = repository();
     const setObjects = vi.fn();
     const panel = (nested: object) => <FilterableTableContext.Consumer>{context =>
@@ -64,16 +63,24 @@ it("samodzielny panel traktuje równoważne zakresy jak ten sam zakres", async (
         </FilterableTableContext.Provider>
     }</FilterableTableContext.Consumer>;
     let finish!: () => void;
-    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(() => new Promise(resolve => {
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementationOnce(() => new Promise(resolve => {
         finish = () => resolve(items(3));
-    }));
+    })).mockResolvedValue(items(4));
     const view = render(panel({ ids: [2, 1], date: new Date(0) }));
     search("abc");
     await waitFor(() => expect(finish).toBeDefined());
-    view.rerender(panel({ date: new Date(0).toISOString(), ids: [2, 1] }));
+    view.rerender(panel({ date: new Date(0).toISOString(), ids: same ? [2, 1] : [1, 2] }));
+    if (!same) {
+        search("xyz");
+        await waitFor(() => expect(setObjects).toHaveBeenCalledWith(items(4)));
+    }
     await act(async () => finish());
-    expect(setObjects).toHaveBeenCalledWith(items(3));
-    expect(repo.items).toEqual(items(3));
+    const expected = items(same ? 3 : 4);
+    expect(setObjects).toHaveBeenCalledTimes(1);
+    expect(setObjects).toHaveBeenCalledWith(expected);
+    expect(repo.items).toEqual(expected);
+    expect(JSON.parse(sessionStorage.getItem(repo.name)!).items).toEqual(expected);
+    expect(JSON.parse(sessionStorage.getItem("filtersableTableSnapshot_panel")!).storedObjects).toEqual(expected);
 });
 
 it("dodawanie przez repozytorium nie modyfikuje zamrożonych danych rodzica", async () => {
