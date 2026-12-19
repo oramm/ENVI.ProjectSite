@@ -21,6 +21,8 @@ export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = Rep
 
 export type FilterableTableProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
     id: string;
+    /** Rozróżnia ekrany korzystające z tego samego id i repozytorium. */
+    snapshotScope?: string;
     title?: string;
     showTableHeader?: boolean;
     initialSections?: SectionNode<DataItemType>[];
@@ -52,6 +54,7 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
 
 export type FilterableTableSnapShot<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
     criteria: FieldValues;
+    scope?: string;
     storedObjects?: DataItemType[];
     /** Ostatnio kliknięty wiersz - po powrocie ze szczegółów widać, gdzie się było. */
     activeRowId?: number;
@@ -59,7 +62,9 @@ export type FilterableTableSnapShot<DataItemType extends RepositoryDataItem = Re
     activeRowSectionId?: string;
 };
 
-export type FilterPanelProps = {
+export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> = {
+    initialCriteria?: FieldValues;
+    saveSnapshot?: (snapshot: FilterableTableSnapShot<T>, result?: T[]) => void;
     FilterBodyComponent: React.ComponentType<FilterBodyProps>;
     repository: RepositoryReact;
     validationSchema?: yup.ObjectSchema<any> | undefined;

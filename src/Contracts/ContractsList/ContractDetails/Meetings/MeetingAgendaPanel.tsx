@@ -161,6 +161,7 @@ export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps)
             <Card.Body className="p-4">
                 <FilterableTable<MeetingArrangementData>
                     id="meetingArrangements"
+                    snapshotScope={String(meeting.id)}
                     title="Agenda spotkania"
                     initialObjects={arrangements}
                     repository={meetingArrangementsRepository}

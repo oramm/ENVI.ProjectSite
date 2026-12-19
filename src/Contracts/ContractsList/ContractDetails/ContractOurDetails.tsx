@@ -232,6 +232,7 @@ export default function ContractOurDetails() {
                         <Col sm={12}>
                             <FilterableTable<Invoice>
                                 id="invoices"
+                                snapshotScope={`contract:${contract.id}`}
                                 title=""
                                 tableStructure={[
                                     { header: "Numer", objectAttributeToShow: "number", colMd: 1 },

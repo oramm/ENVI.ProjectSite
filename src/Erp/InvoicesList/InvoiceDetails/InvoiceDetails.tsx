@@ -352,6 +352,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                     {invoiceItems ? (
                         <FilterableTable<InvoiceItem>
                             id="invoiceItems"
+                            snapshotScope={String(invoice.id)}
                             title=""
                             initialObjects={invoiceItems}
                             repository={invoiceItemsRepository}

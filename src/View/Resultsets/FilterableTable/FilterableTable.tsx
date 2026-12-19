@@ -3,6 +3,7 @@ import { Card, Col, Container, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
+import { dataScope, readSnapshot } from "./tableSnapshot";
 import { FilterPanel } from "./FilterPanel";
 import { ResultSetTable, ResultSetTableProps } from "./ResultSetTable";
 import { Section, SectionNode } from "./Section";
@@ -19,7 +20,19 @@ import { ExpandTrigger, ToggleExpandButton } from "./ToggleExpandButton";
  * @param FilterBodyComponent komponent zawartości filtra
  * @param selectedObjectRoute ścieżka do wyświetlenia szczegółów obiektu
  */
-export default function FilterableTable<LeafDataItemType extends RepositoryDataItem>({
+export default function FilterableTable<LeafDataItemType extends RepositoryDataItem>(props: FilterableTableProps<LeafDataItemType>) {
+    const [instance, setInstance] = useState({ repository: props.repository, version: 0 });
+    if (instance.repository !== props.repository) {
+        setInstance({ repository: props.repository, version: instance.version + 1 });
+        return null;
+    }
+    const key = JSON.stringify([props.id, props.snapshotScope, instance.version]);
+    return <TableInstance key={key} {...props} scope={dataScope(props)} />;
+}
+
+function TableInstance<LeafDataItemType extends RepositoryDataItem>({
+    scope,
+    snapshotScope,
     id,
     title,
     showTableHeader = true,
@@ -44,16 +57,21 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
     searchOnMount = false,
     snapshotMode = "criteria+objects",
     sectionsFilterHandlers,
-}: FilterableTableProps<LeafDataItemType>) {
+}: FilterableTableProps<LeafDataItemType> & { scope: string }) {
     const snapshotName = `filtersableTableSnapshot_${id}`;
 
-    // Ze snapshotu, a nie z repository.currentItems: powrót do listy zwykle przeładowuje
-    // ją z serwera, a loadItemsFromServerPOST czyści currentItems.
-    const [activeRowId, setActiveRowId] = useState(getActiveRowIdFromStorage);
-    const [sections, setSections] = useState(initialSections as SectionNode<LeafDataItemType>[]);
-    const [activeSectionId, setActiveSectionId] = useState(() => getActiveRowSectionIdFromStorage());
+    type Snapshot = FilterableTableSnapShot<LeafDataItemType>;
+    const [initial] = useState(() => readSnapshot<LeafDataItemType>(
+        snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
+    ));
+    const snapshot = useRef(initial);
+    const [objects, setObjects] = useState(() =>
+        initialObjects ?? (snapshotMode === "criteria-only" ? [] : initial.storedObjects ?? [])
+    );
+    const [activeRowId, setActiveRowId] = useState(initial.activeRowId ?? 0);
+    const [sections, setSections] = useState(initialSections);
+    const [activeSectionId, setActiveSectionId] = useState(initial.activeRowSectionId ?? "");
     const [editingSectionId, setEditingSectionId] = useState("");
-    const [objects, setObjects] = useState(initObjects());
     const [globalExpandTrigger, setGlobalExpandTrigger] = useState<ExpandTrigger>(null);
     const pendingScrollRef = useRef<{ id: string; top: number; scrollY: number } | null>(null);
 
@@ -91,81 +109,56 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
         return new Set(path || []);
     }, [activeSectionId, sections]);
 
-    function initObjects() {
-        if (initialObjects) return initialObjects;
-        const objectsFromStorage = getObjectsFromStorage();
-        if (objectsFromStorage) {
-            initialObjects = objectsFromStorage;
-            repository.items = objectsFromStorage;
-            return objectsFromStorage;
+    function save(next: Snapshot) {
+        snapshot.current = { ...next, scope };
+        if (snapshotMode === "criteria-only") delete snapshot.current.storedObjects;
+        sessionStorage.setItem(snapshotName, JSON.stringify(snapshot.current));
+    }
+
+    function updateSnapshot(changes: Partial<Snapshot> = { storedObjects: repository.items }) {
+        try {
+            save({ ...snapshot.current, ...changes });
+        } catch (error) {
+            console.warn(`Nie udało się zapisać snapshotu tabeli ${snapshotName}.`, error);
         }
-        return [];
     }
 
-    function getObjectsFromStorage() {
-        // Tryb "tylko kryteria": obiekty zapisane wcześniej (np. starszą wersją ekranu) nie są odczytywane.
-        if (snapshotMode === "criteria-only") return;
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        if (!storedSnapshot) return;
-
-        const { storedObjects } = JSON.parse(storedSnapshot) as FilterableTableSnapShot<LeafDataItemType>;
-        return storedObjects;
-    }
-
-    function getActiveRowIdFromStorage() {
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        if (!storedSnapshot) return 0;
-
-        const { activeRowId } = JSON.parse(storedSnapshot) as FilterableTableSnapShot<LeafDataItemType>;
-        return activeRowId ?? 0;
-    }
-
-    function getActiveRowSectionIdFromStorage() {
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        if (!storedSnapshot) return "";
-        const { activeRowSectionId } = JSON.parse(storedSnapshot) as FilterableTableSnapShot<LeafDataItemType>;
-        return activeRowSectionId ?? "";
-    }
-
-    /** 0 = nic nie zaznaczone (kliknięcie w nagłówek sekcji odznacza wiersz). */
     function storeActiveRowId(id: number, sectionId = "") {
         setActiveRowId(id);
-        try {
-            const storedSnapshot = sessionStorage.getItem(snapshotName);
-            const parsedSnapshot = storedSnapshot ? JSON.parse(storedSnapshot) : { criteria: {} };
-            sessionStorage.setItem(snapshotName, JSON.stringify({ ...parsedSnapshot, activeRowId: id, activeRowSectionId: sectionId }));
-        } catch (error) {
-            console.warn(`Nie udało się zapamiętać zaznaczonego wiersza tabeli ${snapshotName}.`, error);
-        }
+        updateSnapshot({ activeRowId: id, activeRowSectionId: sectionId });
     }
 
-    function updateSnapshot() {
-        const currentSnapshot = sessionStorage.getItem(snapshotName);
-        if (!currentSnapshot) return;
-
-        if (snapshotMode === "criteria-only") return;
-
-        const parsedSnapshot = JSON.parse(currentSnapshot) as FilterableTableSnapShot<LeafDataItemType>;
-        const updatedFilterableTableSnapshot: FilterableTableSnapShot<LeafDataItemType> = {
-            ...parsedSnapshot,
-            storedObjects: repository.items,
-        };
-        try {
-            sessionStorage.setItem(snapshotName, JSON.stringify(updatedFilterableTableSnapshot));
-        } catch (error) {
-            console.warn(
-                `Nie udało się zapisać pełnego snapshotu tabeli ${snapshotName} w sessionStorage. Pamiętane zostaną tylko bieżące wyniki.`,
-                error
-            );
-        }
+    function synchronize(rows: LeafDataItemType[], candidate: number) {
+        const selected = candidate ? rows.find(item => item.id === candidate) : undefined;
+        repository.items = rows;
+        repository.currentItems = selected ? [selected] : [];
+        setActiveRowId(selected?.id ?? 0);
+        return selected?.id ?? 0;
     }
 
-    useEffect(() => {
-        if (initialObjects) {
-            setObjects(initialObjects);
+    function saveSearch(next: Snapshot, result?: LeafDataItemType[]) {
+        const id = result ? synchronize(result, snapshot.current.activeRowId ?? 0) : activeRowId;
+        save(id ? { ...next, activeRowId: id, activeRowSectionId: activeSectionId } : next);
+    }
+
+    const previousUpdate = useRef(externalUpdate);
+    useLayoutEffect(() => {
+        const changed = previousUpdate.current !== externalUpdate;
+        previousUpdate.current = externalUpdate;
+        if (initialSections.length || sectionsFilterHandlers) {
+            if (changed && initialSections.length) setSections(initialSections);
+            if (activeRowId) {
+                const leaf = repository.items.find(item => item.id === activeRowId);
+                repository.currentItems = leaf ? [leaf] : [];
+            }
+            return;
         }
-        if (initialSections.length > 0) {
-            setSections(initialSections);
+        if (changed && !initialObjects) return;
+        const rows = initialObjects ?? objects;
+        const selected = synchronize(rows, changed ? activeRowId : initial.activeRowId ?? 0);
+        if (changed) {
+            setObjects([...rows]);
+            updateSnapshot({ activeRowId: selected, storedObjects: rows });
         }
     }, [externalUpdate]);
 
@@ -211,11 +204,7 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
             return false;
         }
 
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        const parsedSnapshot = storedSnapshot
-            ? (JSON.parse(storedSnapshot) as FilterableTableSnapShot<LeafDataItemType>)
-            : undefined;
-        const criteria = parsedSnapshot?.criteria || {};
+        const { criteria } = snapshot.current;
 
         try {
             const refreshedSections = await refresh(criteria);
@@ -390,7 +379,9 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
                 </Row>
                 {FilterBodyComponent && (
                     <Row className="bg-light p-3 rounded-3 mb-3">
-                        <FilterPanel
+                        <FilterPanel<LeafDataItemType>
+                            initialCriteria={initial.criteria}
+                            saveSnapshot={saveSearch}
                             FilterBodyComponent={FilterBodyComponent}
                             repository={repository}
                             fixedCriteria={fixedCriteria}

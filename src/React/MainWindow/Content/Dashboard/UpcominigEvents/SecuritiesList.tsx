@@ -131,6 +131,7 @@ export default function SecuritiesList() {
                 <Card.Title>ZNWu do zwrotu</Card.Title>
                 <FilterableTable<Security>
                     id="securities"
+                    snapshotScope="dashboard"
                     title={""}
                     tableStructure={[
                         { header: "Typ", renderTdBody: (security: Security) => renderType(security.isCash), colMd: 1 },

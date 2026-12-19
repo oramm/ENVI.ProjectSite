@@ -5,6 +5,7 @@ import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FormProvider } from "../../Modals/FormContext";
 import { useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableSnapShot, FilterPanelProps } from "./FilterableTableTypes";
+import { readSnapshot } from "./tableSnapshot";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 const EMPTY_FIXED_CRITERIA: FieldValues = {};
@@ -17,7 +18,9 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     resetCriteria,
     autoSearchOnReset = false,
     searchOnMount = false,
-}: FilterPanelProps) {
+    initialCriteria,
+    saveSnapshot,
+}: FilterPanelProps<DataItemType>) {
     const [error, setError] = useState<string | null>(null);
     const [isReady, setIsReady] = useState(true);
     const { setObjects, id, sections, setSections, snapshotMode, sectionsFilterHandlers } =
@@ -48,22 +51,10 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         }
     }
 
-    //odtwórz stan z sessionStorage
     useEffect(() => {
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        if (storedSnapshot) {
-            const { criteria } = JSON.parse(storedSnapshot) as FilterableTableSnapShot<DataItemType>;
-            const initialCriteria = mergeFixedCriteria(criteria);
-            applyCriteriaToForm(initialCriteria);
-        }
-
-        // fixed criteria must always win over snapshot values
-        applyCriteriaToForm(effectiveFixedCriteria);
+        const criteria = initialCriteria ?? readSnapshot(snapshotName).criteria;
+        applyCriteriaToForm(mergeFixedCriteria(criteria));
     }, [snapshotName, fixedCriteriaKey]);
-
-    useEffect(() => {
-        applyCriteriaToForm(effectiveFixedCriteria);
-    }, [fixedCriteriaKey]);
 
     function saveSnapshotToStorage(criteria: FieldValues = formMethods.getValues(), result?: DataItemType[]) {
         const filterableTableSnapshot: FilterableTableSnapShot<DataItemType> = {
@@ -72,7 +63,8 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         };
 
         try {
-            sessionStorage.setItem(snapshotName, JSON.stringify(filterableTableSnapshot));
+            if (saveSnapshot) saveSnapshot(filterableTableSnapshot, result);
+            else sessionStorage.setItem(snapshotName, JSON.stringify(filterableTableSnapshot));
         } catch (storageError) {
             console.warn(`Nie udało się zapisać stanu filtra ${snapshotName} w sessionStorage`, storageError);
             setError(

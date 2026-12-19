@@ -191,6 +191,7 @@ export default function ContractsList() {
                 <Card.Title>Kończące się Kontrakty</Card.Title>
                 <FilterableTable<OurContract | OtherContract>
                     id="contracts"
+                    snapshotScope="dashboard"
                     title={""}
                     initialSections={buildTree(ourContracts, otherContracts)}
                     tableStructure={makeTablestructure()}

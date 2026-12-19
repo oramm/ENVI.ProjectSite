@@ -75,14 +75,14 @@ describe("FilterableTable – źródło danych i wybór", () => {
         expect(snapshot().activeRowId).toBe(1);
     });
 
-    it("powrót na posortowaną listę ze wspólnym ID przywraca zaznaczenie, ale nie currentItems", () => {
+    it("powrót na posortowaną listę ze wspólnym ID przywraca zaznaczenie i aktualne currentItems", () => {
         const first = mount(items(1, 2));
         fireEvent.click(screen.getByText("Wpis 2"));
         first.unmount();
         const next = items(2, 1);
         const { repo } = mount(next);
         expect(row("Wpis 2")).toHaveClass("bg-primary");
-        expect(repo.currentItems).toEqual([]);
+        expect(repo.currentItems[0]).toBe(next[0]);
         fireEvent.click(screen.getByText("Wpis 2"));
         expect(repo.currentItems[0]).toBe(next[0]);
     });
@@ -96,14 +96,29 @@ describe("FilterableTable – źródło danych i wybór", () => {
     });
 
     // N (commit 4) – odrzucić wyniki i zaznaczenie A w zakresie B.
-    it.each(["invoices", "contracts", "securities"])("%s odtwarza poprzedni zakres mimo nowych fixedCriteria", async id => {
+    it.each(["invoices", "contracts", "securities"])("%s przywraca tylko zgodny zakres fixedCriteria", async id => {
         const first = mount([], { id, FilterBodyComponent: () => null, fixedCriteria: { scope: "A" } });
         vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(items(8));
         fireEvent.click(screen.getByText("Szukaj"));
         fireEvent.click(await screen.findByText("Wpis 8"));
         first.unmount();
-        mount([], { id, initialObjects: undefined, FilterBodyComponent: () => null, fixedCriteria: { scope: "B" } });
+        const restore = (scope: string) => mount([], { id, initialObjects: undefined, FilterBodyComponent: () => null, fixedCriteria: { scope } });
+        const same = restore("A");
         expect(row("Wpis 8")).toHaveClass("bg-primary");
+        expect(same.repo.currentItems[0]).toBe(same.repo.items[0]);
+        same.unmount();
+        const other = restore("B");
+        expect(screen.queryByText("Wpis 8")).toBeNull();
+        expect(other.repo.items).toEqual([]);
+        expect(other.repo.currentItems).toEqual([]);
+    });
+
+    it("różne zakresy biznesowe izolują wybór mimo identycznego ID rekordu", () => {
+        const first = mount(items(1), { snapshotScope: "contract:1" });
+        fireEvent.click(screen.getByText("Wpis 1"));
+        first.unmount();
+        mount(items(1), { snapshotScope: "contract:2" });
+        expect(row("Wpis 1")).toHaveClass("row-hover");
     });
 
     it("filtr zastępuje listę i obiekt kliknięcia, render rodzica nie cofa filtra", async () => {
@@ -124,24 +139,27 @@ describe("FilterableTable – źródło danych i wybór", () => {
     });
 
     // N (commit 4) – obie kolekcje mają zawierać fresh przed kliknięciem i być puste po [].
-    it("externalUpdate zmienia tekst, ale pozostawia stare referencje i akcję", () => {
+    it("externalUpdate wiąże wybór i akcję z nową referencją, [] usuwa wybór", () => {
         const onRowClick = vi.fn();
         const old = items(1)[0];
         const { repo, update } = mount([old], { onRowClick });
         fireEvent.click(screen.getByText("Wpis 1"));
         const fresh = { id: 1, name: "Po zmianie" };
         update({ initialObjects: [fresh], externalUpdate: 1 });
-        expect(repo.items[0]).toBe(old);
-        expect(repo.currentItems[0]).toBe(old);
+        expect(repo.items[0]).toBe(fresh);
+        expect(repo.currentItems[0]).toBe(fresh);
         expect(row(fresh.name)).toHaveClass("bg-primary");
         expect(screen.queryByText("Wpis 1")).toBeNull();
         fireEvent.click(screen.getByText(fresh.name));
-        expect(onRowClick.mock.calls[1][0]).toBe(old);
+        expect(onRowClick.mock.calls[1][0]).toBe(fresh);
         update({ initialObjects: [], externalUpdate: 2 });
         expect(screen.queryByText(fresh.name)).toBeNull();
         expect(screen.getByText("Znaleziono: 0 pozycji")).toBeInTheDocument();
-        expect(repo.items).toEqual([old]);
-        expect(repo.currentItems).toEqual([old]);
+        expect(repo.items).toEqual([]);
+        expect(repo.currentItems).toEqual([]);
+        expect(snapshot().activeRowId).toBe(0);
+        update({ initialObjects: [fresh], externalUpdate: 3 });
+        expect(row(fresh.name)).toHaveClass("row-hover");
     });
 
     it("externalUpdate odświeża status mimo tej samej tablicy i referencji rekordu", () => {
@@ -180,8 +198,8 @@ describe("FilterableTable – źródło danych i wybór", () => {
         const saved: Item[] = snapshot().storedObjects;
         expect(saved.find(item => item.id === 2)?.name).toBe("Szkic");
         // N (commit 4) – po zapisie zachować kolejność [2, 1].
-        expect(saved.map(item => item.id)).toEqual([1, 2]);
-        expect(screen.getAllByRole("textbox").map(input => input.getAttribute("aria-label"))).toEqual(["Pole 1", "Pole 2"]);
+        expect(saved.map(item => item.id)).toEqual([2, 1]);
+        expect(screen.getAllByRole("textbox").map(input => input.getAttribute("aria-label"))).toEqual(["Pole 2", "Pole 1"]);
         expect(screen.getByText("Wpis 1")).toBeInTheDocument();
     });
 
@@ -208,33 +226,78 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
     });
 
     // N (commit 4) – zamiast wyjątku oczekiwać pustej, działającej tabeli.
-    it.each(["brak dostępu", "JSON", "struktura"])("%s przerywa inicjalizację", kind => {
+    it.each(["brak dostępu", "JSON", "struktura"])("%s nie blokuje tabeli ani późniejszego wyboru", kind => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         if (kind === "brak dostępu") {
             vi.stubGlobal("sessionStorage", { getItem() { throw new DOMException("Blokada", "SecurityError"); } });
         } else {
             sessionStorage.setItem(key, kind === "JSON" ? "{" : '{"storedObjects":{}}');
         }
-        expect(() => mount([], { initialObjects: undefined, ...filter })).toThrow(
-            kind === "brak dostępu" ? /Blokada/ : kind === "JSON" ? SyntaxError : /map/);
+        const { update } = mount([], { initialObjects: undefined, ...filter });
+        expect(screen.getByText("Znaleziono: 0 pozycji")).toBeInTheDocument();
+        update({ externalUpdate: 1, initialObjects: items(3) });
+        fireEvent.click(screen.getByText("Wpis 3"));
+        expect(row("Wpis 3")).toHaveClass("bg-primary");
     });
 
     // N (commit 4) – ponownie ustalić źródło i wybór.
-    it.each(["id", "repository"])("zmiana %s bez odmontowania pozostawia poprzedni widok", field => {
+    it.each(["id", "repository"])("zmiana %s bez odmontowania inicjalizuje nowy widok", field => {
         const first = mount(items(1));
         fireEvent.click(screen.getByText("Wpis 1"));
         const next = items(2);
         first.update({ initialObjects: next, ...(field === "id" ? { id: "inna" } : { repository: repository(next) }) });
-        expect(row("Wpis 1")).toHaveClass("bg-primary");
-        expect(screen.queryByText("Wpis 2")).toBeNull();
+        expect(row("Wpis 2")).toHaveClass("row-hover");
+        expect(screen.queryByText("Wpis 1")).toBeNull();
     });
 
-    it("externalUpdate bez danych odtwarza historyczny snapshot (N, commit 4)", () => {
+    it("externalUpdate bez danych zachowuje bieżący wynik", () => {
         const { update, repo } = mount(items(1));
         sessionStorage.setItem(key, JSON.stringify({ criteria: {}, storedObjects: items(9) }));
         update({ externalUpdate: 1, initialObjects: undefined });
-        expect(row("Wpis 9")).toBeInTheDocument();
-        expect(repo.items).toEqual(items(9));
+        expect(row("Wpis 1")).toBeInTheDocument();
+        expect(repo.items).toEqual(items(1));
+    });
+
+    it("odczytuje snapshot raz, także z panelem i przy zmianie wyboru", () => {
+        sessionStorage.setItem(key, JSON.stringify({ criteria: {}, storedObjects: items(1, 2) }));
+        const read = vi.fn(sessionStorage.getItem.bind(sessionStorage));
+        vi.stubGlobal("sessionStorage", { getItem: read, setItem: sessionStorage.setItem.bind(sessionStorage) });
+        mount([], { ...filter, initialObjects: undefined });
+        fireEvent.click(screen.getByText("Wpis 2"));
+        fireEvent.click(screen.getByText("Wpis 1"));
+        expect(read.mock.calls.filter(([name]) => name === key)).toHaveLength(1);
+    });
+
+    it("wymiana źródła repozytorium odrzuca jego poprzednie wyniki", async () => {
+        const { update, repo } = mount([], { ...filter, initialObjects: undefined });
+        vi.spyOn(repo, "loadItemsFromServerPOST").mockResolvedValue(items(8));
+        fireEvent.click(screen.getByText("Szukaj"));
+        fireEvent.click(await screen.findByText("Wpis 8"));
+        const other = repository();
+        other.actionRoutes.getRoute = "other";
+        update({ repository: other });
+        expect(screen.queryByText("Wpis 8")).toBeNull();
+        expect(other.currentItems).toEqual([]);
+    });
+
+    it("reset bez zapytania zachowuje wyniki i możliwość wyboru", () => {
+        const rows = items(1);
+        const { repo } = mount(rows, filter);
+        fireEvent.click(screen.getByText("Wyczyść"));
+        expect(repo.items[0]).toBe(rows[0]);
+        fireEvent.click(screen.getByText("Wpis 1"));
+        expect(repo.currentItems[0]).toBe(rows[0]);
+    });
+
+    it("criteria-only wiąże zaznaczenie z wynikiem serwera bez zapisu obiektów", async () => {
+        sessionStorage.setItem(key, JSON.stringify({ criteria: {}, activeRowId: 2, storedObjects: items(9) }));
+        const rows = items(2);
+        vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(rows);
+        const { repo } = mount([], { ...filter, snapshotMode: "criteria-only", searchOnMount: true });
+        await screen.findByText("Wpis 2");
+        expect(repo.currentItems[0]).toBe(rows[0]);
+        expect(snapshot().storedObjects).toBeUndefined();
+        expect(snapshot().activeRowId).toBe(2);
     });
 
     it("StrictMode wykonuje jeden searchOnMount i przywraca wybór po ID", async () => {
@@ -251,7 +314,8 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
         expect(row("Wpis 2")).toHaveClass("bg-primary");
         expect(screen.queryByText("Wpis 9")).toBeNull();
         expect(repo.items).toEqual(rows);
-        expect(repo.currentItems).toEqual([]);
+        expect(repo.currentItems[0]).toBe(rows[0]);
+        expect(snapshot().activeRowId).toBe(2);
         expect(snapshot().storedObjects).toEqual(rows);
     });
 
@@ -297,7 +361,7 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
         expect(screen.queryByText("Wpis 2")).toBeNull();
         expect(repo.items[0]).toBe(older[0]);
         expect(repo.currentItems).toEqual([]);
-        expect(snapshot()).toEqual({ criteria: { scope: "A" }, storedObjects: older });
+        expect(snapshot()).toMatchObject({ criteria: { scope: "A" }, storedObjects: older });
         expect(loading()).toBeNull();
     });
 });
