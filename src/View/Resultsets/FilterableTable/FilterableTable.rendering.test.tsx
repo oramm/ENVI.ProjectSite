@@ -1,7 +1,10 @@
 import React from "react";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { useFilterableTableContext } from "./FilterableTableContext";
+import { LetterSignedBadge } from "../../../Letters/Signing/LetterSignedBadge";
+import { resetLetterSignaturesStore } from "../../../Letters/Signing/letterSignaturesStore";
+import { SigningApi } from "../../../Signing/SigningApi";
+import { useRowActions, useFilterableTableContext } from "./FilterableTableContext";
 import { Item, items, mount, repository, row } from "./tests/table";
 import { icon } from "./tests/actions";
 
@@ -92,4 +95,68 @@ it("publikuje rewizję sekcji przy odświeżeniu drzewa", async () => {
         scroll.mockRestore();
     }
     expect(context().dataRevision).toBe(revision + 1);
+});
+
+it("Profiler po wyszukaniu 536 rekordów rejestruje tylko zmienione wiersze", async () => {
+    const records = items(...Array.from({ length: 536 }, (_, index) => index + 1));
+    const rendered: string[] = [];
+    function Cell({ item }: { item: Item }) {
+        useRowActions<Item>();
+        return <React.Profiler id={String(item.id)} onRender={id => rendered.push(id)}>
+            <span>{item.name}</span>
+        </React.Profiler>;
+    }
+    const { repo } = mount([], {
+        FilterBodyComponent: () => null,
+        tableStructure: [{ renderTdBody: item => <Cell item={item} /> }],
+    });
+    vi.spyOn(repo, "fetchItemsFromServerPOST").mockResolvedValue(records);
+    click("Szukaj");
+    await screen.findByText("Wpis 536", {}, { timeout: 10000 });
+    expect(rendered.splice(0)).toEqual(records.map(item => String(item.id)));
+    click("Wpis 2");
+    const first = rendered.splice(0);
+    click("Wpis 535");
+    console.info("Profiler 536 | pierwszy wybór", first.length, "| A → B", rendered.length);
+    expect(first).toEqual(["2"]);
+    expect(rendered).toEqual(["2", "535"]);
+    expect(row("Wpis 2")).toHaveClass("row-hover");
+    expect(row("Wpis 535")).toHaveClass("bg-primary");
+    expect(repo.currentItems).toEqual([records[534]]);
+}, 20000);
+
+it("zmiana uprawnień bez wymiany danych usuwa akcję z aktywnego wiersza", () => {
+    const { update } = mount(items(1), {
+        tableStructure: [{ objectAttributeToShow: "name" }], isDeletable: true,
+    });
+    click("Wpis 1");
+    expect(icon("ellipsis-vertical")).toBeTruthy();
+    update({ isDeletable: false });
+    expect(icon("ellipsis-vertical")).toBeNull();
+    expect(row("Wpis 1")).toHaveClass("bg-primary");
+});
+
+it("po zmianie wyboru spóźniona plakietka podpisu trafia do właściwego pisma", async () => {
+    resetLetterSignaturesStore();
+    let finish!: () => void;
+    const summary = vi.spyOn(SigningApi, "summarizeSignatures").mockImplementation(() =>
+        new Promise(resolve => {
+            finish = () => resolve({ summary: {
+                "1": { count: 1, latestSignerName: "Test", latestSignedAt: "2026-01-01", signatures: [] },
+            } });
+        }));
+    const { unmount } = mount(items(1, 2), {
+        tableStructure: [{ renderTdBody: item => <><span>{item.name}</span><LetterSignedBadge letterId={item.id} /></> }],
+    });
+    try {
+        await waitFor(() => expect(summary).toHaveBeenCalledWith([1, 2]));
+        click("Wpis 2");
+        await act(async () => finish());
+        expect(row("Wpis 1")).toContainElement(screen.getByTitle("Pokaż podpisane pliki"));
+        expect(row("Wpis 2")).not.toHaveTextContent("podpisane");
+    } finally {
+        unmount();
+        summary.mockRestore();
+        resetLetterSignaturesStore();
+    }
 });

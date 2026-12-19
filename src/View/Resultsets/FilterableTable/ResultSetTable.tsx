@@ -3,8 +3,10 @@ import { Col, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { RowProviders, useFilterableTableContext } from "./FilterableTableContext";
 import { RowStructure } from "./FilterableTableTypes";
-import { FilterableTableRow } from "./FilterableTableRow";
+import { TableRowContent } from "./FilterableTableRow";
 import ErrorBoundary from "../../Modals/ErrorBoundary";
+
+const FlatRow = React.memo(TableRowContent) as typeof TableRowContent;
 
 export type ResultSetTableProps<DataItemType extends RepositoryDataItem> = {
     showTableHeader: boolean;
@@ -22,8 +24,11 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     isStriped = true,
     parentSectionId,
 }: ResultSetTableProps<DataItemType>) {
-    const { objects, activeRowId, activeSectionId, tableStructure } = useFilterableTableContext<DataItemType>();
+    const { objects, dataRevision, activeRowId, activeSectionId, tableStructure } = useFilterableTableContext<DataItemType>();
     const objectsToShow = filteredObjects ?? objects;
+    // Drzewa i dawny Provider bez rewizji zachowują pełne renderowanie.
+    const TableRow = dataRevision !== undefined && !parentSectionId && !filteredObjects ? FlatRow : TableRowContent;
+    const select = React.useCallback((id: number) => onRowClick(id, parentSectionId), [onRowClick, parentSectionId]);
 
     return (
         <RowProviders>
@@ -47,11 +52,12 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                         return (
                             <ErrorBoundary key={dataObject.id}>
                                 <div>
-                                    <FilterableTableRow<DataItemType>
+                                    <TableRow<DataItemType>
+                                        dataRevision={dataRevision}
                                         dataObject={dataObject}
                                         isActive={isActive}
                                         isStriped={isStripedRow}
-                                        onRowClick={(id) => onRowClick(id, parentSectionId)}
+                                        onRowClick={select}
                                     />
                                 </div>
                             </ErrorBoundary>

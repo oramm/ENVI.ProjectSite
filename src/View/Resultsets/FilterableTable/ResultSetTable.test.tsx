@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FilterableTableContext } from "./FilterableTableContext";
+import { FilterableTableRow } from "./FilterableTableRow";
 import { ResultSetTable } from "./ResultSetTable";
 import { items, mount, row } from "./tests/table";
 
@@ -27,6 +28,19 @@ describe("ResultSetTable – kolejność i zawartość", () => {
         expect(row("Wpis 2")).toHaveClass("row-hover");
         fireEvent.click(screen.getByText("Wpis 2"));
         expect(repo.currentItems[0]).toBe(rows[2]);
+    });
+
+    it("samodzielny wiersz obsługuje bezpośredni Provider bez rewizji", () => {
+        function Single() {
+            const context = useContext(FilterableTableContext);
+            return <FilterableTableContext.Provider value={{
+                ...context, tableStructure: [{ objectAttributeToShow: "id" }],
+            }}>
+                <FilterableTableRow dataObject={{ id: 7 }} isActive={false} isStriped={false} onRowClick={vi.fn()} />
+            </FilterableTableContext.Provider>;
+        }
+        render(<MemoryRouter><Single /></MemoryRouter>);
+        expect(screen.getByText("7")).toBeInTheDocument();
     });
 
     it("bezpośredni Provider obsługuje podzbiór, pustą sekcję i powrót do wszystkich wyników", () => {

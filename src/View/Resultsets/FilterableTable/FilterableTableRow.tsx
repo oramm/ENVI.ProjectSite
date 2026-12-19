@@ -9,7 +9,7 @@ import {
     SpecificCopyModalButtonProps,
 } from "../../Modals/ModalsTypes";
 import { GDDocFileIconLink, GDFolderIconLink, MenuExpandIconButton } from "../CommonComponents";
-import { useFilterableTableContext, useRowActions, useRowConfig } from "./FilterableTableContext";
+import { RowProviders, useFilterableTableContext, useRowActions, useRowConfig } from "./FilterableTableContext";
 import { RowActionMenuItemProps, RowStructure } from "./FilterableTableTypes";
 import { Col, Row } from "react-bootstrap";
 import { getColSize } from "./ResultSetTable";
@@ -17,13 +17,20 @@ import { buildDetailsPath } from "../../../React/Tools/ToolsRouting";
 
 export type FilterTableRowProps<DataItemType extends RepositoryDataItem> = {
     dataObject: DataItemType;
+    /** Unieważnia memoizację także po mutacji rekordu w miejscu. */
+    dataRevision?: number;
     isActive: boolean;
     isStriped: boolean;
     onDoubleClick?: (object: DataItemType) => void;
     onRowClick: (id: number) => void;
 };
 
-export function FilterableTableRow<DataItemType extends RepositoryDataItem>({
+// Przy bezpośrednim montażu nie ma adaptera z ResultSetTable.
+export function FilterableTableRow<Item extends RepositoryDataItem>(props: FilterTableRowProps<Item>) {
+    return <RowProviders><TableRowContent {...props} /></RowProviders>;
+}
+
+export function TableRowContent<DataItemType extends RepositoryDataItem>({
     dataObject,
     isActive,
     isStriped,
