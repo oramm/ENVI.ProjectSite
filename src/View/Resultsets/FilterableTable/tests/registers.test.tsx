@@ -1,0 +1,186 @@
+import React from "react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import RepositoryReact from "../../../../React/RepositoryReact";
+import MainSetup from "../../../../React/MainSetupReact";
+import ToolsFetch from "../../../../React/Tools/ToolsFetch";
+import LettersSearch from "../../../../Letters/LettersList/LettersSearch";
+import OffersLettersSearch from "../../../../Offers/OffersLettersList/LettersSearch";
+import OffersSearch from "../../../../Offers/OffersList/OffersSearch";
+import MilestoneDatesSearch from "../../../../Contracts/Dates/MilestoneDatesSearch";
+import InvoicesSearch from "../../../../Erp/InvoicesList/InvoicesSearch";
+import { invoicesRepository } from "../../../../Erp/InvoicesList/InvoicesController";
+import { icon, submitModal } from "./actions";
+import { row } from "./table";
+
+function open(page: React.ReactElement, id: string, storedObjects: object[]) {
+    sessionStorage.setItem("filtersableTableSnapshot_" + id, JSON.stringify({ criteria: {}, storedObjects }));
+    return render(<MemoryRouter>{page}</MemoryRouter>);
+}
+
+const transport = vi.fn<typeof ToolsFetch.fetchWithRetry>();
+const originalRanges = MainSetup.contractRangesRepository;
+const originalPersons = MainSetup.personsEnviRepository;
+function emptyRepository<T extends { id: number }>(name: string) {
+    return new RepositoryReact<T>({
+        name, actionRoutes: { getRoute: name, editRoute: "", addNewRoute: "", deleteRoute: "" },
+    });
+}
+
+function setRole(systemRoleName: string) {
+    sessionStorage.setItem("Current User", JSON.stringify({ userName: "test", systemRoleName }));
+}
+
+beforeEach(() => {
+    sessionStorage.clear();
+    transport.mockReset().mockResolvedValue([]);
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(transport);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+    setRole("ADMIN");
+});
+afterEach(() => {
+    MainSetup.personsEnviRepository = originalPersons;
+    MainSetup.contractRangesRepository = originalRanges;
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+async function changeStatus(label: string, from: string, to: string, route: string, response: object) {
+    transport.mockImplementation(async (_, options) => options.method === "PUT" ? response : []);
+    fireEvent.click(within(row(label)! as HTMLElement).getByText(from));
+    const dialog = await screen.findByRole("dialog");
+    const select = within(dialog).getByRole("combobox");
+    expect(select).toHaveValue(from);
+    fireEvent.change(select, { target: { value: to } });
+    await submitModal();
+    const writes = transport.mock.calls.filter(([, options]) => options.method === "PUT");
+    expect(writes).toHaveLength(1);
+    const [[url, options]] = writes;
+    expect(url).toBe(MainSetup.serverUrl + route + "/2");
+    const data = JSON.parse(String(options.body));
+    expect(data).toMatchObject({ id: 2, _fieldsToUpdate: ["status"] });
+    expect(row(label)).toHaveTextContent(to);
+    return data;
+}
+
+const letters = () => [1, 2].map(id => ({
+    id, number: "P-" + id, isOur: false, description: "Opis " + id, status: "Zarejestrowany", _cases: [],
+}));
+
+it("pisma kontraktowe zapisują status drugiego pisma i odtwarzają go w trybie odczytu", async () => {
+    const records = letters();
+    const page = <LettersSearch title="Pisma" />;
+    const first = open(page, "contractsLetters", records);
+    fireEvent.click(screen.getByText("P-1"));
+    expect(icon("pencil")).toBeInTheDocument();
+    const status = "Wymaga odpowiedzi";
+    const data = await changeStatus("P-2", records[1].status, status, "letter", { ...records[1], status });
+    expect(data.status).toBe(status);
+    expect(row("P-1")).toHaveTextContent(records[0].status);
+    first.unmount();
+    setRole("EXTERNAL_USER");
+    render(<MemoryRouter>{page}</MemoryRouter>);
+    fireEvent.click(await screen.findByText(status));
+    expect(row("P-2")).toHaveClass("bg-primary");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText("Rejestruj wychodzące")).toBeNull();
+    expect(icon("pencil")).toBeNull();
+    expect(icon("ellipsis-vertical")).toBeNull();
+});
+
+// znany stan, do decyzji – EXTERNAL_USER widzi w tym rejestrze akcje zapisu mimo ograniczenia w pismach kontraktowych.
+it("pisma ofertowe przy tej samej roli udostępniają rejestrację, edycję i usuwanie, bez edycji statusu", async () => {
+    setRole("EXTERNAL_USER");
+    transport.mockImplementation(async url => url.endsWith("/offersLetters") ? letters() : []);
+    MainSetup.personsEnviRepository = emptyRepository("editors");
+    render(<MemoryRouter><OffersLettersSearch title="Pisma ofertowe" /></MemoryRouter>);
+    fireEvent.change(screen.getByPlaceholderText("Wpisz tekst"), { target: { value: "Opis" } });
+    fireEvent.click(screen.getByText("Szukaj"));
+    await screen.findByText("P-2");
+    const search = transport.mock.calls.find(([url]) => url.endsWith("/offersLetters"))!;
+    expect(JSON.parse(String(search[1].body)).orConditions).toMatchObject([{ searchText: "Opis" }]);
+    fireEvent.click(screen.getAllByText("Zarejestrowany")[1]);
+    expect(row("P-2")).toHaveClass("bg-primary");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Rejestruj przychodzące")).toBeEnabled();
+    expect(icon("pencil")).toBeInTheDocument();
+    fireEvent.click(icon("ellipsis-vertical")!);
+    expect(icon("trash")).toBeInTheDocument();
+    // znany stan, do decyzji – przy otwieraniu formularza React ostrzega o ref przekazanym do FileInput.
+    fireEvent.click(icon("pencil")!);
+    expect(await screen.findByText("Edycja pisma przychodzącego")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Opis 2")).toBeInTheDocument();
+});
+
+it("oferty przełączają akcje wysyłki i wadium, zapisują status oferty obcej", async () => {
+    const offers = [1, 2].map(id => ({
+        id, isOur: id === 1, form: "Email", employerName: "Klient " + id, status: "Do złożenia",
+        _type: { name: "Projekt" }, _city: { name: "Opole" }, submissionDeadline: "2030-01-01",
+    }));
+    open(<OffersSearch />, "Offers", offers);
+    fireEvent.click(screen.getByText("Klient 1"));
+    expect(screen.getByText("Wyślij mailem")).toBeInTheDocument();
+    expect(screen.queryByText("Dodaj wadium")).toBeNull();
+    const status = "Czekamy na wynik";
+    const data = await changeStatus("Klient 2", offers[1].status, status, "offer", { ...offers[1], status });
+    expect(data.status).toBe(status);
+    expect(row("Klient 1")).toHaveTextContent(offers[0].status);
+    expect(screen.queryByText("Wyślij mailem")).toBeNull();
+    expect(row("Klient 2")).toContainElement(screen.getByText("Dodaj wadium"));
+});
+
+it.each(["milestoneDateContract", "milestoneDateMilestone"])("daty wysyłają status przez %s dla drugiej daty", async route => {
+    MainSetup.contractRangesRepository = emptyRepository("ranges");
+    const dates = [1, 2].map(id => ({
+        id, description: "Termin " + id, startDate: "2025-01-01", endDate: "2025-02-01", lastUpdated: "2025-01-01",
+        _milestone: { id: id + 10, status: "W trakcie", _type: { name: "Odbiór" },
+            _contract: { id: id + 20, status: "Nie rozpoczęty", name: "Budowa" } },
+    }));
+    open(<MilestoneDatesSearch title="Daty" />, "milestone-dates", dates);
+    fireEvent.click(screen.getByText("Termin 1"));
+    const contract = route === "milestoneDateContract";
+    const updated = structuredClone(dates[1]);
+    const target = contract ? updated._milestone._contract : updated._milestone;
+    const from = target.status;
+    target.status = "Zakończony";
+    const data = await changeStatus("Termin 2", from, target.status, route, updated);
+    expect(data._milestone).toMatchObject(updated._milestone);
+    expect(row("Termin 1")).toHaveTextContent(from);
+    expect(row("Termin 2")).toHaveTextContent(contract ? "W trakcie" : "Nie rozpoczęty");
+});
+
+it.each([true, false])("faktury KSeF=%s pozwalają anulować i potwierdzić kopię, usuwanie zależy od numeru", async ksef => {
+    const invoices = [1, 2].map(id => ({ id, number: "FV-" + id, ksefNumber: id === 2 && ksef ? "TEST-2" : null }));
+    transport.mockImplementation(async url => url.endsWith("/invoices") ? invoices : []);
+    const remove = vi.spyOn(invoicesRepository, "deleteItemNodeJS");
+    const copy = vi.spyOn(invoicesRepository, "copyItem").mockImplementation(async () => {
+        const added = { ...invoicesRepository.items[1], id: 3, number: "FV-3" };
+        invoicesRepository.items.push(added);
+        return added;
+    });
+    render(<MemoryRouter><InvoicesSearch title="Faktury" /></MemoryRouter>);
+    fireEvent.click(await screen.findByText("FV-1"));
+    expect(icon("ellipsis-vertical")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("FV-2"));
+    expect(Boolean(icon("ellipsis-vertical"))).toBe(!ksef);
+    if (!ksef) {
+        fireEvent.click(icon("ellipsis-vertical")!);
+        fireEvent.click(icon("trash")!);
+        fireEvent.click(await screen.findByText("Anuluj"));
+        await waitFor(() => expect(screen.queryByText("Anuluj")).toBeNull());
+        expect(remove).not.toHaveBeenCalled();
+        expect(row("FV-2")).toHaveClass("bg-primary");
+    }
+    fireEvent.click(icon("copy")!);
+    fireEvent.click(await screen.findByText("Anuluj"));
+    await waitFor(() => expect(screen.queryByText("Anuluj")).toBeNull());
+    expect(copy).not.toHaveBeenCalled();
+    fireEvent.click(icon("copy")!);
+    fireEvent.click(await screen.findByText("Ok"));
+    expect(await screen.findByText("FV-3")).toBeInTheDocument();
+    expect(copy).toHaveBeenCalledTimes(1);
+    // znany stan, do decyzji – akcja tabeli przekazuje do copyItem również oryginalny numer KSeF.
+    expect(copy.mock.calls[0][0]).toBe(invoices[1]);
+    expect(copy.mock.calls[0][0].ksefNumber).toBe(ksef ? "TEST-2" : null);
+});

@@ -62,12 +62,17 @@ describe("FilterableTable – źródło danych i wybór", () => {
         expect(snapshot().activeRowId).toBe(1);
     });
 
-    it("powrót na posortowaną listę przywraca zaznaczenie", () => {
+    it("powrót na posortowaną listę ze wspólnym ID przywraca zaznaczenie, ale nie currentItems", () => {
         const first = mount(items(1, 2));
         fireEvent.click(screen.getByText("Wpis 2"));
         first.unmount();
-        mount(items(2, 1));
-        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        // znany stan, do decyzji – ten sam identyfikator odtwarza wybór także w innym zakresie, bez currentItems.
+        const next = [{ id: 2, name: "Drugi zakres" }, ...items(1)];
+        const { repo } = mount(next, { fixedCriteria: { contractId: 7 } });
+        expect(row("Drugi zakres")).toHaveClass("bg-primary");
+        expect(repo.currentItems).toEqual([]);
+        fireEvent.click(screen.getByText("Drugi zakres"));
+        expect(repo.currentItems[0]).toBe(next[0]);
     });
 
     it("różne identyfikatory izolują zaznaczenie", () => {
@@ -135,11 +140,15 @@ describe("FilterableTable – źródło danych i wybór", () => {
     it("externalUpdate odświeża status mimo tej samej tablicy i referencji rekordu", () => {
         const rows = items(1);
         rows[0].status = "Roboczy";
-        const { update } = mount(rows, { tableStructure: [{ objectAttributeToShow: "status" }] });
+        const { repo, update } = mount(rows, { tableStructure: [{ objectAttributeToShow: "status" }] });
+        fireEvent.click(screen.getByText("Roboczy"));
         expect(screen.getByText("Roboczy")).toBeInTheDocument();
         rows[0].status = "Gotowy";
         update({ externalUpdate: 1 });
-        expect(screen.getByText("Gotowy")).toBeInTheDocument();
+        expect(row("Gotowy")).toHaveClass("bg-primary");
+        expect(repo.currentItems[0]).toBe(rows[0]);
+        expect(repo.items[0]).toBe(rows[0]);
+        expect(repo.currentItems[0].status).toBe("Gotowy");
         expect(screen.queryByText("Roboczy")).toBeNull();
     });
 

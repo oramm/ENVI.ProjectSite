@@ -2,20 +2,75 @@ import React from "react";
 import { fireEvent, screen } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { items, mount, row, snapshot } from "./tests/table";
+import { Item, items, mount, row, snapshot } from "./tests/table";
+import { icon, submitModal } from "./tests/actions";
+import { GeneralAddNewModalButton, GeneralEditModalButton } from "../../Modals/GeneralModalButtons";
+import { useFormContext } from "../../Modals/FormContext";
 
 function Path() {
     return <span>{useLocation().pathname}</span>;
 }
 
-// Ikony legacy są spanami bez dostępnej nazwy.
-const icon = (name: string) => document.querySelector('[data-icon="' + name + '"]');
+function NameField({ initialData }: { initialData?: Item }) {
+    const { register } = useFormContext();
+    return <input aria-label="Nazwa wpisu" defaultValue={initialData?.name} {...register("name")} />;
+}
 const select = () => fireEvent.click(screen.getByText("Wpis 2"));
 const more = () => fireEvent.click(icon("ellipsis-vertical")!);
 
 beforeEach(() => sessionStorage.clear());
 
 describe("FilterableTableRow – akcje aktywnego wiersza", () => {
+    it("dodaje wpis z formularza i publikuje odpowiedź repozytorium", async () => {
+        const { repo } = mount(items(1), { AddNewButtonComponents: [({ modalProps }) =>
+            <GeneralAddNewModalButton<Item> buttonProps={{ buttonCaption: "Nowy" }}
+                modalProps={{ ...modalProps, repository: modalProps.repository!, ModalBodyComponent: NameField, modalTitle: "Dodawanie" }} />] });
+        const add = vi.spyOn(repo, "addNewItem").mockImplementation(async () => {
+            const added = { id: 2, name: "Nowy wpis" };
+            repo.items.push(added);
+            return added;
+        });
+        fireEvent.click(screen.getByText("Wpis 1"));
+        fireEvent.click(screen.getByText("Nowy"));
+        fireEvent.change(await screen.findByLabelText("Nazwa wpisu"), { target: { value: "Wpis" } });
+        await submitModal();
+        expect(add.mock.calls[0][0]).toMatchObject({ name: "Wpis" });
+        fireEvent.click(screen.getByText("Nowy wpis"));
+        expect(repo.currentItems[0]).toBe(repo.items[1]);
+        expect(snapshot().storedObjects).toEqual(repo.items);
+    });
+
+    it("edytuje drugi wpis w portalu bez propagacji kliknięcia ani dwukliku i wyłącza edycję", async () => {
+        const onRowClick = vi.fn();
+        const { repo, update } = mount(items(1, 2), {
+            selectedObjectRoute: "wpisy", onRowClick, RowActionMenuComponents: [Path],
+            EditButtonComponent: ({ modalProps }) => <GeneralEditModalButton<Item>
+                modalProps={{ ...modalProps, repository: modalProps.repository!, ModalBodyComponent: NameField, modalTitle: "Edycja" }} />,
+        });
+        const edit = vi.spyOn(repo, "editItem").mockImplementation(async () => {
+            const edited = { id: 2, name: "Zapisany" };
+            repo.items[1] = edited;
+            repo.currentItems = [edited];
+            return edited;
+        });
+        select();
+        fireEvent.click(icon("pencil")!);
+        const input = await screen.findByLabelText("Nazwa wpisu");
+        expect(input).toHaveValue("Wpis 2");
+        onRowClick.mockClear();
+        fireEvent.click(input);
+        fireEvent.doubleClick(input);
+        expect(onRowClick).not.toHaveBeenCalled();
+        expect(screen.getByText("/")).toBeInTheDocument();
+        fireEvent.change(input, { target: { value: "Poprawiony" } });
+        await submitModal();
+        expect(edit.mock.calls[0][0]).toMatchObject({ id: 2, name: "Poprawiony" });
+        expect(row("Zapisany")).toHaveClass("bg-primary");
+        expect(icon("pencil")).toBeInTheDocument();
+        update({ EditButtonComponent: undefined });
+        expect(icon("pencil")).toBeNull();
+    });
+
     it("przenosi menu między wierszami i zachowuje klasy legacy", () => {
         mount(items(1, 2), { RowActionMenuComponents: [({ dataObject }) => <span>Akcja {dataObject.id}</span>] });
         expect(screen.queryByText(/^Akcja/)).toBeNull();

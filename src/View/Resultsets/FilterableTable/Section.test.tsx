@@ -1,3 +1,4 @@
+import { confirmDelete, icon } from "./tests/actions";
 import React from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,6 +82,43 @@ describe("Section – akordeon i wybór w drzewie", () => {
         const cells = screen.getAllByText("Wpis 1");
         expect(cells[0].closest(".row")).toHaveClass("row-hover");
         expect(cells[1].closest(".row")).toHaveClass("bg-primary");
+    });
+
+    it("usuwa oba wystąpienia zadania przez repozytorium liści, bez prawa usuwania grup", async () => {
+        const rows = items(1, 2);
+        const groups = [10, 20].map(id => section(id, { leaves: id === 10 ? rows : [rows[0]] }));
+        const { repo } = mount(rows, { initialSections: groups });
+        const remove = vi.spyOn(repo, "deleteItemNodeJS").mockImplementation(async () => {
+            repo.items = [rows[1]];
+            repo.currentItems = [];
+            return rows[0];
+        });
+        click("Grupa 20");
+        expect(icon("ellipsis")).toBeNull();
+        fireEvent.click(screen.getAllByText("Wpis 1")[1]);
+        expect(header(20)).toHaveClass("state-active");
+        expect(header(10)).toHaveClass("state-hover");
+        expect(repo.currentItems[0]).toBe(rows[0]);
+        await confirmDelete();
+        await waitFor(() => expect(screen.queryAllByText("Wpis 1")).toHaveLength(0));
+        expect(remove).toHaveBeenCalledExactlyOnceWith(1);
+        expect(row("Wpis 2")).toBeInTheDocument();
+        expect(groups[1].repository.currentItems[0]).toBe(groups[1].dataItem);
+    });
+
+    it("po zablokowaniu liści nadal usuwa wskazaną sekcję jej własnym repozytorium", async () => {
+        const rows = items(1);
+        const group = section(10, { leaves: rows, isDeletable: true });
+        const remove = vi.spyOn(group.repository, "deleteItemNodeJS").mockResolvedValue(group.dataItem);
+        const { repo } = mount(rows, { initialSections: [group, section(20)], isDeletable: false });
+        click("Wpis 1");
+        expect(icon("ellipsis-vertical")).toBeNull();
+        click("Grupa 10");
+        await confirmDelete();
+        await waitFor(() => expect(screen.queryByText("Grupa 10")).toBeNull());
+        expect(remove).toHaveBeenCalledExactlyOnceWith(10);
+        expect(header(20)).toBeInTheDocument();
+        expect(repo.items).toEqual(rows);
     });
 
     it("dodany liść jest od razu dostępny do wyboru w repozytorium", () => {
