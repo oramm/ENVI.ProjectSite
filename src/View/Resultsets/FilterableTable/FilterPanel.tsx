@@ -139,7 +139,6 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         }, {});
         Object.assign(resetValues, resetCriteria, effectiveFixedCriteria);
 
-        console.log("Wartości po resecie:", resetValues);
         reset(resetValues);
 
         if (sectionsFilterHandlers) {

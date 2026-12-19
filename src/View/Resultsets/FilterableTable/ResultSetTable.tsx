@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Col, Row, Table } from "react-bootstrap";
+import { Col, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { useFilterableTableContext } from "./FilterableTableContext";
 import { RowStructure } from "./FilterableTableTypes";
@@ -53,7 +53,6 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                             <ErrorBoundary key={dataObject.id}>
                                 <div>
                                     <FilterableTableRow<DataItemType>
-                                        //key={dataObject.id}
                                         dataObject={dataObject}
                                         isActive={isActive}
                                         isStriped={isStripedRow}

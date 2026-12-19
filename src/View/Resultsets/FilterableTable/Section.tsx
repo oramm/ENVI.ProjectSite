@@ -56,7 +56,7 @@ export function Section<DataItemType extends RepositoryDataItem>({
     onClick,
     childrenExpandTrigger,
 }: SectionProps<DataItemType>) {
-    const { activePathSet, editingSectionId, sections, globalExpandTrigger } =
+    const { activePathSet, editingSectionId, globalExpandTrigger } =
         useFilterableTableContext<DataItemType>();
     // Tło: czy sekcja jest na ścieżce od korzenia do aktywnej
     const isOnActivePath = activePathSet.has(sectionNode.id);
@@ -169,7 +169,6 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
     }
 
     const hasCustomBorder = !!sectionNode.borderColor;
-    const isAccordionChild = !!sectionNode.isInAccordion;
 
     // Base classes
     let computedClassName = `
@@ -318,7 +317,7 @@ function SectionBody<DataItemType extends RepositoryDataItem>({
             )}
             {sectionNode.children.length > 0 && (
                 <div style={indentationStyle}>
-                    {sectionNode.children.map((childNode, index) => (
+                    {sectionNode.children.map((childNode) => (
                         <Section<DataItemType>
                             key={childNode.id}
                             sectionNode={childNode}

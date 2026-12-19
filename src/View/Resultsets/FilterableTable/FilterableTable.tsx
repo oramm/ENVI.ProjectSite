@@ -47,7 +47,6 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
 }: FilterableTableProps<LeafDataItemType>) {
     const snapshotName = `filtersableTableSnapshot_${id}`;
 
-    const [isReady, setIsReady] = useState(true);
     // Ze snapshotu, a nie z repository.currentItems: powrót do listy zwykle przeładowuje
     // ją z serwera, a loadItemsFromServerPOST czyści currentItems.
     const [activeRowId, setActiveRowId] = useState(getActiveRowIdFromStorage);
@@ -314,13 +313,6 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
         if (!repository.items.some((item) => item.id === sectionNode.dataItem.id))
             repository.items.push(sectionNode.dataItem);
         repository.addToCurrentItems(sectionNode.dataItem.id);
-        console.log("handleHeaderClick", repository.currentItems);
-    }
-
-    function showFilter() {
-        if (!FilterBodyComponent) return false;
-        if (sections.length > 0) return isReady;
-        return true;
     }
 
     const handleRowClick = (id: number, parentSectionId?: string) => {
@@ -334,9 +326,7 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
             // W trybie bez sekcji (czysta tabela) wyczyść activeSectionId
             setActiveSectionId("");
         }
-        console.log("clickedRow:", id);
         repository.addToCurrentItems(id);
-        console.log("currentItems:", repository.currentItems);
         if (onRowClick) {
             onRowClick(repository.currentItems[0]);
         }
@@ -398,7 +388,7 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
                         </Col>
                     )}
                 </Row>
-                {FilterBodyComponent && showFilter() && (
+                {FilterBodyComponent && (
                     <Row className="bg-light p-3 rounded-3 mb-3">
                         <FilterPanel
                             FilterBodyComponent={FilterBodyComponent}
@@ -408,11 +398,6 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
                             autoSearchOnReset={autoSearchOnReset}
                             searchOnMount={searchOnMount}
                         />
-                    </Row>
-                )}
-                {!isReady && (
-                    <Row>
-                        <progress className="mt-1 mb-1" style={{ height: "5px" }} />
                     </Row>
                 )}
                 <Row>

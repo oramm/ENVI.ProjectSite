@@ -8,7 +8,7 @@ import {
     SpecificEditModalButtonProps,
     SpecificCopyModalButtonProps,
 } from "../../Modals/ModalsTypes";
-import { GDDocFileIconLink, GDFolderIconLink, MenuExpandIconButton, CopyIconButton } from "../CommonComponents";
+import { GDDocFileIconLink, GDFolderIconLink, MenuExpandIconButton } from "../CommonComponents";
 import { useFilterableTableContext } from "./FilterableTableContext";
 import { RowActionMenuItemProps, RowStructure } from "./FilterableTableTypes";
 import { Col, Row } from "react-bootstrap";
@@ -139,7 +139,8 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
     specialRetrieveActionRoute,
     submenuItems = [],
 }: RowActionMenuProps<DataItemType>) {
-    const repository = sectionRepository || useFilterableTableContext<DataItemType>().repository;
+    const { repository: tableRepository } = useFilterableTableContext<DataItemType>();
+    const repository = sectionRepository || tableRepository;
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
 
     // Oblicz isDeletable - może być boolean lub funkcja
