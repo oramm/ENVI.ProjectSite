@@ -12,7 +12,11 @@ import MilestoneDatesSearch from "../../../../Contracts/Dates/MilestoneDatesSear
 import InvoicesSearch from "../../../../Erp/InvoicesList/InvoicesSearch";
 import { invoicesRepository } from "../../../../Erp/InvoicesList/InvoicesController";
 import { icon, submitModal } from "./actions";
-import { row } from "./table";
+import { lettersRepository } from "../../../../Letters/LettersList/LettersController";
+import { lettersRepository as offerLetters } from "../../../../Offers/OffersLettersList/LettersController";
+import { offersRepository } from "../../../../Offers/OffersList/OffersController";
+import { milestoneDatesRepository } from "../../../../Contracts/Dates/MilestoneDatesController";
+import { isolateRepositories, row } from "./table";
 
 function open(page: React.ReactElement, id: string, storedObjects: object[]) {
     sessionStorage.setItem("filtersableTableSnapshot_" + id, JSON.stringify({ criteria: {}, storedObjects }));
@@ -38,6 +42,7 @@ beforeEach(() => {
     vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(transport);
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
     setRole("ADMIN");
+    return isolateRepositories(lettersRepository, offerLetters, offersRepository, milestoneDatesRepository, invoicesRepository);
 });
 afterEach(() => {
     MainSetup.personsEnviRepository = originalPersons;

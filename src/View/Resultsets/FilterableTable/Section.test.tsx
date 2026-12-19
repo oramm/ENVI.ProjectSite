@@ -1,10 +1,15 @@
 import { confirmDelete, icon } from "./tests/actions";
 import React from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SectionNode } from "./Section";
 import { useFilterableTableContext } from "./FilterableTableContext";
-import { Item, items, mount, repository, row, snapshot } from "./tests/table";
+import { Case } from "../../../../Typings/bussinesTypes";
+import ToolsFetch from "../../../React/Tools/ToolsFetch";
+import MainSetup from "../../../React/MainSetupReact";
+import CaseInlineStatusDropdown from "../../../TasksGlobal/CaseInlineStatusDropdown";
+import { casesRepository } from "../../../TasksGlobal/TasksGlobalController";
+import { isolateRepositories, Item, items, mount, repository, row, snapshot } from "./tests/table";
 
 function section(id: number, options: Partial<SectionNode<Item>> = {}): SectionNode<Item> {
     return {
@@ -143,7 +148,44 @@ describe("Section – akordeon i wybór w drzewie", () => {
         expect(repo.currentItems).toEqual([]);
     });
 
-    // znany stan, do decyzji – porównanie ID kieruje edycję liścia do sekcji.
+    it("CaseInlineStatusDropdown zapisuje status drugiej sprawy i odświeża jej sekcję", async () => {
+        vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+        const restore = isolateRepositories(casesRepository);
+        try {
+            const cases = [10, 20].map(id => ({ id, status: "W trakcie" } as Case));
+            casesRepository.items = cases;
+            const tree = () => casesRepository.items.map(item => section(item.id, {
+                dataItem: item, repository: casesRepository,
+                title: <><span>Grupa {item.id}</span><CaseInlineStatusDropdown caseItem={item} /></>,
+                leaves: [{ id: item.id + 1, name: item.id + " " + item.status }],
+            }));
+            const refresh = vi.fn(async () => tree());
+            const saved = { ...cases[1], status: "Zamknięta" };
+            const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(saved);
+            mount([], { initialSections: tree(), sectionsFilterHandlers: {
+                onRefreshSections: refresh, onSubmitSections: vi.fn(), onResetSections: vi.fn(),
+            } });
+            const group = (id: number) => within(header(id) as HTMLElement);
+            fireEvent.click(group(20).getByText("W trakcie"));
+            fireEvent.click(await group(20).findByText("Zamknięta"));
+            await screen.findByText("20 Zamknięta");
+            expect(transport).toHaveBeenCalledTimes(1);
+            const [[url, options]] = transport.mock.calls;
+            expect(url).toBe(MainSetup.serverUrl + "case/20");
+            expect(options.method).toBe("PUT");
+            expect(JSON.parse(String(options.body))).toMatchObject({ id: 20, status: saved.status, _fieldsToUpdate: ["status"] });
+            expect(refresh).toHaveBeenCalledTimes(1);
+            expect(cases[1].status).toBe(saved.status);
+            expect(casesRepository.items[1]).toBe(saved);
+            expect(group(20).getByText("Zamknięta", { selector: ".badge" })).toBeVisible();
+            expect(group(10).getByText("W trakcie")).toBeVisible();
+            expect(row("10 W trakcie")).toBeInTheDocument();
+        } finally {
+            restore();
+        }
+    });
+
+    // N (commit 5) – zmienić tylko liść, zachować nagłówek i nie wywoływać jego editHandler.
     it("przy zbieżnym ID edycja liścia zmienia dane nagłówka i pozostawia stary liść", () => {
         const editHandler = vi.fn();
         const rows = items(1);

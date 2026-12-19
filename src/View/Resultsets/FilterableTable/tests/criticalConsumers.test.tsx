@@ -8,7 +8,7 @@ import { mailsToCheckRepository } from "../../../../Offers/OffersList/OffersCont
 import PersonProfilePage from "../../../../Persons/PersonProfile/PersonProfilePage";
 import CorrespondencePage from "../../../../Correspondence/CorrespondencePage";
 import { confirmDelete } from "./actions";
-import { row } from "./table";
+import { isolateRepositories, row } from "./table";
 
 const request = vi.fn<typeof ToolsFetch.fetchWithRetry>();
 const http = vi.fn(async (_url: string, _options: RequestInit) => Response.json([]));
@@ -18,6 +18,7 @@ beforeEach(() => {
     vi.stubGlobal("fetch", http);
     request.mockReset().mockResolvedValue([]);
     vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(request);
+    return isolateRepositories(mailsToCheckRepository);
 });
 afterEach(() => {
     vi.restoreAllMocks();
@@ -76,9 +77,22 @@ it("profil osoby utrzymuje trzy wybory o tym samym ID, po usunięciu odświeża 
 
 it("Korespondencja filtruje w skrzynce, otwiera wątek i zachowuje kryteria bez treści poczty", async () => {
     const thread = { ...messages[1], body: "Treść wątku" };
-    const read = vi.spyOn(ToolsFetch, "fetchJsonWithSafeError").mockImplementation(async url =>
-        url.endsWith("/status") ? { mailboxes: [] } : [thread]);
-    request.mockResolvedValueOnce(messages).mockResolvedValueOnce([messages[1]]);
+    const criteria = { folder: "INBOX", mailboxId: 4, searchText: "remont" };
+    const read = vi.spyOn(ToolsFetch, "fetchJsonWithSafeError").mockImplementation(async url => {
+        if (url.endsWith("/status")) return { mailboxes: [] };
+        if (url.endsWith("/correspondenceMessages/2?mailboxId=4")) return [thread];
+        throw new Error(url);
+    });
+    const filtered = vi.fn();
+    request.mockImplementation(async (url, options) => {
+        if (!url.endsWith("/correspondenceMessages") || options.method !== "POST") throw new Error(url);
+        const [query] = JSON.parse(String(options.body)).orConditions;
+        if (query.folder !== criteria.folder || query.mailboxId !== criteria.mailboxId) throw new Error("Zakres");
+        if (!query.searchText) return messages;
+        if (query.searchText !== criteria.searchText) throw new Error("Filtr");
+        filtered(query);
+        return [messages[1]];
+    });
     const open = () => render(<MemoryRouter initialEntries={["/correspondence?mailboxId=4"]}>
         <CorrespondencePage />
     </MemoryRouter>);
@@ -87,8 +101,7 @@ it("Korespondencja filtruje w skrzynce, otwiera wątek i zachowuje kryteria bez 
     fireEvent.change(screen.getByPlaceholderText(/Temat, nadawca/), { target: { value: "remont" } });
     fireEvent.click(screen.getByText("Szukaj"));
     await waitFor(() => expect(screen.queryByText("Wiadomość 1")).toBeNull());
-    const criteria = { folder: "INBOX", mailboxId: 4, searchText: "remont" };
-    expect(JSON.parse(String(request.mock.calls[1][1].body)).orConditions).toMatchObject([criteria]);
+    expect(filtered).toHaveBeenCalledExactlyOnceWith(criteria);
     fireEvent.click(await screen.findByText("Wiadomość 2"));
     expect(await screen.findByText(thread.body)).toBeInTheDocument();
     expect(read).toHaveBeenCalledWith(expect.stringMatching(/correspondenceMessages\/2\?mailboxId=4$/), expect.anything());
@@ -99,7 +112,7 @@ it("Korespondencja filtruje w skrzynce, otwiera wątek i zachowuje kryteria bez 
     expect(JSON.stringify(sessionStorage)).not.toMatch(/Wiadomość 2|Treść wątku|test@example/);
     first.unmount();
     open();
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
-    expect(JSON.parse(String(request.mock.calls[2][1].body)).orConditions).toMatchObject([criteria]);
-    expect(screen.queryByText("Wiadomość 2")).toBeNull();
+    await screen.findByText("Wiadomość 2");
+    expect(filtered).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Wiadomość 1")).toBeNull();
 });

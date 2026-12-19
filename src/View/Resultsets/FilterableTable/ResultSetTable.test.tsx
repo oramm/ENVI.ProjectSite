@@ -30,6 +30,8 @@ describe("ResultSetTable – kolejność i zawartość", () => {
     });
 
     it("bezpośredni Provider obsługuje podzbiór, pustą sekcję i powrót do wszystkich wyników", () => {
+        const commits: string[][] = [];
+        const record = () => { commits.push(screen.queryAllByText(/^[12]$/).map(cell => cell.textContent!)); };
         const click = vi.fn();
         function List({ ids }: { ids?: number[] }) {
             const context = useContext(FilterableTableContext);
@@ -38,8 +40,10 @@ describe("ResultSetTable – kolejność i zawartość", () => {
                     <FilterableTableContext.Provider value={{
                         ...context, objects: items(1, 2), tableStructure: [{ objectAttributeToShow: "id" }],
                     }}>
-                        <ResultSetTable showTableHeader={false} onRowClick={click}
-                            parentSectionId="A" filteredObjects={ids && items(...ids)} />
+                        <React.Profiler id="wyniki" onRender={record}>
+                            <ResultSetTable showTableHeader={false} onRowClick={click}
+                                parentSectionId="A" filteredObjects={ids && items(...ids)} />
+                        </React.Profiler>
                     </FilterableTableContext.Provider>
                 </MemoryRouter>
             );
@@ -48,7 +52,10 @@ describe("ResultSetTable – kolejność i zawartość", () => {
         expect(screen.queryByText("1")).toBeNull();
         fireEvent.click(screen.getByText("2"));
         expect(click).toHaveBeenCalledWith(2, "A");
+        commits.length = 0;
         rerender(<List ids={[]} />);
+        // N (commit 3) – pierwszy commit ma już pokazać pusty wynik.
+        expect(commits).toEqual([["2"], []]);
         expect(screen.queryByText(/^[12]$/)).toBeNull();
         rerender(<List />);
         expect(screen.getAllByText(/^[12]$/)).toHaveLength(2);
@@ -78,7 +85,19 @@ describe("ResultSetTable – kolejność i zawartość", () => {
         expect(screen.queryByText("Pominięty")).toBeNull();
     });
 
-    // znany stan, do decyzji – każdy ErrorBoundary nasłuchuje tego samego zdarzenia okna.
+    it("wyjątek renderera tylko dla ID 2 przerywa renderowanie całej listy", () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        try {
+            expect(() => mount(items(1, 2, 3), { tableStructure: [{ renderTdBody: item => {
+                if (item.id === 2) throw new Error("Komórka 2");
+                return <span>{item.name}</span>;
+            } }] })).toThrow("Komórka 2");
+            expect(screen.queryByText("Wpis 1")).toBeNull();
+        } finally {
+            error.mockRestore();
+        }
+    });
+
     it("błąd okna zastępuje oba wiersze, ponowienie przywraca tylko jeden", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => {});
         try {

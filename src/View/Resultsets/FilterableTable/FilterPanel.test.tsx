@@ -220,7 +220,7 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
         }
     });
 
-    // znany stan, do decyzji – brak ochrony przed odpowiedziami w odwrotnej kolejności.
+    // N (commit 4a) – zachować B po odpowiedzi A. Integracja w FilterableTable.test.tsx.
     it("spóźniona odpowiedź poprzedniego zakresu nadpisuje nowsze wyniki i snapshot", async () => {
         const repository = makeRepositoryMock([{ id: 2 }]);
         let finish!: (rows: { id: number }[]) => void;

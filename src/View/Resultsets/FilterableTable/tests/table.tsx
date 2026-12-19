@@ -33,3 +33,15 @@ export function mount(rows: Item[], options: Options = {}) {
 
 export const row = (name: string) => screen.getByText(name).closest(".row");
 export const snapshot = () => JSON.parse(sessionStorage.getItem("filtersableTableSnapshot_lista")!);
+
+// Odłącz tablice również przed testem, żeby mutacje w miejscu nie zmieniły oryginałów.
+export function isolateRepositories(...repos: Pick<RepositoryReact<any>, "items" | "currentItems">[]) {
+    const saved = repos.map(repo => ({ repo, items: repo.items, currentItems: repo.currentItems }));
+    for (const repo of repos) {
+        repo.items = [];
+        repo.currentItems = [];
+    }
+    return () => {
+        for (const { repo, items, currentItems } of saved) Object.assign(repo, { items, currentItems });
+    };
+}
