@@ -54,8 +54,8 @@ describe("ResultSetTable – kolejność i zawartość", () => {
         expect(click).toHaveBeenCalledWith(2, "A");
         commits.length = 0;
         rerender(<List ids={[]} />);
-        // N (commit 3) – pierwszy commit ma już pokazać pusty wynik.
-        expect(commits).toEqual([["2"], []]);
+        expect(commits.length).toBeGreaterThan(0);
+        for (const result of commits) expect(result).toEqual([]);
         expect(screen.queryByText(/^[12]$/)).toBeNull();
         rerender(<List />);
         expect(screen.getAllByText(/^[12]$/)).toHaveLength(2);

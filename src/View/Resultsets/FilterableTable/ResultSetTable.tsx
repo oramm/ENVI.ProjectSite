@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Col, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { useFilterableTableContext } from "./FilterableTableContext";
@@ -23,12 +23,7 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     parentSectionId,
 }: ResultSetTableProps<DataItemType>) {
     const { objects, activeRowId, activeSectionId, tableStructure } = useFilterableTableContext<DataItemType>();
-    const [objectsToShow, setObjectsToShow] = useState<DataItemType[]>([]);
-
-    useEffect(() => {
-        const objectsToShow = filteredObjects || objects;
-        setObjectsToShow(objectsToShow);
-    }, [objects, filteredObjects]);
+    const objectsToShow = filteredObjects ?? objects;
 
     return (
         <>
