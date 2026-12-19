@@ -1,15 +1,24 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
-import { FieldValues, useForm } from "react-hook-form";
+import { FieldValues, useForm, useFormState, useWatch } from "react-hook-form";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { CorrespondenceRepository, normalizeCriteria } from "../../../Correspondence/correspondenceApi";
-import { FormProvider } from "../../Modals/FormContext";
+import { FormProvider, useFormContext } from "../../Modals/FormContext";
 import { useFilterableTableContext } from "./FilterableTableContext";
-import { FilterableTableSnapShot, FilterPanelProps } from "./FilterableTableTypes";
+import { FilterableTableSnapShot, FilterBodyProps, FilterPanelProps } from "./FilterableTableTypes";
 import { loadSnapshot, writeSnapshot, STORAGE_WARNING, useDataScope } from "./tableSnapshot";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 const EMPTY_FIXED_CRITERIA: FieldValues = {};
+
+const FilterFields = React.memo(function FilterFields({ Body }: { Body: React.ComponentType<FilterBodyProps> }) {
+    const { control } = useFormContext();
+    const values = useWatch({ control });
+    const state = useFormState({ control });
+    // RHF publikuje puste błędy także na początku i końcu poprawnego wyszukiwania.
+    const validation = Object.keys(state.errors).length ? state : null;
+    return useMemo(() => <Body />, [Body, values, validation]);
+});
 
 export function FilterPanel<DataItemType extends RepositoryDataItem>({
     FilterBodyComponent,
@@ -168,7 +177,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     return (
         <FormProvider value={formMethods}>
             <Form onSubmit={submit}>
-                <FilterBodyComponent />
+                <FilterFields Body={FilterBodyComponent} />
                 {error && (
                     <Alert variant="danger" onClose={() => setError(null)} dismissible>
                         {error}

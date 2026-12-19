@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import { useFormContext } from "../../Modals/FormContext";
+import { ProjectSelector } from "../../Modals/CommonFormComponents/BussinesObjectSelectors";
 import { isolateRepositories, items, mount, repository, snapshot } from "./tests/table";
 import { FilterPanel } from "./FilterPanel";
 import { FilterableTableContext } from "./FilterableTableContext";
@@ -24,6 +25,42 @@ beforeEach(() => {
     return isolateRepositories(skills, licenses);
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear(); });
+
+it("spinner i publikacja wyników nie renderują ponownie pól z podpowiedziami", async () => {
+    const renders = vi.fn();
+    function SearchFields() {
+        const { register, watch, formState: { errors } } = useFormContext();
+        return <>
+            <input aria-label="Fraza" {...register("text", { required: true })} />
+            {errors.text && <span>Podaj frazę</span>}
+            <span>Fraza: {watch("text") || "brak"}</span>
+            <React.Profiler id="project" onRender={renders}>
+                <ProjectSelector showValidationInfo={false} />
+            </React.Profiler>
+        </>;
+    }
+    let finish!: () => void;
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementationOnce(() => new Promise(resolve => {
+        finish = () => resolve(items(...Array.from({ length: 100 }, (_, i) => i + 1)));
+    }));
+    mount([], { FilterBodyComponent: SearchFields });
+    fireEvent.click(screen.getByText("Szukaj"));
+    await screen.findByText("Podaj frazę");
+    fireEvent.change(screen.getByLabelText("Fraza"), { target: { value: "abc" } });
+    await screen.findByText("Fraza: abc");
+    await waitFor(() => expect(screen.queryByText("Podaj frazę")).toBeNull());
+    renders.mockClear();
+    fireEvent.click(screen.getByText("Szukaj"));
+    await screen.findByRole("status", { hidden: true });
+    expect.soft(renders).not.toHaveBeenCalled();
+    renders.mockClear();
+    await act(async () => finish());
+    expect(screen.getByText("Wpis 100")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { hidden: true })).toBeNull();
+    expect(renders).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Wyczyść"));
+    expect(screen.getByText("Fraza: brak")).toBeInTheDocument();
+});
 
 it.each(["wynik", "błąd", "reset"])("jedna lista ignoruje starsze żądanie – %s", async mode => {
     let finish!: () => void;
