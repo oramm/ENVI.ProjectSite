@@ -42,9 +42,10 @@ async function flush() {
         emit();
         return;
     }
+    // Podczas oczekiwania na pierwszą odpowiedź mogą montować się plakietki z dalszych partii.
+    ids.forEach(id => inFlight.add(id));
     for (let start = 0; start < ids.length; start += BATCH_SIZE) {
         const chunk = ids.slice(start, start + BATCH_SIZE);
-        chunk.forEach((id) => inFlight.add(id));
         try {
             const { summary } = await SigningApi.summarizeSignatures(chunk);
             for (const id of chunk) cache.set(id, summary[String(id)] ?? null);
@@ -62,6 +63,10 @@ function request(letterId: number) {
     if (cache.has(letterId) || pending.has(letterId) || inFlight.has(letterId)) return;
     pending.add(letterId);
     if (timer === undefined) timer = setTimeout(flush, BATCH_DELAY_MS);
+}
+
+export function prepareLetterSignatures(letters: readonly { id: number; isOur?: boolean }[]) {
+    for (const letter of letters) if (letter.isOur) request(letter.id);
 }
 
 /** Po nowym podpisie: zapomnij wpis, a zamontowane plakietki same zapytają ponownie. */

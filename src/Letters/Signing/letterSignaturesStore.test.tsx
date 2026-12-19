@@ -1,9 +1,9 @@
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import MainSetup from "../../React/MainSetupReact";
 import { SigningApi } from "../../Signing/SigningApi";
-import { resetLetterSignaturesStore, useLetterSignatures } from "./letterSignaturesStore";
+import { prepareLetterSignatures, resetLetterSignaturesStore, useLetterSignatures } from "./letterSignaturesStore";
 
 function Probe() {
     const entry = useLetterSignatures(7);
@@ -22,6 +22,25 @@ describe("podpisy pism na liscie (DOSTEP-1)", () => {
         render(<Probe />);
         return spy;
     }
+
+    it("duży rejestr nie powtarza dalszej partii podczas oczekiwania na pierwsze 500 podpisów", async () => {
+        vi.useFakeTimers();
+        try {
+            let finish!: () => void;
+            const spy = lista("ENVI_EMPLOYEE");
+            spy.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ summary: {} }); }));
+            const records = Array.from({ length: 536 }, (_, i) => ({ id: i + 1, isOur: true }));
+            prepareLetterSignatures(records);
+            await vi.advanceTimersByTimeAsync(50);
+            prepareLetterSignatures(records);
+            await vi.advanceTimersByTimeAsync(50);
+            expect(spy).toHaveBeenCalledTimes(1);
+            await act(async () => finish());
+            expect(spy.mock.calls.map(([ids]) => ids.length)).toEqual([500, 36]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 
     it("rola zakresowa nie pyta serwera (trasa zamknieta, byłoby 403)", async () => {
         const spy = lista("ENVI_COOPERATOR");

@@ -5,6 +5,7 @@ import { RowProviders, useFilterableTableContext } from "./FilterableTableContex
 import { RowStructure } from "./FilterableTableTypes";
 import { TableRowContent } from "./FilterableTableRow";
 import ErrorBoundary from "../../Modals/ErrorBoundary";
+import { IncrementalRows, IncrementalOptions } from "./IncrementalRows";
 
 const FlatRow = React.memo(TableRowContent) as typeof TableRowContent;
 
@@ -36,6 +37,7 @@ function useLocalDay(enabled: boolean) {
 }
 
 export type ResultSetTableProps<DataItemType extends RepositoryDataItem> = {
+    incremental?: IncrementalOptions<DataItemType>;
     showTableHeader: boolean;
     onRowClick: (id: number, parentSectionId?: string) => void;
     filteredObjects?: DataItemType[];
@@ -49,15 +51,36 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     onRowClick,
     filteredObjects,
     isStriped = true,
+    incremental,
     parentSectionId,
 }: ResultSetTableProps<DataItemType>) {
-    const { objects, dataRevision, activeRowId, activeSectionId, tableStructure } = useFilterableTableContext<DataItemType>();
+    const { id, objects, dataRevision, activeRowId, activeSectionId, tableStructure } = useFilterableTableContext<DataItemType>();
     const objectsToShow = filteredObjects ?? objects;
     // Drzewa i dawny Provider bez rewizji zachowują pełne renderowanie.
     const memoized = dataRevision !== undefined && !parentSectionId && !filteredObjects;
     const TableRow = memoized ? FlatRow : TableRowContent;
     const localDay = useLocalDay(memoized);
     const select = React.useCallback((id: number) => onRowClick(id, parentSectionId), [onRowClick, parentSectionId]);
+
+    const renderRow = (dataObject: DataItemType, index: number) => {
+        const isActive = dataObject.id === activeRowId && (!parentSectionId || parentSectionId === activeSectionId);
+        const isStripedRow = isStriped && objectsToShow.length > 5 && index % 2 === 1;
+
+        return (
+            <ErrorBoundary key={dataObject.id}>
+                <div>
+                    <TableRow<DataItemType>
+                        dataRevision={dataRevision}
+                        localDay={localDay}
+                        dataObject={dataObject}
+                        isActive={isActive}
+                        isStriped={isStripedRow}
+                        onRowClick={select}
+                    />
+                </div>
+            </ErrorBoundary>
+        );
+    };
 
     return (
         <RowProviders>
@@ -74,25 +97,9 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                     </div>
                 )}
                 <div className="d-flex flex-column gap-2">
-                    {objectsToShow.map((dataObject, index) => {
-                        const isActive = dataObject.id === activeRowId && (!parentSectionId || parentSectionId === activeSectionId);
-                        const isStripedRow = isStriped && objectsToShow.length > 5 && index % 2 === 1;
-
-                        return (
-                            <ErrorBoundary key={dataObject.id}>
-                                <div>
-                                    <TableRow<DataItemType>
-                                        dataRevision={dataRevision}
-                                        localDay={localDay}
-                                        dataObject={dataObject}
-                                        isActive={isActive}
-                                        isStriped={isStripedRow}
-                                        onRowClick={select}
-                                    />
-                                </div>
-                            </ErrorBoundary>
-                        );
-                    })}
+                    {incremental ? (
+                        <IncrementalRows {...incremental} rows={objectsToShow} id={id} renderRow={renderRow} />
+                    ) : objectsToShow.map(renderRow)}
                 </div>
             </div>
         </RowProviders>

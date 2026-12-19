@@ -52,6 +52,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     onRowClick,
     externalUpdate = 0,
     refreshToken,
+    prepareIncrementalRows,
     shouldRetrieveDataBeforeEdit = false,
     specialRetrieveActionRoute,
     fixedCriteria,
@@ -65,6 +66,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     type Snapshot = FilterableTableSnapShot<LeafDataItemType>;
     const [storageWarning, setStorageWarning] = useState(false);
+    const [searchPending, setSearchPending] = useState(false);
+    const [resultNumber, setResultNumber] = useState(0);
     const [initial] = useState(() => loadSnapshot<LeafDataItemType>(
         snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
     ));
@@ -168,6 +171,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         setStorageWarning(false);
         const { activeRowId: candidate = 0, activeRowSectionId } = snapshot.current;
         const id = result ? synchronize(result, candidate) : candidate;
+        if (result && prepareIncrementalRows) setResultNumber(previous => previous + 1);
         if (result || isTree) appliedCriteria.current = next.criteria;
         if (cache) repository.saveToSessionStorage();
         return save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
@@ -436,6 +440,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                     <Row className="bg-light p-3 rounded-3 mb-3">
                         <FilterPanel<LeafDataItemType>
                             requests={requests}
+                            onSearchPending={prepareIncrementalRows && setSearchPending}
                             scope={scope}
                             initialCriteria={initial.criteria}
                             refresh={refreshToken === undefined ? undefined : { token: refreshToken, criteria: appliedCriteria.current }}
@@ -465,6 +470,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                                     {objects && `Znaleziono: ${objects.length} pozycji`}
                                 </p>
                                 <ResultSetTable<LeafDataItemType>
+                                    incremental={prepareIncrementalRows && { prepare: prepareIncrementalRows, searchPending, resultNumber }}
                                     showTableHeader={showTableHeader}
                                     onRowClick={handleRowClick}
                                 />

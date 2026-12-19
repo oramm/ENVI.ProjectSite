@@ -18,6 +18,7 @@ import {
 import { SignOurLetterPdfButton, UploadSignedLetterButton } from "../Signing/SigningRowActions";
 import MainSetup from "../../React/MainSetupReact";
 import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
+import { prepareLetterSignatures } from "../Signing/letterSignaturesStore";
 
 export default function LettersSearch({ title }: { title: string }) {
     useEffect(() => {
@@ -69,6 +70,7 @@ export default function LettersSearch({ title }: { title: string }) {
         <SendLetterProvider>
         <FilterableTable<OurLetterContract | IncomingLetterContract>
             id="contractsLetters"
+            prepareIncrementalRows={prepareLetterSignatures}
             title={title}
             FilterBodyComponent={LettersFilterBody}
             tableStructure={[

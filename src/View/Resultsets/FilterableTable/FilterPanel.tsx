@@ -29,13 +29,18 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     autoSearchOnReset = false,
     searchOnMount = false,
     requests: sharedRequests,
+    onSearchPending,
     scope,
     initialCriteria,
     refresh,
     saveSnapshot,
 }: FilterPanelProps<DataItemType>) {
     const [error, setError] = useState<string | null>(null);
-    const [isReady, setIsReady] = useState(true);
+    const [isReady, setReady] = useState(true);
+    function setIsReady(ready: boolean) {
+        setReady(ready);
+        onSearchPending?.(!ready);
+    }
     const { setObjects, id, setSections, snapshotMode, sectionsFilterHandlers } =
         useFilterableTableContext<DataItemType>();
 
@@ -98,6 +103,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
 
     function submit(event?: React.FormEvent) {
         const sequence = ++requests.sequence;
+        onSearchPending?.(true);
         return formMethods.handleSubmit(
             data => handleSubmitSearch(data, sequence),
             () => { if (active.current === requests && requests.sequence === sequence) setIsReady(true); }

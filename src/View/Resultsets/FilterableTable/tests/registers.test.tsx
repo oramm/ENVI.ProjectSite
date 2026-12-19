@@ -92,9 +92,11 @@ it("duży rejestr zachowuje kolejność 536 pism, pełny zapis i wybór od pierw
     expect(lettersRepository.items).toEqual(records);
     expect(registerSnapshot().storedObjects).toEqual(records);
     const first = screen.getByText("P-536");
+    expect(numbers()).toEqual(records.slice(0, 30).map(item => item.number));
     fireEvent.click(first);
     expect(lettersRepository.currentItems[0].id).toBe(536);
-    await screen.findByText("P-1", {}, { timeout: 10000 });
+    const list = first.closest(".row")!.parentElement!.parentElement!;
+    await waitFor(() => expect(list.childElementCount).toBe(536), { timeout: 10000 });
     expect(numbers()).toEqual(records.map(item => item.number));
     expect(first.closest(".row")).toHaveClass("bg-primary");
     for (const id of [268, 1]) {
@@ -106,9 +108,16 @@ it("duży rejestr zachowuje kolejność 536 pism, pełny zapis i wybór od pierw
 
 it("duży rejestr po kolejnym wyszukaniu nie dopisuje starych wierszy", async () => {
     vi.useFakeTimers();
+    const mark = vi.fn();
+    vi.stubGlobal("performance", { now: () => Date.now(), mark });
     const records = letters(Array.from({ length: 90 }, (_, i) => i + 1));
     const view = open(<React.StrictMode><LettersSearch title="Pisma" /></React.StrictMode>, "contractsLetters", records);
     try {
+        expect(numbers()).toHaveLength(30);
+        expect(mark.mock.calls).toEqual([["contractsLetters:firstScreenReady"]]);
+        await act(async () => vi.advanceTimersByTimeAsync(60));
+        expect(numbers().length).toBeGreaterThan(30);
+        expect(numbers().length).toBeLessThan(90);
         let finish!: () => void;
         transport.mockImplementation(async url => url.endsWith("/contractsLetters")
             ? new Promise(resolve => { finish = () => resolve(letters([100])); }) : []);
@@ -120,6 +129,10 @@ it("duży rejestr po kolejnym wyszukaniu nie dopisuje starych wierszy", async ()
         await act(async () => vi.advanceTimersByTimeAsync(500));
         expect(numbers()).toEqual(["P-100"]);
         expect(registerSnapshot().storedObjects).toEqual(letters([100]));
+        expect(mark.mock.calls).toEqual([
+            ["contractsLetters:firstScreenReady"], ["contractsLetters:firstScreenReady"],
+            ["contractsLetters:allRowsMounted"],
+        ]);
     } finally {
         view.unmount();
         vi.useRealTimers();
@@ -134,7 +147,8 @@ it("duży rejestr w StrictMode zachowuje jedno zapytanie o podpisy i zastępuje 
     });
     const view = open(<React.StrictMode><LettersSearch title="Pisma" /></React.StrictMode>, "contractsLetters", records);
     try {
-        expect((await screen.findByText("podpisane")).closest(".row")).toHaveTextContent("P-80");
+        expect(numbers()).toHaveLength(30);
+        expect((await screen.findByText("podpisane", {}, { timeout: 5000 })).closest(".row")).toHaveTextContent("P-80");
         expect(summary.mock.calls).toEqual([[records.filter(item => item.isOur).map(item => item.id)]]);
         fireEvent.click(screen.getByText("P-80"));
         transport.mockImplementation(async url => url.endsWith("/contractsLetters") ? letters([99]) : []);

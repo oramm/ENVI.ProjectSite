@@ -42,6 +42,8 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     externalUpdate?: number;
     /** Zmiana sygnału ponawia ostatnie zastosowane wyszukiwanie bez resetu pól filtra. */
     refreshToken?: number;
+    /** Włącza montowanie porcjami. Zależności wierszy pobieramy dla całego wyniku. */
+    prepareIncrementalRows?: (rows: DataItemType[]) => void;
     shouldRetrieveDataBeforeEdit?: boolean;
     specialRetrieveActionRoute?: string;
     fixedCriteria?: FieldValues;
@@ -67,6 +69,7 @@ export type FilterableTableSnapShot<DataItemType extends RepositoryDataItem = Re
 
 export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> = {
     requests?: { sequence: number; stopSpinner: () => void };
+    onSearchPending?: (pending: boolean) => void;
     scope?: string;
     initialCriteria?: FieldValues;
     refresh?: { token: number; criteria: FieldValues };
