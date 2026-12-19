@@ -6,6 +6,33 @@ import ToolsDate from "./Tools/ToolsDate";
 import ToolsFetch from "./Tools/ToolsFetch";
 import { assertNewWorkAllowed } from "../TasksGlobal/ConsolidationWorkGuard";
 
+/**
+ * Panel zatwierdza wynik dopiero po sprawdzeniu zakresu. Także nadpisane metody
+ * POST mapują dane przez this.items i same decydują o zapisie do pamięci.
+ * Pozostałe pola (np. kryteria wysłane przez ekran) zachowują zwykłą semantykę.
+ */
+export async function fetchTableRows<T extends RepositoryDataItem>(
+    repository: RepositoryReact<T>, criteria: object, pendingRequests: RepositoryReact<T>["pendingRequests"]
+) {
+    let cache = false;
+    const local = { items: [] as T[], currentItems: [] as T[] };
+    const request = new Proxy(repository, {
+        get(target, key, receiver) {
+            if (key === "items" || key === "currentItems") return local[key];
+            if (key === "pendingRequests") return pendingRequests;
+            if (key === "saveToSessionStorage") return () => { cache = true; };
+            return Reflect.get(target, key, receiver);
+        },
+        set(target, key, value) {
+            if (key !== "items" && key !== "currentItems") return Reflect.set(target, key, value);
+            local[key] = value;
+            return true;
+        },
+    });
+    const rows: T[] = await request.loadItemsFromServerPOST([criteria]);
+    return { rows, cache };
+}
+
 export default class RepositoryReact<DataItemType extends RepositoryDataItem = RepositoryDataItem> {
     actionRoutes: ActionRoutes;
     items: DataItemType[];

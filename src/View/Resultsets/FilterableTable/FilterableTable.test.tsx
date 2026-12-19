@@ -319,6 +319,41 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
         expect(snapshot().storedObjects).toEqual(rows);
     });
 
+    it("odmontowanie unieważnia wyszukanie przed mutacją repozytorium", async () => {
+        let finish!: (rows: Item[]) => void;
+        const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockReturnValue(new Promise(resolve => { finish = resolve; }));
+        const { repo, unmount } = mount(items(3), filter);
+        fireEvent.click(screen.getByText("Wpis 3"));
+        const selected = repo.currentItems[0];
+        const saved = snapshot();
+        fireEvent.click(screen.getByText("Szukaj"));
+        await waitFor(() => expect(transport).toHaveBeenCalledTimes(1));
+        unmount();
+        await act(async () => finish(items(1)));
+        expect(repo.items[0]).toBe(selected);
+        expect(repo.currentItems[0]).toBe(selected);
+        expect(snapshot()).toEqual(saved);
+        expect(sessionStorage.getItem(repo.name)).toBeNull();
+    });
+
+    it("po powrocie A → B → A identyczne zapytanie nie przejmuje poprzedniej odpowiedzi", async () => {
+        let finish!: (rows: Item[]) => void;
+        const pending = new Promise<Item[]>(resolve => { finish = resolve; });
+        const fresh = items(2);
+        const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockReturnValueOnce(pending).mockResolvedValue(fresh);
+        const { update, repo } = mount([], { ...filter, fixedCriteria: { scope: "A" } });
+        fireEvent.click(screen.getByText("Szukaj"));
+        await waitFor(() => expect(transport).toHaveBeenCalledTimes(1));
+        update({ fixedCriteria: { scope: "B" } });
+        update({ fixedCriteria: { scope: "A" } });
+        fireEvent.click(screen.getByText("Szukaj"));
+        await screen.findByText("Wpis 2");
+        expect(transport).toHaveBeenCalledTimes(2);
+        await act(async () => finish(items(1)));
+        expect(repo.items[0]).toBe(fresh[0]);
+        expect(snapshot().storedObjects).toEqual(fresh);
+    });
+
     async function startSearches() {
         let finishA!: (rows: Item[]) => void;
         let finishB!: (rows: Item[]) => void;
@@ -336,15 +371,18 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
     }
 
     // N (commit 4a) – spóźnione A nie może zmieniać żadnej części stanu B.
-    it("odpowiedź A przed końcem B przedwcześnie wyłącza ładowanie (N, commit 4a)", async () => {
-        const { finishA, finishB } = await startSearches();
+    it("odpowiedź A przed końcem B nie wyłącza ładowania i nie publikuje danych", async () => {
+        const { repo, finishA, finishB } = await startSearches();
         await act(async () => finishA(items(1)));
-        expect(screen.queryByRole("status", { hidden: true })).toBeNull();
+        expect(screen.queryByRole("status", { hidden: true })).toBeInTheDocument();
+        expect(screen.queryByText("Wpis 1")).toBeNull();
+        expect(repo.items).toEqual([]);
+        expect(snapshot()).toBeNull();
         await act(async () => finishB(items(2)));
         expect(row("Wpis 2")).toBeInTheDocument();
     });
 
-    it("transport A kończy się po B i nadpisuje również rzeczywiste repozytorium", async () => {
+    it("transport A kończy się po B i nie zmienia widoku, repozytorium ani pamięci", async () => {
         const { repo, finishA, finishB } = await startSearches();
         const newer = items(2);
         const loading = () => screen.queryByRole("status", { hidden: true });
@@ -355,13 +393,15 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
         expect(repo.currentItems[0]).toBe(newer[0]);
         expect(row("Wpis 2")).toHaveClass("bg-primary");
         expect(snapshot()).toMatchObject({ criteria: { scope: "B" }, activeRowId: 2, storedObjects: newer });
-        const older = items(1);
-        await act(async () => finishA(older));
-        expect(row("Wpis 1")).toHaveClass("row-hover");
-        expect(screen.queryByText("Wpis 2")).toBeNull();
-        expect(repo.items[0]).toBe(older[0]);
-        expect(repo.currentItems).toEqual([]);
-        expect(snapshot()).toMatchObject({ criteria: { scope: "A" }, storedObjects: older });
+        const cache = sessionStorage.getItem(repo.name);
+        const saved = snapshot();
+        await act(async () => finishA(items(1)));
+        expect(screen.queryByText("Wpis 1")).toBeNull();
+        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        expect(repo.items[0]).toBe(newer[0]);
+        expect(repo.currentItems[0]).toBe(newer[0]);
+        expect(snapshot()).toEqual(saved);
+        expect(sessionStorage.getItem(repo.name)).toBe(cache);
         expect(loading()).toBeNull();
     });
 });

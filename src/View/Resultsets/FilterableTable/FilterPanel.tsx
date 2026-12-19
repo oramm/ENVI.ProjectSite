@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
 import { FieldValues, useForm } from "react-hook-form";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
+import { fetchTableRows } from "../../../React/RepositoryReact";
 import { FormProvider } from "../../Modals/FormContext";
 import { useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableSnapShot, FilterPanelProps } from "./FilterableTableTypes";
@@ -23,7 +24,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
 }: FilterPanelProps<DataItemType>) {
     const [error, setError] = useState<string | null>(null);
     const [isReady, setIsReady] = useState(true);
-    const { setObjects, id, sections, setSections, snapshotMode, sectionsFilterHandlers } =
+    const { setObjects, id, setSections, snapshotMode, sectionsFilterHandlers } =
         useFilterableTableContext<DataItemType>();
 
     const formMethods = useForm({
@@ -35,6 +36,16 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     const snapshotName = `filtersableTableSnapshot_${id}`;
     const effectiveFixedCriteria = fixedCriteria ?? EMPTY_FIXED_CRITERIA;
     const fixedCriteriaKey = JSON.stringify(effectiveFixedCriteria);
+
+    // Osobna mapa również przy powrocie A → B → A z identycznym zapytaniem.
+    const requests = useMemo(() => new Map<string, Promise<any>>(), [id, repository, fixedCriteriaKey]);
+    const active = useRef<typeof requests | null>(null);
+    useLayoutEffect(() => {
+        active.current = requests;
+        setIsReady(true);
+        setError(null);
+        return () => { active.current = null; };
+    }, [requests]);
 
     const { reset } = formMethods;
 
@@ -73,42 +84,35 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         }
     }
 
-    async function handleSubmitSearchFlat(data: FieldValues) {
-        setIsReady(false);
-        setError(null); // Resetowanie stanu błędu przed nowym żądaniem
-        try {
-            const criteria = mergeFixedCriteria(data);
-            const result = (await repository.loadItemsFromServerPOST([criteria])) as DataItemType[];
-            setObjects(result);
-            saveSnapshotToStorage(criteria, result);
-        } catch (err) {
-            if (err instanceof Error)
-                setError(err.message || "Wystąpił błąd podczas ładowania danych. Spróbuj ponownie.");
-        } finally {
-            setIsReady(true);
-        }
-    }
-
-    async function handleSubmitSearchSections(data: FieldValues) {
-        if (!sectionsFilterHandlers) return;
+    async function handleSubmitSearch(data: FieldValues) {
+        const current = () => active.current === requests;
+        if (!current()) return;
         setIsReady(false);
         setError(null);
         try {
             const criteria = mergeFixedCriteria(data);
-            const newSections = await sectionsFilterHandlers.onSubmitSections(criteria);
-            setSections(newSections);
-            saveSnapshotToStorage(criteria);
+            if (sectionsFilterHandlers) {
+                const newSections = await sectionsFilterHandlers.onSubmitSections(criteria);
+                if (!current()) return;
+                setSections(newSections);
+                saveSnapshotToStorage(criteria);
+            } else {
+                const { rows, cache } = await fetchTableRows(repository, criteria, requests);
+                if (!current()) return;
+                if (!saveSnapshot) {
+                    repository.items = rows;
+                    repository.currentItems = [];
+                }
+                setObjects(rows);
+                saveSnapshotToStorage(criteria, rows);
+                if (cache) repository.saveToSessionStorage();
+            }
         } catch (err) {
-            if (err instanceof Error)
+            if (current() && err instanceof Error)
                 setError(err.message || "Wystąpił błąd podczas ładowania danych. Spróbuj ponownie.");
         } finally {
-            setIsReady(true);
+            if (current()) setIsReady(true);
         }
-    }
-
-    async function handleSubmitSearch(data: FieldValues) {
-        if (sectionsFilterHandlers) return handleSubmitSearchSections(data);
-        return handleSubmitSearchFlat(data);
     }
 
     // Listy słownikowe ładują się same: dane mają być widoczne od razu po wejściu,
@@ -141,7 +145,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         }
 
         if (autoSearchOnReset) {
-            await handleSubmitSearchFlat(resetValues);
+            await handleSubmitSearch(resetValues);
             return;
         }
 

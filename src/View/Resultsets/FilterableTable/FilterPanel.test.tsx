@@ -221,7 +221,7 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
     });
 
     // N (commit 4a) – zachować B po odpowiedzi A. Integracja w FilterableTable.test.tsx.
-    it("spóźniona odpowiedź poprzedniego zakresu nadpisuje nowsze wyniki i snapshot", async () => {
+    it("spóźniona odpowiedź poprzedniego zakresu zachowuje nowsze wyniki i snapshot", async () => {
         const repository = makeRepositoryMock([{ id: 2 }]);
         let finish!: (rows: { id: number }[]) => void;
         repository.loadItemsFromServerPOST.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
@@ -235,7 +235,8 @@ describe("FilterPanel – kryteria, zapis i ponowienie", () => {
         await waitFor(() => expect(context.setObjects).toHaveBeenCalledWith([{ id: 2 }]));
         expect(saved().criteria.scope).toBe("B");
         await act(async () => finish([{ id: 1 }]));
-        expect(context.setObjects).toHaveBeenLastCalledWith([{ id: 1 }]);
-        expect(saved().criteria.scope).toBe("A");
+        expect(context.setObjects).toHaveBeenCalledTimes(1);
+        expect(context.setObjects).toHaveBeenLastCalledWith([{ id: 2 }]);
+        expect(saved().criteria.scope).toBe("B");
     });
 });

@@ -26,8 +26,9 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
         setInstance({ repository: props.repository, version: instance.version + 1 });
         return null;
     }
-    const key = JSON.stringify([props.id, props.snapshotScope, instance.version]);
-    return <TableInstance key={key} {...props} scope={dataScope(props)} />;
+    const scope = dataScope(props);
+    const key = JSON.stringify([props.id, scope, instance.version]);
+    return <TableInstance key={key} {...props} scope={scope} />;
 }
 
 function TableInstance<LeafDataItemType extends RepositoryDataItem>({
