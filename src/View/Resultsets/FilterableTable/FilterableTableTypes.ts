@@ -1,3 +1,4 @@
+import type { PsAppearance } from "../../psAppearance";
 import { FieldValues } from "react-hook-form";
 import type { IncrementalOptions } from "./IncrementalRows";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
@@ -10,6 +11,7 @@ export type SnapshotMode = "criteria+objects" | "criteria-only";
 
 /** props komponentu akcji wiersza renderowanego w RowActionMenu (obok ikony edycji) */
 export type RowActionMenuItemProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
+    appearance?: PsAppearance;
     dataObject: DataItemType;
     layout: "vertical" | "horizontal";
 };
@@ -21,6 +23,7 @@ export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = Rep
 };
 
 export type FilterableTableProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
+    appearance?: PsAppearance;
     id: string;
     /** Rozróżnia ekrany korzystające z tego samego id i repozytorium. */
     snapshotScope?: string;

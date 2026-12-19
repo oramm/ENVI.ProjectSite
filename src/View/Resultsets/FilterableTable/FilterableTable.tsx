@@ -34,6 +34,7 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
 function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     scope,
     snapshotScope,
+    appearance = "legacy",
     id,
     title,
     showTableHeader = true,
@@ -381,6 +382,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     return (
         <FilterableTableProvider<LeafDataItemType>
             id={id}
+            appearance={appearance}
             objects={objects}
             dataRevision={dataRevision}
             activeRowId={activeRowId}

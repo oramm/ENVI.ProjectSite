@@ -297,9 +297,9 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         expect(screen.getByText(path)).toBeInTheDocument();
     });
 
-    it("klik i dwuklik w portalu nie wybierają ponownie ani nie nawigują", async () => {
+    it.each(["legacy", "ps"] as const)("klik i dwuklik w portalu nie wybierają ponownie ani nie nawigują (%s)", async appearance => {
         const onRowClick = vi.fn();
-        mount(items(2), { onRowClick, isCopyable: true, selectedObjectRoute: "wpisy", RowActionMenuComponents: [Path] });
+        mount(items(2), { appearance, onRowClick, isCopyable: true, selectedObjectRoute: "wpisy", RowActionMenuComponents: [Path] });
         select();
         fireEvent.click(icon("copy")!);
         const title = await screen.findByText("Kopiowanie Wpis 2");
@@ -308,5 +308,77 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         fireEvent.doubleClick(title);
         expect(onRowClick).not.toHaveBeenCalled();
         expect(screen.getByText("/")).toBeInTheDocument();
+    });
+});
+
+describe("FilterableTableRow – wygląd", () => {
+    it("domyślny i jawny legacy mają identyczny DOM, zmiana na ps odświeża wiersze", () => {
+        const { update } = mount(items(1, 2, 3, 4, 5, 6));
+        const legacy = row("Wpis 2")!.outerHTML;
+        expect(row("Wpis 2")).toHaveClass("p-3", "shadow-sm", "bg-light", "row-hover");
+        update({ appearance: "legacy" });
+        expect(row("Wpis 2")!.outerHTML).toBe(legacy);
+        update({ appearance: "ps" });
+        expect(row("Wpis 1")).toHaveClass("tw-bg-ps-surface", "hover:tw-bg-ps-surface-hover");
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-subtle", "tw-py-ps-12", "tw-border-solid");
+        select();
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected", "tw-border-l-ps-primary");
+        for (const name of ["Wpis 1", "Wpis 2"]) {
+            for (const cls of ["p-3", "shadow-sm", "bg-light", "bg-primary", "rounded", "mx-0", "row-hover"])
+                expect(row(name)).not.toHaveClass(cls);
+        }
+        expect(row("Wpis 2")).not.toHaveClass("hover:tw-bg-ps-surface-hover");
+    });
+
+    it.each(["Enter", " "])("natywny wybór z klawiatury (%s) i link do szczegółów", key => {
+        const onRowClick = vi.fn();
+        mount(items(1, 2), { appearance: "ps", onRowClick, selectedObjectRoute: "wpisy", RowActionMenuComponents: [Path] });
+        const button = screen.getByRole("button", { name: "Wybierz wiersz 2", pressed: false });
+        expect(button).toBeInstanceOf(HTMLButtonElement);
+        expect(button).toHaveAttribute("type", "button");
+        expect(button).toHaveClass("focus-visible:tw-outline-ps-focus");
+        button.focus();
+        // jsdom nie generuje natywnego kliknięcia z klawisza.
+        expect(fireEvent.keyDown(button, { key })).toBe(true);
+        if (key === "Enter") fireEvent.click(button, { detail: 0 });
+        expect(fireEvent.keyUp(button, { key })).toBe(true);
+        if (key === " ") fireEvent.click(button, { detail: 0 });
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute("aria-pressed", "true");
+        const link = screen.getByRole("link", { name: "Szczegóły wiersza 2" });
+        expect(link).toHaveAttribute("href", "/wpisy/2");
+        fireEvent.click(link);
+        expect(screen.getByText("/wpisy/2")).toBeInTheDocument();
+        expect(onRowClick).toHaveBeenCalledTimes(1);
+        expect(onRowClick).toHaveBeenCalledWith(items(2)[0]);
+    });
+
+    it("przekazuje ps do akcji i modali, ujawnia stan menu i blokuje edycję", () => {
+        const onRowClick = vi.fn();
+        const record = { ...items(2)[0], _gdFolderUrl: "/folder", _documentOpenUrl: "/dokument" };
+        mount([record], { appearance: "ps", onRowClick, isCopyable: true,
+            RowActionMenuComponents: [({ appearance }) => <span>Akcja {appearance}</span>],
+            EditButtonComponent: ({ modalProps, buttonProps }) => <GeneralEditModalButton<Item>
+                buttonProps={{ ...buttonProps, buttonIsDisabled: true }}
+                modalProps={{ ...modalProps, repository: modalProps.repository!, ModalBodyComponent: NameField, modalTitle: "Edycja" }} />,
+        });
+        expect(screen.queryByRole("button", { name: "Kopiuj" })).toBeNull();
+        select();
+        for (const name of ["Folder na Dysku Google", "Dokument na Dysku Google"]) {
+            expect(screen.getByRole("link", { name })).toHaveClass("focus-visible:tw-outline-ps-focus");
+        }
+        expect(screen.getByText("Akcja ps")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Kopiuj" })).toBeEnabled();
+        const edit = screen.getByRole("button", { name: "Edytuj" });
+        expect(edit).toBeDisabled();
+        edit.click();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        const toggle = screen.getByRole("button", { name: "Więcej działań", expanded: false });
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
+        expect(screen.getByRole("button", { name: "Usuń" })).toBeEnabled();
+        fireEvent.click(toggle);
+        expect(screen.queryByRole("button", { name: "Usuń" })).toBeNull();
+        expect(onRowClick).toHaveBeenCalledTimes(1);
     });
 });

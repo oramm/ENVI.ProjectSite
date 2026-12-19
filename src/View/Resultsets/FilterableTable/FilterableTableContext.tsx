@@ -1,3 +1,4 @@
+import type { PsAppearance } from "../../psAppearance";
 import React, { createContext } from "react";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -7,6 +8,7 @@ import { SectionsFilterHandlers, SnapshotMode } from "./FilterableTableTypes";
 import { SectionNode } from "./Section";
 
 type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
+    appearance?: PsAppearance;
     id: string;
     objects: DataItemType[];
     dataRevision?: number;
@@ -102,6 +104,7 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
     EditButtonComponent,
     RowActionMenuComponents,
     isDeletable = true,
+    appearance,
     isCopyable = false,
     externalUpdate,
     shouldRetrieveDataBeforeEdit = false,
@@ -142,6 +145,7 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
                 EditButtonComponent,
                 RowActionMenuComponents,
                 isDeletable,
+                appearance,
                 isCopyable,
                 externalUpdate,
                 shouldRetrieveDataBeforeEdit,
@@ -168,7 +172,7 @@ export function useFilterableTableContext<Item extends RepositoryDataItem>() {
 
 type RowConfig<Item extends RepositoryDataItem> = Pick<FilterableTableContextProps<Item>,
     "repository" | "tableStructure" | "selectedObjectRoute" | "EditButtonComponent" |
-    "RowActionMenuComponents" | "isDeletable" | "isCopyable" | "shouldRetrieveDataBeforeEdit" |
+    "appearance" | "RowActionMenuComponents" | "isDeletable" | "isCopyable" | "shouldRetrieveDataBeforeEdit" |
     "specialRetrieveActionRoute">;
 type RowActions<Item extends RepositoryDataItem> = Pick<FilterableTableContextProps<Item>,
     "handleEditObject" | "handleCopyObject" | "handleDeleteObject">;
@@ -180,13 +184,13 @@ const Actions = createContext<RowActions<RepositoryDataItem> | null>(null);
 // Tylko adapter i kontener wyników śledzą wybór, komórki dostają operacje.
 export function RowProviders({ children }: React.PropsWithChildren) {
     const { repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
-        isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute,
+        appearance, isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute,
         handleEditObject, handleCopyObject, handleDeleteObject } = useFilterableTableContext();
     const config = React.useMemo(() => ({
         repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
-        isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute,
+        appearance, isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute,
     }), [repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
-        isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute]);
+        appearance, isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute]);
     const actions = React.useMemo(() => ({
         handleEditObject, handleCopyObject, handleDeleteObject,
     }), [handleEditObject, handleCopyObject, handleDeleteObject]);

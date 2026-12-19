@@ -109,15 +109,16 @@ export function SuccessToast({ header = "Sukces", message, show, onClose, bg }: 
 }
 
 export type IconProps = {
+    appearance?: PsAppearance;
     layout?: "horizontal" | "vertical";
     folderUrl: string;
 };
 
-export function GDFolderIconLink({ folderUrl, layout = "vertical" }: IconProps) {
+export function GDFolderIconLink({ folderUrl, appearance, layout = "vertical" }: IconProps) {
     const className = layout === "vertical" ? "icon icon-vertical" : "icon icon-horizontal";
     return (
-        <a href={folderUrl} target="_blank" rel="noopener noreferrer">
-            <img src={GDFolderIcon} alt="Dysk Google" className={className} />
+        <a href={folderUrl} target="_blank" rel="noopener noreferrer" className={appearance === "ps" ? psIconButtonBase : undefined}>
+            <img src={GDFolderIcon} alt={appearance === "ps" ? "Folder na Dysku Google" : "Dysk Google"} className={appearance === "ps" ? "icon" : className} />
         </a>
     );
 }
@@ -141,11 +142,11 @@ export function MenuIconLink({ folderUrl, layout = "vertical" }: IconProps) {
     );
 }
 
-export function GDDocFileIconLink({ folderUrl, layout = "vertical" }: IconProps) {
+export function GDDocFileIconLink({ folderUrl, appearance, layout = "vertical" }: IconProps) {
     const className = layout === "vertical" ? "icon icon-vertical" : "icon icon-horizontal";
     return (
-        <a href={folderUrl} target="_blank">
-            <img src={GDDocFileIcon} alt="Dysk Google" className={className} />
+        <a href={folderUrl} target="_blank" className={appearance === "ps" ? psIconButtonBase : undefined}>
+            <img src={GDDocFileIcon} alt={appearance === "ps" ? "Dokument na Dysku Google" : "Dysk Google"} className={appearance === "ps" ? "icon" : className} />
         </a>
     );
 }
@@ -157,6 +158,7 @@ type GeneralIconButtonProps = SpecificIconButtonProps & {
     title?: string;
     /** nazwa przycisku w wygladzie ps, gdy brak title */
     psLabel?: string;
+    expanded?: boolean;
     /** tylko wyglad ps (natywny przycisk); dotychczasowy span nie ma stanu wylaczonego i go nie dostaje */
     disabled?: boolean;
 };
@@ -167,7 +169,7 @@ export type SpecificIconButtonProps = {
     appearance?: PsAppearance;
 };
 
-function IconButton({ icon, layout, onClick, className, title, appearance = "legacy", psLabel, disabled }: GeneralIconButtonProps) {
+function IconButton({ icon, layout, onClick, className, title, appearance = "legacy", psLabel, disabled, expanded }: GeneralIconButtonProps) {
     if (appearance === "ps") {
         // Natywny przycisk: Enter i Spacja dzialaja, dostepna nazwa z title albo psLabel, ikona dekoracyjna (aria-hidden z FontAwesomeIcon).
         return (
@@ -180,6 +182,7 @@ function IconButton({ icon, layout, onClick, className, title, appearance = "leg
                 }}
                 className={psIconButton}
                 title={title ?? psLabel}
+                aria-expanded={expanded}
                 aria-label={title ?? psLabel}
             >
                 <FontAwesomeIcon icon={icon} size="lg" aria-hidden="true" />
@@ -260,9 +263,9 @@ export function PermissionsIconButton({ layout, onClick, appearance }: SpecificI
     return <IconButton appearance={appearance} psLabel="Uprawnienia" icon={faUserShield} layout={layout} onClick={onClick} className="text-success" />;
 }
 
-export function MenuExpandIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
+export function MenuExpandIconButton({ layout, onClick, appearance, expanded }: SpecificIconButtonProps & { expanded?: boolean }) {
     const icon = layout === "vertical" ? faEllipsisV : faEllipsisH;
-    return <IconButton appearance={appearance} psLabel="Więcej działań" icon={icon} layout={layout} onClick={onClick} className="text-secondary" />;
+    return <IconButton appearance={appearance} expanded={expanded} psLabel="Więcej działań" icon={icon} layout={layout} onClick={onClick} className="text-secondary" />;
 }
 
 export function MapIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { PsAppearance, psButtonClass } from "../../psAppearance";
+import { Link, useNavigate } from "react-router-dom";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { GeneralDeleteModalButton, GeneralCopyModalButton } from "../../Modals/GeneralModalButtons";
@@ -41,6 +42,7 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
     const navigate = useNavigate();
     const { handleEditObject, handleCopyObject, handleDeleteObject } = useRowActions<DataItemType>();
     const {
+        appearance,
         selectedObjectRoute,
         tableStructure,
         EditButtonComponent,
@@ -51,6 +53,9 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
         shouldRetrieveDataBeforeEdit,
         specialRetrieveActionRoute,
     } = useRowConfig<DataItemType>();
+
+    const ps = appearance === "ps";
+    const details = ps && selectedObjectRoute ? buildDetailsPath(selectedObjectRoute, dataObject.id) : "";
 
     function tdBodyRender(columnStructure: RowStructure<DataItemType>, dataObject: DataItemType) {
         if (columnStructure.objectAttributeToShow !== undefined) {
@@ -64,7 +69,9 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
     // React bubbluje syntetyczne eventy przez drzewo komponentów, nie DOM — klik w modalu
     // (Portal, poza wierszem w DOM) trafiłby tu mimo braku realnego zawierania.
     function isRealRowClick(e: React.SyntheticEvent) {
-        return e.currentTarget.contains(e.target as Node);
+        const target = e.target as Element;
+        return e.currentTarget.contains(target) &&
+            (!ps || !target.closest("button, a, input, select, textarea, [role='button']"));
     }
 
     return (
@@ -79,19 +86,34 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
                 const target = buildDetailsPath(selectedObjectRoute, dataObject.id);
                 if (target) navigate(target, { state: { repository } });
             }}
-            className={`${getRowClass({ isActive, isStriped })}`}
+            className={getRowClass({ isActive, isStriped, appearance })}
         >
             {tableStructure.map((column, index) => {
                 const key = String(column.objectAttributeToShow || index);
-                // xs jest nadpisywane celowo: 11/12 dla isActive (rezerwacja dla RowActionMenu), 12/12 dla inactive
                 return (
-                    <Col key={key} {...getColSize(column)} xs={isActive ? 11 : 12}>
+                    <Col key={key} {...getColSize(column)} xs={!ps && isActive ? 11 : 12}
+                        className={ps ? "tw-min-w-0 tw-break-words" : undefined}>
+                        {ps && index === 0 && (
+                            <div className="tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-8">
+                                <button type="button" className={psButtonClass("outline-primary", { active: isActive })}
+                                    aria-label={`Wybierz wiersz ${dataObject.id}`} aria-pressed={isActive}
+                                    onClick={() => onRowClick(dataObject.id)}>
+                                    Wybierz
+                                </button>
+                                {details && (
+                                    <Link to={details} state={{ repository }} aria-label={`Szczegóły wiersza ${dataObject.id}`}
+                                        className="tw-inline-flex tw-items-center tw-text-ps-primary-outline hover:tw-text-ps-primary-outline-hover focus-visible:tw-outline focus-visible:tw-outline-ps focus-visible:tw-outline-ps-focus focus-visible:tw-outline-offset-ps">
+                                        Szczegóły
+                                    </Link>
+                                )}
+                            </div>
+                        )}
                         {tdBodyRender(column, dataObject)}
                     </Col>
                 );
             })}
             {isActive && (
-                <Col xs="1">
+                <Col xs="1" className={ps ? "tw-min-w-ps-touch" : undefined}>
                     <div className="d-flex justify-content-center">
                         {" "}
                         <RowActionMenu
@@ -147,8 +169,9 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
     specialRetrieveActionRoute,
     submenuItems = [],
 }: RowActionMenuProps<DataItemType>) {
-    const { repository: tableRepository } = useFilterableTableContext<DataItemType>();
+    const { repository: tableRepository, appearance } = useFilterableTableContext<DataItemType>();
     const repository = sectionRepository || tableRepository;
+    const buttonProps = appearance === "ps" ? { layout, appearance } : { layout };
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
 
     // Oblicz isDeletable - może być boolean lub funkcja
@@ -161,13 +184,15 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
 
     return (
         <div
+            role={appearance === "ps" ? "group" : undefined}
+            aria-label={appearance === "ps" ? `Działania wiersza ${dataObject.id}` : undefined}
             className={`d-flex ${
                 layout === "vertical" ? "flex-column align-items-start" : "flex-row align-items-center"
             }`}
         >
-            {dataObject._gdFolderUrl && <GDFolderIconLink layout={layout} folderUrl={dataObject._gdFolderUrl} />}
+            {dataObject._gdFolderUrl && <GDFolderIconLink {...buttonProps} folderUrl={dataObject._gdFolderUrl} />}
             {dataObject._documentOpenUrl && (
-                <GDDocFileIconLink layout={layout} folderUrl={dataObject._documentOpenUrl} />
+                <GDDocFileIconLink {...buttonProps} folderUrl={dataObject._documentOpenUrl} />
             )}{" "}
             {EditButtonComponent && handleEditObject && (
                 <EditButtonComponent
@@ -178,11 +203,11 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
                         specialRetrieveActionRoute,
                         repository: repository as RepositoryReact<any>,
                     }}
-                    buttonProps={{ layout }}
+                    buttonProps={buttonProps}
                 />
             )}{" "}
             {rowActionMenuComponents.map((RowActionComponent, index) => (
-                <RowActionComponent key={index} dataObject={dataObject} layout={layout} />
+                <RowActionComponent key={index} dataObject={dataObject} {...buttonProps} />
             ))}
             {isCopyable && handleCopyObject && (
                 <CopyModalButton
@@ -191,12 +216,12 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
                         initialData: dataObject,
                         repository: repository as RepositoryReact<DataItemType>,
                     }}
-                    buttonProps={{ layout }}
+                    buttonProps={buttonProps}
                 />
             )}
             {showMenuExpand && (
                 <>
-                    <MenuExpandIconButton layout={layout} onClick={toggleMenu} />
+                    <MenuExpandIconButton {...buttonProps} expanded={isMenuExpanded} onClick={toggleMenu} />
                     {isMenuExpanded && (
                         <>
                             {canDelete && handleDeleteObject && (
@@ -206,11 +231,11 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
                                         initialData: dataObject,
                                         repository,
                                     }}
-                                    buttonProps={{ layout }}
+                                    buttonProps={buttonProps}
                                 />
                             )}
                             {submenuActionMenuComponents.map((SubmenuAction, index) => (
-                                <SubmenuAction key={index} dataObject={dataObject} layout={layout} />
+                                <SubmenuAction key={index} dataObject={dataObject} {...buttonProps} />
                             ))}
                             {submenuItems.map(
                                 (SubmenuItem, index) =>
@@ -222,7 +247,7 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
                                                 initialData: dataObject,
                                                 repository: repository as RepositoryReact<DataItemType>,
                                             }}
-                                            buttonProps={{ layout, buttonCaption: "Edytuj" }}
+                                            buttonProps={{ ...buttonProps, buttonCaption: "Edytuj" }}
                                         />
                                     )
                             )}
@@ -277,7 +302,20 @@ export function CopyModalButton<DataItemType extends RepositoryDataItem>({
 /**
  * Returns a string with the class names for the row based on the active state and striped row state.
  */
-export function getRowClass({ isActive, isStriped }: { isActive: boolean; isStriped: boolean }) {
+export function getRowClass({ isActive, isStriped, appearance }: {
+    isActive: boolean;
+    isStriped: boolean;
+    appearance?: PsAppearance;
+}) {
+    if (appearance === "ps") {
+        return [
+            "gx-0 tw-mx-0 tw-min-w-0 tw-font-ps tw-text-ps-base tw-leading-ps-normal tw-text-ps-text",
+            "tw-rounded-ps-md tw-border-ps tw-border-solid tw-border-ps-border tw-px-ps-12 md:tw-px-ps-16 tw-py-ps-12",
+            isActive ? "tw-bg-ps-surface-selected tw-border-l-ps-primary" :
+                isStriped ? "tw-bg-ps-surface-subtle" : "tw-bg-ps-surface",
+            !isActive && "hover:tw-bg-ps-surface-hover",
+        ].filter(Boolean).join(" ");
+    }
     return [
         "p-3 mb-2 rounded shadow-sm mx-0",
         isStriped && !isActive && "bg-light rounded shadow-sm",
