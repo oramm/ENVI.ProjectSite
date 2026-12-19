@@ -1,7 +1,8 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import { RowActionMenu } from "./FilterableTableRow";
 import { repository, Item, items, mount, row, snapshot } from "./tests/table";
 import { icon, submitModal } from "./tests/actions";
@@ -59,6 +60,61 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         expect(row("Wpis 2")).toContainElement(screen.getByText("Zapisz"));
         expect(repo.currentItems).toEqual(items(2));
         expect(snapshot().activeRowId).toBe(2);
+    });
+
+    it.each([false, true])("odpowiedź A zachowuje edycję B (odrzucony snapshot: %s)", async blocked => {
+        const records = items(1, 2);
+        sessionStorage.setItem("filtersableTableSnapshot_lista", JSON.stringify({ criteria: {}, storedObjects: records }));
+        const { repo } = mount(records, {
+            EditButtonComponent: ({ modalProps }) => <GeneralEditModalButton<Item>
+                modalProps={{ ...modalProps, repository: modalProps.repository!, ModalBodyComponent: NameField, modalTitle: "Edycja" }} />,
+        });
+        let finish!: (item: Item) => void;
+        const transport = vi.spyOn(ToolsFetch, "fetchWithRetry")
+            .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+            .mockResolvedValueOnce({ id: 2, name: "Po B" });
+        async function edit(name: string) {
+            fireEvent.click(icon("pencil")!);
+            fireEvent.change(await screen.findByLabelText("Nazwa wpisu"), { target: { value: name } });
+            const submit = await screen.findByRole("button", { name: /Zatwierdź/ });
+            await waitFor(() => expect(submit).toBeEnabled());
+            fireEvent.click(submit);
+        }
+        try {
+            fireEvent.click(screen.getByText("Wpis 1"));
+            await edit("Nowe A");
+            await waitFor(() => expect(transport).toHaveBeenCalledTimes(1));
+            expect(transport.mock.calls[0][0]).toMatch(/\/1$/);
+            const rejected: boolean[] = [];
+            const storage = sessionStorage;
+            if (blocked) vi.stubGlobal("sessionStorage", {
+                getItem: storage.getItem.bind(storage),
+                setItem(key: string, value: string) {
+                    if (key !== "filtersableTableSnapshot_lista") return storage.setItem(key, value);
+                    rejected.push(!!JSON.parse(value).storedObjects);
+                    throw new DOMException("Limit", "QuotaExceededError");
+                },
+            });
+            select();
+            if (blocked) expect(rejected).toEqual([true, false]);
+            await act(async () => finish({ id: 1, name: "Po A" }));
+            expect(row("Po A")).toBeInTheDocument();
+            expect(row("Wpis 2")).toHaveClass("bg-primary");
+            expect(icon("pencil", row("Wpis 2")!)).toBeInTheDocument();
+            expect(snapshot().activeRowId).toBe(blocked ? 1 : 2);
+            expect.soft(repo.currentItems).toEqual(items(2));
+            await edit("Nowe B");
+            await waitFor(() => expect(transport).toHaveBeenCalledTimes(2));
+            const [url, options] = transport.mock.calls[1];
+            expect(url).toMatch(/\/2$/);
+            expect(options.method).toBe("PUT");
+            expect(JSON.parse(String(options.body))).toMatchObject({ id: 2, name: "Nowe B" });
+            expect(await screen.findByText("Po B")).toBeInTheDocument();
+            expect(repo.items).toEqual([{ id: 1, name: "Po A" }, { id: 2, name: "Po B" }]);
+        } finally {
+            vi.unstubAllGlobals();
+            vi.restoreAllMocks();
+        }
     });
 
     it("dodaje wpis z formularza i publikuje odpowiedź repozytorium", async () => {

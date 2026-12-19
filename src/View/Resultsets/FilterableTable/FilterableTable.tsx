@@ -129,6 +129,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     function save(next: Snapshot) {
         const entry = { ...next, scope };
         if (snapshotMode === "criteria-only") delete entry.storedObjects;
+        // Bieżący wybór obowiązuje także po odrzuceniu obu prób zapisu.
+        snapshot.current = entry;
         snapshot.current = writeSnapshot(snapshotName, entry);
         return snapshot.current;
     }
