@@ -204,15 +204,15 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     useLayoutEffect(() => {
         const changed = previousUpdate.current !== externalUpdate;
         previousUpdate.current = externalUpdate;
+        if (changed && !isTree && !initialObjects) return;
+        if (changed) {
+            ++requests.sequence;
+            requests.stopSpinner();
+        }
         if (isTree) {
-            if (changed) {
-                ++requests.sequence;
-                requests.stopSpinner();
-            }
             applySections(initialSections ?? []);
             return;
         }
-        if (changed && !initialObjects) return;
         const rows = initialObjects ?? objects;
         const selected = synchronize(rows, changed ? activeRowId : initial.activeRowId ?? 0);
         if (changed) {

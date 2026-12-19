@@ -94,6 +94,22 @@ it.each(["wyszukanie", "zakres", "reset", "odświeżenie"])("refreshToken ignoru
     expect(snapshot()).toEqual(saved);
 });
 
+it.each([items(2), []].map(rows => ({ rows })))("dane rodzica $rows unieważniają odświeżenie", async ({ rows }) => {
+    const { repo, update } = mount([], { FilterBodyComponent: Fields, refreshToken: 0 });
+    let finish!: () => void;
+    vi.spyOn(repo, "fetchItemsFromServerPOST").mockImplementationOnce(() =>
+        new Promise(resolve => { finish = () => resolve(items(1)); }));
+    update({ refreshToken: 1 });
+    expect(document.querySelector(".spinner-border")).toBeTruthy();
+    update({ refreshToken: 1, initialObjects: rows, externalUpdate: 1 });
+    const spinner = document.querySelector(".spinner-border");
+    await act(async () => finish());
+    expect(repo.items).toEqual(rows);
+    expect(snapshot().storedObjects).toEqual(rows);
+    expect(screen.queryByText("Wpis 1")).toBeNull();
+    expect(spinner).toBeNull();
+});
+
 it("spinner i publikacja wyników nie renderują ponownie pól z podpowiedziami", async () => {
     const renders = vi.fn();
     function SearchFields() {
