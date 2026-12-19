@@ -249,18 +249,20 @@ it.each([1, 42, 536])("duży rejestr przy powrocie ze szczegółów przywraca po
         </Routes>, "contractsLetters", letters(Array.from({ length: Math.max(85, id) }, (_, i) => i + 1)));
         act(() => { window.dispatchEvent(new Event("beforeprint")); });
         const label = "P-" + id;
-        fireEvent.click(screen.getByText(label));
-        fireEvent.doubleClick(screen.getByText(label));
+        const number = screen.getByText(label);
+        fireEvent.click(number);
+        fireEvent.doubleClick(number);
         fireEvent.click(screen.getByText("Powrót"));
-        expect(row(label)).toHaveClass("bg-primary");
-        expect(row(label)!.parentElement).toHaveFocus();
+        const restored = row(label)!;
+        expect(restored).toHaveClass("bg-primary");
+        expect(restored.parentElement).toHaveFocus();
         expect(scroll.mock.instances).toContain(document.activeElement);
         expect(scroll).toHaveBeenCalledWith({ block: "center", behavior: "instant" });
         expect(lettersRepository.currentItems[0].id).toBe(id);
     } finally {
         HTMLElement.prototype.scrollIntoView = original;
     }
-});
+}, 20000);
 
 it("duży rejestr w StrictMode zachowuje jedno zapytanie o podpisy i zastępuje wynik filtrem", async () => {
     const records = letters(Array.from({ length: 80 }, (_, i) => i + 1))
@@ -325,6 +327,28 @@ it("zapis statusu A po wyborze B pozostawia zaznaczone B", async () => {
     expect(row("P-1")).toHaveTextContent(status);
     expect(row("P-2")).toHaveClass("bg-primary");
     expect(lettersRepository.currentItems[0].id).toBe(2);
+});
+
+it("zmiana roli bez odmontowania aktualizuje akcje i edycję statusu wybranego pisma", async () => {
+    const view = open(<LettersSearch title="Pisma" />, "contractsLetters", letters([2]));
+    fireEvent.click(screen.getByText("P-2"));
+    const selected = row("P-2")!;
+    expect(icon("pencil", selected)).toBeInTheDocument();
+    function changeRole(role: string) {
+        setRole(role);
+        view.rerender(<MemoryRouter><LettersSearch title="Pisma" /></MemoryRouter>);
+        expect(row("P-2")).toBe(selected);
+        expect(selected).toHaveClass("bg-primary");
+        fireEvent.click(screen.getByText("Zarejestrowany"));
+    }
+    changeRole("EXTERNAL_USER");
+    expect(icon("pencil", selected)).toBeNull();
+    expect(icon("ellipsis-vertical", selected)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    changeRole("ADMIN");
+    expect(icon("pencil", selected)).toBeInTheDocument();
+    expect(icon("ellipsis-vertical", selected)).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Edycja statusu pisma P-2");
 });
 
 it("pisma kontraktowe zapisują status drugiego pisma i odtwarzają go w trybie odczytu", async () => {

@@ -86,6 +86,19 @@ it.each([true, false])("SVG znaczników i dat są identyczne z FontAwesome (wych
 });
 
 describe("LetterRowContent — kontekst kontraktowy", () => {
+    it("zachowuje pełny długi opis i wszystkie sprawy w kolejności", () => {
+        const description = "Uzgodnienia dokumentacji ".repeat(40) + "\n" + "A".repeat(200) + " — koniec";
+        const cases = Array.from({ length: 24 }, (_, i) => makeCase(i + 1, "SPR-" + (i + 1), "Odbiór", otherContract));
+        const letter = baseLetter({ description, _cases: cases });
+        const { container } = render(<LetterRowContent letter={letter} context="contract" />);
+        const subject = screen.getByText("Dotyczy:").parentElement!;
+        expect(subject.textContent).toContain(description);
+        expect(subject).toHaveStyle({ whiteSpace: "pre-line" });
+        expect(container.firstElementChild).toHaveStyle({ wordBreak: "break-word" });
+        expect(screen.getAllByText(/^SPR-\d+$/).map(el => el.textContent)).toEqual(cases.map(c => c._displayNumber));
+        for (const entry of cases) expect(container).toHaveTextContent(entry.name);
+    });
+
     it("kontrakt wykonawcy: szara plakietka z numerem umowy, wykonawca, projekt i linia nadzoru", () => {
         render(<LetterRowContent letter={baseLetter()} context="contract" />);
         const chip = screen.getByTitle("Kontrakt wykonawcy");
