@@ -33,6 +33,21 @@ describe("DispatchStatus", () => {
         expect(container.querySelector(".alert, .btn")).not.toBeInTheDocument();
     });
 
+    it("domyslnie: ten sam <strong role=status> przy PENDING -> OK i -> FAILED, role=alert tylko dla FAILED", () => {
+        const base = { state: "SENT" } as const;
+        const ok = renderStatus(dispatch({ ...base, copyState: "PENDING" }));
+        const strong = screen.getByRole("status");
+        expect(strong.tagName).toBe("STRONG");
+        expect(screen.queryAllByRole("alert")).toHaveLength(0);
+        ok.rerender(<DispatchStatus draft={dispatch({ ...base, copyState: "OK" })} disabled={false} resolve={vi.fn()} copy={vi.fn()} />);
+        expect(screen.getByRole("status")).toBe(strong);
+        expect(screen.queryAllByRole("alert")).toHaveLength(0);
+        ok.rerender(<DispatchStatus draft={dispatch({ ...base, copyState: "FAILED", copyError: "brak miejsca" })} disabled={false} resolve={vi.fn()} copy={vi.fn()} />);
+        expect(screen.getByRole("status")).toBe(strong);
+        expect(screen.getAllByRole("alert")).toHaveLength(1);
+        expect(screen.getByRole("alert")).toHaveTextContent("brak miejsca");
+    });
+
     it("ps: kopia PENDING -> OK jest ogłaszana w jednym regionie status, bez role alert", () => {
         const { rerender } = renderStatus(dispatch({ state: "SENT", copyState: "PENDING" }), "ps");
         const status = screen.getByRole("status");

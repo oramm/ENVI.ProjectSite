@@ -157,6 +157,8 @@ type GeneralIconButtonProps = SpecificIconButtonProps & {
     title?: string;
     /** nazwa przycisku w wygladzie ps, gdy brak title */
     psLabel?: string;
+    /** tylko wyglad ps (natywny przycisk); dotychczasowy span nie ma stanu wylaczonego i go nie dostaje */
+    disabled?: boolean;
 };
 
 export type SpecificIconButtonProps = {
@@ -165,12 +167,13 @@ export type SpecificIconButtonProps = {
     appearance?: PsAppearance;
 };
 
-function IconButton({ icon, layout, onClick, className, title, appearance = "legacy", psLabel }: GeneralIconButtonProps) {
+function IconButton({ icon, layout, onClick, className, title, appearance = "legacy", psLabel, disabled }: GeneralIconButtonProps) {
     if (appearance === "ps") {
         // Natywny przycisk: Enter i Spacja dzialaja, dostepna nazwa z title albo psLabel, ikona dekoracyjna (aria-hidden z FontAwesomeIcon).
         return (
             <button
                 type="button"
+                disabled={disabled}
                 onClick={(e) => {
                     e.preventDefault();
                     onClick();
@@ -201,8 +204,8 @@ function IconButton({ icon, layout, onClick, className, title, appearance = "leg
     );
 }
 
-export function EditIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Edytuj" icon={faPencil} layout={layout} onClick={onClick} className="text-primary" />;
+export function EditIconButton({ layout, onClick, appearance, disabled }: SpecificIconButtonProps & { disabled?: boolean }) {
+    return <IconButton appearance={appearance} disabled={disabled} psLabel="Edytuj" icon={faPencil} layout={layout} onClick={onClick} className="text-primary" />;
 }
 
 export function DeleteIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {

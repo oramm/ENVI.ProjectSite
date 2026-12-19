@@ -57,7 +57,7 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
         {pills.length > 0 && <div className="tw-flex tw-flex-wrap tw-gap-ps-6 tw-my-ps-8">{pills}</div>}
     </>;
     return <section aria-label="Stan wysyłki" className="mb-3">
-        {/* ps: jeden region status (stan, powod, kopia), zamontowany od poczatku, wiec zmiana kopii PENDING -> OK/FAILED jest ogłaszana. */}
+        {/* ps: jeden region status (stan, powod, kopia). Jest stabilny w obrebie biezacej proby (zmiana kopii PENDING -> OK/FAILED jest ogłaszana); DispatchEditor ma key={draft.attempt}, wiec nowa proba montuje komponent od nowa. Legacy: <strong role="status"> i Alert Bootstrapa bez zmian. */}
         {ps ? <div role="status">{head}</div> : head}
         {draft.lastError && warn(draft.lastError, "my-2", "tw-my-ps-8", true)}
         {!!draft.attempts?.length && <details className="small my-1">

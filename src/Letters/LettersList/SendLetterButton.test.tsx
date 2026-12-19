@@ -96,6 +96,13 @@ describe("SendLetterButton", () => {
         expect(row).not.toHaveBeenCalled();
     });
 
+    it.each(["legacy", "ps"] as const)("%s: ikona jest ukryta przed czytnikiem (aria-hidden=true), przycisk ma dostępną nazwę", async appearance => {
+        vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
+        open(true, 1, appearance);
+        const button = await screen.findByRole("button", { name: "Wyślij pismo" });
+        expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    });
+
     it("ps: po błędzie sprawdzania blokada zostaje, a nazwa i wyjaśnienie są dostępne", async () => {
         vi.mocked(correspondence.fetchSyncStatus).mockRejectedValue(new Error("offline"));
         open(true, 1, "ps");

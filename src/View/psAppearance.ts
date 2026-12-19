@@ -17,6 +17,7 @@ export const psTone = {
     success: "tw-bg-ps-success-bg tw-text-ps-success-fg",
     error: "tw-bg-ps-error-bg tw-text-ps-error-fg",
     draft: "tw-bg-ps-status-draft-bg tw-text-ps-status-draft-fg",
+    /** Do wysylki / w kolejce: jeszcze nie jest stanem API; uzywany tylko w galerii i przewidziany dla etapu KORESPONDENCJA. */
     queued: "tw-bg-ps-status-queued-bg tw-text-ps-status-queued-fg",
     sending: "tw-bg-ps-status-sending-bg tw-text-ps-status-sending-fg",
     sent: "tw-bg-ps-status-sent-bg tw-text-ps-status-sent-fg",
@@ -30,11 +31,12 @@ export const psTone = {
 export const psAlertBase =
     "tw-flex tw-min-w-0 tw-items-start tw-gap-ps-8 tw-p-ps-12 tw-rounded-ps-field tw-font-ps tw-text-ps-base tw-leading-ps-normal tw-break-words";
 
+/** success, info i danger to te same pary co kapsulki (`psTone`); ostrzezenie komunikatu ma wlasna, jasniejsza pare. */
 export const psAlertTone = {
-    success: "tw-bg-ps-success-bg tw-text-ps-success-fg",
-    info: "tw-bg-ps-info-bg tw-text-ps-info-fg",
+    success: psTone.success,
+    info: psTone.info,
     warning: "tw-bg-ps-alert-warning-bg tw-text-ps-alert-warning-fg",
-    danger: "tw-bg-ps-error-bg tw-text-ps-error-fg",
+    danger: psTone.error,
 } as const;
 
 /** Wspolna geometria, fokus i stan wylaczony wszystkich przyciskow w wygladzie ps (natywny <button>). */
@@ -119,8 +121,5 @@ export const psIconButtonBase =
     "focus-visible:tw-outline focus-visible:tw-outline-ps focus-visible:tw-outline-ps-focus focus-visible:tw-outline-offset-ps " +
     "[@media(pointer:coarse)]:tw-min-h-ps-touch [@media(pointer:coarse)]:tw-min-w-ps-touch";
 
-/** Kolor domyslny przycisku ikonowego (komunikat uzywa koloru tekstu komunikatu). */
-export const psIconButton = `${psIconButtonBase} tw-text-ps-primary-outline`;
-
-/** Przycisk ikonowy, ktory bywa zablokowany (np. wysylka pisma): ten sam wyglad, wyszarzony przy `disabled`. */
-export const psIcon = `${psIconButton} disabled:tw-text-ps-disabled-text disabled:tw-cursor-not-allowed`;
+/** Kolor domyslny przycisku ikonowego (komunikat uzywa koloru tekstu komunikatu); zablokowany: wyszarzony, kursor not-allowed. */
+export const psIconButton = `${psIconButtonBase} tw-text-ps-primary-outline disabled:tw-text-ps-disabled-text disabled:tw-cursor-not-allowed`;

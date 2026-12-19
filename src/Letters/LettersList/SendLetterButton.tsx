@@ -8,7 +8,7 @@ import { fetchSyncStatus } from "../../Correspondence/correspondenceApi";
 import { dispatchApi, dispatchError, dispatchPath, DispatchSummary, stateLabel } from "../../Correspondence/dispatchApi";
 import MainSetup from "../../React/MainSetupReact";
 import { RowActionMenuItemProps } from "../../View/Resultsets/FilterableTable/FilterableTableTypes";
-import { PsAppearance, psIcon } from "../../View/psAppearance";
+import { PsAppearance, psIconButton } from "../../View/psAppearance";
 
 type Props = RowActionMenuItemProps<OurLetterContract | IncomingLetterContract> & { appearance?: PsAppearance };
 
@@ -71,9 +71,9 @@ function LetterAction({ letter, layout, appearance }: { letter: OurLetterContrac
     const icon = existing?.state === "SENT" ? faCircleCheck : existing?.state === "TO_CLARIFY" ? faTriangleExclamation
         : existing?.state === "DRAFT" ? faEnvelope : faPaperPlane;
     return <span title={blocked || label} onClick={e => e.stopPropagation()}>
-        <button type="button" className={appearance === "ps" ? psIcon : `border-0 p-0 bg-transparent icon icon-${layout} ${blocked || busy ? "text-muted" : "text-primary"}`}
+        <button type="button" className={appearance === "ps" ? psIconButton : `border-0 p-0 bg-transparent icon icon-${layout} ${blocked || busy ? "text-muted" : "text-primary"}`}
             aria-label={label} aria-description={blocked || undefined} disabled={busy || !!blocked} onClick={open}>
-            <FontAwesomeIcon icon={icon} size="lg" aria-hidden={appearance === "ps" ? "true" : undefined} />
+            <FontAwesomeIcon icon={icon} size="lg" aria-hidden="true" />
         </button>
         <Toast show={!!error} onClose={() => setError("")} autohide delay={6000}
             className="position-fixed bottom-0 end-0 m-2" style={{ zIndex: 1080, maxWidth: "calc(100vw - 1rem)" }}>

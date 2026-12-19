@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MainSetup from "../React/MainSetupReact";
 import { AlertComponent, EditIconButton, LetterStatusBadge } from "./Resultsets/CommonComponents";
-import { GeneralAddNewModalButton } from "./Modals/GeneralModalButtons";
+import { GeneralAddNewModalButton, GeneralEditModalButton } from "./Modals/GeneralModalButtons";
 import { psButtonClass } from "./psAppearance";
 
 afterEach(() => vi.useRealTimers());
@@ -65,7 +65,45 @@ describe("AlertComponent", () => {
     });
 });
 
+describe("AlertComponent: czasomierz", () => {
+    it.each(["legacy", "ps"] as const)("%s: odmontowanie anuluje czasomierz, timeout=0 nie zostawia nic po odmontowaniu", appearance => {
+        vi.useFakeTimers();
+        const view = render(<AlertComponent message="x" type="info" appearance={appearance} timeout={5000} />);
+        expect(vi.getTimerCount()).toBe(1);
+        view.unmount();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("timeout=0: legacy zamyka od razu (jak dotad), ps nie ustawia czasomierza i nie znika", () => {
+        vi.useFakeTimers();
+        const legacy = render(<AlertComponent message="x" type="info" timeout={0} />);
+        act(() => { vi.advanceTimersByTime(1); });
+        expect(legacy.container).toBeEmptyDOMElement();
+        legacy.unmount();
+        const ps = render(<AlertComponent message="y" type="info" appearance="ps" timeout={0} />);
+        expect(vi.getTimerCount()).toBe(0);
+        act(() => { vi.advanceTimersByTime(60000); });
+        expect(screen.getByRole("status")).toHaveTextContent("y");
+        ps.unmount();
+    });
+});
+
 describe("przyciski", () => {
+    const editProps = (buttonProps: object) => ({ modalProps: { onEdit: vi.fn(), ModalBodyComponent: () => <div>TRESC-OKNA</div>, modalTitle: "t", initialData: { id: 1 }, repository: {}, makeValidationSchema: () => ({}) }, buttonProps }) as unknown as React.ComponentProps<typeof GeneralEditModalButton>;
+
+    it("ikonowa edycja ps z buttonIsDisabled: klik, Enter i Spacja nie otwieraja okna; bez blokady przycisk jest aktywny", () => {
+        const view = render(<GeneralEditModalButton {...editProps({ appearance: "ps", buttonIsDisabled: true })} />);
+        const button = screen.getByRole("button", { name: "Edytuj" });
+        expect(button).toBeDisabled();
+        fireEvent.click(button);
+        fireEvent.keyDown(button, { key: "Enter" });
+        fireEvent.keyUp(button, { key: " " });
+        expect(screen.queryByText("TRESC-OKNA")).not.toBeInTheDocument();
+        view.unmount();
+        render(<GeneralEditModalButton {...editProps({ appearance: "ps" })} />);
+        expect(screen.getByRole("button", { name: "Edytuj" })).toBeEnabled();
+    });
+
     it("ikona edycji: domyslnie span jak dotad, ps natywny przycisk z nazwa i bez propagacji submit", () => {
         const onClick = vi.fn();
         const { container, rerender } = render(<EditIconButton layout="horizontal" onClick={onClick} />);

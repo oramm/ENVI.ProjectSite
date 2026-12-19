@@ -104,7 +104,7 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
     const available = mailboxId && (!message.locations?.length || message.locations.some(l => l.mailboxId === mailboxId && !l.deletedAt));
     const [replyError, setReplyError] = useState("");
     // Kierunek tylko z aktywnych polozen w ogladanej skrzynce i tylko gdy jednoznaczny.
-    const directions = new Set((message.locations ?? []).filter(l => !l.deletedAt && (!mailboxId || l.mailboxId === mailboxId)).map(l => l.direction));
+    const directions = new Set(appearance !== "ps" ? [] : (message.locations ?? []).filter(l => !l.deletedAt && (!mailboxId || l.mailboxId === mailboxId)).map(l => l.direction));
     const statusPills = appearance !== "ps" ? [] : [
         needsAction && ["attention", "Wymaga reakcji"],
         directions.size === 1 && directions.has("IN") && ["received", "Odebrana"],

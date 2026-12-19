@@ -109,7 +109,7 @@ function GeneraEditButton(buttonProps: GeneralModalButtonButtonProps & { onClick
         ...buttonProps,
     };
     if (!buttonCaption) {
-        return <EditIconButton layout={layout} onClick={onClick} appearance={appearance} />;
+        return <EditIconButton layout={layout} onClick={onClick} appearance={appearance} disabled={buttonIsDisabled} />;
     }
     const psClass = appearance === "ps" ? psButtonClass(buttonVariant, { active: buttonIsActive }) : undefined;
     if (psClass)
@@ -229,7 +229,7 @@ export function GeneralDeleteModalButton<DataItemType extends RepositoryDataItem
     buttonProps,
 }: GeneralDeleteModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
-    const { layout = "vertical" } = { ...buttonProps };
+    const { layout = "vertical", appearance = "legacy" } = { ...buttonProps };
     const className = layout === "vertical" ? "icon icon-vertical" : "icon icon-horizontal";
     function handleOpen() {
         setShowForm(true);
@@ -244,7 +244,7 @@ export function GeneralDeleteModalButton<DataItemType extends RepositoryDataItem
     }
     return (
         <>
-            <DeleteIconButton layout={layout} onClick={handleOpen} />
+            <DeleteIconButton layout={layout} onClick={handleOpen} appearance={appearance} />
 
             <ConfirmModal
                 onClose={handleClose}
@@ -264,7 +264,7 @@ export function GeneralCopyModalButton<DataItemType extends RepositoryDataItem>(
     buttonProps,
 }: GeneralCopyModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
-    const { layout = "vertical" } = { ...buttonProps };
+    const { layout = "vertical", appearance = "legacy" } = { ...buttonProps };
 
     function handleOpen() {
         setShowForm(true);
@@ -284,7 +284,7 @@ export function GeneralCopyModalButton<DataItemType extends RepositoryDataItem>(
 
     return (
         <>
-            <CopyIconButton layout={layout} onClick={handleOpen} />
+            <CopyIconButton layout={layout} onClick={handleOpen} appearance={appearance} />
 
             <ConfirmModal
                 onClose={handleClose}
