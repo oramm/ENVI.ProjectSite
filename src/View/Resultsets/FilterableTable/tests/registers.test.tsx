@@ -14,6 +14,8 @@ import { invoicesRepository } from "../../../../Erp/InvoicesList/InvoicesControl
 import * as modal from "../../../Modals/GeneralModal";
 import { icon, submitModal } from "./actions";
 import { lettersRepository } from "../../../../Letters/LettersList/LettersController";
+import { SigningApi } from "../../../../Signing/SigningApi";
+import { resetLetterSignaturesStore } from "../../../../Letters/Signing/letterSignaturesStore";
 import { lettersRepository as offerLetters } from "../../../../Offers/OffersLettersList/LettersController";
 import { offersRepository } from "../../../../Offers/OffersList/OffersController";
 import { milestoneDatesRepository } from "../../../../Contracts/Dates/MilestoneDatesController";
@@ -73,6 +75,77 @@ async function changeStatus(label: string, from: string, to: string, route: stri
 const letters = (ids = [1, 2]) => ids.map(id => ({
     id, number: "P-" + id, isOur: false, description: "Opis " + id, status: "Zarejestrowany", _cases: [],
 }));
+
+const registerSnapshot = () => JSON.parse(sessionStorage.getItem("filtersableTableSnapshot_contractsLetters")!);
+const numbers = () => Array.from(document.querySelectorAll(".row.shadow-sm"), el =>
+    el.textContent?.match(/P-\d+/)?.[0]);
+
+async function searchLetters() {
+    await act(async () => { fireEvent.click(screen.getByText("Szukaj")); });
+}
+
+it("duży rejestr zachowuje kolejność 536 pism, pełny zapis i wybór od pierwszego ekranu", async () => {
+    const records = letters(Array.from({ length: 536 }, (_, i) => 536 - i));
+    transport.mockImplementation(async url => url.endsWith("/contractsLetters") ? records : []);
+    render(<MemoryRouter><LettersSearch title="Pisma" /></MemoryRouter>);
+    await searchLetters();
+    expect(lettersRepository.items).toEqual(records);
+    expect(registerSnapshot().storedObjects).toEqual(records);
+    const first = screen.getByText("P-536");
+    fireEvent.click(first);
+    expect(lettersRepository.currentItems[0].id).toBe(536);
+    await screen.findByText("P-1", {}, { timeout: 10000 });
+    expect(numbers()).toEqual(records.map(item => item.number));
+    expect(first.closest(".row")).toHaveClass("bg-primary");
+    for (const id of [268, 1]) {
+        fireEvent.click(screen.getByText("P-" + id));
+        expect(lettersRepository.currentItems[0].id).toBe(id);
+        expect(registerSnapshot().activeRowId).toBe(id);
+    }
+}, 20000);
+
+it("duży rejestr po kolejnym wyszukaniu nie dopisuje starych wierszy", async () => {
+    vi.useFakeTimers();
+    const records = letters(Array.from({ length: 90 }, (_, i) => i + 1));
+    const view = open(<React.StrictMode><LettersSearch title="Pisma" /></React.StrictMode>, "contractsLetters", records);
+    try {
+        let finish!: () => void;
+        transport.mockImplementation(async url => url.endsWith("/contractsLetters")
+            ? new Promise(resolve => { finish = () => resolve(letters([100])); }) : []);
+        await searchLetters();
+        const previous = numbers();
+        await act(async () => vi.advanceTimersByTimeAsync(500));
+        expect(numbers()).toEqual(previous);
+        await act(async () => finish());
+        await act(async () => vi.advanceTimersByTimeAsync(500));
+        expect(numbers()).toEqual(["P-100"]);
+        expect(registerSnapshot().storedObjects).toEqual(letters([100]));
+    } finally {
+        view.unmount();
+        vi.useRealTimers();
+    }
+});
+
+it("duży rejestr w StrictMode zachowuje jedno zapytanie o podpisy i zastępuje wynik filtrem", async () => {
+    const records = letters(Array.from({ length: 80 }, (_, i) => i + 1))
+        .map(item => ({ ...item, isOur: item.id % 2 === 0 }));
+    const summary = vi.spyOn(SigningApi, "summarizeSignatures").mockResolvedValue({
+        summary: { "80": { count: 1, latestSignerName: "A", latestSignedAt: "", signatures: [] } },
+    });
+    const view = open(<React.StrictMode><LettersSearch title="Pisma" /></React.StrictMode>, "contractsLetters", records);
+    try {
+        expect((await screen.findByText("podpisane")).closest(".row")).toHaveTextContent("P-80");
+        expect(summary.mock.calls).toEqual([[records.filter(item => item.isOur).map(item => item.id)]]);
+        fireEvent.click(screen.getByText("P-80"));
+        transport.mockImplementation(async url => url.endsWith("/contractsLetters") ? letters([99]) : []);
+        await searchLetters();
+        expect(numbers()).toEqual(["P-99"]);
+        expect(lettersRepository.currentItems).toEqual([]);
+    } finally {
+        view.unmount();
+        resetLetterSignaturesStore();
+    }
+});
 
 it("status pisma montuje edytor dopiero przy otwarciu, po Escape przywraca fokus i czysty formularz", async () => {
     const hosts = vi.spyOn(modal, "GeneralModal");
