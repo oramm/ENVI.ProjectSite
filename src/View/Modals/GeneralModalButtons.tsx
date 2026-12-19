@@ -315,8 +315,9 @@ export function PartialEditTrigger<DataItemType extends RepositoryDataItem = Rep
         size,
     },
     children,
-}: GeneralEditModalButtonProps<DataItemType> & { children: JSX.Element }) {
-    const [showForm, setShowForm] = useState(false);
+    lazy = false,
+}: GeneralEditModalButtonProps<DataItemType> & { children: JSX.Element; lazy?: boolean }) {
+    const [showForm, setShowForm] = useState<boolean | undefined>(lazy ? undefined : false);
 
     function handleOpen() {
         setShowForm(true);
@@ -330,27 +331,29 @@ export function PartialEditTrigger<DataItemType extends RepositoryDataItem = Rep
             <span onClick={handleOpen} style={{ cursor: "pointer" }}>
                 {children}
             </span>
-            <GeneralModal<DataItemType>
-                onClose={handleClose}
-                show={showForm}
-                isEditing={true}
-                title={modalTitle}
-                subtitle={modalSubtitle}
-                repository={repository}
-                onEdit={onEdit}
-                beforeSubmit={beforeSubmit}
-                specialActionRoute={specialActionRoute}
-                ModalBodyComponent={ModalBodyComponent}
-                makeValidationSchema={makeValidationSchema}
-                modalBodyProps={{
-                    isEditing: true,
-                    initialData: initialData,
-                    additionalProps: additionalModalBodyProps,
-                    contextData: contextData,
-                }}
-                fieldsToUpdate={fieldsToUpdate}
-                size={size}
-            />
+            {showForm !== undefined && (
+                <GeneralModal<DataItemType>
+                    onClose={handleClose}
+                    show={showForm}
+                    isEditing={true}
+                    title={modalTitle}
+                    subtitle={modalSubtitle}
+                    repository={repository}
+                    onEdit={onEdit}
+                    beforeSubmit={beforeSubmit}
+                    specialActionRoute={specialActionRoute}
+                    ModalBodyComponent={ModalBodyComponent}
+                    makeValidationSchema={makeValidationSchema}
+                    modalBodyProps={{
+                        isEditing: true,
+                        initialData: initialData,
+                        additionalProps: additionalModalBodyProps,
+                        contextData: contextData,
+                    }}
+                    fieldsToUpdate={fieldsToUpdate}
+                    size={size}
+                />
+            )}
         </>
     );
 }

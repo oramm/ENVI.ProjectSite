@@ -17,7 +17,7 @@ import {
     faPaperPlane,
     faRobot,
 } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import React from "react";
 import {
     Case,
@@ -269,24 +269,47 @@ export function LetterContext({ letter, context }: { letter: LetterRowLetter; co
     );
 }
 
+// Stałe, jednokolorowe ikony listy. Ścieżki i wymiary pochodzą z tych samych definicji FA.
+function letterIcon({ icon: [width, height, , , path], prefix, iconName }: IconDefinition, large = false) {
+    return (
+        <svg aria-hidden="true" focusable="false" data-prefix={prefix} data-icon={iconName}
+            className={`svg-inline--fa fa-${iconName} ${large ? "fa-lg " : ""}`} role="img"
+            xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${width} ${height}`}>
+            <path fill="currentColor" d={String(path)} />
+        </svg>
+    );
+}
+
+const icons = {
+    created: letterIcon(faCalendarPlus),
+    sent: letterIcon(faPaperPlane),
+    received: letterIcon(faInbox),
+    due: letterIcon(faClock),
+    agent: letterIcon(faRobot),
+    outgoing: letterIcon(faPaperPlane, true),
+    incoming: letterIcon(faEnvelope, true),
+    approved: letterIcon(faClipboardCheck, true),
+    agentMarker: letterIcon(faRobot, true),
+};
+
 /** Pasek meta: daty schodzą tu z kolumn. Etykieta drugiej daty zależy od kierunku pisma. */
 export function LetterMetaStrip({ letter }: { letter: LetterRowLetter }) {
     const dueDate = letter.responseDueDate;
     return (
         <div style={S.meta}>
             <span style={S.metaItem}>
-                <FontAwesomeIcon icon={faCalendarPlus} />
+                {icons.created}
                 <span style={S.metaKey}>utworzono</span>
                 <span style={S.metaValue}>{formatDate(letter.creationDate)}</span>
             </span>
             <span style={S.metaItem}>
-                <FontAwesomeIcon icon={letter.isOur ? faPaperPlane : faInbox} />
+                {letter.isOur ? icons.sent : icons.received}
                 <span style={S.metaKey}>{letter.isOur ? "wysłano" : "wpłynęło"}</span>
                 <span style={S.metaValue}>{formatDate(letter.registrationDate)}</span>
             </span>
             {dueDate && (
                 <span style={S.metaItem}>
-                    <FontAwesomeIcon icon={faClock} />
+                    {icons.due}
                     <span style={S.metaKey}>odpowiedź do</span>
                     <span style={isOverdue(dueDate) ? S.metaValueOverdue : S.metaValue}>{formatDate(dueDate)}</span>
                 </span>
@@ -308,7 +331,7 @@ function LetterLastEvent({ letter }: { letter: LetterRowLetter }) {
             {showAgentMark && (
                 <>
                     <span title="Wpis założony przez agenta" style={S.bot}>
-                        <FontAwesomeIcon icon={faRobot} />
+                        {icons.agent}
                     </span>{" "}
                 </>
             )}
@@ -321,17 +344,17 @@ function LetterLastEvent({ letter }: { letter: LetterRowLetter }) {
 export function LetterRowMarkers({ letter }: { letter: LetterRowLetter }) {
     return (
         <div className="d-flex flex-column align-items-center gap-2">
-            <FontAwesomeIcon icon={letter.isOur ? faPaperPlane : faEnvelope} size="lg" />
+            {letter.isOur ? icons.outgoing : icons.incoming}
             {letter.addedToApprovedDocumentation && (
                 // `title` na FontAwesomeIcon nie trafia do DOM (idzie do <title> w SVG), więc
                 // podpowiedź musi wisieć na opakowaniu — tak samo jak przy znaczniku agenta.
                 <span title="Dokumentacja zatwierdzona" className="text-success">
-                    <FontAwesomeIcon icon={faClipboardCheck} size="lg" />
+                    {icons.approved}
                 </span>
             )}
             {letter._isCreatedByAgent && (
                 <span title="Zarejestrowane przez agenta" style={S.bot}>
-                    <FontAwesomeIcon icon={faRobot} size="lg" />
+                    {icons.agentMarker}
                 </span>
             )}
         </div>

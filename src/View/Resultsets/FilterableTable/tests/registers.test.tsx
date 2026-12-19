@@ -11,6 +11,7 @@ import OffersSearch from "../../../../Offers/OffersList/OffersSearch";
 import MilestoneDatesSearch from "../../../../Contracts/Dates/MilestoneDatesSearch";
 import InvoicesSearch from "../../../../Erp/InvoicesList/InvoicesSearch";
 import { invoicesRepository } from "../../../../Erp/InvoicesList/InvoicesController";
+import * as modal from "../../../Modals/GeneralModal";
 import { icon, submitModal } from "./actions";
 import { lettersRepository } from "../../../../Letters/LettersList/LettersController";
 import { lettersRepository as offerLetters } from "../../../../Offers/OffersLettersList/LettersController";
@@ -72,6 +73,49 @@ async function changeStatus(label: string, from: string, to: string, route: stri
 const letters = (ids = [1, 2]) => ids.map(id => ({
     id, number: "P-" + id, isOur: false, description: "Opis " + id, status: "Zarejestrowany", _cases: [],
 }));
+
+it("status pisma montuje edytor dopiero przy otwarciu, po Escape przywraca fokus i czysty formularz", async () => {
+    const hosts = vi.spyOn(modal, "GeneralModal");
+    open(<LettersSearch title="Pisma" />, "contractsLetters", letters([1, 2, 3]));
+    const statuses = () => hosts.mock.calls.filter(([props]) => props.title?.startsWith("Edycja statusu pisma"));
+    expect.soft(statuses()).toHaveLength(0);
+    const origin = screen.getByText("Szukaj");
+    origin.focus();
+    const trigger = within(row("P-2")! as HTMLElement).getByText("Zarejestrowany");
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog");
+    expect(statuses().map(([props]) => props.title)).toEqual(["Edycja statusu pisma P-2"]);
+    const field = within(dialog).getByRole("combobox");
+    field.focus();
+    fireEvent.change(field, { target: { value: "Wymaga odpowiedzi" } });
+    fireEvent.keyDown(field, { key: "Escape", code: "Escape", keyCode: 27 });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(origin).toHaveFocus();
+    fireEvent.click(trigger);
+    expect(within(await screen.findByRole("dialog")).getByRole("combobox")).toHaveValue("Zarejestrowany");
+});
+
+it("zapis statusu A po wyborze B pozostawia zaznaczone B", async () => {
+    const records = letters();
+    const status = "Wymaga odpowiedzi";
+    let finish!: () => void;
+    transport.mockImplementation(async (_, options) => options.method === "PUT"
+        ? new Promise(resolve => { finish = () => resolve({ ...records[0], status }); }) : []);
+    open(<LettersSearch title="Pisma" />, "contractsLetters", records);
+    fireEvent.click(within(row("P-1")! as HTMLElement).getByText(records[0].status));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("combobox"), { target: { value: status } });
+    const submit = within(dialog).getByRole("button", { name: /Zatwierdź/ });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    await waitFor(() => expect(finish).toBeDefined());
+    fireEvent.click(screen.getByText("P-2"));
+    await act(async () => finish());
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(row("P-1")).toHaveTextContent(status);
+    expect(row("P-2")).toHaveClass("bg-primary");
+    expect(lettersRepository.currentItems[0].id).toBe(2);
+});
 
 it("pisma kontraktowe zapisują status drugiego pisma i odtwarzają go w trybie odczytu", async () => {
     const records = letters();

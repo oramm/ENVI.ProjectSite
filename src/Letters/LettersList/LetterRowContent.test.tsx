@@ -5,6 +5,9 @@
  * ofertowy bez kontraktu.
  */
 import { render, screen, within } from "@testing-library/react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faCalendarPlus, faClipboardCheck, faClock, faEnvelope, faInbox, faPaperPlane, faRobot } from "@fortawesome/free-solid-svg-icons";
+import ToolsDate from "../../React/Tools/ToolsDate";
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { LetterRowContent, LetterRowMarkers } from "./LetterRowContent";
@@ -58,6 +61,29 @@ function baseLetter(overrides: any = {}) {
         ...overrides,
     } as any;
 }
+
+it.each(["2026-03-29T01:10:00Z", "2026-10-25T01:10:00Z", "błąd"])("lokalny czas zdarzenia %s", value => {
+    const expected = new Date(value).toLocaleDateString("pl-PL", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    });
+    expect(ToolsDate.dateToDDmmmYYYYHHMM(value)).toBe(expected);
+});
+
+it.each([true, false])("SVG znaczników i dat są identyczne z FontAwesome (wychodzące %s)", isOur => {
+    const letter = baseLetter({ isOur, addedToApprovedDocumentation: true, _isCreatedByAgent: true, responseDueDate: "2026-09-01" });
+    const { container } = render(<><LetterRowMarkers letter={letter} /><LetterRowContent letter={letter} context="contract" /></>);
+    const reference = render(<>
+        <FontAwesomeIcon icon={isOur ? faPaperPlane : faEnvelope} size="lg" />
+        <FontAwesomeIcon icon={faClipboardCheck} size="lg" />
+        <FontAwesomeIcon icon={faRobot} size="lg" />
+        <FontAwesomeIcon icon={faCalendarPlus} />
+        <FontAwesomeIcon icon={isOur ? faPaperPlane : faInbox} />
+        <FontAwesomeIcon icon={faClock} />
+        <FontAwesomeIcon icon={faRobot} />
+    </>);
+    const svg = (root: HTMLElement) => Array.from(root.querySelectorAll("svg"), node => node.outerHTML);
+    expect(svg(container)).toEqual(svg(reference.container));
+});
 
 describe("LetterRowContent — kontekst kontraktowy", () => {
     it("kontrakt wykonawcy: szara plakietka z numerem umowy, wykonawca, projekt i linia nadzoru", () => {

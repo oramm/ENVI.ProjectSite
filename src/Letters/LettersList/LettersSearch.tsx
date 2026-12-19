@@ -103,6 +103,7 @@ function StatusCell({ letter, readOnly }: { letter: OurLetterContract | Incoming
     if (readOnly) return <LetterStatusBadge status={letter.status || ""} />;
     return (
         <PartialEditTrigger
+            lazy
             modalProps={{
                 initialData: letter,
                 modalTitle: `Edycja statusu pisma ${letter.number}`,

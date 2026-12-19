@@ -155,14 +155,21 @@ export default class ToolsDate {
     /**Formatuje datę do postaci "DD-mmm-YYYY HH:MM"
      */
     static dateToDDmmmYYYYHHMM(date: Date | string) {
-        let dateToFormat = new Date(date);
-
-        return dateToFormat.toLocaleDateString("pl-PL", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-        });
+        const value = new Date(date);
+        if (Number.isNaN(value.getTime())) return value.toString();
+        // Formatter zapamiętuje strefę systemową. Współdzielimy go tylko w bieżącej partii wywołań.
+        if (!ToolsDate.eventTime) {
+            ToolsDate.eventTime = new Intl.DateTimeFormat("pl-PL", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+            });
+            queueMicrotask(() => { ToolsDate.eventTime = undefined; });
+        }
+        return ToolsDate.eventTime.format(value);
     }
+
+    private static eventTime?: Intl.DateTimeFormat;
 }
