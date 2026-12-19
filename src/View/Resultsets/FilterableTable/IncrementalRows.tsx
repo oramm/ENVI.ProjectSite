@@ -4,6 +4,8 @@ import { useNavigationType } from "react-router-dom";
 
 export type IncrementalOptions<T> = {
     prepare: (rows: T[]) => void;
+    /** Kontrolka dostępna przez Tab w nieaktywnym wierszu, według aktualnych danych. */
+    hasTabStop: (row: T) => boolean;
     searchPending: boolean;
     resultNumber: number;
 };
@@ -11,8 +13,14 @@ export type IncrementalOptions<T> = {
 const FIRST_SCREEN = 30;
 const BATCH = 20;
 
+function isTabStop(node: Node) {
+    return node instanceof HTMLElement && node.tabIndex >= 0 &&
+        !node.matches(":disabled, input[type=hidden]") && !node.closest("[hidden], [inert]") &&
+        node.checkVisibility?.({ visibilityProperty: true }) !== false;
+}
+
 export function IncrementalRows<T extends { id: number }>({
-    id, rows, prepare, searchPending, resultNumber, renderRow, activeRowId, className,
+    id, rows, prepare, hasTabStop, searchPending, resultNumber, renderRow, activeRowId, className,
 }: IncrementalOptions<T> & {
     id: string;
     activeRowId: number;
@@ -38,7 +46,8 @@ export function IncrementalRows<T extends { id: number }>({
         if (!(target instanceof HTMLElement) || target === document.activeElement) return;
         target.tabIndex = -1;
         target.focus({ preventScroll: true });
-        target.scrollIntoView?.({ block: "center" });
+        // Domyślne płynne przewijanie Bootstrapa przy długiej liście zostawia fokus poza ekranem.
+        target.scrollIntoView?.({ block: "center", behavior: "instant" });
     }, [restoreIndex]);
 
     useLayoutEffect(() => {
@@ -54,8 +63,18 @@ export function IncrementalRows<T extends { id: number }>({
         if (complete || searchPending || event.key !== "Tab" || event.shiftKey || event.defaultPrevented) return;
         // Portale modali również propagują zdarzenia przez React.
         if (!event.currentTarget.contains(event.target as Node)) return;
-        // Ostatnia kontrolka nie musi być w ostatnim wierszu. Kolejność fokusu ustala przeglądarka.
-        flushSync(() => setProgress({ resultNumber, count: progress.count + BATCH }));
+        // Szukamy tylko w dalszej części DOM. Fokus nadal przenosi przeglądarka.
+        const walker = document.createTreeWalker(event.currentTarget, NodeFilter.SHOW_ELEMENT);
+        walker.currentNode = event.target as Node;
+        while (walker.nextNode()) {
+            if (isTabStop(walker.currentNode)) return;
+        }
+        // Poza DOM sprawdzamy dane. Aktywny wiersz może dodatkowo mieć menu akcji.
+        for (let index = progress.count; index < rows.length; index++) {
+            if (rows[index].id !== activeRowId && !hasTabStop(rows[index])) continue;
+            flushSync(() => setProgress({ resultNumber, count: index + 1 }));
+            return;
+        }
     }
 
     useLayoutEffect(() => prepare(rows), [prepare, rows]);
@@ -85,7 +104,8 @@ export function IncrementalRows<T extends { id: number }>({
 
     return <>
         <span className="visually-hidden" role="status">
-            {!complete && `Uzupełnianie listy. Liczba wyników: ${rows.length}.`}
+            {searchPending ? "Wyszukiwanie…" : (rows.length > 0 || resultNumber > 0) &&
+                `${complete ? "Lista gotowa" : "Uzupełnianie listy"}. Liczba wyników: ${rows.length}.`}
         </span>
         <div ref={list} className={className} onKeyDown={onKeyDown}>
             {rows.slice(0, progress.count).map(renderRow)}

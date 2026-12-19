@@ -22,7 +22,7 @@ type Entry = LetterSignatureSummaryEntry | null;
 
 const cache = new Map<number, Entry>();
 const pending = new Set<number>();
-const inFlight = new Set<number>();
+const inFlight = new Map<number, "reserved" | "invalidated">();
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let version = 0;
@@ -43,17 +43,23 @@ async function flush() {
         return;
     }
     // Podczas oczekiwania na pierwszą odpowiedź mogą montować się plakietki z dalszych partii.
-    ids.forEach(id => inFlight.add(id));
+    ids.forEach(id => inFlight.set(id, "reserved"));
     for (let start = 0; start < ids.length; start += BATCH_SIZE) {
         const chunk = ids.slice(start, start + BATCH_SIZE);
+        let summary: Record<string, LetterSignatureSummaryEntry> = {};
         try {
-            const { summary } = await SigningApi.summarizeSignatures(chunk);
-            for (const id of chunk) cache.set(id, summary[String(id)] ?? null);
+            ({ summary } = await SigningApi.summarizeSignatures(chunk));
         } catch {
-            // Bez plakietki, bez ponawiania w pętli: kolejna próba przy następnym otwarciu listy.
-            for (const id of chunk) cache.set(id, null);
-        } finally {
-            chunk.forEach((id) => inFlight.delete(id));
+            // Błąd traktujemy jak brak podpisów. Sam błąd nie powoduje ponowienia.
+        }
+        for (const id of chunk) {
+            const state = inFlight.get(id);
+            inFlight.delete(id);
+            if (state === "invalidated") request(id);
+            else if (state === "reserved") {
+                const entry = summary?.[String(id)];
+                cache.set(id, entry?.count ? entry : null);
+            }
         }
     }
     emit();
@@ -65,6 +71,10 @@ function request(letterId: number) {
     if (timer === undefined) timer = setTimeout(flush, BATCH_DELAY_MS);
 }
 
+export function hasSignedBadge(letter: { id: number; isOur?: boolean }) {
+    return !!letter.isOur && !!cache.get(letter.id);
+}
+
 export function prepareLetterSignatures(letters: readonly { id: number; isOur?: boolean }[]) {
     for (const letter of letters) if (letter.isOur) request(letter.id);
 }
@@ -72,6 +82,7 @@ export function prepareLetterSignatures(letters: readonly { id: number; isOur?: 
 /** Po nowym podpisie: zapomnij wpis, a zamontowane plakietki same zapytają ponownie. */
 export function invalidateLetterSignatures(letterId: number) {
     cache.delete(letterId);
+    if (inFlight.has(letterId)) inFlight.set(letterId, "invalidated");
     emit();
 }
 

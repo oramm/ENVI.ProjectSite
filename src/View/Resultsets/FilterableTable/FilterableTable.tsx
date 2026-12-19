@@ -52,7 +52,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     onRowClick,
     externalUpdate = 0,
     refreshToken,
-    prepareIncrementalRows,
+    incrementalRows,
     shouldRetrieveDataBeforeEdit = false,
     specialRetrieveActionRoute,
     fixedCriteria,
@@ -171,7 +171,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         setStorageWarning(false);
         const { activeRowId: candidate = 0, activeRowSectionId } = snapshot.current;
         const id = result ? synchronize(result, candidate) : candidate;
-        if (result && prepareIncrementalRows) setResultNumber(previous => previous + 1);
+        if (result && incrementalRows) setResultNumber(previous => previous + 1);
         if (result || isTree) appliedCriteria.current = next.criteria;
         if (cache) repository.saveToSessionStorage();
         return save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
@@ -440,7 +440,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                     <Row className="bg-light p-3 rounded-3 mb-3">
                         <FilterPanel<LeafDataItemType>
                             requests={requests}
-                            onSearchPending={prepareIncrementalRows && setSearchPending}
+                            onSearchPending={incrementalRows && setSearchPending}
                             scope={scope}
                             initialCriteria={initial.criteria}
                             refresh={refreshToken === undefined ? undefined : { token: refreshToken, criteria: appliedCriteria.current }}
@@ -470,7 +470,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                                     {objects && `Znaleziono: ${objects.length} pozycji`}
                                 </p>
                                 <ResultSetTable<LeafDataItemType>
-                                    incremental={prepareIncrementalRows && { prepare: prepareIncrementalRows, searchPending, resultNumber }}
+                                    incremental={incrementalRows && { ...incrementalRows, searchPending, resultNumber }}
                                     showTableHeader={showTableHeader}
                                     onRowClick={handleRowClick}
                                 />

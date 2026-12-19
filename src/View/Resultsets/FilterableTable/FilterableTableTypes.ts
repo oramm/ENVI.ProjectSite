@@ -1,4 +1,5 @@
 import { FieldValues } from "react-hook-form";
+import type { IncrementalOptions } from "./IncrementalRows";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpecificAddNewModalButtonProps, SpecificEditModalButtonProps } from "../../Modals/ModalsTypes";
@@ -43,7 +44,7 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     /** Zmiana sygnału ponawia ostatnie zastosowane wyszukiwanie bez resetu pól filtra. */
     refreshToken?: number;
     /** Włącza montowanie porcjami. Zależności wierszy pobieramy dla całego wyniku. */
-    prepareIncrementalRows?: (rows: DataItemType[]) => void;
+    incrementalRows?: Pick<IncrementalOptions<DataItemType>, "prepare" | "hasTabStop">;
     shouldRetrieveDataBeforeEdit?: boolean;
     specialRetrieveActionRoute?: string;
     fixedCriteria?: FieldValues;

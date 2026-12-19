@@ -154,11 +154,66 @@ it("duży rejestr udostępnia pełne dane do eksportu, zgłasza uzupełnianie i 
     expect(screen.queryByText(/Uzupełnianie listy/)).toBeNull();
 });
 
-it.each([29, 30])("duży rejestr udostępnia następną kontrolkę przed Tab z wiersza %i", lastId => {
+it("duży rejestr ogłasza oczekiwanie, uzupełnianie i zakończenie przy tej samej liczbie wyników", async () => {
+    const records = letters(Array.from({ length: 85 }, (_, i) => i + 1));
+    open(<LettersSearch title="Pisma" />, "contractsLetters", records);
+    const status = screen.getByText(/Uzupełnianie listy/);
+    const initial = status.textContent;
+    let finish!: () => void;
+    transport.mockImplementation(async url => url.endsWith("/contractsLetters")
+        ? new Promise(resolve => { finish = () => resolve([...records].reverse()); }) : []);
+    await searchLetters();
+    expect(status).toHaveTextContent("Wyszukiwanie");
+    await act(async () => finish());
+    expect(status.textContent).toBe(initial);
+    await waitFor(() => expect(numbers().length).toBeGreaterThan(30));
+    expect(status.textContent).toBe(initial);
+    act(() => { window.dispatchEvent(new Event("beforeprint")); });
+    expect(status).toHaveTextContent("Lista gotowa. Liczba wyników: 85.");
+});
+
+it("duży rejestr przy Tab dociera do odległej plakietki i nie montuje pustej końcówki", async () => {
+    vi.stubGlobal("requestAnimationFrame", vi.fn());
+    const records = letters(Array.from({ length: 100 }, (_, i) => i + 1))
+        .map(item => ({ ...item, isOur: true }));
+    const entry = { count: 1, latestSignerName: "A", latestSignedAt: "", signatures: [] };
+    vi.spyOn(SigningApi, "summarizeSignatures").mockResolvedValue({ summary: { "29": entry, "60": entry } });
+    const view = open(<LettersSearch title="Pisma" />, "contractsLetters", records);
+    try {
+        const first = await screen.findByText("podpisane");
+        first.focus();
+        expect(numbers()).toHaveLength(30);
+        expect(fireEvent.keyDown(first, { key: "Tab" })).toBe(true);
+        const last = screen.getAllByText("podpisane")[1];
+        expect(last.closest(".row")).toHaveTextContent("P-60");
+        const mounted = numbers().length;
+        expect(mounted).toBeLessThan(100);
+        last.focus();
+        expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(true);
+        expect(numbers()).toHaveLength(mounted);
+    } finally {
+        view.unmount();
+        resetLetterSignaturesStore();
+    }
+});
+
+it("duży rejestr nie montuje porcji przy Tab na początku", () => {
+    mount(items(...Array.from({ length: 40 }, (_, i) => i + 1)), {
+        incrementalRows: { prepare: vi.fn(), hasTabStop: () => true },
+        tableStructure: [{ renderTdBody: item => <button>{item.name}</button> }],
+    });
+    const first = screen.getByText("Wpis 1");
+    first.focus();
+    fireEvent.keyDown(first, { key: "Tab" });
+    expect(screen.queryByText("Wpis 31")).toBeNull();
+});
+
+it.each([[29, 60], [30, 31]])("duży rejestr udostępnia następną kontrolkę przed Tab z wiersza %i", (lastId, nextId) => {
     mount(items(...Array.from({ length: 85 }, (_, i) => i + 1)), {
-        prepareIncrementalRows: vi.fn(),
-        tableStructure: [{ renderTdBody: item => item.id > lastId && item.id <= 30
-            ? <span>{item.name}</span> : <button>{item.name}</button> }],
+        incrementalRows: { prepare: vi.fn(), hasTabStop: item => item.id === nextId },
+        tableStructure: [{ renderTdBody: item => item.id === nextId
+            ? <span role="button" tabIndex={0}>{item.name}</span>
+            : <button disabled={item.id > lastId && item.id < nextId}>{item.name}</button> }],
     });
     const last = screen.getByText("Wpis " + lastId);
     last.focus();
@@ -166,11 +221,11 @@ it.each([29, 30])("duży rejestr udostępnia następną kontrolkę przed Tab z w
     expect(screen.queryByText("Wpis 31")).toBeNull();
     expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(true);
     expect(last).toHaveFocus();
-    expect(screen.getByText("Wpis 31")).toBeEnabled();
+    expect(screen.getByText("Wpis " + nextId).tabIndex).toBe(0);
     expect(screen.queryByText("Wpis 85")).toBeNull();
 });
 
-it.each([1, 42, 85])("duży rejestr przy powrocie ze szczegółów przywraca pozycję i fokus P-%i", id => {
+it.each([1, 42, 536])("duży rejestr przy powrocie ze szczegółów przywraca pozycję i fokus P-%i", id => {
     function Details() {
         const navigate = useNavigate();
         return <button onClick={() => navigate(-1)}>Powrót</button>;
@@ -182,7 +237,7 @@ it.each([1, 42, 85])("duży rejestr przy powrocie ze szczegółów przywraca poz
         open(<Routes>
             <Route path="/" element={<LettersSearch title="Pisma" />} />
             <Route path="/letter/:id" element={<Details />} />
-        </Routes>, "contractsLetters", letters(Array.from({ length: 85 }, (_, i) => i + 1)));
+        </Routes>, "contractsLetters", letters(Array.from({ length: Math.max(85, id) }, (_, i) => i + 1)));
         act(() => { window.dispatchEvent(new Event("beforeprint")); });
         const label = "P-" + id;
         fireEvent.click(screen.getByText(label));
@@ -191,6 +246,7 @@ it.each([1, 42, 85])("duży rejestr przy powrocie ze szczegółów przywraca poz
         expect(row(label)).toHaveClass("bg-primary");
         expect(row(label)!.parentElement).toHaveFocus();
         expect(scroll.mock.instances).toContain(document.activeElement);
+        expect(scroll).toHaveBeenCalledWith({ block: "center", behavior: "instant" });
         expect(lettersRepository.currentItems[0].id).toBe(id);
     } finally {
         HTMLElement.prototype.scrollIntoView = original;
