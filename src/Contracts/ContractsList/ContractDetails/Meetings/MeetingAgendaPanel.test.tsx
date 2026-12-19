@@ -1,6 +1,7 @@
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { meetingArrangementsRepository } from "../../ContractsController";
 import { MeetingArrangementData, MeetingData } from "../../../../../Typings/bussinesTypes";
 import MeetingAgendaPanel from "./MeetingAgendaPanel";
 
@@ -33,7 +34,12 @@ vi.mock("./Modals/MeetingArrangementModalButtons", () => ({
 }));
 
 vi.mock("../../../../View/Resultsets/FilterableTable/FilterableTable", () => ({
-    default: ({ initialObjects }: any) => <div data-testid="filterable-table-mock">{initialObjects[0]?.name}</div>,
+    default: ({ initialObjects, tableStructure }: any) => (
+        <div data-testid="filterable-table-mock">
+            {initialObjects[0]?.name}
+            {initialObjects[0] && tableStructure.find((column: any) => column.header === "Status").renderTdBody(initialObjects[0])}
+        </div>
+    ),
 }));
 
 vi.mock("./MeetingNoteSection", () => ({
@@ -73,6 +79,26 @@ describe("MeetingAgendaPanel", () => {
         hoisted.noteExists = false;
         hoisted.mockLoadArrangements.mockReset();
         hoisted.mockLoadArrangements.mockImplementation(async () => hoisted.arrangementItems);
+    });
+
+    afterEach(() => { vi.unstubAllGlobals(); });
+
+    it("spóźniony zapis statusu A nie odświeża A po załadowaniu agendy B", async () => {
+        let finish!: () => void;
+        vi.stubGlobal("fetch", vi.fn(() => new Promise(resolve => {
+            finish = () => resolve({ ok: true });
+        })));
+        const { rerender } = render(<MeetingAgendaPanel meeting={meeting} />);
+        fireEvent.click(await screen.findByTitle("Zmień na: Omówiony"));
+        const agendaB = [{ id: 2, meetingId: 45, name: "Punkt 2", status: "PLANNED" }];
+        hoisted.mockLoadArrangements.mockResolvedValueOnce(agendaB);
+        rerender(<MeetingAgendaPanel meeting={{ ...meeting, id: 45 }} />);
+        await screen.findByText("Punkt 2");
+        expect(meetingArrangementsRepository.items).toEqual(agendaB);
+        await act(async () => finish());
+        expect(meetingArrangementsRepository.items).toEqual(agendaB);
+        expect(hoisted.mockLoadArrangements).toHaveBeenCalledTimes(2);
+        expect(screen.getByText("Punkt 2")).toBeInTheDocument();
     });
 
     it("po zmianie spotkania ignoruje spóźnioną agendę", async () => {

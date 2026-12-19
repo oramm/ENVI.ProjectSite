@@ -60,6 +60,7 @@ function MeetingAgenda({ meeting }: MeetingAgendaPanelProps) {
     const loadArrangements = useCallback(async () => {
         if (!meeting?.id) return;
         const current = begin();
+        if (!current()) return;
         try {
             const loadedItems: MeetingArrangementData[] = await meetingArrangementsRepository.loadItemsFromServerPOST([
                 { meetingId: meeting.id },
