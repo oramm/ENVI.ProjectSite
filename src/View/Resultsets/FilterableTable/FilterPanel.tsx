@@ -31,6 +31,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     requests: sharedRequests,
     scope,
     initialCriteria,
+    refresh,
     saveSnapshot,
 }: FilterPanelProps<DataItemType>) {
     const [error, setError] = useState<string | null>(null);
@@ -143,6 +144,15 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
         hasSearchedOnMount.current = true;
         void submit();
     }, [searchOnMount]);
+
+    // Ten sam licznik co dla wyszukiwania i resetu. Nowsza operacja unieważnia starszą.
+    const previousToken = useRef(refresh?.token);
+    useLayoutEffect(() => {
+        const previous = previousToken.current;
+        previousToken.current = refresh?.token;
+        if (refresh && previous !== undefined && previous !== refresh.token)
+            void handleSubmitSearch(refresh.criteria, ++requests.sequence);
+    }, [refresh?.token]);
 
     const handleReset = async () => {
         ++requests.sequence;

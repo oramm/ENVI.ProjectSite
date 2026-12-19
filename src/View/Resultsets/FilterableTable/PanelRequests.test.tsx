@@ -26,6 +26,74 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear(); });
 
+it("refreshToken zachowuje pole, fokus, szkic i wybór, odświeża obiekt, usuwa brakujący wybór", async () => {
+    const { repo, update } = mount([], { FilterBodyComponent: Fields, refreshToken: 0, fixedCriteria: { project: 7 } });
+    const updated = { id: 2, name: "Po zmianie" };
+    const fetch = vi.spyOn(repo, "fetchItemsFromServerPOST").mockResolvedValueOnce(items(1, 2))
+        .mockResolvedValueOnce([updated]).mockResolvedValueOnce(items(3));
+    search("A");
+    fireEvent.click(await screen.findByText("Wpis 2"));
+    const field = screen.getByLabelText("Fraza");
+    field.focus();
+    fireEvent.change(field, { target: { value: "szkic" } });
+    update({ refreshToken: 1 });
+    expect((await screen.findByText(updated.name)).closest(".row")).toHaveClass("bg-primary");
+    expect(screen.getByLabelText("Fraza")).toBe(field);
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("szkic");
+    expect(repo.currentItems[0]).toBe(updated);
+    expect(snapshot()).toMatchObject({ criteria: { text: "A", project: 7 }, storedObjects: [updated], activeRowId: 2 });
+    update({ refreshToken: 1 });
+    update({ refreshToken: 2 });
+    await screen.findByText("Wpis 3");
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenLastCalledWith([{ text: "A", project: 7 }]);
+    expect(repo.currentItems).toEqual([]);
+    expect(snapshot().activeRowId).toBeUndefined();
+});
+
+it("refreshToken po błędzie i resecie korzysta z ostatniego wyniku także bez trwałego zapisu", async () => {
+    const { repo, update } = mount([], { FilterBodyComponent: Fields, refreshToken: 4, snapshotMode: "criteria-only" });
+    const fetch = vi.spyOn(repo, "fetchItemsFromServerPOST").mockResolvedValueOnce(items(1))
+        .mockRejectedValueOnce(new Error("Błąd B")).mockResolvedValueOnce(items(2));
+    limitSnapshot(0);
+    search("A");
+    await screen.findByText("Wpis 1");
+    vi.unstubAllGlobals();
+    search("B");
+    await screen.findByText("Błąd B");
+    fireEvent.click(screen.getByText("Wyczyść"));
+    update({ refreshToken: 5 });
+    await screen.findByText("Wpis 2");
+    expect(fetch).toHaveBeenLastCalledWith([{ text: "A" }]);
+    expect(screen.getByLabelText("Fraza")).toHaveValue("");
+    expect(snapshot().criteria.text).toBe("A");
+    expect(snapshot().storedObjects).toBeUndefined();
+});
+
+it.each(["wyszukanie", "zakres", "reset", "odświeżenie"])("refreshToken ignoruje spóźnioną odpowiedź – %s", async mode => {
+    const { repo, update } = mount([], { FilterBodyComponent: Fields, refreshToken: 0 });
+    let finish!: () => void;
+    const fetch = vi.spyOn(repo, "fetchItemsFromServerPOST")
+        .mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(items(1)); }))
+        .mockResolvedValue(items(2));
+    expect(fetch).not.toHaveBeenCalled();
+    update({ refreshToken: 1 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    if (mode === "zakres") update({ refreshToken: 2, snapshotScope: "inny" });
+    else if (mode === "reset") fireEvent.click(screen.getByText("Wyczyść"));
+    else {
+        if (mode === "wyszukanie") search("B");
+        else update({ refreshToken: 2 });
+        await screen.findByText("Wpis 2");
+    }
+    const saved = snapshot();
+    await act(async () => finish());
+    expect(screen.queryByText("Wpis 1")).toBeNull();
+    expect(repo.items).toEqual(mode === "zakres" || mode === "reset" ? [] : items(2));
+    expect(snapshot()).toEqual(saved);
+});
+
 it("spinner i publikacja wyników nie renderują ponownie pól z podpowiedziami", async () => {
     const renders = vi.fn();
     function SearchFields() {

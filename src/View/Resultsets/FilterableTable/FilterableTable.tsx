@@ -51,6 +51,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     initialObjects = undefined,
     onRowClick,
     externalUpdate = 0,
+    refreshToken,
     shouldRetrieveDataBeforeEdit = false,
     specialRetrieveActionRoute,
     fixedCriteria,
@@ -437,6 +438,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                             requests={requests}
                             scope={scope}
                             initialCriteria={initial.criteria}
+                            refresh={refreshToken === undefined ? undefined : { token: refreshToken, criteria: appliedCriteria.current }}
                             saveSnapshot={saveSearch}
                             FilterBodyComponent={FilterBodyComponent}
                             repository={repository}

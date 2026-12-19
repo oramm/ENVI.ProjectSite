@@ -40,6 +40,8 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     initialObjects?: DataItemType[];
     onRowClick?: (object: DataItemType) => void;
     externalUpdate?: number;
+    /** Zmiana sygnału ponawia ostatnie zastosowane wyszukiwanie bez resetu pól filtra. */
+    refreshToken?: number;
     shouldRetrieveDataBeforeEdit?: boolean;
     specialRetrieveActionRoute?: string;
     fixedCriteria?: FieldValues;
@@ -67,6 +69,7 @@ export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> 
     requests?: { sequence: number; stopSpinner: () => void };
     scope?: string;
     initialCriteria?: FieldValues;
+    refresh?: { token: number; criteria: FieldValues };
     saveSnapshot?: (snapshot: FilterableTableSnapShot<T>, result?: T[], cache?: boolean) => FilterableTableSnapShot<T>;
     FilterBodyComponent: React.ComponentType<FilterBodyProps>;
     repository: RepositoryReact<T>;
