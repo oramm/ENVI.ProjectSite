@@ -133,7 +133,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
             this.items = (await fetchPromise) as DataItemType[];
             this.currentItems = [];
             if(!options.skipCache) this.saveToSessionStorage();
-            console.log(this.name + " NodeJS: %o", this.items);
             return this.items;
         } catch (error) {
             ToolsFetch.sendClientErrorReport(error, {

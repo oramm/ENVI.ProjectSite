@@ -43,6 +43,16 @@ describe("FilterableTable – źródło danych i wybór", () => {
 
     afterEach(() => { vi.restoreAllMocks(); });
 
+    it.each([true, false])("repozytorium nie loguje wyników (skipCache=%s)", async skipCache => {
+        const rows = items(1);
+        vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(rows);
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+        const repo = repository();
+        expect(await repo.loadItemsFromServerPOST([], undefined, { skipCache })).toBe(rows);
+        expect(repo.items).toBe(rows);
+        expect(log).not.toHaveBeenCalledWith(expect.anything(), rows);
+    });
+
     it.each([0, 1])("initialObjects o długości %i wygrywa ze snapshotem", count => {
         sessionStorage.setItem("filtersableTableSnapshot_lista", JSON.stringify({ criteria: {}, storedObjects: items(9) }));
         mount(items(1).slice(0, count));
