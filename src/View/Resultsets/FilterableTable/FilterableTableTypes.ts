@@ -44,7 +44,7 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     /** Zmiana sygnału ponawia ostatnie zastosowane wyszukiwanie bez resetu pól filtra. */
     refreshToken?: number;
     /** Włącza montowanie porcjami. Zależności wierszy pobieramy dla całego wyniku. */
-    incrementalRows?: Pick<IncrementalOptions<DataItemType>, "prepare" | "hasTabStop">;
+    incrementalRows?: Pick<IncrementalOptions<DataItemType>, "prepare">;
     shouldRetrieveDataBeforeEdit?: boolean;
     specialRetrieveActionRoute?: string;
     fixedCriteria?: FieldValues;

@@ -19,7 +19,7 @@ import { resetLetterSignaturesStore } from "../../../../Letters/Signing/letterSi
 import { lettersRepository as offerLetters } from "../../../../Offers/OffersLettersList/LettersController";
 import { offersRepository } from "../../../../Offers/OffersList/OffersController";
 import { milestoneDatesRepository } from "../../../../Contracts/Dates/MilestoneDatesController";
-import { isolateRepositories, items, mount, row } from "./table";
+import { isolateRepositories, row } from "./table";
 
 function open(page: React.ReactElement, id: string, storedObjects: object[]) {
     sessionStorage.setItem("filtersableTableSnapshot_" + id, JSON.stringify({ criteria: {}, storedObjects }));
@@ -172,57 +172,66 @@ it("duży rejestr ogłasza oczekiwanie, uzupełnianie i zakończenie przy tej sa
     expect(status).toHaveTextContent("Lista gotowa. Liczba wyników: 85.");
 });
 
-it("duży rejestr przy Tab dociera do odległej plakietki i nie montuje pustej końcówki", async () => {
+function trackTabListeners() {
+    const added = vi.spyOn(document, "addEventListener");
+    const removed = vi.spyOn(document, "removeEventListener");
+    return () => added.mock.calls.filter(([type, listener, capture]) =>
+        type === "keydown" && capture === true && !removed.mock.calls.some(
+            ([event, handler, options]) => event === type && handler === listener && options === capture
+        )
+    ).length;
+}
+
+it("duży rejestr przy Tab z filtra udostępnia pierwszą plakietkę w wierszu 60 i kończy nasłuch", async () => {
     vi.stubGlobal("requestAnimationFrame", vi.fn());
-    const records = letters(Array.from({ length: 100 }, (_, i) => i + 1))
+    const listeners = trackTabListeners();
+    const records = letters(Array.from({ length: 85 }, (_, i) => i + 1))
         .map(item => ({ ...item, isOur: true }));
     const entry = { count: 1, latestSignerName: "A", latestSignedAt: "", signatures: [] };
-    vi.spyOn(SigningApi, "summarizeSignatures").mockResolvedValue({ summary: { "29": entry, "60": entry } });
-    const view = open(<LettersSearch title="Pisma" />, "contractsLetters", records);
+    const summary = vi.spyOn(SigningApi, "summarizeSignatures").mockResolvedValue({ summary: { "60": entry } });
+    const view = open(<React.StrictMode><LettersSearch title="Pisma" /></React.StrictMode>, "contractsLetters", records);
     try {
-        const first = await screen.findByText("podpisane");
-        first.focus();
+        await waitFor(() => expect(summary).toHaveBeenCalled());
+        const filter = screen.getByText("Wyczyść");
+        filter.focus();
         expect(numbers()).toHaveLength(30);
-        expect(fireEvent.keyDown(first, { key: "Tab" })).toBe(true);
-        const last = screen.getAllByText("podpisane")[1];
-        expect(last.closest(".row")).toHaveTextContent("P-60");
-        const mounted = numbers().length;
-        expect(mounted).toBeLessThan(100);
-        last.focus();
-        expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(true);
-        expect(numbers()).toHaveLength(mounted);
+        let mountedAtTarget = 0;
+        filter.addEventListener("keydown", event => {
+            mountedAtTarget = numbers().length;
+            event.stopPropagation();
+        }, { once: true });
+        expect(fireEvent.keyDown(filter, { key: "Tab" })).toBe(true);
+        expect(mountedAtTarget).toBe(85);
+        expect(listeners()).toBe(0);
+        // jsdom nie wykonuje domyślnego przejścia Tab. Odtwarzamy je w kolejności DOM.
+        const controls = Array.from(document.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href], [tabindex]"))
+            .filter(el => el.tabIndex >= 0 && !el.matches(":disabled, [type=hidden]"));
+        expect(filter).toHaveFocus();
+        controls[controls.indexOf(filter) + 1]?.focus();
+        const badge = screen.getByText("podpisane");
+        expect(badge.closest(".row")).toHaveTextContent("P-60");
+        expect(badge).toHaveFocus();
+        expect(fireEvent.keyDown(badge, { key: "Tab" })).toBe(true);
+        expect(listeners()).toBe(0);
     } finally {
         view.unmount();
         resetLetterSignaturesStore();
     }
 });
 
-it("duży rejestr nie montuje porcji przy Tab na początku", () => {
-    mount(items(...Array.from({ length: 40 }, (_, i) => i + 1)), {
-        incrementalRows: { prepare: vi.fn(), hasTabStop: () => true },
-        tableStructure: [{ renderTdBody: item => <button>{item.name}</button> }],
-    });
-    const first = screen.getByText("Wpis 1");
-    first.focus();
-    fireEvent.keyDown(first, { key: "Tab" });
-    expect(screen.queryByText("Wpis 31")).toBeNull();
+it("duży rejestr kończy montaż również przy Shift+Tab spoza listy", () => {
+    open(<LettersSearch title="Pisma" />, "contractsLetters", letters(Array.from({ length: 85 }, (_, i) => i + 1)));
+    expect(fireEvent.keyDown(document.body, { key: "Tab", shiftKey: true })).toBe(true);
+    expect(numbers()).toHaveLength(85);
 });
 
-it.each([[29, 60], [30, 31]])("duży rejestr udostępnia następną kontrolkę przed Tab z wiersza %i", (lastId, nextId) => {
-    mount(items(...Array.from({ length: 85 }, (_, i) => i + 1)), {
-        incrementalRows: { prepare: vi.fn(), hasTabStop: item => item.id === nextId },
-        tableStructure: [{ renderTdBody: item => item.id === nextId
-            ? <span role="button" tabIndex={0}>{item.name}</span>
-            : <button disabled={item.id > lastId && item.id < nextId}>{item.name}</button> }],
-    });
-    const last = screen.getByText("Wpis " + lastId);
-    last.focus();
-    fireEvent.keyDown(last, { key: "Tab", shiftKey: true });
-    expect(screen.queryByText("Wpis 31")).toBeNull();
-    expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(true);
-    expect(last).toHaveFocus();
-    expect(screen.getByText("Wpis " + nextId).tabIndex).toBe(0);
-    expect(screen.queryByText("Wpis 85")).toBeNull();
+it("duży rejestr zdejmuje nasłuch Tab po odmontowaniu w trakcie uzupełniania w StrictMode", () => {
+    const listeners = trackTabListeners();
+    const records = letters(Array.from({ length: 85 }, (_, i) => i + 1));
+    const view = open(<React.StrictMode><LettersSearch title="Pisma" /></React.StrictMode>, "contractsLetters", records);
+    expect(listeners()).toBe(1);
+    view.unmount();
+    expect(listeners()).toBe(0);
 });
 
 it.each([1, 42, 536])("duży rejestr przy powrocie ze szczegółów przywraca pozycję i fokus P-%i", id => {

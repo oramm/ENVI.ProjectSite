@@ -4,8 +4,6 @@ import { useNavigationType } from "react-router-dom";
 
 export type IncrementalOptions<T> = {
     prepare: (rows: T[]) => void;
-    /** Kontrolka dostępna przez Tab w nieaktywnym wierszu, według aktualnych danych. */
-    hasTabStop: (row: T) => boolean;
     searchPending: boolean;
     resultNumber: number;
 };
@@ -13,14 +11,8 @@ export type IncrementalOptions<T> = {
 const FIRST_SCREEN = 30;
 const BATCH = 20;
 
-function isTabStop(node: Node) {
-    return node instanceof HTMLElement && node.tabIndex >= 0 &&
-        !node.matches(":disabled, input[type=hidden]") && !node.closest("[hidden], [inert]") &&
-        node.checkVisibility?.({ visibilityProperty: true }) !== false;
-}
-
 export function IncrementalRows<T extends { id: number }>({
-    id, rows, prepare, hasTabStop, searchPending, resultNumber, renderRow, activeRowId, className,
+    id, rows, prepare, searchPending, resultNumber, renderRow, activeRowId, className,
 }: IncrementalOptions<T> & {
     id: string;
     activeRowId: number;
@@ -52,30 +44,20 @@ export function IncrementalRows<T extends { id: number }>({
 
     useLayoutEffect(() => {
         if (complete) return;
-        function beforePrint() {
+        function finishMounting() {
             flushSync(() => setProgress({ resultNumber, count: rows.length }));
         }
-        window.addEventListener("beforeprint", beforePrint);
-        return () => window.removeEventListener("beforeprint", beforePrint);
-    }, [complete, resultNumber, rows.length]);
-
-    function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-        if (complete || searchPending || event.key !== "Tab" || event.shiftKey || event.defaultPrevented) return;
-        // Portale modali również propagują zdarzenia przez React.
-        if (!event.currentTarget.contains(event.target as Node)) return;
-        // Szukamy tylko w dalszej części DOM. Fokus nadal przenosi przeglądarka.
-        const walker = document.createTreeWalker(event.currentTarget, NodeFilter.SHOW_ELEMENT);
-        walker.currentNode = event.target as Node;
-        while (walker.nextNode()) {
-            if (isTabStop(walker.currentNode)) return;
+        // Tab może wejść z filtra. Przeglądarka wybierze cel już z pełnej listy.
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key === "Tab") finishMounting();
         }
-        // Poza DOM sprawdzamy dane. Aktywny wiersz może dodatkowo mieć menu akcji.
-        for (let index = progress.count; index < rows.length; index++) {
-            if (rows[index].id !== activeRowId && !hasTabStop(rows[index])) continue;
-            flushSync(() => setProgress({ resultNumber, count: index + 1 }));
-            return;
-        }
-    }
+        window.addEventListener("beforeprint", finishMounting);
+        if (!searchPending) document.addEventListener("keydown", onKeyDown, true);
+        return () => {
+            window.removeEventListener("beforeprint", finishMounting);
+            document.removeEventListener("keydown", onKeyDown, true);
+        };
+    }, [complete, searchPending, resultNumber, rows.length]);
 
     useLayoutEffect(() => prepare(rows), [prepare, rows]);
     useLayoutEffect(() => {
@@ -107,7 +89,7 @@ export function IncrementalRows<T extends { id: number }>({
             {searchPending ? "Wyszukiwanie…" : (rows.length > 0 || resultNumber > 0) &&
                 `${complete ? "Lista gotowa" : "Uzupełnianie listy"}. Liczba wyników: ${rows.length}.`}
         </span>
-        <div ref={list} className={className} onKeyDown={onKeyDown}>
+        <div ref={list} className={className}>
             {rows.slice(0, progress.count).map(renderRow)}
         </div>
     </>;

@@ -18,7 +18,7 @@ import {
 import { SignOurLetterPdfButton, UploadSignedLetterButton } from "../Signing/SigningRowActions";
 import MainSetup from "../../React/MainSetupReact";
 import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
-import { hasSignedBadge, prepareLetterSignatures } from "../Signing/letterSignaturesStore";
+import { prepareLetterSignatures } from "../Signing/letterSignaturesStore";
 
 export default function LettersSearch({ title }: { title: string }) {
     useEffect(() => {
@@ -70,7 +70,7 @@ export default function LettersSearch({ title }: { title: string }) {
         <SendLetterProvider>
         <FilterableTable<OurLetterContract | IncomingLetterContract>
             id="contractsLetters"
-            incrementalRows={{ prepare: prepareLetterSignatures, hasTabStop: hasSignedBadge }}
+            incrementalRows={{ prepare: prepareLetterSignatures }}
             title={title}
             FilterBodyComponent={LettersFilterBody}
             tableStructure={[

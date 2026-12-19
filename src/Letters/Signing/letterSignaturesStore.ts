@@ -71,10 +71,6 @@ function request(letterId: number) {
     if (timer === undefined) timer = setTimeout(flush, BATCH_DELAY_MS);
 }
 
-export function hasSignedBadge(letter: { id: number; isOur?: boolean }) {
-    return !!letter.isOur && !!cache.get(letter.id);
-}
-
 export function prepareLetterSignatures(letters: readonly { id: number; isOur?: boolean }[]) {
     for (const letter of letters) if (letter.isOur) request(letter.id);
 }
