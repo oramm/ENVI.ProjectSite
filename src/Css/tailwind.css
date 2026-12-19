@@ -1,0 +1,4 @@
+/* Jedyny arkusz wejsciowy Tailwinda (konfiguracja: tailwind.config.cjs, przedrostek tw-).
+   Bez @tailwind base: nie dokladamy zmiennych ani resetu na poziomie globalnym. */
+@tailwind components;
+@tailwind utilities;

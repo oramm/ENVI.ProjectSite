@@ -60,6 +60,8 @@ import Dashboard from "./Content/Dashboard/Dashboard";
 import SbAccessManagePage from "../../SecondBrain/SbAccessManagePage";
 import SbInstallerPage from "../../SecondBrain/SbInstallerPage";
 import { GoodTipToast } from "./Content/Dashboard/GoodTipToast";
+// Tailwind (przedrostek tw-) musi byc importowany jako ostatni: kolejnosc arkuszy Bootstrap -> wspolne style PS -> Tailwind.
+import "../../Css/tailwind.css";
 
 const rootPath = "/";
 console.log("rootPath", rootPath);
