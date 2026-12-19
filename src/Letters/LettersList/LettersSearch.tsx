@@ -3,7 +3,7 @@ import { EntityData, IncomingLetterContract, OurLetterContract } from "../../../
 import { PartialEditTrigger } from "../../View/Modals/GeneralModalButtons";
 import { LetterStatusBadge } from "../../View/Resultsets/CommonComponents";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
-import { useFilterableTableContext } from "../../View/Resultsets/FilterableTable/FilterableTableContext";
+import { useRowActions } from "../../View/Resultsets/FilterableTable/FilterableTableContext";
 import { LettersFilterBody } from "./LetterFilterBody";
 import { lettersRepository } from "./LettersController";
 import { LetterRowContent, LetterRowMarkers } from "./LetterRowContent";
@@ -55,34 +55,12 @@ export default function LettersSearch({ title }: { title: string }) {
         return <LetterRowMarkers letter={letter} />;
     }
 
-    function renderStatus(letter: OurLetterContract | IncomingLetterContract) {
-        const { handleEditObject } = useFilterableTableContext<OurLetterContract | IncomingLetterContract>();
-        if (readOnly) return <LetterStatusBadge status={letter.status || ""} />;
-        return (
-            <PartialEditTrigger
-                modalProps={{
-                    initialData: letter,
-                    modalTitle: `Edycja statusu pisma ${letter.number}`,
-                    modalSubtitle: `Dotyczy: ${letter.description}`,
-                    repository: lettersRepository,
-                    ModalBodyComponent: LetterModalBodyStatus,
-                    onEdit: (editedFields) => {
-                        handleEditObject({ ...letter, ...editedFields });
-                    },
-                    fieldsToUpdate: ["status"],
-                }}
-            >
-                <LetterStatusBadge status={letter.status || ""} />
-            </PartialEditTrigger>
-        );
-    }
-
     function renderRowContent(letter: OurLetterContract | IncomingLetterContract) {
         return (
             <LetterRowContent
                 letter={letter}
                 context="contract"
-                renderStatus={(rowLetter) => renderStatus(rowLetter as OurLetterContract | IncomingLetterContract)}
+                renderStatus={(rowLetter) => <StatusCell letter={rowLetter as OurLetterContract | IncomingLetterContract} readOnly={readOnly} />}
             />
         );
     }
@@ -117,5 +95,27 @@ export default function LettersSearch({ title }: { title: string }) {
             selectedObjectRoute={"/letter/"}
         />
         </SendLetterProvider>
+    );
+}
+
+function StatusCell({ letter, readOnly }: { letter: OurLetterContract | IncomingLetterContract; readOnly: boolean }) {
+    const { handleEditObject } = useRowActions<OurLetterContract | IncomingLetterContract>();
+    if (readOnly) return <LetterStatusBadge status={letter.status || ""} />;
+    return (
+        <PartialEditTrigger
+            modalProps={{
+                initialData: letter,
+                modalTitle: `Edycja statusu pisma ${letter.number}`,
+                modalSubtitle: `Dotyczy: ${letter.description}`,
+                repository: lettersRepository,
+                ModalBodyComponent: LetterModalBodyStatus,
+                onEdit: (editedFields) => {
+                    handleEditObject({ ...letter, ...editedFields });
+                },
+                fieldsToUpdate: ["status"],
+            }}
+        >
+            <LetterStatusBadge status={letter.status || ""} />
+        </PartialEditTrigger>
     );
 }

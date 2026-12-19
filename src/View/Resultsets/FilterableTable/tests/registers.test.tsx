@@ -118,6 +118,23 @@ it("pisma ofertowe przy tej samej roli udostępniają rejestrację, edycję i us
     expect(await screen.findByDisplayValue("Opis 2")).toBeInTheDocument();
 });
 
+it("oferta o tym samym ID otrzymuje i traci status bez błędu hooków", async () => {
+    const errors = vi.spyOn(console, "error");
+    const offer = { id: 2, isOur: false, form: "Email", employerName: "Klient 2", status: "Do złożenia",
+        _type: { name: "Projekt" }, _city: { name: "Opole" }, submissionDeadline: "2030-01-01" };
+    open(<OffersSearch />, "Offers", [{ ...offer, status: "" }]);
+    const original = offersRepository.items[0];
+    const search = vi.spyOn(offersRepository, "fetchItemsFromServerPOST")
+        .mockResolvedValueOnce([{ ...original, status: offer.status } as typeof original])
+        .mockResolvedValueOnce([original]);
+    for (const label of [offer.status, "Brak statusu"]) {
+        fireEvent.click(screen.getByText("Szukaj"));
+        expect(await screen.findByText(label)).toBeInTheDocument();
+    }
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(errors.mock.calls.flat().join(" ")).not.toMatch(/order of Hooks|Rendered (more|fewer) hooks/i);
+});
+
 it("oferty przełączają akcje wysyłki i wadium, zapisują status oferty obcej", async () => {
     const offers = [1, 2].map(id => ({
         id, isOur: id === 1, form: "Email", employerName: "Klient " + id, status: "Do złożenia",
