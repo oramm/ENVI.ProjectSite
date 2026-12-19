@@ -68,7 +68,7 @@ export const AlertComponent: React.FC<AlertComponentProps> = ({ message, type, t
         return (
             <div role={type === "danger" ? "alert" : "status"} className={`${psAlertBase} ${psAlertTone[type]}`}>
                 <span className="tw-min-w-0 tw-flex-1">{message}</span>
-                <button type="button" aria-label="Zamknij komunikat" onClick={() => setShow(false)} className={`${psIconButtonBase} tw-text-current`}>
+                <button type="button" aria-label="Zamknij komunikat" onClick={() => setShow(false)} className={`${psIconButtonBase} tw-text-current tw-text-ps-xl tw-leading-none`}>
                     <span aria-hidden="true">×</span>
                 </button>
             </div>
