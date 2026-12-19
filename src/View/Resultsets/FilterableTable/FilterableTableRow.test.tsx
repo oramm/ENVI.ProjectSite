@@ -1,8 +1,9 @@
 import React from "react";
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Item, items, mount, row, snapshot } from "./tests/table";
+import { RowActionMenu } from "./FilterableTableRow";
+import { repository, Item, items, mount, row, snapshot } from "./tests/table";
 import { icon, submitModal } from "./tests/actions";
 import { GeneralAddNewModalButton, GeneralEditModalButton } from "../../Modals/GeneralModalButtons";
 import { useFormContext } from "../../Modals/FormContext";
@@ -21,6 +22,45 @@ const more = () => fireEvent.click(icon("ellipsis-vertical")!);
 beforeEach(() => sessionStorage.clear());
 
 describe("FilterableTableRow – akcje aktywnego wiersza", () => {
+    it("podmienia repozytorium sekcji bez zmiany kolejności hooków", () => {
+        const sectionRepository = repository();
+        const menu = (section = false) => <RowActionMenu<Item> dataObject={items(1)[0]}
+            sectionRepository={section ? sectionRepository : undefined} isDeletable={false}
+            handleEditObject={vi.fn()} EditButtonComponent={({ modalProps }) =>
+                <span>{modalProps.repository === sectionRepository ? "sekcja" : "tabela"}</span>} />;
+        const view = render(menu());
+        view.rerender(menu(true));
+        expect(screen.getByText("sekcja")).toBeInTheDocument();
+        view.rerender(menu());
+        expect(screen.getByText("tabela")).toBeInTheDocument();
+    });
+
+    it("zapis A po wyborze B zachowuje wybór i menu B", async () => {
+        let finish!: () => void;
+        const { repo } = mount(items(1, 2), {
+            EditButtonComponent: ({ modalProps }) => <button onClick={async () => {
+                const saved = await repo.editItem(modalProps.initialData!);
+                modalProps.onEdit(saved);
+            }}>Zapisz</button>,
+        });
+        vi.spyOn(repo, "editItem").mockImplementation(() => new Promise(resolve => {
+            finish = () => {
+                const saved = { id: 1, name: "Po zapisie" };
+                repo.replaceItemById(1, saved);
+                repo.currentItems = [saved];
+                resolve(saved);
+            };
+        }));
+        fireEvent.click(screen.getByText("Wpis 1"));
+        fireEvent.click(screen.getByText("Zapisz"));
+        select();
+        await act(async () => finish());
+        expect(row("Po zapisie")).toBeInTheDocument();
+        expect(row("Wpis 2")).toContainElement(screen.getByText("Zapisz"));
+        expect(repo.currentItems).toEqual(items(2));
+        expect(snapshot().activeRowId).toBe(2);
+    });
+
     it("dodaje wpis z formularza i publikuje odpowiedź repozytorium", async () => {
         const { repo } = mount(items(1), { AddNewButtonComponents: [({ modalProps }) =>
             <GeneralAddNewModalButton<Item> buttonProps={{ buttonCaption: "Nowy" }}

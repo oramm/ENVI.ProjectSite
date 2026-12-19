@@ -162,3 +162,38 @@ export function useFilterableTableContext<Item extends RepositoryDataItem>() {
     }
     return context;
 }
+
+type RowConfig<Item extends RepositoryDataItem> = Pick<FilterableTableContextProps<Item>,
+    "repository" | "tableStructure" | "selectedObjectRoute" | "EditButtonComponent" |
+    "RowActionMenuComponents" | "isDeletable" | "isCopyable" | "shouldRetrieveDataBeforeEdit" |
+    "specialRetrieveActionRoute">;
+type RowActions<Item extends RepositoryDataItem> = Pick<FilterableTableContextProps<Item>,
+    "handleEditObject" | "handleCopyObject" | "handleDeleteObject">;
+
+const Config = createContext<RowConfig<RepositoryDataItem> | null>(null);
+const Actions = createContext<RowActions<RepositoryDataItem> | null>(null);
+
+// Granica zgodności także dla bezpośredniego FilterableTableContext.Provider.
+// Tylko adapter i kontener wyników śledzą wybór, komórki dostają operacje.
+export function RowProviders({ children }: React.PropsWithChildren) {
+    const { repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
+        isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute,
+        handleEditObject, handleCopyObject, handleDeleteObject } = useFilterableTableContext();
+    const config = React.useMemo(() => ({
+        repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
+        isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute,
+    }), [repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
+        isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute]);
+    const actions = React.useMemo(() => ({
+        handleEditObject, handleCopyObject, handleDeleteObject,
+    }), [handleEditObject, handleCopyObject, handleDeleteObject]);
+    return <Config.Provider value={config}><Actions.Provider value={actions}>{children}</Actions.Provider></Config.Provider>;
+}
+
+export function useRowConfig<Item extends RepositoryDataItem>() {
+    return React.useContext(Config) as unknown as RowConfig<Item>;
+}
+
+export function useRowActions<Item extends RepositoryDataItem>() {
+    return React.useContext(Actions) as RowActions<Item>;
+}

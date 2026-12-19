@@ -200,8 +200,29 @@ describe("Section – akordeon i wybór w drzewie", () => {
         }
     });
 
-    // N (commit 5) – zmienić tylko liść, zachować nagłówek i nie wywoływać jego editHandler.
-    it("przy zbieżnym ID edycja liścia zmienia dane nagłówka i pozostawia stary liść", () => {
+    it("po zmianie wyboru podczas odświeżenia zachowuje menu i pozycję B", async () => {
+        vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+        const b = section(20, { leaves: items(2) });
+        let finish!: (nodes: SectionNode<Item>[]) => void;
+        const { repo } = mount([], {
+            initialSections: [section(10, { leaves: items(1) }), b],
+            RowActionMenuComponents: [Refresh],
+            sectionsFilterHandlers: { onSubmitSections: vi.fn(), onResetSections: vi.fn(),
+                onRefreshSections: () => new Promise(resolve => { finish = resolve; }) },
+        });
+        click("Wpis 1");
+        click("Odśwież");
+        click("Wpis 2");
+        const rect = vi.spyOn(document.getElementById("s20")!, "getBoundingClientRect");
+        finish([b]);
+        await waitFor(() => expect(screen.queryByText("Grupa 10")).toBeNull());
+        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        expect(row("Wpis 2")).toContainElement(screen.getByText("Odśwież"));
+        expect(repo.currentItems).toEqual(items(2));
+        expect(rect).toHaveBeenCalled();
+    });
+
+    it("przy zbieżnym ID edycja zmienia tylko liść", () => {
         const editHandler = vi.fn();
         const rows = items(1);
         mount(rows, { initialSections: [section(1, { leaves: rows, editHandler })],
@@ -209,8 +230,9 @@ describe("Section – akordeon i wybór w drzewie", () => {
                 <button onClick={() => modalProps.onEdit({ id: 1, name: "Zmiana" })}>Edytuj</button> });
         click("Wpis 1");
         click("Edytuj");
-        expect(editHandler.mock.calls[0][0].dataItem).toEqual({ id: 1, name: "Zmiana" });
-        expect(screen.getByText("Wpis 1")).toBeInTheDocument();
+        expect(editHandler).not.toHaveBeenCalled();
+        expect(row("Zmiana")).toHaveClass("bg-primary");
+        expect(header(1)).toBeInTheDocument();
     });
 
     it("odświeżenie zachowuje rozwinięcie, kryteria i koryguje pozycję względem nagłówka", async () => {

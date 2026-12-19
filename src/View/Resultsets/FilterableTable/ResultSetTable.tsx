@@ -1,7 +1,7 @@
 import React from "react";
 import { Col, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
-import { useFilterableTableContext } from "./FilterableTableContext";
+import { RowProviders, useFilterableTableContext } from "./FilterableTableContext";
 import { RowStructure } from "./FilterableTableTypes";
 import { FilterableTableRow } from "./FilterableTableRow";
 import ErrorBoundary from "../../Modals/ErrorBoundary";
@@ -26,7 +26,7 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     const objectsToShow = filteredObjects ?? objects;
 
     return (
-        <>
+        <RowProviders>
             <div>
                 {showTableHeader && (
                     <div className="d-none d-md-block">
@@ -59,7 +59,7 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                     })}
                 </div>
             </div>
-        </>
+        </RowProviders>
     );
 }
 

@@ -9,7 +9,7 @@ import {
     SpecificCopyModalButtonProps,
 } from "../../Modals/ModalsTypes";
 import { GDDocFileIconLink, GDFolderIconLink, MenuExpandIconButton } from "../CommonComponents";
-import { useFilterableTableContext } from "./FilterableTableContext";
+import { useFilterableTableContext, useRowActions, useRowConfig } from "./FilterableTableContext";
 import { RowActionMenuItemProps, RowStructure } from "./FilterableTableTypes";
 import { Col, Row } from "react-bootstrap";
 import { getColSize } from "./ResultSetTable";
@@ -30,11 +30,10 @@ export function FilterableTableRow<DataItemType extends RepositoryDataItem>({
     onRowClick,
 }: FilterTableRowProps<DataItemType>): JSX.Element {
     const navigate = useNavigate();
-    const { selectedObjectRoute, tableStructure } = useFilterableTableContext<DataItemType>();
+    const { handleEditObject, handleCopyObject, handleDeleteObject } = useRowActions<DataItemType>();
     const {
-        handleEditObject,
-        handleCopyObject,
-        handleDeleteObject,
+        selectedObjectRoute,
+        tableStructure,
         EditButtonComponent,
         RowActionMenuComponents,
         isDeletable,
@@ -42,7 +41,7 @@ export function FilterableTableRow<DataItemType extends RepositoryDataItem>({
         repository,
         shouldRetrieveDataBeforeEdit,
         specialRetrieveActionRoute,
-    } = useFilterableTableContext<DataItemType>();
+    } = useRowConfig<DataItemType>();
 
     function tdBodyRender(columnStructure: RowStructure<DataItemType>, dataObject: DataItemType) {
         if (columnStructure.objectAttributeToShow !== undefined) {

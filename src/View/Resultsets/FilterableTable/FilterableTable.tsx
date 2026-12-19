@@ -120,7 +120,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         return snapshot.current;
     }
 
-    function updateSnapshot(changes: Partial<Snapshot> = { storedObjects: repository.items }) {
+    const updateSnapshot = React.useCallback((changes: Partial<Snapshot> = { storedObjects: repository.items }) => {
         try {
             const entry = { ...snapshot.current, ...changes };
             const saved = save(entry);
@@ -130,7 +130,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             if (error instanceof DOMException && error.name === "QuotaExceededError") setStorageWarning(true);
             console.warn(`Nie udało się zapisać snapshotu tabeli ${snapshotName}.`, error);
         }
-    }
+    }, [repository, snapshotMode, snapshotName, scope]);
 
     function storeActiveRowId(id: number, sectionId = "") {
         setActiveRowId(id);
@@ -201,24 +201,26 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         }
     }, [externalUpdate]);
 
-    function handleAddObject() {
+    // Zapis może zakończyć się po zmianie wyboru lub odmontowaniu tabeli.
+    const publishFlat = React.useCallback(() => {
+        if (!requests.mounted) return;
+        const selected = repository.items.find(item => item.id === snapshot.current.activeRowId);
+        repository.currentItems = selected ? [selected] : [];
         setObjects([...repository.items]);
         updateSnapshot();
-    }
+    }, [repository, requests, updateSnapshot]);
+
+    const latestTree = useRef({ sections, activeSectionId });
+    useLayoutEffect(() => {
+        latestTree.current = { sections, activeSectionId };
+    }, [sections, activeSectionId]);
 
     function handleEditObject(object: LeafDataItemType) {
         if (sectionsFilterHandlers?.onRefreshSections) {
             void refreshSectionsFromHandlers();
             return;
         }
-        if (!sections.length) {
-            setObjects([...repository.items]);
-            updateSnapshot();
-        } else setSections(editNode(sections, activeSectionId, object as RepositoryDataItem));
-    }
-    function handleCopyObject() {
-        setObjects([...repository.items]);
-        updateSnapshot();
+        if (requests.mounted) applySections(editLeaves(latestTree.current.sections, object));
     }
 
     function handleDeleteObject(objectId: number) {
@@ -226,8 +228,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             void refreshSectionsFromHandlers();
             return;
         }
-        if (!sections.length) setObjects([...repository.items]);
-        else setSections(removeLeafFromSections(sections, objectId));
+        if (!requests.mounted) return;
+        applySections(removeLeafFromSections(latestTree.current.sections, objectId));
         updateSnapshot();
     }
 
@@ -245,6 +247,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         try {
             const refreshedSections = await refresh(criteria, current);
             if (!current()) return false;
+            const { activeSectionId, sections } = latestTree.current;
             const anchor = document.getElementById(activeSectionId);
             pendingScrollRef.current = {
                 id: activeSectionId,
@@ -287,14 +290,14 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             // musimy dołożyć go też do repository.items. Inaczej klik w nowy wiersz rzuca
             // "Nie znaleziono elementu" w addToCurrentItems (bez sectionsFilterHandlers
             // nie ma przeładowania z serwera, które normalnie odświeżyłoby items).
-            const parentNode = findNodeById(sections, activeSectionId);
+            const parentNode = findNodeById(latestTree.current.sections, activeSectionId);
             if (
                 parentNode?.leaves &&
                 !repository.items.some((item) => item.id === sectionDataObject.id)
             )
                 repository.items.push(sectionDataObject as LeafDataItemType);
 
-            setSections(addNode(sections, activeSectionId, sectionDataObject));
+            setSections(addNode(latestTree.current.sections, activeSectionId, sectionDataObject));
         })();
     }
 
@@ -304,7 +307,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                 await refreshSectionsFromHandlers();
                 return;
             }
-            setSections(editNode(sections, activeSectionId, sectionDataObject));
+            setSections(editNode(latestTree.current.sections, activeSectionId, sectionDataObject));
         })();
     }
 
@@ -314,7 +317,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                 await refreshSectionsFromHandlers();
                 return;
             }
-            setSections(deleteNode(sections, activeSectionId));
+            setSections(deleteNode(latestTree.current.sections, activeSectionId));
         })();
     }
 
@@ -332,7 +335,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         repository.addToCurrentItems(sectionNode.dataItem.id);
     }
 
-    const handleRowClick = (id: number, parentSectionId?: string) => {
+    const handleRowClick = React.useCallback((id: number, parentSectionId?: string) => {
         storeActiveRowId(id, parentSectionId);
         // Ukryj menu sekcji przy kliknięciu w liść (wiersz tabeli)
         setEditingSectionId("");
@@ -347,7 +350,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         if (onRowClick) {
             onRowClick(repository.currentItems[0]);
         }
-    };
+    }, [repository, onRowClick, updateSnapshot]);
 
     if (isTree && !sections.length && emptyTreeContent) return <>{emptyTreeContent}</>;
 
@@ -362,10 +365,10 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             repository={repository}
             sections={sections}
             tableStructure={tableStructure}
-            handleAddObject={handleAddObject}
-            handleEditObject={handleEditObject}
-            handleCopyObject={handleCopyObject}
-            handleDeleteObject={handleDeleteObject}
+            handleAddObject={publishFlat}
+            handleEditObject={isTree ? handleEditObject : publishFlat}
+            handleCopyObject={publishFlat}
+            handleDeleteObject={isTree ? handleDeleteObject : publishFlat}
             setObjects={setObjects}
             setSections={applySections}
             handleAddSection={handleAddSection}
@@ -392,7 +395,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                         <Col md="auto">
                             {AddNewButtonComponents.map((ButtonComponent, index) => (
                                 <React.Fragment key={index}>
-                                    <ButtonComponent modalProps={{ onAddNew: handleAddObject, repository }} />
+                                    <ButtonComponent modalProps={{ onAddNew: publishFlat, repository }} />
                                     {index < AddNewButtonComponents.length - 1 && " "}
                                 </React.Fragment>
                             ))}
@@ -502,68 +505,26 @@ export function TableTitle({ title }: { title: string }) {
     return <h1>{title}</h1>;
 }
 
-/** Funkcja do aktualizacji węzłów
- * jeśli edytujemy sekcję to zaczynamy od najwyższego poziomu drzewa i schodzimy do spodu szukając sekcji
- * jeśli edytujemy liść to zaczynamy od sekcji z najwyższego poziomu drzewa i schodzimy do spodu szukając liścia i go edytujemy
- * @param nodes tablica węzłów
- * @param sectionId id węzła sekcji do edycji - dla liscia jest to id sekcji głównej
- * @param newData nowe dane węzła lub liścia
- */
 function editNode<LeafDataItemType extends RepositoryDataItem>(
     nodes: SectionNode<LeafDataItemType>[],
     sectionId: string,
     newData: RepositoryDataItem
 ): SectionNode<LeafDataItemType>[] {
     return nodes.map((node) => {
-        const nodeTypeToEdit = nodeTypeToBeEdited(node, newData);
-        if (nodeTypeToEdit === "SECTION") {
-            if (node.id !== sectionId) {
-                // bieżący węzeł to nie ten szukany, przeszukujemy dzieci
-                return {
-                    ...node,
-                    children: editNode(node.children, sectionId, newData),
-                };
-            }
-            // Edytujemy sekcję Znaleziono węzeł do zaktualizowania
-            const newSectionNode = { ...node };
-            newSectionNode.dataItem = newData;
-            if (newSectionNode.editHandler) newSectionNode.editHandler(newSectionNode);
-            return newSectionNode;
-        } //jeśli edytujemy liść to zaczynamy od sekcji z najwyższego poziomu drzewa i schodzimy do spodu szukając liścia
-        else if (nodeTypeToEdit === "LEAF") {
-            //mamy sekcję nadrzędną dla szukanego liścia
-            if (node.editHandler) node.editHandler(node);
-            return {
-                ...node,
-                children: node.children && editNode(node.children, sectionId, newData),
-                leaves: node.leaves && editLeafDataItem(node.leaves, newData),
-            };
-        }
-        throw new Error(`Zły typ węzła}`);
+        if (node.id !== sectionId)
+            return { ...node, children: editNode(node.children, sectionId, newData) };
+        const edited = { ...node, dataItem: newData };
+        edited.editHandler?.(edited);
+        return edited;
     });
 }
 
-function nodeTypeToBeEdited<LeafDataItemType extends RepositoryDataItem>(
-    node: SectionNode<LeafDataItemType>,
-    newData: RepositoryDataItem
-) {
-    if (newData.id === node.dataItem.id) return "SECTION";
-    return "LEAF";
-}
-
-/**Funkcja do aktualizacji liści */
-function editLeafDataItem<LeafDataItemType extends RepositoryDataItem>(
-    leaves: LeafDataItemType[],
-    newData: RepositoryDataItem
-): LeafDataItemType[] {
-    return leaves.map((leaf) =>
-        leaf.id === newData.id
-            ? {
-                  ...leaf,
-                  ...newData,
-              }
-            : leaf
-    );
+function editLeaves<Item extends RepositoryDataItem>(nodes: SectionNode<Item>[], edited: Item): SectionNode<Item>[] {
+    return nodes.map(node => ({
+        ...node,
+        children: editLeaves(node.children, edited),
+        leaves: node.leaves?.map(leaf => leaf.id === edited.id ? { ...leaf, ...edited } : leaf),
+    }));
 }
 
 // Funkcja do dodawania nowych węzłów i liści
