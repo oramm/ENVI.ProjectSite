@@ -1,0 +1,95 @@
+import React, { useContext } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FilterableTableContext } from "./FilterableTableContext";
+import { ResultSetTable } from "./ResultSetTable";
+import { items, mount, row } from "./tests/table";
+
+beforeEach(() => sessionStorage.clear());
+
+describe("ResultSetTable – kolejność i zawartość", () => {
+    const names = () => screen.getAllByText(/^Wpis /).map(cell => cell.textContent);
+
+    it("pokazuje komplet wyników w kolejności źródła", () => {
+        mount(items(3, 1, 2));
+        expect(names()).toEqual(["Wpis 3", "Wpis 1", "Wpis 2"]);
+        expect(screen.getByText("Znaleziono: 3 pozycji")).toBeInTheDocument();
+    });
+
+    it("po sortowaniu przez rodzica zaznaczenie podąża za ID, a klik wybiera nowy pierwszy rekord", () => {
+        const rows = items(3, 1, 2);
+        const { update, repo } = mount(rows);
+        fireEvent.click(screen.getByText("Wpis 3"));
+        update({ initialObjects: [rows[2], rows[0], rows[1]], externalUpdate: 1 });
+        expect(names()).toEqual(["Wpis 2", "Wpis 3", "Wpis 1"]);
+        expect(row("Wpis 3")).toHaveClass("bg-primary");
+        expect(row("Wpis 2")).toHaveClass("row-hover");
+        fireEvent.click(screen.getByText("Wpis 2"));
+        expect(repo.currentItems[0]).toBe(rows[2]);
+    });
+
+    it("bezpośredni Provider obsługuje podzbiór, pustą sekcję i powrót do wszystkich wyników", () => {
+        const click = vi.fn();
+        function List({ ids }: { ids?: number[] }) {
+            const context = useContext(FilterableTableContext);
+            return (
+                <MemoryRouter>
+                    <FilterableTableContext.Provider value={{
+                        ...context, objects: items(1, 2), tableStructure: [{ objectAttributeToShow: "id" }],
+                    }}>
+                        <ResultSetTable showTableHeader={false} onRowClick={click}
+                            parentSectionId="A" filteredObjects={ids && items(...ids)} />
+                    </FilterableTableContext.Provider>
+                </MemoryRouter>
+            );
+        }
+        const { rerender } = render(<List ids={[2]} />);
+        expect(screen.queryByText("1")).toBeNull();
+        fireEvent.click(screen.getByText("2"));
+        expect(click).toHaveBeenCalledWith(2, "A");
+        rerender(<List ids={[]} />);
+        expect(screen.queryByText(/^[12]$/)).toBeNull();
+        rerender(<List />);
+        expect(screen.getAllByText(/^[12]$/)).toHaveLength(2);
+    });
+
+    it.each([5, 6])("naprzemienne tło dla %i wyników zależy od progu i zaznaczenia", count => {
+        mount(items(...[1, 2, 3, 4, 5, 6].slice(0, count)));
+        expect(row("Wpis 1")).not.toHaveClass("bg-light");
+        expect(row("Wpis 2")?.classList.contains("bg-light")).toBe(count > 5);
+        fireEvent.click(screen.getByText("Wpis 2"));
+        expect(row("Wpis 2")).not.toHaveClass("bg-light");
+    });
+
+    it("ukrywa nagłówek bez ukrywania komórek", () => {
+        mount(items(1), { showTableHeader: false });
+        expect(screen.queryByText("Nazwa")).toBeNull();
+        expect(screen.getByText("Wpis 1")).toBeVisible();
+    });
+
+    it("header i atrybut mają pierwszeństwo przed funkcjami renderującymi", () => {
+        mount(items(1), { tableStructure: [
+            { header: "Nazwa", renderThBody: () => <>Pominięty</>,
+                objectAttributeToShow: "name", renderTdBody: () => <>Pominięty</> },
+            { renderThBody: () => <>Numer</>, renderTdBody: item => <>Nr {item.id}</> },
+        ] });
+        for (const text of ["Nazwa", "Wpis 1", "Numer", "Nr 1"]) expect(screen.getByText(text)).toBeInTheDocument();
+        expect(screen.queryByText("Pominięty")).toBeNull();
+    });
+
+    // znany stan, do decyzji – każdy ErrorBoundary nasłuchuje tego samego zdarzenia okna.
+    it("błąd okna zastępuje oba wiersze, ponowienie przywraca tylko jeden", () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        try {
+            mount(items(1, 2));
+            fireEvent(window, new ErrorEvent("error", { error: new Error("test") }));
+            expect(screen.getAllByText("Wystąpił błąd.")).toHaveLength(2);
+            fireEvent.click(screen.getAllByText("Spróbuj ponownie")[0]);
+            expect(names()).toEqual(["Wpis 1"]);
+            expect(screen.getByText("Wystąpił błąd.")).toBeInTheDocument();
+        } finally {
+            error.mockRestore();
+        }
+    });
+});

@@ -1,0 +1,161 @@
+import React from "react";
+import { fireEvent, screen } from "@testing-library/react";
+import { useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { items, mount, row, snapshot } from "./tests/table";
+
+function Path() {
+    return <span>{useLocation().pathname}</span>;
+}
+
+// Ikony legacy są spanami bez dostępnej nazwy.
+const icon = (name: string) => document.querySelector('[data-icon="' + name + '"]');
+const select = () => fireEvent.click(screen.getByText("Wpis 2"));
+const more = () => fireEvent.click(icon("ellipsis-vertical")!);
+
+beforeEach(() => sessionStorage.clear());
+
+describe("FilterableTableRow – akcje aktywnego wiersza", () => {
+    it("przenosi menu między wierszami i zachowuje klasy legacy", () => {
+        mount(items(1, 2), { RowActionMenuComponents: [({ dataObject }) => <span>Akcja {dataObject.id}</span>] });
+        expect(screen.queryByText(/^Akcja/)).toBeNull();
+        expect(row("Wpis 2")).toHaveClass("row-hover", "shadow-sm", "rounded");
+        select();
+        expect(row("Wpis 2")).toHaveClass("bg-primary", "border-start");
+        expect(row("Wpis 2")).toContainElement(screen.getByText("Akcja 2"));
+        fireEvent.click(screen.getByText("Wpis 1"));
+        expect(screen.queryByText("Akcja 2")).toBeNull();
+        expect(row("Wpis 1")).toContainElement(screen.getByText("Akcja 1"));
+    });
+
+    it.each([true, false])("isCopyable=%s niezależnie od zakazu usuwania", isCopyable => {
+        mount(items(2), { isCopyable, isDeletable: false });
+        expect(icon("copy")).toBeNull();
+        select();
+        expect(Boolean(icon("copy"))).toBe(isCopyable);
+        expect(icon("ellipsis-vertical")).toBeNull();
+        expect(icon("trash")).toBeNull();
+    });
+
+    it("usuwanie jest domyślnie dostępne dopiero po rozwinięciu i znika po zwinięciu", () => {
+        mount(items(2));
+        select();
+        expect(icon("copy")).toBeNull();
+        expect(icon("trash")).toBeNull();
+        more();
+        expect(icon("trash")).toBeInTheDocument();
+        more();
+        expect(icon("trash")).toBeNull();
+    });
+
+    it("ponownie sprawdza prawo usunięcia przy mutacji statusu i zmianie konfiguracji kopiowania", () => {
+        const rows = items(2);
+        const { update } = mount(rows, { isDeletable: item => item.status !== "Zamknięty" });
+        select();
+        more();
+        expect(icon("trash")).toBeInTheDocument();
+        rows[0].status = "Zamknięty";
+        update({ externalUpdate: 1, isCopyable: true });
+        expect(icon("trash")).toBeNull();
+        expect(icon("ellipsis-vertical")).toBeNull();
+        expect(icon("copy")).toBeInTheDocument();
+    });
+
+    it("kopiuje odświeżony obiekt po potwierdzeniu i dopisuje wynik", async () => {
+        const { repo, update } = mount(items(2), { isCopyable: true });
+        select();
+        const fresh = { id: 2, name: "Aktualny" };
+        repo.items = [fresh];
+        update({ initialObjects: repo.items, externalUpdate: 1 });
+        const copy = vi.spyOn(repo, "copyItem").mockImplementation(async () => {
+            const added = items(3)[0];
+            repo.items.push(added);
+            return added;
+        });
+        fireEvent.click(icon("copy")!);
+        expect(await screen.findByText("Kopiowanie Aktualny")).toBeInTheDocument();
+        expect(copy).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText("Ok"));
+        expect(await screen.findByText("Wpis 3")).toBeInTheDocument();
+        expect(copy.mock.calls[0][0]).toBe(fresh);
+        expect(screen.getByText("Znaleziono: 2 pozycji")).toBeInTheDocument();
+        expect(snapshot().storedObjects).toEqual(repo.items);
+    });
+
+    // znany stan, do decyzji – po usunięciu snapshot nadal wskazuje usunięty rekord.
+    it("usuwa tylko wybrany wiersz i aktualizuje licznik, pozostawia activeRowId", async () => {
+        const { repo } = mount(items(1, 2));
+        const remove = vi.spyOn(repo, "deleteItemNodeJS").mockImplementation(async id => {
+            const old = repo.items.find(item => item.id === id)!;
+            repo.items = repo.items.filter(item => item.id !== id);
+            repo.currentItems = [];
+            return old;
+        });
+        select();
+        more();
+        fireEvent.click(icon("trash")!);
+        expect(await screen.findByText("Usuwanie Wpis 2")).toBeInTheDocument();
+        expect(remove).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText("Ok"));
+        await screen.findByText("Znaleziono: 1 pozycji");
+        expect(remove).toHaveBeenCalledWith(2);
+        expect(screen.queryByText("Wpis 2")).toBeNull();
+        expect(screen.getByText("Wpis 1")).toBeInTheDocument();
+        expect(snapshot()).toMatchObject({ storedObjects: items(1), activeRowId: 2 });
+    });
+
+    it("przekazuje edycji dane, repozytorium i trasę pobrania, po zapisie pokazuje nowy obiekt", () => {
+        const rows = items(2);
+        const edit = vi.fn();
+        const { repo } = mount(rows, { shouldRetrieveDataBeforeEdit: true, specialRetrieveActionRoute: "szczegóły",
+            EditButtonComponent: ({ modalProps }) => <button onClick={event => {
+                event.stopPropagation();
+                edit(modalProps);
+                const next = { ...modalProps.initialData, name: "Zapisany" };
+                repo.replaceItemById(next.id, next);
+                modalProps.onEdit(next);
+            }}>Zapisz</button> });
+        const original = rows[0];
+        select();
+        fireEvent.click(screen.getByText("Zapisz"));
+        expect(edit).toHaveBeenCalledWith(expect.objectContaining({
+            repository: repo, initialData: original, shouldRetrieveDataBeforeEdit: true, specialRetrieveActionRoute: "szczegóły",
+        }));
+        expect(row("Zapisany")).toHaveClass("bg-primary");
+        expect(snapshot().storedObjects[0].name).toBe("Zapisany");
+    });
+
+    it("po zmianie konfiguracji akcja używa nowego callbacku i rekordu", () => {
+        const old = vi.fn();
+        const next = vi.fn();
+        const { repo, update } = mount(items(2), { RowActionMenuComponents: [() => <button onClick={old}>Akcja</button>] });
+        select();
+        repo.items = [{ id: 2, name: "Nowy" }];
+        update({ externalUpdate: 1, initialObjects: repo.items, RowActionMenuComponents: [
+            ({ dataObject }) => <button onClick={() => next(dataObject)}>Akcja</button>,
+        ] });
+        fireEvent.click(screen.getByText("Akcja"));
+        expect(next.mock.calls[0][0]).toBe(repo.items[0]);
+        expect(old).not.toHaveBeenCalled();
+    });
+
+    it.each([["wpisy", "/wpisy/2"], ["", "/"]])("dwuklik dla trasy „%s” prowadzi do %s", (route, path) => {
+        mount(items(2), { selectedObjectRoute: route, RowActionMenuComponents: [Path] });
+        select();
+        fireEvent.doubleClick(screen.getByText("Wpis 2"));
+        expect(screen.getByText(path)).toBeInTheDocument();
+    });
+
+    it("klik i dwuklik w portalu nie wybierają ponownie ani nie nawigują", async () => {
+        const onRowClick = vi.fn();
+        mount(items(2), { onRowClick, isCopyable: true, selectedObjectRoute: "wpisy", RowActionMenuComponents: [Path] });
+        select();
+        fireEvent.click(icon("copy")!);
+        const title = await screen.findByText("Kopiowanie Wpis 2");
+        onRowClick.mockClear();
+        fireEvent.click(title);
+        fireEvent.doubleClick(title);
+        expect(onRowClick).not.toHaveBeenCalled();
+        expect(screen.getByText("/")).toBeInTheDocument();
+    });
+});
