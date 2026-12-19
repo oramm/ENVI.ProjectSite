@@ -129,8 +129,9 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     function save(next: Snapshot) {
         const entry = { ...next, scope };
         if (snapshotMode === "criteria-only") delete entry.storedObjects;
-        // Bieżący wybór obowiązuje także po odrzuceniu obu prób zapisu.
-        snapshot.current = entry;
+        // Tylko wybór wyprzedza zapis. Kryteria i wyniki pozostają ostatnią zapisaną parą.
+        const { activeRowId, activeRowSectionId } = entry;
+        snapshot.current = { ...snapshot.current, activeRowId, activeRowSectionId };
         snapshot.current = writeSnapshot(snapshotName, entry);
         return snapshot.current;
     }
