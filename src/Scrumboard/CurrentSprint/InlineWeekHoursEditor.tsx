@@ -59,7 +59,7 @@ export default function InlineWeekHoursEditor({ task, onSaved }: Props) {
         }
         try {
             setSaving(true);
-            await saveTaskField(task.id, "week", ScrumboardApi.updateTaskHours(task.id, payload), onSaved);
+            await saveTaskField(task.id, "week", () => ScrumboardApi.updateTaskHours(task.id, payload), onSaved);
         } catch (err) {
             console.error("Błąd zapisu godzin dziennych:", err);
         } finally {

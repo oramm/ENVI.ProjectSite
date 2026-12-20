@@ -22,7 +22,7 @@ export default function InlineEstimateInput({ task, onSaved }: Props) {
         if (parsed === initial || parsed === (task.estimatedHours ?? null)) return;
         try {
             setSaving(true);
-            await saveTaskField(task.id, "estimate", ScrumboardApi.updateTaskHours(task.id, { estimatedHours: parsed }),
+            await saveTaskField(task.id, "estimate", () => ScrumboardApi.updateTaskHours(task.id, { estimatedHours: parsed }),
                 result => onSaved({ estimatedHours: result.estimatedHours }));
         } catch (err) {
             console.error("Błąd zapisu szac. czasu:", err);

@@ -3,6 +3,7 @@ import { RepositoryDataItem, Task } from "../../Typings/bussinesTypes";
 import { ContractsWithChildren } from "../TasksGlobal/TasksGlobalTypes";
 import { TreeChange } from "../View/Resultsets/FilterableTable/FilterableTableTypes";
 import { scrumContractsWithChildrenRepository } from "./ScrumboardController";
+import { publishTaskChange, subscribeTaskChanges } from "./CurrentSprint/saveTaskField";
 
 type Rows = ContractsWithChildren[];
 type State = {
@@ -124,13 +125,14 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
     useLayoutEffect(() => { activeInvalidate.current = invalidateScope; });
     const invalidate = useCallback((change?: TreeChange, inline = false) =>
         activeInvalidate.current(change, inline), []);
+    useLayoutEffect(() => subscribeTaskChanges((id, patch) =>
+        invalidate({ id, item: { ...patch, id } }, true)), [invalidate]);
 
     return {
         ...data,
         currentData: fullTree && data.rows?.length ? data.full : data.rows,
         invalidate,
-        updateTask: (id: number, patch: Partial<Task>) =>
-            invalidate({ id, item: { ...patch, id } }, true),
+        updateTask: publishTaskChange,
         retry: () => void read({ saved: data.saved, addedSubCaseId: data.addedSubCaseId }),
     };
 }

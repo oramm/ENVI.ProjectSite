@@ -7,11 +7,14 @@ import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import ContractTreePanel from "../../../Scrumboard/CurrentSprint/ContractTreePanel";
 import MyTasksTab from "../../../Scrumboard/MyTasks/MyTasksTab";
 import { scrumMyTasksRepository, scrumTasksRepository } from "../../../Scrumboard/ScrumboardController";
-import { casesRepository } from "../../../TasksGlobal/TasksGlobalController";
+import TasksGlobal from "../../../TasksGlobal/TasksGlobal";
+import { casesRepository, contractsWithChildrenRepository, projectsRepository, tasksGlobalRepository } from "../../../TasksGlobal/TasksGlobalController";
 import { icon, submitModal } from "./tests/actions";
 import { isolateRepositories } from "./tests/table";
 
 vi.mock("../../../Mailboxes/MailboxStatus", () => ({ MailboxesSection: () => null, useMailboxConfirmation: () => ({}) }));
+vi.mock("../../../TasksGlobal/ProjectsFilterBody", () => ({ ProjectsFilterBody: () => null }));
+vi.mock("../../../TasksGlobal/TasksGlobalFilterBody", () => ({ TasksGlobalFilterBody: () => null }));
 vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
     default: ({ toggles, onApply }: any) => <>
         <button onClick={() => toggles.setFullTree(!toggles.fullTree)}>Pełne</button>
@@ -31,7 +34,7 @@ beforeEach(() => {
     vi.spyOn(ToolsFetch, "sendClientErrorReport").mockResolvedValue(undefined);
     return () => { MainSetup.personsEnviRepository = people; restore(); };
 });
-afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); sessionStorage.clear(); });
 
 function treeData() {
     const milestone = { id: 10, _contract: contract, _type: { id: 5, name: "Etap" }, _dates: [] };
@@ -75,26 +78,46 @@ async function saveHours() {
     await submitModal();
 }
 
-function pendingWrites() {
-    const { rows } = treeData();
+function pendingWrites(...statuses: number[]) {
+    const { rows, tasks } = treeData();
+    const server = tasks[0];
+    const attempts: unknown[] = [];
+    const projectReads: number[] = [];
     const writes: (() => void)[] = [];
-    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
-        if (options.method !== "PUT") return structuredClone(rows);
+    const transport = vi.fn(async (url: string, options: RequestInit) => {
         const body = JSON.parse(String(options.body));
-        return new Promise(resolve => writes.push(() => resolve(body)));
+        if (options.method !== "PUT") {
+            if (!url.endsWith("contractsWithChildren")) return Response.json([]);
+            if (body.orConditions[0]._project) projectReads.push(server.estimatedHours);
+            return Response.json(rows);
+        }
+        const change = url.endsWith("/status") ? { status: body.status } : body;
+        attempts.push(change);
+        const status = statuses.shift() ?? 200;
+        if (status !== 200) return Response.json({}, { status });
+        // Serwer zapisuje teraz. Dostarczenie migawki z chwili zapisu kontroluje test.
+        Object.assign(server, change);
+        const response = Response.json(server);
+        return new Promise<Response>(resolve => writes.push(() => resolve(response)));
     });
-    return { writes, transport };
+    vi.stubGlobal("fetch", transport);
+    return { writes, transport, attempts, server, projectReads };
 }
 
-function setEstimate(value: number) {
-    fireEvent.click(screen.getAllByTitle("Kliknij, aby edytować szac. czas")[0]);
-    const input = document.querySelector(".scrum-inline-input")!;
+function firstTask(view: number) {
+    return screen.getAllByText("Pierwsze")[view].closest(".scrum-task-row")!;
+}
+
+function setEstimate(value: number, view = 0) {
+    const row = firstTask(view);
+    fireEvent.click(row.querySelector('[title="Kliknij, aby edytować szac. czas"]')!);
+    const input = row.querySelector(".scrum-inline-input")!;
     fireEvent.change(input, { target: { value: String(value) } });
     fireEvent.blur(input);
 }
 
-it.each(["sprint", "moje"])("odwrotne odpowiedzi PUT godzin i statusu – %s", async mode => {
-    const { writes, transport } = pendingWrites();
+it.each(["sprint", "moje"])("kolejka PUT godzin i niezależna kolejka statusu – %s", async mode => {
+    const { writes, transport, server } = pendingWrites();
     const mine = mode === "moje";
     const repo = mine ? scrumMyTasksRepository : scrumTasksRepository;
     render(<MemoryRouter>{mine ? <MyTasksTab /> : <ContractTreePanel contract={contract as any} />}</MemoryRouter>);
@@ -112,11 +135,15 @@ it.each(["sprint", "moje"])("odwrotne odpowiedzi PUT godzin i statusu – %s", a
     }
     setEstimate(6);
     await setStatus("Zrobione");
+    expect(writes).toHaveLength(2);
+    expect(server).toMatchObject({ estimatedHours: 4, status: "Do poprawy" });
+    await act(async () => writes[1]());
+    expect(server).toMatchObject({ estimatedHours: 4, status: "Zrobione" });
+    await act(async () => writes[0]());
     expect(writes).toHaveLength(4);
-    await act(async () => { writes[3](); writes[2](); });
     const latest = { estimatedHours: 6, status: "Zrobione" };
-    expect(repo.items[0]).toMatchObject(latest);
-    await act(async () => { writes[1](); writes[0](); });
+    expect(server).toMatchObject(latest);
+    await act(async () => { writes[3](); writes[2](); });
     expect(repo.items[0]).toMatchObject(latest);
     if (mine) toggle();
     expect(repo.items[0]).toMatchObject(latest);
@@ -126,11 +153,114 @@ it.each(["sprint", "moje"])("odwrotne odpowiedzi PUT godzin i statusu – %s", a
     expect(screen.getByDisplayValue("Zrobione")).toBeInTheDocument();
 });
 
+it("kolejka czeka na ponowienie PUT po 503 przed wysłaniem 6 h", async () => {
+    const { writes, attempts, server } = pendingWrites(503);
+    render(<MemoryRouter><ContractTreePanel contract={contract as any} /></MemoryRouter>);
+    await screen.findByText("Pierwsze");
+    vi.useFakeTimers();
+    setEstimate(4);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    setEstimate(6);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(attempts).toEqual([{ estimatedHours: 4 }, { estimatedHours: 4 }]);
+    expect(server.estimatedHours).toBe(4);
+    expect(scrumTasksRepository.items[0].estimatedHours).toBe(1);
+    await act(async () => writes[0]());
+    await act(async () => writes[1]());
+    expect(attempts[2]).toEqual({ estimatedHours: 6 });
+    expect(server.estimatedHours).toBe(6);
+    expect(scrumTasksRepository.items[0].estimatedHours).toBe(server.estimatedHours);
+});
+
+it("kolejka po błędzie kontynuuje zapisy i zachowuje ostatni sukces w obu drzewach", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { writes, attempts, server } = pendingWrites(200, 400, 200, 400);
+    render(<MemoryRouter><ContractTreePanel contract={contract as any} /><MyTasksTab /></MemoryRouter>);
+    await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
+    setEstimate(4);
+    setEstimate(5, 1);
+    setEstimate(6);
+    setEstimate(7, 1);
+    expect(writes).toHaveLength(1);
+    await act(async () => writes[0]());
+    expect(attempts).toHaveLength(3);
+    await act(async () => writes[1]());
+    expect(attempts).toEqual([4, 5, 6, 7].map(estimatedHours => ({ estimatedHours })));
+    expect(errors.mock.calls.filter(([message]) => message === "Błąd zapisu szac. czasu:")).toHaveLength(2);
+    expect(server.estimatedHours).toBe(6);
+    for (const repo of [scrumTasksRepository, scrumMyTasksRepository])
+        expect(repo.items[0].estimatedHours).toBe(server.estimatedHours);
+});
+
+it("kolejka obu zamontowanych zakładek publikuje szacunek i PO–PT w obu drzewach", async () => {
+    const { writes, server, transport } = pendingWrites();
+    render(<MemoryRouter><ContractTreePanel contract={contract as any} /><MyTasksTab /></MemoryRouter>);
+    await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
+    function week(index: number, start: number) {
+        const row = firstTask(index);
+        fireEvent.click(row.querySelector(".scrum-rt .scrum-inline-value")!);
+        const inputs = row.querySelectorAll(".scrum-week-hours.open input");
+        inputs.forEach((input, i) => fireEvent.change(input, { target: { value: String(start + i) } }));
+        fireEvent.keyDown(inputs[4], { key: "Enter" });
+    }
+    setEstimate(4);
+    setEstimate(4, 1);
+    week(0, 1);
+    week(1, 2);
+    expect(writes).toHaveLength(2);
+    await act(async () => { writes[0](); writes[1](); });
+    expect(writes).toHaveLength(4);
+    await act(async () => { writes[3](); writes[2](); });
+    const latest = { estimatedHours: 4, hoursMon: 2, hoursTue: 3, hoursWed: 4, hoursThu: 5, hoursFri: 6 };
+    expect(server).toMatchObject(latest);
+    for (const repo of [scrumTasksRepository, scrumMyTasksRepository]) expect(repo.items[0]).toMatchObject(latest);
+    expect(screen.getAllByText("20 h")).toHaveLength(2);
+    expect(transport).toHaveBeenCalledTimes(6);
+});
+
+it.each(["TasksGlobal", "sprint"])("kolejka TasksGlobal → %s wywołuje onSaved i odświeża projekt oraz filtr po ostatnim PUT", async target => {
+    const restore = isolateRepositories(projectsRepository, tasksGlobalRepository, contractsWithChildrenRepository);
+    const { writes, server, projectReads, transport } = pendingWrites();
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    sessionStorage.setItem("filtersableTableSnapshot_tasks_8", JSON.stringify({ criteria: { _owner: owner } }));
+    sessionStorage.setItem("filtersableTableSnapshot_projects", JSON.stringify({
+        criteria: {}, storedObjects: [{ id: 8, _ourId_Alias: "Projekt 8" }],
+    }));
+    try {
+        render(<MemoryRouter><TasksGlobal /><ContractTreePanel contract={contract as any} /></MemoryRouter>);
+        fireEvent.click(screen.getByText("Projekt 8"));
+        await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
+        setEstimate(4);
+        setEstimate(6, target === "sprint" ? 1 : 0);
+        expect(writes).toHaveLength(1);
+        const fetch = transport.getMockImplementation()!;
+        let finishRead!: () => void;
+        transport.mockImplementationOnce((url, options) => {
+            const snapshot = fetch(url, options);
+            return new Promise(resolve => { finishRead = () => resolve(snapshot); });
+        });
+        await act(async () => writes[0]());
+        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(4);
+        expect(projectReads).toEqual([1, 4]);
+        expect(server.estimatedHours).toBe(6);
+        await act(async () => writes[1]());
+        await act(async () => finishRead());
+        expect(projectReads).toEqual([1, 4, 6, 6]);
+        const reads = transport.mock.calls.slice(-2).map(([, options]) => JSON.parse(String(options.body)).orConditions[0]);
+        expect(reads[0]._owner).toBeUndefined();
+        expect(reads[1]._owner.id).toBe(owner.id);
+        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(server.estimatedHours);
+        expect(scrumTasksRepository.items[0].estimatedHours).toBe(server.estimatedHours);
+    } finally { restore(); }
+});
+
 it("filtr kontraktu zastosowany przed odpowiedzią PUT zachowuje potwierdzone godziny", async () => {
     const { writes, transport } = pendingWrites();
     render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
     await screen.findByText("Pierwsze");
     setEstimate(4);
+    // Odczyt filtra zwraca jeszcze stan sprzed PUT.
+    transport.mockResolvedValueOnce(Response.json(treeData().rows));
     fireEvent.click(screen.getByText("Filtruj umowę"));
     await screen.findByText("Pierwsze");
     expect(transport.mock.calls.map(([, options]) => options.method)).toEqual(["POST", "PUT", "POST"]);

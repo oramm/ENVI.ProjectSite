@@ -22,6 +22,7 @@ import { ContractProvider } from "../Contracts/ContractsList/ContractContext";
 import { caseTypesRepository, milestoneTypesRepository } from "../Contracts/ContractsList/ContractsController";
 import ToolsDate from "../React/Tools/ToolsDate";
 import ScrumTaskRow from "../Scrumboard/CurrentSprint/ScrumTaskRow";
+import { publishTaskChange, subscribeTaskChanges } from "../Scrumboard/CurrentSprint/saveTaskField";
 import { SpecificAddNewModalButtonProps, SpecificEditModalButtonProps } from "../View/Modals/ModalsTypes";
 import { ContractStatusBadge, SpinnerBootstrap } from "../View/Resultsets/CommonComponents";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
@@ -238,7 +239,7 @@ export default function TasksGlobal() {
                                 title="Zadania"
                                 showTableHeader={false}
                                 repository={tasksGlobalRepository}
-                                FilterBodyComponent={TasksGlobalFilterBody}
+                                FilterBodyComponent={TaskFiltersWithRefresh}
                                 EditButtonComponent={TaskEditModalButton}
                                 initialSections={buildTree(contractsWithChildren, undefined, undefined, {
                                     caseStatuses: DEFAULT_CASE_STATUS_FILTER,
@@ -253,7 +254,7 @@ export default function TasksGlobal() {
                                     {
                                         header: "Zadania",
                                         renderTdBody: (task: Task, isActive?: boolean) => (
-                                            <TasksGlobalTaskRow task={task} isActive={isActive} />
+                                            <ScrumTaskRow task={task} isActive={isActive} onChanged={publishTaskChange} />
                                         ),
                                         colLg: 11,
                                     },
@@ -268,9 +269,19 @@ export default function TasksGlobal() {
     );
 }
 
-function TasksGlobalTaskRow({ task, isActive }: { task: Task; isActive?: boolean }) {
-    const { refreshSectionsAfterMutation } = useFilterableTableContext<Task>();
-    return <ScrumTaskRow task={task} isActive={isActive} onChanged={() => void refreshSectionsAfterMutation()} />;
+// Jeden odbiorca w kontekście tabeli, niezależnie od liczby wystąpień zadania.
+function TaskFiltersWithRefresh() {
+    const { repository, refreshSectionsAfterMutation } = useFilterableTableContext<Task>();
+    const project = React.useContext(MilestoneSharingContractsContext);
+    useLayoutEffect(() => subscribeTaskChanges(id => {
+        // Po zmianie projektu nie odświeżaj obcej tabeli. Filtr mógł już ukryć zadanie.
+        const matches = (task: Task) => task.id === id;
+        if (repository.items.some(matches)) return void refreshSectionsAfterMutation();
+        for (const contract of project)
+            for (const tasks of taskGroups(contract.milestonesWithCases))
+                if (tasks.some(matches)) return void refreshSectionsAfterMutation();
+    }), [project, repository, refreshSectionsAfterMutation]);
+    return <TasksGlobalFilterBody />;
 }
 
 function NoProjectSelectedMessage() {
@@ -545,22 +556,23 @@ function taskMatchesStatusFilter(task: Task, taskStatuses?: string[]): boolean {
 const contractRowActionMenuComponents = [CaseListSheetButton];
 const projectRowActionMenuComponents = [ProjectCaseListSheetButton];
 
+function* taskGroups(milestones: ContractsWithChildren["milestonesWithCases"]) {
+    for (const milestone of milestones || [])
+        for (const entry of milestone.casesWithTasks || []) {
+            yield entry.tasks || [];
+            for (const sub of entry.subCasesWithTasks || []) yield sub.tasks || [];
+        }
+}
+
 /**
  * Właściciele zadań w kontrakcie — lista osób w oknie "Spis spraw". Liczona z drzewa,
  * żeby nie dało się wybrać osoby, dla której spis i tak byłby pusty.
  */
 function collectTaskOwners(milestonesWithCases: ContractsWithChildren["milestonesWithCases"]) {
     const ownersById = new Map<number, PersonData>();
-    for (const { casesWithTasks } of milestonesWithCases || [])
-        for (const caseWithTasks of casesWithTasks || []) {
-            const taskGroups = [
-                caseWithTasks.tasks,
-                ...(caseWithTasks.subCasesWithTasks || []).map((s) => s.tasks),
-            ];
-            for (const tasks of taskGroups)
-                for (const task of tasks || [])
-                    if (task._owner?.id) ownersById.set(task._owner.id, task._owner);
-        }
+    for (const tasks of taskGroups(milestonesWithCases))
+        for (const task of tasks)
+            if (task._owner?.id) ownersById.set(task._owner.id, task._owner);
     return [...ownersById.values()].sort((a, b) =>
         `${a.surname} ${a.name}`.localeCompare(`${b.surname} ${b.name}`, "pl")
     );

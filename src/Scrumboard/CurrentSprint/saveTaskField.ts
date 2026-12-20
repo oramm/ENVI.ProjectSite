@@ -1,25 +1,34 @@
-// Jedno zadanie może mieć kilka wierszy. Każdy edytor zapisuje niezależny zestaw pól.
-const writes = new Map<string, { sent: number; confirmed: number; pending: number }>();
+import type { Task } from "../../../Typings/bussinesTypes";
+
+const writes = new Map<string, Promise<void>>();
 
 export async function saveTaskField<T>(
     id: number,
     field: "estimate" | "week" | "status",
-    request: Promise<T>,
+    request: () => Promise<T>,
     apply: (result: T) => void,
 ) {
     const key = `${id}:${field}`;
-    const group = writes.get(key) ?? { sent: 0, confirmed: 0, pending: 0 };
-    writes.set(key, group);
-    const order = ++group.sent;
-    ++group.pending;
+    const previous = writes.get(key);
+    // Czekamy na cały PUT z ponowieniami. Błąd zgłasza jego edytor, kolejny zapis nadal ma ruszyć.
+    const current = (previous ? previous.then(request, request) : request()).then(apply);
+    writes.set(key, current);
     try {
-        const result = await request;
-        // Nie gubimy udanego zapisu, gdy następny PUT zakończył się błędem.
-        if (order > group.confirmed) {
-            group.confirmed = order;
-            apply(result);
-        }
+        await current;
     } finally {
-        if (--group.pending === 0) writes.delete(key);
+        if (writes.get(key) === current) writes.delete(key);
     }
+}
+
+// Subskrybuje całe drzewo, także gdy filtr ukrył jeden z wierszy zadania.
+type TaskChange = (id: number, patch: Partial<Task>) => void;
+const views = new Set<TaskChange>();
+
+export function subscribeTaskChanges(update: TaskChange) {
+    views.add(update);
+    return () => { views.delete(update); };
+}
+
+export function publishTaskChange(id: number, patch: Partial<Task>) {
+    for (const update of [...views]) update(id, patch);
 }
