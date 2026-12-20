@@ -3,6 +3,7 @@ import { Form } from "react-bootstrap";
 import { OtherContract, OurContract, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { SpecificAddNewModalButtonProps } from "../../View/Modals/ModalsTypes";
+import { EditModalHost } from "../../View/Modals/GeneralModalButtons";
 import ScrumTreeStatus from "../ScrumTreeStatus";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
@@ -78,7 +79,7 @@ export default function ContractTreePanel({ contract }: Props) {
         );
     }
 
-    return (<>
+    return (<EditModalHost>
         <ScrumTreeStatus tree={tree} sections={sections} />
         {data && <FilterableTable<Task>
             id={`scrumTasks_${contract.id}`}
@@ -100,5 +101,5 @@ export default function ContractTreePanel({ contract }: Props) {
                 },
             ]}
         />}
-    </>);
+    </EditModalHost>);
 }

@@ -44,7 +44,7 @@ function treeData() {
     return { rows, tasks, caseItem };
 }
 
-function sprint() {
+function sprint(mine = false) {
     const { rows, tasks, caseItem } = treeData();
     let finish!: () => void;
     const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(structuredClone(rows))
@@ -56,8 +56,8 @@ function sprint() {
             }
             return new Promise(resolve => { finish = () => resolve(structuredClone(rows)); });
         });
-    render(<MemoryRouter><ContractTreePanel contract={contract as any} /></MemoryRouter>);
-    return { tasks, caseItem, transport, refresh: async () => {
+    render(<MemoryRouter>{mine ? <MyTasksTab /> : <ContractTreePanel contract={contract as any} />}</MemoryRouter>);
+    return { rows, tasks, caseItem, transport, refresh: async () => {
         await waitFor(() => expect(finish).toBeDefined());
         await act(async () => finish());
     } };
@@ -157,6 +157,41 @@ it.each(["Drugie", "Sprawa: Rodzic"])("opóźniony odczyt zachowuje szkic otwart
     await waitFor(() => expect(field).not.toBeInTheDocument());
     fireEvent.click(icon("pencil")!);
     expect(await screen.findByDisplayValue("Nowe uwagi z serwera")).toBeInTheDocument();
+});
+
+it.each(["zadanie", "sprawa", "zadanie po anulowaniu poprzedniego okna"])("zniknięcie rekordu zachowuje szkic i blokuje zapis – %s", async mode => {
+    const task = mode !== "sprawa";
+    const name = task ? "Drugie" : "Sprawa: Rodzic";
+    const { rows, tasks, transport, refresh } = sprint(task);
+    let finishWrite: (() => void) | undefined;
+    if (mode === "zadanie po anulowaniu poprzedniego okna") {
+        const first = await edit("Pierwsze");
+        fireEvent.change(first, { target: { value: "Zapis w toku" } });
+        transport.mockImplementationOnce(() => new Promise(resolve => {
+            finishWrite = () => resolve({ ...tasks[0], description: "Zapis w toku" });
+        }));
+        const submit = screen.getByText("Zatwierdź");
+        await waitFor(() => expect(submit).toBeEnabled());
+        fireEvent.click(submit);
+        await waitFor(() => expect(finishWrite).toBeDefined());
+        fireEvent.click(screen.getByText("Anuluj"));
+        await waitFor(() => expect(first).not.toBeInTheDocument());
+    } else await saveHours();
+    const field = await edit(name);
+    fireEvent.change(field, { target: { value: "Szkic do skopiowania" } });
+    await act(async () => finishWrite?.());
+    if (task) tasks.pop();
+    else rows[0].milestonesWithCases[0].casesWithTasks = [];
+    await refresh();
+    expect(screen.queryByText(name)).toBeNull();
+    expect(field).toBeInTheDocument();
+    expect(field).toHaveValue("Szkic do skopiowania");
+    fireEvent.click(screen.getByText("Zatwierdź"));
+    await screen.findByText(/Skopiuj swoje zmiany/);
+    expect(field).toHaveValue("Szkic do skopiowania");
+    expect(transport.mock.calls.filter(([, options]) => options.method === "PUT")).toHaveLength(1);
+    fireEvent.click(screen.getByText("Anuluj"));
+    await waitFor(() => expect(field).not.toBeInTheDocument());
 });
 
 it.each(["po odczycie", "w trakcie odczytu"])("modal 1 → 4 h, inline i blur bez drugiego PUT – %s", async mode => {

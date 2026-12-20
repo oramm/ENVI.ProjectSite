@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Col, ListGroup, Row } from "react-bootstrap";
 import { Case, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
+import { EditModalHost } from "../../View/Modals/GeneralModalButtons";
 import ScrumTreeStatus from "../ScrumTreeStatus";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
@@ -127,7 +128,7 @@ export default function MyTasksTab() {
             </Col>
             <Col md="9">
                 <ScrumTreeStatus tree={source} sections={sections} ownerView={!fullTree} />
-                {tree}
+                <EditModalHost>{tree}</EditModalHost>
             </Col>
         </Row>
     );

@@ -13,6 +13,15 @@ import {
 import { DeleteIconButton, EditIconButton, CopyIconButton } from "../Resultsets/CommonComponents";
 import { psButtonClass } from "../psAppearance";
 
+type SetEditModal = React.Dispatch<React.SetStateAction<React.ReactElement | undefined>>;
+const EditHost = React.createContext<SetEditModal | undefined>(undefined);
+
+/** Formularze z editVersion pozostają otwarte także po usunięciu wiersza z wyniku. */
+export function EditModalHost({ children }: React.PropsWithChildren) {
+    const [modal, setModal] = useState<React.ReactElement>();
+    return <EditHost.Provider value={setModal}>{children}{modal}</EditHost.Provider>;
+}
+
 /**
  *
  * @param modalProps - właściwości modalu
@@ -54,23 +63,35 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
     },
 }: GeneralEditModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
-    const [opening, setOpening] = useState<{ item: DataItemType; version: string }>();
+    type Opening = { item: DataItemType; version: string };
+    const [opening, setOpening] = useState<Opening>();
+    const host = React.useContext(EditHost);
+    const hosted = editVersion && show === undefined && host;
+    const current = React.useRef<DataItemType>();
+    React.useLayoutEffect(() => {
+        if (!hosted) return;
+        current.current = initialData;
+        return () => { current.current = undefined; };
+    }, [hosted, initialData]);
 
-    async function handleOpen() {
-        if (editVersion) setOpening({ item: initialData, version: editVersion(initialData) });
+    function handleOpen() {
+        const start = editVersion && { item: initialData, version: editVersion(initialData) };
+        if (hosted) return hosted(renderModal(true, start));
+        if (start) setOpening(start);
         setShowForm(true);
     }
-    function handleClose() {
-        setShowForm(false);
-        onClose?.();
-    }
 
-    return (
-        <>
-            {show === undefined && <GeneraEditButton {...buttonProps} onClick={handleOpen} />}
+    function renderModal(visible: boolean, opening?: Opening) {
+        function handleClose() {
+            // Spóźniony zapis po anulowaniu może zamknąć tylko własne okno.
+            if (hosted) hosted(active => active === modal ? undefined : active);
+            else setShowForm(false);
+            onClose?.();
+        }
+        const modal = (
             <GeneralModal<DataItemType>
                 onClose={handleClose}
-                show={show ?? showForm}
+                show={visible}
                 isEditing={true}
                 title={modalTitle}
                 subtitle={modalSubtitle}
@@ -78,8 +99,9 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
                 repository={repository}
                 onEdit={onEdit}
                 beforeSubmit={opening && editVersion ? data => {
-                    if (repository.currentItems[0]?.id !== opening.item.id || initialData.id !== opening.item.id ||
-                        editVersion(initialData) !== opening.version)
+                    const item = hosted ? current.current : initialData;
+                    if (!item || repository.currentItems[0]?.id !== opening.item.id || item.id !== opening.item.id ||
+                        editVersion(item) !== opening.version)
                         throw new Error("Dane zmieniły się podczas edycji. Skopiuj swoje zmiany i otwórz formularz ponownie.");
                     return beforeSubmit ? beforeSubmit(data) : true;
                 } : beforeSubmit}
@@ -98,6 +120,14 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
                 size={size}
                 enforceFocus={enforceFocus}
             />
+        );
+        return modal;
+    }
+
+    return (
+        <>
+            {show === undefined && <GeneraEditButton {...buttonProps} onClick={handleOpen} />}
+            {!hosted && renderModal(show ?? showForm, opening)}
         </>
     );
 }
