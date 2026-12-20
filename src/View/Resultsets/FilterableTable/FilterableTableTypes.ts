@@ -23,7 +23,7 @@ export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = Rep
 };
 
 /** Brak item oznacza usunięcie, brak sectionType oznacza liść. */
-export type TreeChange = { id: number; sectionType?: string; item?: RepositoryDataItem };
+export type TreeChange = { added: RepositoryDataItem } | { id: number; sectionType?: string; item?: RepositoryDataItem };
 
 export type FilterableTableProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
     appearance?: PsAppearance;

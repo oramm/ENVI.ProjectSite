@@ -12,10 +12,11 @@ type State = {
     refreshing?: boolean;
     error?: boolean;
     saved?: boolean;
+    addedSubCaseId?: number;
 };
 
 // Ta sama sprawa lub zadanie może wystąpić w kilku kontraktach. ID są wspólne tylko w obrębie typu.
-function applyChange(rows: Rows | undefined, change: TreeChange, ownerId?: number) {
+function applyChange(rows: Rows | undefined, change: Extract<TreeChange, { id: number }>, ownerId?: number) {
     const { sectionType, id, item } = change;
     function update<T extends RepositoryDataItem>(value: T, type?: string) {
         const matches = value.id === id && (sectionType === type || (sectionType === "subcase" && type === "case"));
@@ -57,14 +58,18 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
         setState(next);
     }
 
-    async function read(saved: boolean, fullOnly = false) {
+    async function read({ saved = false, fullOnly = false, addedSubCaseId }: {
+        saved?: boolean;
+        fullOnly?: boolean;
+        addedSubCaseId?: number;
+    } = {}) {
         if (!query || query !== latest.current.query) return false;
         const request = ++sequence.current;
         const current = () => sequence.current === request;
         const fetchRows = (conditions: object[]) =>
             scrumContractsWithChildrenRepository.fetchItemsFromServerPOST(conditions, undefined, { current });
         const previous = latest.current;
-        publish({ ...previous, saved, refreshing: true, error: false });
+        publish({ ...previous, saved, addedSubCaseId, refreshing: true, error: false });
         try {
             const rows = fullOnly && previous.rows ? previous.rows : await fetchRows(query);
             if (!current()) return false;
@@ -72,17 +77,17 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
                 ? await fetchRows(rows.map(c => ({ contractId: c.contract.id, statusType: "active" })))
                 : undefined;
             if (!current()) return false;
-            publish({ query, rows, full });
+            publish({ query, rows, full, addedSubCaseId });
             return true;
         } catch {
-            if (current()) publish({ ...previous, saved, refreshing: false, error: true });
+            if (current()) publish({ ...previous, saved, addedSubCaseId, refreshing: false, error: true });
             return false;
         }
     }
 
     useLayoutEffect(() => {
         latest.current = { query };
-        void read(false);
+        void read();
         return () => {
             ++sequence.current;
             latest.current = {};
@@ -91,12 +96,17 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
     useLayoutEffect(() => {
         showFull.current = fullTree;
         const { rows, full, refreshing, error } = latest.current;
-        if (fullTree && rows?.length && !full && !refreshing && !error) void read(false, true);
+        if (fullTree && rows?.length && !full && !refreshing && !error) void read({ fullOnly: true });
     }, [fullTree]);
 
     function invalidate(change?: TreeChange, inline = false) {
         const previous = latest.current;
         if (!query || previous.query !== query) return Promise.resolve(false);
+        if (change && "added" in change) {
+            const { added } = change;
+            const addedSubCaseId = "parentCaseId" in added && added.parentCaseId ? added.id : undefined;
+            return read({ saved: true, addedSubCaseId });
+        }
         if (change) {
             publish({
                 ...previous,
@@ -106,7 +116,7 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
             // Godziny i status zadania nie zmieniają zakresu zapytania. Starszy odczyt trzeba jednak zastąpić.
             if (inline && !previous.refreshing) return Promise.resolve(true);
         }
-        return read(true);
+        return read({ saved: true });
     }
 
     return {
@@ -115,6 +125,6 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
         invalidate,
         updateTask: (id: number, patch: Partial<Task>) =>
             invalidate({ id, item: { ...patch, id } }, true),
-        retry: () => void read(!!data.saved),
+        retry: () => void read({ saved: data.saved, addedSubCaseId: data.addedSubCaseId }),
     };
 }

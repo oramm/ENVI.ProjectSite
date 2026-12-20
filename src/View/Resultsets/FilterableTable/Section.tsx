@@ -270,7 +270,7 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
                         <sectionNode.AddNewButtonComponent
                             modalProps={{
                                 // Ten sam nagłówek może dodać węzeł lub liść. Strukturę zna źródło drzewa.
-                                onAddNew: () => { void refreshSectionsAfterMutation(); },
+                                onAddNew: added => { void refreshSectionsAfterMutation({ added }); },
                                 contextData: sectionNode.dataItem,
                             }}
                         />

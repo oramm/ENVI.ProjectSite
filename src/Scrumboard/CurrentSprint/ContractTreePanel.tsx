@@ -79,7 +79,7 @@ export default function ContractTreePanel({ contract }: Props) {
     }
 
     return (<>
-        <ScrumTreeStatus tree={tree} />
+        <ScrumTreeStatus tree={tree} sections={sections} />
         {data && <FilterableTable<Task>
             id={`scrumTasks_${contract.id}`}
             title="Zadania"

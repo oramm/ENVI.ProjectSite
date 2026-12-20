@@ -125,7 +125,10 @@ export default function MyTasksTab() {
                     </ListGroup>
                 )}
             </Col>
-            <Col md="9"><ScrumTreeStatus tree={source} />{tree}</Col>
+            <Col md="9">
+                <ScrumTreeStatus tree={source} sections={sections} ownerView={!fullTree} />
+                {tree}
+            </Col>
         </Row>
     );
 }
