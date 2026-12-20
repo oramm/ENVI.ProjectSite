@@ -187,7 +187,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }, [requests]);
 
     // Tylko zatwierdzone drzewo dostarcza liści. Wspólne wystąpienia mają jeden wpis po ID.
-    function applySections(next: SectionNode<LeafDataItemType>[]) {
+    function synchronizeLeaves(next: SectionNode<LeafDataItemType>[]) {
         const leaves = new Map<number, LeafDataItemType>();
         function collect(node: SectionNode<LeafDataItemType>) {
             node.leaves?.forEach(item => leaves.set(item.id, item));
@@ -204,6 +204,10 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             setActiveSectionId("");
             setEditingSectionId("");
         }
+    }
+
+    function applySections(next: SectionNode<LeafDataItemType>[]) {
+        synchronizeLeaves(next);
         setSections(next);
     }
 
@@ -217,7 +221,10 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             requests.stopSpinner();
         }
         if (isTree) {
-            applySections(initialSections ?? []);
+            // Przy montażu drzewa Scrumboardu useState już wyświetla te sekcje.
+            // Jawne odświeżenie nadal publikuje nawet tablicę zmienioną w miejscu.
+            if (onInvalidateSections && !changed && initialSections === sections) synchronizeLeaves(sections);
+            else applySections(initialSections ?? []);
             return;
         }
         const rows = initialObjects ?? objects;

@@ -9,6 +9,7 @@ import { isolateRepositories } from "./tests/table";
 import TasksGlobal from "../../../TasksGlobal/TasksGlobal";
 import { contractsWithChildrenRepository, tasksGlobalRepository } from "../../../TasksGlobal/TasksGlobalController";
 import ContractTreePanel from "../../../Scrumboard/CurrentSprint/ContractTreePanel";
+import ScrumTaskRow from "../../../Scrumboard/CurrentSprint/ScrumTaskRow";
 import ScrumboardApi from "../../../Scrumboard/ScrumboardApi";
 import { scrumTasksRepository, scrumContractsWithChildrenRepository } from "../../../Scrumboard/ScrumboardController";
 import MyTasksTab from "../../../Scrumboard/MyTasks/MyTasksTab";
@@ -25,7 +26,7 @@ vi.mock("../../../TasksGlobal/Modals/TasksGlobalModalButtons", () => ({
 vi.mock("../../../TasksGlobal/ProjectsFilterBody", () => ({ ProjectsFilterBody: () => null }));
 vi.mock("../../../TasksGlobal/TasksGlobalFilterBody", () => ({ TasksGlobalFilterBody: () => null }));
 vi.mock("../../../Scrumboard/CurrentSprint/ScrumTaskRow", () => ({
-    default: ({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={() => onChanged?.(task.id, { name: "Zadanie 2" })}>Odśwież</button></>,
+    default: vi.fn(({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={() => onChanged?.(task.id, { name: "Zadanie 2" })}>Odśwież</button></>),
 }));
 vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
     default: ({ toggles }: any) => <><button onClick={() => toggles.setHoursFilledOnly(true)}>Godziny</button>
@@ -133,6 +134,19 @@ it.each(["Szukaj", "Odśwież", "ładowanie"])("TasksGlobal A → B odrzuca spó
     expect(contractsWithChildrenRepository.items[0].id).toBe(2);
     fireEvent.click(screen.getByText("Zadanie 2"));
     expect(tasksGlobalRepository.currentItems[0]).toBe(fresh);
+});
+
+it.each(["sprint", "moje"])("pierwszy odczyt publikuje zadania bez ponownego renderowania drzewa – %s", async mode => {
+    const rows = data(1);
+    const repo = mode === "sprint" ? scrumTasksRepository : scrumMyTasksRepository;
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(rows);
+    vi.mocked(ScrumTaskRow).mockClear();
+    render(<MemoryRouter>{mode === "sprint" ? <ContractTreePanel contract={rows[0].contract as any} />
+        : <MyTasksTab />}</MemoryRouter>);
+    await screen.findByText("Zadanie 1");
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(repo.items).toEqual(rows[0].milestonesWithCases[0].casesWithTasks[0].tasks);
+    expect(ScrumTaskRow).toHaveBeenCalledTimes(1);
 });
 
 it.each(["sprint", "moje"])("zmiana w wierszu odświeża źródło Scrumboardu – %s", async mode => {
