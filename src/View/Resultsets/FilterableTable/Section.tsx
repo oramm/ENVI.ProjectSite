@@ -155,7 +155,7 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
     setLocalExpandTrigger,
 }: SectionHeaderProps<DataItemType>) {
     const navigate = useNavigate();
-    const { handleDeleteSection, handleEditSection, handleAddSection } = useFilterableTableContext<DataItemType>();
+    const { handleDeleteSection, handleEditSection, refreshSectionsAfterMutation } = useFilterableTableContext<DataItemType>();
     const { selectedObjectRoute, dataItem } = sectionNode;
 
     function makeTitleStyle() {
@@ -269,7 +269,8 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
                     {sectionNode.AddNewButtonComponent && (
                         <sectionNode.AddNewButtonComponent
                             modalProps={{
-                                onAddNew: handleAddSection,
+                                // Ten sam nagłówek może dodać węzeł lub liść. Strukturę zna źródło drzewa.
+                                onAddNew: () => { void refreshSectionsAfterMutation(); },
                                 contextData: sectionNode.dataItem,
                             }}
                         />

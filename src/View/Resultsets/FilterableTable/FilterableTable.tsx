@@ -314,27 +314,6 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         }));
     }
 
-    function handleAddSection(sectionDataObject: RepositoryDataItem) {
-        void (async () => {
-            if (sectionsFilterHandlers?.onRefreshSections) {
-                await refreshSectionsFromHandlers();
-                return;
-            }
-            // Gdy dodajemy LIŚĆ (np. zadanie pod sprawą — sekcja ma tablicę leaves),
-            // musimy dołożyć go też do repository.items. Inaczej klik w nowy wiersz rzuca
-            // "Nie znaleziono elementu" w addToCurrentItems (bez sectionsFilterHandlers
-            // nie ma przeładowania z serwera, które normalnie odświeżyłoby items).
-            const parentNode = findNodeById(latestTree.current.sections, activeSectionId);
-            if (
-                parentNode?.leaves &&
-                !repository.items.some((item) => item.id === sectionDataObject.id)
-            )
-                repository.items.push(sectionDataObject as LeafDataItemType);
-
-            setSections(addNode(latestTree.current.sections, activeSectionId, sectionDataObject));
-        })();
-    }
-
     function handleEditSection(sectionDataObject: RepositoryDataItem) {
         void (async () => {
             if (sectionsFilterHandlers?.onRefreshSections) {
@@ -407,7 +386,6 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             handleDeleteObject={isTree ? handleDeleteObject : publishFlat}
             setObjects={setObjects}
             setSections={applySections}
-            handleAddSection={handleAddSection}
             handleEditSection={handleEditSection}
             handleDeleteSection={handleDeleteSection}
             refreshSectionsAfterMutation={refreshSectionsFromHandlers}
@@ -566,7 +544,6 @@ function editLeaves<Item extends RepositoryDataItem>(nodes: SectionNode<Item>[],
     }));
 }
 
-// Funkcja do dodawania nowych węzłów i liści
 function findNodeById<LeafDataItemType extends RepositoryDataItem>(
     nodes: SectionNode<LeafDataItemType>[],
     id: string
@@ -577,51 +554,6 @@ function findNodeById<LeafDataItemType extends RepositoryDataItem>(
         if (found) return found;
     }
     return undefined;
-}
-
-function addNode<LeafDataItemType extends RepositoryDataItem>(
-    nodes: SectionNode<LeafDataItemType>[],
-    parentId: string,
-    newData: RepositoryDataItem
-): SectionNode<LeafDataItemType>[] {
-    return nodes.map((node) => {
-        if (node.id === parentId) {
-            // Jeśli rodzic ma już liście, dodajemy nowe dane jako liść
-            if (node.leaves) {
-                const newLeaf = { ...newData } as LeafDataItemType;
-
-                return {
-                    ...node,
-                    leaves: [...node.leaves, newLeaf],
-                };
-            }
-            const newNodeType = node.childrenNodesType || "";
-
-            // W przeciwnym razie dodajemy nowe dane jako węzeł
-            const newChild: SectionNode<LeafDataItemType> = {
-                id: newNodeType + newData.id,
-                isInAccordion: true,
-                level: node.level + 1,
-                type: newNodeType,
-                repository: node.repository,
-                dataItem: newData,
-                title: <>nowy tytuł</>,
-                children: [],
-                leaves: [],
-            };
-
-            return {
-                ...node,
-                children: [...node.children, newChild],
-            };
-        } else {
-            // Nie znaleziono węzła, przeszukujemy dzieci
-            return {
-                ...node,
-                children: addNode(node.children, parentId, newData),
-            };
-        }
-    });
 }
 
 function deleteNode<LeafDataItemType extends RepositoryDataItem>(

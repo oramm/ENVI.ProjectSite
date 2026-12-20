@@ -20,7 +20,6 @@ type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
     handleCopyObject: (object: DataItemType) => void;
     handleDeleteObject: (objectId: number) => void;
     setObjects: React.Dispatch<React.SetStateAction<DataItemType[]>>;
-    handleAddSection: (sectionObject: RepositoryDataItem) => void;
     handleEditSection: (sectionObject: RepositoryDataItem) => void;
     handleDeleteSection: (sectionObjectId: number) => void;
     refreshSectionsAfterMutation: () => Promise<boolean>;
@@ -56,7 +55,6 @@ export const FilterableTableContext = createContext<FilterableTableContextProps<
     handleCopyObject: () => {},
     handleDeleteObject: () => {},
     setObjects: () => {},
-    handleAddSection: () => {},
     handleEditSection: () => {},
     handleDeleteSection: () => {},
     refreshSectionsAfterMutation: async () => false,
@@ -90,7 +88,6 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
     handleDeleteObject,
     sections,
     setSections,
-    handleAddSection,
     handleEditSection,
     handleCopyObject,
     handleDeleteSection,
@@ -128,7 +125,6 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
                 repository,
                 sections,
                 setSections,
-                handleAddSection,
                 handleEditSection,
                 handleDeleteSection,
                 refreshSectionsAfterMutation,

@@ -141,14 +141,17 @@ describe("Section – akordeon i wybór w drzewie", () => {
         expect(repo.items).toEqual(rows);
     });
 
-    it("dodany liść jest od razu dostępny do wyboru w repozytorium", () => {
+    it("dodany liść jest dostępny do wyboru po odświeżeniu drzewa", async () => {
         const added = items(3)[0];
         const node = section(10, { leaves: [], AddNewButtonComponent: ({ modalProps }) =>
             <button onClick={() => modalProps.onAddNew(added)}>Dodaj</button> });
-        const { repo } = mount([], { initialSections: [node] });
+        const { repo } = mount([], { initialSections: [node], sectionsFilterHandlers: {
+            onSubmitSections: vi.fn(), onResetSections: vi.fn(),
+            onRefreshSections: async () => [{ ...node, leaves: [added] }],
+        } });
         click("Grupa 10");
         click("Dodaj");
-        click("Wpis 3");
+        fireEvent.click(await screen.findByText("Wpis 3"));
         expect(repo.items).toEqual([added]);
         expect(repo.currentItems[0]).toBe(added);
     });
