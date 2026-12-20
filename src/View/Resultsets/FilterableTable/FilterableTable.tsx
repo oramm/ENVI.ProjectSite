@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Card, Col, Container, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
-import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
+import { FilterableTableProps, FilterableTableSnapShot, TreeChange } from "./FilterableTableTypes";
 import { useDataScope, loadSnapshot, writeSnapshot, STORAGE_WARNING } from "./tableSnapshot";
 import { FilterPanel } from "./FilterPanel";
 import { ResultSetTable, ResultSetTableProps } from "./ResultSetTable";
@@ -249,7 +249,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     function handleEditObject(object: LeafDataItemType) {
         if (refreshTree) {
-            void refreshSectionsFromHandlers();
+            void refreshSectionsFromHandlers({ id: object.id, item: object });
             return;
         }
         if (requests.mounted) applySections(editLeaves(latestTree.current.sections, object));
@@ -257,7 +257,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     function handleDeleteObject(objectId: number) {
         if (refreshTree) {
-            void refreshSectionsFromHandlers(true);
+            void refreshSectionsFromHandlers({ id: objectId });
             return;
         }
         if (!requests.mounted) return;
@@ -265,9 +265,9 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         updateSnapshot();
     }
 
-    async function refreshSectionsFromHandlers(discard = false): Promise<boolean> {
+    async function refreshSectionsFromHandlers(change?: TreeChange): Promise<boolean> {
         if (onInvalidateSections) {
-            onInvalidateSections(discard);
+            onInvalidateSections(change);
             return true;
         }
         const refresh = sectionsFilterHandlers?.onRefreshSections;
@@ -316,13 +316,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         }));
     }
 
-    function handleEditSection(sectionDataObject: RepositoryDataItem) {
-        if (refreshTree) void refreshSectionsFromHandlers();
+    function handleEditSection(sectionDataObject: RepositoryDataItem, sectionType: string) {
+        if (refreshTree) void refreshSectionsFromHandlers({ sectionType, id: sectionDataObject.id, item: sectionDataObject });
         else setSections(editNode(latestTree.current.sections, activeSectionId, sectionDataObject));
     }
 
-    function handleDeleteSection() {
-        if (refreshTree) void refreshSectionsFromHandlers(true);
+    function handleDeleteSection(id: number, sectionType: string) {
+        if (refreshTree) void refreshSectionsFromHandlers({ sectionType, id });
         else setSections(deleteNode(latestTree.current.sections, activeSectionId));
     }
 

@@ -22,6 +22,9 @@ export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = Rep
     onRefreshSections?: (criteria: FieldValues, current: () => boolean) => Promise<SectionNode<DataItemType>[]>;
 };
 
+/** Brak item oznacza usunięcie, brak sectionType oznacza liść. */
+export type TreeChange = { id: number; sectionType?: string; item?: RepositoryDataItem };
+
 export type FilterableTableProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
     appearance?: PsAppearance;
     id: string;
@@ -31,7 +34,7 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     showTableHeader?: boolean;
     emptyTreeContent?: React.ReactNode;
     /** Ponowne pobranie drzewa zarządzanego przez rodzica po zmianie. */
-    onInvalidateSections?: (discard: boolean) => void;
+    onInvalidateSections?: (change?: TreeChange) => void;
     initialSections?: SectionNode<DataItemType>[];
     tableStructure: RowStructure<DataItemType>[];
     repository: RepositoryReact<DataItemType>;

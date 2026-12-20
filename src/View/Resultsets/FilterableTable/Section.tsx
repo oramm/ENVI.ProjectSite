@@ -258,8 +258,8 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
                         EditButtonComponent={sectionNode.EditButtonComponent}
                         rowActionMenuComponents={sectionNode.rowActionMenuComponents}
                         submenuActionMenuComponents={sectionNode.submenuActionMenuComponents}
-                        handleEditObject={handleEditSection}
-                        handleDeleteObject={handleDeleteSection}
+                        handleEditObject={item => handleEditSection(item, sectionNode.type)}
+                        handleDeleteObject={id => handleDeleteSection(id, sectionNode.type)}
                         shouldRetrieveDataBeforeEdit={sectionNode.shouldRetrieveDataBeforeEdit}
                         specialRetrieveActionRoute={sectionNode.specialRetrieveActionRoute}
                         layout="horizontal"

@@ -3,7 +3,7 @@ import { Form } from "react-bootstrap";
 import { OtherContract, OurContract, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { SpecificAddNewModalButtonProps } from "../../View/Modals/ModalsTypes";
-import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
+import ScrumTreeStatus from "../ScrumTreeStatus";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
 import { TaskEditModalButton } from "../../TasksGlobal/Modals/TasksGlobalModalButtons";
@@ -26,7 +26,8 @@ export default function ContractTreePanel({ contract }: Props) {
         if ("ourId" in contract) conditions.push({ ourIdRelated: contract.ourId, statusType: "active" });
         return conditions;
     }, [contract]);
-    const { rows: data, invalidate } = useScrumTreeData(query);
+    const tree = useScrumTreeData(query);
+    const { rows: data, invalidate } = tree;
     const [ownerId, setOwnerId] = useState<number | undefined>(undefined);
 
     const employees = useMemo<PersonData[]>(() => MainSetup.personsEnviRepository?.items ?? [], []);
@@ -77,10 +78,9 @@ export default function ContractTreePanel({ contract }: Props) {
         );
     }
 
-    if (!data) return <SpinnerBootstrap />;
-
-    return (
-        <FilterableTable<Task>
+    return (<>
+        <ScrumTreeStatus tree={tree} />
+        {data && <FilterableTable<Task>
             id={`scrumTasks_${contract.id}`}
             title="Zadania"
             showTableHeader={false}
@@ -94,11 +94,11 @@ export default function ContractTreePanel({ contract }: Props) {
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} onChanged={invalidate} />
+                        <ScrumTaskRow task={task} isActive={isActive} onChanged={tree.updateTask} />
                     ),
                     colLg: 11,
                 },
             ]}
-        />
-    );
+        />}
+    </>);
 }

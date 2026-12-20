@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Col, ListGroup, Row } from "react-bootstrap";
 import { Case, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
-import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
+import ScrumTreeStatus from "../ScrumTreeStatus";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
 import { TaskEditModalButton } from "../../TasksGlobal/Modals/TasksGlobalModalButtons";
@@ -60,12 +60,8 @@ export default function MyTasksTab() {
         else condition.statusType = "active";
         return [condition];
     }, [selectedPerson, filter]);
-    const { rows: ownerData, invalidate } = useScrumTreeData(ownerQuery);
-    const fullQuery = useMemo(() => ownerData?.length
-        ? ownerData.map(c => ({ contractId: c.contract.id, statusType: "active" }))
-        : undefined, [ownerData]);
-    const { rows: fullData } = useScrumTreeData(fullQuery, fullTree, ownerQuery);
-    const currentData = fullTree && fullQuery ? fullData : ownerData;
+    const source = useScrumTreeData(ownerQuery, fullTree, selectedPerson?.id);
+    const { rows: ownerData, currentData, invalidate } = source;
     const sections: SectionNode<Task>[] = useMemo(() => {
         const data = (currentData ?? []).filter(c => c.contract.status !== MainSetup.ContractStatuses.FINISHED);
         return buildScrumTree(data, {
@@ -75,9 +71,7 @@ export default function MyTasksTab() {
         });
     }, [currentData, onlyMine, hoursFilledOnly, selfId, filterCaseId]);
 
-    const tree = !currentData ? (
-        <SpinnerBootstrap />
-    ) : (
+    const tree = currentData && (
         <FilterableTable<Task>
             id={`scrumMyTasks_${selectedPerson?.id ?? "none"}_${fullTree ? "full" : "own"}`}
             title="Moje zadania"
@@ -94,7 +88,7 @@ export default function MyTasksTab() {
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} onChanged={invalidate} />
+                        <ScrumTaskRow task={task} isActive={isActive} onChanged={source.updateTask} />
                     ),
                     colLg: 11,
                 },
@@ -131,7 +125,7 @@ export default function MyTasksTab() {
                     </ListGroup>
                 )}
             </Col>
-            <Col md="9">{tree}</Col>
+            <Col md="9"><ScrumTreeStatus tree={source} />{tree}</Col>
         </Row>
     );
 }

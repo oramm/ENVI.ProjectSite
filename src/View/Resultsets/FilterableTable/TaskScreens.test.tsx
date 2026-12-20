@@ -25,7 +25,7 @@ vi.mock("../../../TasksGlobal/Modals/TasksGlobalModalButtons", () => ({
 vi.mock("../../../TasksGlobal/ProjectsFilterBody", () => ({ ProjectsFilterBody: () => null }));
 vi.mock("../../../TasksGlobal/TasksGlobalFilterBody", () => ({ TasksGlobalFilterBody: () => null }));
 vi.mock("../../../Scrumboard/CurrentSprint/ScrumTaskRow", () => ({
-    default: ({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={() => onChanged?.()}>Odśwież</button></>,
+    default: ({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={() => onChanged?.(task.id, { name: "Zadanie 2" })}>Odśwież</button></>,
 }));
 vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
     default: ({ toggles }: any) => <><button onClick={() => toggles.setHoursFilledOnly(true)}>Godziny</button>
@@ -36,7 +36,7 @@ function data(id: number) {
     const contract = { id, status: MainSetup.ContractStatuses.IN_PROGRESS, ourId: "IK" + id };
     const milestone = { id: 10, _contract: contract, _type: { id: 5, name: "Etap" }, _dates: [] };
     const caseItem = { id: 20, status: "W trakcie", _type: { id: 7, isUniquePerMilestone: true } };
-    const tasks = [{ id, name: "Zadanie " + id, status: "W trakcie" }];
+    const tasks = [{ id, name: "Zadanie " + id, _owner: { id: 1 }, status: "W trakcie" }];
     return [{ id, contract, milestonesWithCases: [{ milestone, casesWithTasks: [{ caseItem, tasks }] }] }];
 }
 
@@ -47,6 +47,64 @@ beforeEach(() => {
     return isolateRepositories(scrumTasksRepository, scrumContractsWithChildrenRepository, tasksGlobalRepository, scrumMyTasksRepository, contractsWithChildrenRepository);
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); sessionStorage.clear(); });
+
+it.each(["edycja", "usunięcie"])("błąd odczytu po zapisie – %s w obu widokach bez demontażu", async action => {
+    vi.spyOn(ToolsFetch, "sendClientErrorReport").mockResolvedValue(undefined);
+    const edit = action === "edycja";
+    let reads = 0;
+    const rows = data(1);
+    const tasks = rows[0].milestonesWithCases[0].casesWithTasks[0].tasks;
+    tasks.push({ ...tasks[0], id: 2, name: "Drugie" });
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
+        if (options.method === "PUT") return { ...tasks[0], name: "Po zmianie" };
+        if (++reads === 3) throw new Error("offline");
+        return structuredClone(rows);
+    });
+    const remove = vi.fn(async () => Response.json({}));
+    vi.stubGlobal("fetch", remove);
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await screen.findByText("Zadanie 1");
+    const toggle = () => fireEvent.click(screen.getByText("Pełne"));
+    toggle();
+    fireEvent.click(await screen.findByText("Zadanie 1"));
+    const header = document.querySelector("#milestone10_contract1 .accordion-button")!;
+    if (edit) fireEvent.click(screen.getByText("Zapisz zadanie"));
+    else await confirmDelete();
+    await screen.findByText(/Zapis się udał.*odśwież/i);
+    expect(header).toBeInTheDocument();
+    expect(header).toHaveAttribute("aria-expanded", "true");
+    for (let i = 0; i < 2; i++) {
+        toggle();
+        expect(screen.getByText("Drugie")).toBeInTheDocument();
+        expect(screen.queryByText("Zadanie 1")).toBeNull();
+        expect(scrumMyTasksRepository.items.map(t => t.name)).toEqual(edit ? ["Po zmianie", "Drugie"] : ["Drugie"]);
+    }
+    if (edit) tasks[0].name = "Po zmianie";
+    else tasks.shift();
+    tasks.push({ ...tasks[0], id: 3, name: "Po ponowieniu" });
+    fireEvent.click(screen.getByRole("button", { name: "Ponów odczyt" }));
+    await screen.findByText("Po ponowieniu");
+    expect(screen.queryByText(/Zapis się udał/)).toBeNull();
+    expect(transport.mock.calls.filter(([, options]) => options.method === "PUT")).toHaveLength(edit ? 1 : 0);
+    expect(remove).toHaveBeenCalledTimes(edit ? 0 : 1);
+});
+
+it("błąd odczytu starej umowy nie zasłania nowej, pierwszy błąd można ponowić", async () => {
+    vi.spyOn(ToolsFetch, "sendClientErrorReport").mockResolvedValue(undefined);
+    let fail!: () => void;
+    vi.spyOn(ToolsFetch, "fetchWithRetry")
+        .mockImplementationOnce(() => new Promise((_, reject) => { fail = () => reject(new Error("stary")); }))
+        .mockRejectedValueOnce(new Error("offline")).mockResolvedValue(data(2));
+    const panel = (id: number) => <MemoryRouter><ContractTreePanel contract={data(id)[0].contract as any} /></MemoryRouter>;
+    const view = render(panel(1));
+    await waitFor(() => expect(fail).toBeDefined());
+    view.rerender(panel(2));
+    fireEvent.click(await screen.findByRole("button", { name: "Ponów odczyt" }));
+    await screen.findByText("Zadanie 2");
+    await act(async () => fail());
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Zadanie 2")).toBeInTheDocument();
+});
 
 it.each(["Szukaj", "Odśwież", "ładowanie"])("TasksGlobal A → B odrzuca spóźnione %s projektu A", async action => {
     const storedObjects = [1, 2].map(id => ({ id, _ourId_Alias: "Projekt " + id }));
@@ -78,9 +136,7 @@ it.each(["Szukaj", "Odśwież", "ładowanie"])("TasksGlobal A → B odrzuca spó
 });
 
 it.each(["sprint", "moje"])("zmiana w wierszu odświeża źródło Scrumboardu – %s", async mode => {
-    const fresh = data(1);
-    fresh[0].milestonesWithCases[0].casesWithTasks[0].tasks[0].name = "Zadanie 2";
-    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(data(1)).mockResolvedValue(fresh);
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(data(1));
     render(<MemoryRouter>{mode === "sprint" ? <ContractTreePanel contract={data(1)[0].contract as any} />
         : <MyTasksTab />}</MemoryRouter>);
     await screen.findByText("Zadanie 1");
@@ -88,6 +144,7 @@ it.each(["sprint", "moje"])("zmiana w wierszu odświeża źródło Scrumboardu �
     expect(header).toBeInTheDocument();
     fireEvent.click(screen.getByText("Odśwież"));
     await screen.findByText("Zadanie 2");
+    expect(transport).toHaveBeenCalledTimes(1);
     expect(header).toBeInTheDocument();
     expect(screen.queryByText("Zadanie 1")).toBeNull();
 });
