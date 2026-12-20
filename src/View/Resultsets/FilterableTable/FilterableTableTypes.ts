@@ -31,6 +31,7 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     id: string;
     /** Rozróżnia ekrany korzystające z tego samego id i repozytorium. */
     snapshotScope?: string;
+    paginated?: boolean;
     /** Lista płaska z rekordami różnych typów, dla których id nie jest unikatowe. */
     rowKey?: (item: DataItemType) => string;
     title?: string;

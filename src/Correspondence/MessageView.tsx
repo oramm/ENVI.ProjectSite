@@ -17,11 +17,12 @@ const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFi
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", needsAction }: {
+export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction }: {
     mailboxes?: MailboxSyncStatus[];
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
     /** "ps": status wiadomosci jako kapsulka (odebrana / wyslana / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
     appearance?: PsAppearance;
+    inMailDrawer?: boolean;
     /** kontekst folderu ATTENTION dla wiadomosci otwartej z listy (wazny tylko w wygladzie ps) */
     needsAction?: boolean;
 }) {
@@ -34,8 +35,11 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
     // Numer żądania: odpowiedź dla wcześniej klikniętej wiadomości, która przyjdzie później, jest pomijana.
     const latest = useRef(0);
     // Widok = wiadomość i oglądana skrzynka: zmiana którejkolwiek unieważnia zapis rozpoczęty w poprzednim widoku.
-    const shown = useRef({ messageId, viewedMailboxId });
-    shown.current = { messageId, viewedMailboxId };
+    const shown = useRef<{ messageId: number; viewedMailboxId?: number } | null>(null);
+    useEffect(() => {
+        shown.current = { messageId, viewedMailboxId };
+        return () => { shown.current = null; };
+    }, [messageId, viewedMailboxId]);
     const load = useCallback(async () => {
         const request = ++latest.current;
         try {
@@ -49,7 +53,11 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
         }
     }, [messageId, viewedMailboxId]);
 
-    useEffect(() => { setThread(null); void load(); }, [load]);
+    useEffect(() => {
+        setThread(null);
+        void load();
+        return () => { latest.current++; };
+    }, [load]);
 
     // Wybór pisma i sprawy tylko w zakresie projektu (albo kontraktu) skrzynki.
     // Trasa spraw pod nazwą `projectId` oczekuje oznaczenia projektu (Contracts.ProjectOurId), nie numeru z bazy.
@@ -71,7 +79,7 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
 
     // Zapis skończony po przejściu do innej wiadomości nie przeładowuje jej wątku starym (`load` z tamtego renderu).
     async function afterChange() {
-        if (shown.current.messageId === messageId && shown.current.viewedMailboxId === viewedMailboxId) await load();
+        if (shown.current?.messageId === messageId && shown.current.viewedMailboxId === viewedMailboxId) await load();
         onChanged();
     }
 
@@ -83,14 +91,15 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
     return <div>
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
         {ordered.map(message => <MessageCard key={message.id} message={message} open={message.id === messageId}
+            single={inMailDrawer && ordered.length === 1 && message.id === messageId}
             canDispatch={!!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
             letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange}
             appearance={appearance} needsAction={needsAction && message.id === messageId} />)}
     </div>;
 }
 
-function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged, appearance, needsAction }: {
-    canDispatch: boolean; appearance: PsAppearance; needsAction?: boolean;
+function MessageCard({ message, single, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged, appearance, needsAction }: {
+    single?: boolean; canDispatch: boolean; appearance: PsAppearance; needsAction?: boolean;
     message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(initiallyOpen);
@@ -124,6 +133,15 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
         finally { setBusy(false); }
     }
 
+    async function download(part: string, filename: string) {
+        setError("");
+        try {
+            saveBlob(await fetchAttachmentBlob(attachmentUrl(message.id, part, "download")), filename);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Nie udało się pobrać załącznika.");
+        }
+    }
+
     async function run(action: () => Promise<unknown>) {
         setBusy(true);
         setError("");
@@ -134,15 +152,19 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
 
     return (
         <Card className="mb-2" style={{ overflowWrap: "anywhere" }}>
-            <Card.Header as="button" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="d-flex flex-wrap justify-content-between gap-2 text-start border-0">
+            {!single && <Card.Header as="button" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="d-flex flex-wrap justify-content-between gap-2 text-start border-0">
                 <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="text-muted">{message.from}</small>
                     {statusPills.length > 0 && <span className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-gap-ps-6">
                         {statusPills.map(([tone, text]) => <span key={text} className={`${psStatusBase} ${psTone[tone]}`}>{text}</span>)}
                     </span>}</span>
                 <small className="text-muted text-nowrap">{formatDate(message.date)}</small>
-            </Card.Header>
+            </Card.Header>}
             {open && <Card.Body>
                 <div className="small mb-2">
+                    {single && <>
+                        <div>{formatDate(message.date)}{needsAction && " · Wymaga reakcji"}</div>
+                        <div><strong>Od:</strong> {message.from}</div>
+                    </>}
                     <div><strong>Do:</strong> {message.to}</div>
                     {message.cc && <div><strong>DW:</strong> {message.cc}</div>}
                     {message._mailbox && <div><strong>Skrzynka:</strong> {message._mailbox.address}</div>}
@@ -162,8 +184,7 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
                         <span>{item.filename}</span><small className="text-muted">{formatSize(item.size)}</small>
                         {isPreviewable(item.contentType) && <Button size="sm" variant="outline-secondary"
                             onClick={() => setPreview({ url: attachmentUrl(message.id, item.part, "preview"), filename: item.filename })}>Podgląd</Button>}
-                        <Button size="sm" variant="outline-primary" onClick={() => void run(async () =>
-                            saveBlob(await fetchAttachmentBlob(attachmentUrl(message.id, item.part, "download")), item.filename))}>Pobierz</Button>
+                        <Button size="sm" variant="outline-primary" onClick={() => void download(item.part, item.filename)}>Pobierz</Button>
                     </div>)}
                 </div>}
                 <section className="mt-3 border-top pt-2" aria-label="Pisma i sprawa">

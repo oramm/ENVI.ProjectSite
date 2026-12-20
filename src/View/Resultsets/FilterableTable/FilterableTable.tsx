@@ -54,6 +54,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     onRowClick,
     externalUpdate = 0,
     rowKey,
+    paginated,
     refreshToken,
     incrementalRows,
     shouldRetrieveDataBeforeEdit = false,
@@ -459,7 +460,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                         ) : (
                             <>
                                 <p className="tekst-muted small">
-                                    {objects && `Znaleziono: ${objects.length} pozycji`}
+                                    {objects && (paginated ? `Pokazano ${objects.length}` : `Znaleziono: ${objects.length} pozycji`)}
                                 </p>
                                 <ResultSetTable<LeafDataItemType>
                                     incremental={incrementalRows && { ...incrementalRows, searchPending, resultNumber }}

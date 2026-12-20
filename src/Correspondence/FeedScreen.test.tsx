@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as api from "./correspondenceApi";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MailAccessProvider } from "./MailAccess";
@@ -157,7 +158,8 @@ it.each(["letter", "mail", "dispatch"])("ATTENTION %s otwiera jedną właściwą
     expect(screen.queryByText("Wysłano")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Otwórz/ }));
     expect(await screen.findByText("Szczegóły wysyłki")).toHaveAttribute("href", "/correspondence/dispatch/84");
-    expect(get).toHaveBeenCalledExactlyOnceWith(84);
+    if (kind === "mail") expect(get).not.toHaveBeenCalled();
+    else expect(get).toHaveBeenCalledExactlyOnceWith(84);
 });
 
 it.each([true, false])("SENDING z kopertą %s zachowuje czas przejęcia", async envelope => {
@@ -186,4 +188,129 @@ it("wychodzący mail bez delivery nie potwierdza wysłania ani nie otwiera wysy�
     await screen.findByText(/Nie ma tej wiadomości/);
     expect(screen.queryByText("Szczegóły wysyłki")).toBeNull();
     expect(get).not.toHaveBeenCalled();
+});
+
+it("koperta wyłącznie przy poczcie, statusy pisma i kopii, liczba pokazanych pozycji", async () => {
+    const plain = { ...letter, envelope: undefined, letter: { ...letter.letter, status: "CREATED" } };
+    showRows([plain, { ...letter, key: "letter:2", id: 2, delivery: { id: 84, state: "SENT", copyState: "OK" } },
+        { ...plain, key: "letter:3", id: 3, draft: { author: "Jan", date } },
+        { ...plain, key: "letter:4", id: 4, delivery: { id: 8, state: "SENDING" } }], "ALL", { id: 84, state: "SENT", copyState: "OK", to: [], cc: [] });
+    await screen.findByText("Pokazano 4");
+    expect(screen.queryByText(/Znaleziono/)).toBeNull();
+    const buttons = screen.getAllByRole("button", { name: /Otwórz pocztę/ });
+    expect(buttons.map(b => !!b.querySelector('[data-icon="envelope"]'))).toEqual([false, true, true, true]);
+    expect(screen.getAllByText("Utworzony")).toHaveLength(3);
+    expect(screen.getByText("Kopia zapisana")).toHaveClass("tw-bg-ps-success-bg");
+    expect(screen.getByText("Wysłano z PS")).toBeVisible();
+    expect(screen.queryByText("Wysłany")).toBeNull();
+    vi.spyOn(dispatchApi, "list").mockResolvedValue([]);
+    fireEvent.click(buttons[1]);
+    await screen.findByText("Szczegóły wysyłki");
+    expect(screen.getAllByText("Wysłano z PS")).toHaveLength(2);
+    expect(screen.queryByText("Wysłany")).toBeNull();
+    fireEvent.click(screen.getByText("Zamknij"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+function deferred() {
+    let finish!: () => void;
+    const promise = new Promise<void>(resolve => { finish = resolve; });
+    return { promise, finish };
+}
+
+const from = "Anna Nowak | Firma Projektowa <anna@example.org>";
+function renderMail(options: { page?: Promise<void>; save?: Promise<void>; failStatus?: boolean } = {}) {
+    let statuses = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/correspondenceFeed")) {
+            const query = JSON.parse(String(init?.body));
+            calls.push(query);
+            if (query.cursor) await options.page;
+            const row = { ...message, mail: { ...mail, from }, messagesInThread: 1,
+                delivery: { id: 8, state: "SENT", copyState: "OK" } };
+            return Response.json({ rows: query.cursor ? [letter] : [row], myDraftCount: 0, nextCursor: query.cursor ? null : cursor });
+        }
+        if (url.endsWith("/status")) {
+            if (options.failStatus && !statuses++) throw Error("offline");
+            expect(JSON.parse(String(init?.body))).toEqual({});
+            return Response.json({ mailboxes: [{ id: 5, canDispatch: true }] });
+        }
+        if (url.endsWith("/sync")) return Response.json({ mailboxes: [], remaining: 0 });
+        if (url.endsWith("/letter")) { await options.save; return Response.json({}); }
+        if (url.includes("/correspondenceMessages/1201?")) return Response.json([{ ...mail, from, date, id: 1201,
+            body: "Pierwsza treść", _letters: [{ id: 7, number: "P7" }],
+            attachments: ["a", "b"].map(part => ({ filename: part, part, size: 12, contentType: "text/plain" })) }]);
+        if (url.endsWith("/mailDispatches/8")) return Response.json({ id: 8, state: "SENT", bodyText: "Pierwsza treść", to: [], cc: [] });
+        return Response.json([]);
+    }));
+    render(<MemoryRouter><MailAccessProvider><FeedScreen /></MailAccessProvider></MemoryRouter>);
+}
+
+it("klik tematu, pojedyncza treść i powrót do wiersza po dołączeniu strony", async () => {
+    const page = deferred();
+    renderMail({ page: page.promise });
+    fireEvent.click(await screen.findByText("Pokaż starsze"));
+    expect(screen.getByText("Anna Nowak")).toBeVisible();
+    expect(screen.queryByText(/Firma Projektowa/)).toBeNull();
+    expect(screen.queryByText("Otwórz")).toBeNull();
+    expect(screen.getByText("Mail").querySelector('[data-icon="envelope"]')).toBeTruthy();
+    fireEvent.click(screen.getByText("Termin wizji"));
+    await screen.findByText("Pierwsza treść");
+    expect(screen.getByRole("heading", { name: "Mail · Termin wizji" })).toBeVisible();
+    expect(screen.getByText(/Firma Projektowa/)).toBeVisible();
+    expect(screen.getAllByText("Pierwsza treść")).toHaveLength(1);
+    expect(screen.queryByText("Wiadomość i odpowiedzi")).toBeNull();
+    page.finish();
+    await screen.findByText("Pokazano 2");
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Otwórz wiadomość/ })).toHaveFocus());
+});
+
+it.each(["pobranie", "zapis"])("opóźnione %s z A nie zamyka B", async action => {
+    const pending = deferred();
+    const save = vi.spyOn(api, "saveBlob").mockImplementation(() => {});
+    vi.spyOn(api, "fetchAttachmentBlob").mockImplementation(async () => { await pending.promise; return new Blob(); });
+    renderMail({ save: pending.promise });
+    fireEvent.click(await screen.findByText("Pokaż starsze"));
+    await screen.findByText("Pokazano 2");
+    fireEvent.click(screen.getByText("Mail"));
+    await screen.findByText("Pierwsza treść");
+    if (action === "pobranie") fireEvent.click(screen.getAllByText("Pobierz")[0]);
+    else fireEvent.click(screen.getByLabelText("Odepnij pismo P7"));
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(await screen.findByText("Protokół"));
+    await screen.findByRole("heading", { name: "Pismo K-1" });
+    await act(async () => pending.finish());
+    if (action === "pobranie") {
+        expect(save).toHaveBeenCalledOnce();
+        expect(calls[calls.length - 1]?.cursor).toEqual(cursor);
+    } else await waitFor(() => expect(calls).toHaveLength(4));
+    expect(screen.getByRole("heading", { name: "Pismo K-1" })).toBeVisible();
+});
+
+it("pobranie zachowuje drugą stronę, wątek i drugi plik", async () => {
+    const pending = deferred();
+    const save = vi.spyOn(api, "saveBlob").mockImplementation(() => {});
+    vi.spyOn(api, "fetchAttachmentBlob").mockImplementation(async () => { await pending.promise; return new Blob(); });
+    renderMail();
+    fireEvent.click(await screen.findByText("Pokaż starsze"));
+    await screen.findByText("Pokazano 2");
+    fireEvent.click(screen.getByText("Mail"));
+    fireEvent.click((await screen.findAllByText("Pobierz"))[0]);
+    await act(async () => pending.finish());
+    expect(save).toHaveBeenCalledOnce();
+    expect(screen.getAllByText("Pobierz")).toHaveLength(2);
+    expect(screen.getByText("Pokazano 2")).toBeInTheDocument();
+    expect(calls[calls.length - 1]?.cursor).toEqual(cursor);
+});
+
+it("Odśwież po błędzie statusu przywraca odpowiedzi z pełnej listy skrzynek", async () => {
+    renderMail({ failStatus: true });
+    await screen.findByText(/Nie udało się odczytać stanu/);
+    fireEvent.click(screen.getByText("Odśwież"));
+    await waitFor(() => expect(calls).toHaveLength(3));
+    fireEvent.click(await screen.findByText("Mail"));
+    expect(await screen.findByText("Odpowiedz")).toBeEnabled();
+    expect(screen.getByText("Przekaż")).toBeEnabled();
 });

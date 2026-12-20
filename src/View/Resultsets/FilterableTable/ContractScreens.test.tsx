@@ -1,4 +1,6 @@
 import React from "react";
+import { CaseMailLink, MailAccessProvider } from "../../../Correspondence/MailAccess";
+import * as feed from "../../../Correspondence/feed";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -242,4 +244,21 @@ it.each(["edycja", "usunięcie"])("spóźniona notatka A nie narusza B – %s", 
         expect(remove).toHaveBeenCalledExactlyOnceWith(MainSetup.serverUrl + "contractMeetingNote/22",
             expect.objectContaining({ method: "DELETE", body: JSON.stringify(note) }));
     }
+});
+
+it.each([undefined, 0])("kontrakt i sprawa respektują myDraftCount=%s", async myDraftCount => {
+    vi.spyOn(feed, "fetchFeed").mockResolvedValue({ rows: [], nextCursor: null, myDraftCount });
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async url =>
+        String(url).endsWith("contracts") ? [contract(11)] : []);
+    render(<MemoryRouter initialEntries={["/contract/11"]}><MailAccessProvider>
+        <CaseMailLink caseId={42} />
+        <Routes><Route path="/contract/:id" element={<ContractMainViewTabs />} /></Routes>
+    </MailAccessProvider></MemoryRouter>);
+    await screen.findByText("Dane ogólne");
+    expect(feed.fetchFeed).toHaveBeenCalled();
+    const tab = screen.queryByRole("tab", { name: "Korespondencja" });
+    const link = screen.queryByRole("link", { name: "Korespondencja" });
+    expect(!!tab).toBe(myDraftCount === 0);
+    expect(!!link).toBe(myDraftCount === 0);
+    if (link) expect(link).toHaveAttribute("href", "#/correspondence?caseId=42");
 });

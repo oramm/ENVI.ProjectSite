@@ -1,4 +1,5 @@
 import {readOnlyHistory,historyMessage} from './ConsolidationHistory';
+import { CaseMailLink } from "../Correspondence/MailAccess";
 import MainSetup from '../React/MainSetupReact';
 import MilestoneConsolidationAction from "./MilestoneConsolidationAction";
 import { faCalendarAlt, faFolderOpen, faSitemap, faUser } from "@fortawesome/free-solid-svg-icons";
@@ -528,11 +529,7 @@ function makeCaseTitleLabel(caseItem: Case, isInTypeFolder = false) {
                         title="Sprawa może mieć podsprawy"
                     />
                 )}
-                {!MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES) && (
-                    <a href={`#/correspondence?caseId=${caseItem.id}`} className="ms-2 small" title="Poczta przypisana do tej sprawy">
-                        Korespondencja
-                    </a>
-                )}
+                <CaseMailLink caseId={caseItem.id} />
             </span>
             <div>{caseItem.status && <CaseInlineStatusDropdown caseItem={caseItem} />}</div>
         </div>

@@ -5,7 +5,7 @@ import { OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpinnerBootstrap } from "../../../View/Resultsets/CommonComponents";
 import CorrespondencePage from "../../../Correspondence/CorrespondencePage";
-import MainSetup from "../../../React/MainSetupReact";
+import { useHasMailAccess } from "../../../Correspondence/MailAccess";
 import { ContractDetailsProvider } from "./ContractDetailsContext";
 import { ContractMainHeader } from "./ContractMainHeader";
 import ContractOtherDetails from "./ContractOtherDetails";
@@ -44,6 +44,7 @@ class ContractDetailsRepository extends RepositoryReact<Contract> {
 }
 
 function ContractTabs({ id }: { id: string }) {
+    const hasMail = useHasMailAccess();
     const [contractsRepository] = useState(() => new ContractDetailsRepository(Number(id)));
     const [contract, setContract] = useState<Contract>();
     const [error, setError] = useState<"missing" | "network">();
@@ -112,7 +113,7 @@ function ContractTabs({ id }: { id: string }) {
                         <Tab eventKey="meetings" title="Spotkania">
                             <Meetings />
                         </Tab>
-                        {!MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES) && (
+                        {hasMail && (
                             <Tab eventKey="correspondence" title="Korespondencja" mountOnEnter>
                                 <CorrespondencePage embedded contractId={contract.id} />
                             </Tab>

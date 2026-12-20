@@ -13,24 +13,27 @@
     outline-offset: var(--ps-focus-offset);
 }
 .feed-results .row > .tw-min-w-0 { width: 100%; display: flex; align-items: center; gap: 1rem; }
-.feed-results .row > .tw-min-w-0 > div:first-child { margin-bottom: 0; }
+.feed-results .row > .tw-min-w-0 > div:first-child { margin-bottom: 0; width: 9rem; }
+.feed-results button[data-row-key] { border: 0; background: transparent; color: var(--ps-primary-outline); padding-inline: .25rem; text-align: left; }
+.feed-results button[data-row-key]:hover { text-decoration: underline; }
+.feed-drawer .offcanvas-header button { flex-shrink: 0; }
+.feed-drawer .offcanvas-title { font-size: 1.125rem; line-height: 1.4; font-weight: 600; }
 .feed-results .row:has(.feed-summary) { cursor: pointer; }
-.feed-summary { display: grid; flex: 1; min-width: 0; grid-template-columns: 9rem minmax(0, 1fr) 9rem 8rem; gap: .75rem; align-items: center; }
+.feed-summary { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) 9rem 8rem; gap: .75rem; align-items: center; }
 .feed-summary time { text-align: right; font-variant-numeric: tabular-nums; color: var(--ps-text-secondary); }
 .feed-drawer.offcanvas { width: min(100%, 42rem); overflow-wrap: anywhere; }
 .feed-drawer .offcanvas-body { overscroll-behavior: contain; }
-.feed-drawer .offcanvas-header { border-bottom: 1px solid var(--ps-border); }
+.feed-drawer .offcanvas-header { justify-content: space-between; border-bottom: 1px solid var(--ps-border); }
 @media (max-width: 991px) {
-    .feed-summary { grid-template-columns: 1fr auto; gap: .25rem; }
+    .feed-results .row > .tw-min-w-0 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; }
+    .feed-results .row > .tw-min-w-0 > div:first-child { width: auto; }
+    .feed-summary { display: contents; }
     .feed-summary > div { grid-column: 1 / -1; }
     .feed-summary time { grid-area: 1 / 2; }
 }
 @media (max-width: 575px) {
     .feed-tabs a { padding: .6rem .5rem; }
     .feed-search input[type=search] { flex-basis: 100%; }
-    .feed-results .row > .tw-min-w-0 { display: block; position: relative; }
-    .feed-results .row > .tw-min-w-0 > div:first-child { position: absolute; bottom: 0; right: 0; }
-    .feed-summary > div:last-of-type { min-height: 2rem; padding-right: 5rem; }
     .feed-drawer.offcanvas { width: 100%; }
 }
 

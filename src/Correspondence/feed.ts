@@ -32,6 +32,11 @@ export function fetchFeed(criteria: Partial<Omit<Criteria, "filter">> & { cursor
     });
 }
 
+export function visibleLetterStatus(row: LetterRow) {
+    const status = row.letter.status;
+    return row.delivery?.state === "SENT" && status === MainSetup.OurLetterStatus.SENT ? undefined : status;
+}
+
 export function rowDelivery(row: FeedRow): Delivery | undefined {
     if (row.kind !== "dispatch") return row.delivery;
     return { id: row.id, state: row.dispatch.state, copyState: row.dispatch.copyState };

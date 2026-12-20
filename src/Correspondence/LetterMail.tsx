@@ -18,6 +18,7 @@ export function LetterMail({ letter }: { letter: IncomingLetterContract | OurLet
         setError("");
         try {
             const controller = new AbortController();
+            request.current?.abort();
             request.current = controller;
             const searchText = String(letter.number ?? "").slice(0, 200) || undefined;
             let cursor: Cursor | undefined;
@@ -42,6 +43,6 @@ export function LetterMail({ letter }: { letter: IncomingLetterContract | OurLet
         <button type="button" className={psButtonClass("outline-primary")} aria-disabled={busy}
             onClick={() => { if (!busy) void open(); }}>{busy ? "Ładuję…" : "Poczta pisma"}</button>
         {error && <span role="alert">{error}</span>}
-        {item && <FeedDrawer row={item} boxes={boxes} close={() => setItem(undefined)} onChanged={() => setItem(undefined)} />}
+        {item && <FeedDrawer row={item} boxes={boxes} close={() => setItem(undefined)} onChanged={() => setItem(current => current === item ? undefined : current)} />}
     </>;
 }

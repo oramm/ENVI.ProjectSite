@@ -11,6 +11,15 @@ const MailAccess = createContext<{
 
 export const useMailAccess = () => useContext(MailAccess);
 
+export function useHasMailAccess() {
+    return typeof useMailAccess().access === "number";
+}
+
+export function CaseMailLink({ caseId }: { caseId: number }) {
+    return useHasMailAccess() ? <a href={`#/correspondence?caseId=${caseId}`} className="ms-2 small"
+        title="Poczta przypisana do tej sprawy">Korespondencja</a> : null;
+}
+
 export function MailAccessProvider({ children }: React.PropsWithChildren) {
     const allowed = MainSetup.isRoleAllowed(mailRoles);
     const [access, setAccess] = useState<Access>("loading");

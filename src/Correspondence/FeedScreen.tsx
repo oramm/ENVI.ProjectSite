@@ -9,7 +9,7 @@ import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable"
 import { LetterStatusBadge } from "../View/Resultsets/CommonComponents";
 import { psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
 import CorrespondencePage from "./CorrespondencePage";
-import { Criteria, Cursor, FeedFilter, FeedRow, fetchFeed, filters, rowDelivery } from "./feed";
+import { Criteria, Cursor, FeedFilter, FeedRow, fetchFeed, filters, rowDelivery, visibleLetterStatus } from "./feed";
 import { DeliveryBadges } from "./DeliveryBadges";
 import { fetchSyncStatus, MailboxSyncStatus, syncMailboxes } from "./correspondenceApi";
 import { FeedDrawer, formatTime } from "./FeedDrawer";
@@ -19,12 +19,25 @@ const keyOf = (item: FeedRow) => item.key;
 function selectionAction(row: FeedRow) {
     if (row.kind === "letter") return {
         label: "Otwórz pocztę pisma " + (row.letter.number || row.letter.description || row.id),
-        content: <FontAwesomeIcon icon={faEnvelope} aria-hidden="true" />,
+        content: <><FontAwesomeIcon icon={row.envelope || row.delivery || row.draft ? faEnvelope : faFileLines}
+            aria-hidden="true" /> Pismo {row.letter.number ?? "bez numeru"}</>,
     };
-    const kind = row.kind === "mail" ? "wiadomość" : row.dispatch.state === "DRAFT" ? "szkic" : "wysyłkę";
-    const subject = row.kind === "mail" ? row.mail.subject : row.dispatch.subject;
-    return { label: "Otwórz " + kind + " " + (subject || row.id), content: "Otwórz" };
+    const mail = row.kind === "mail";
+    const draft = !mail && row.dispatch.state === "DRAFT";
+    const kind = mail ? "wiadomość" : draft ? "szkic" : "wysyłkę";
+    const subject = mail ? row.mail.subject : row.dispatch.subject;
+    return {
+        label: "Otwórz " + kind + " " + (subject || row.id),
+        content: <><FontAwesomeIcon icon={draft ? faPen : faEnvelope} aria-hidden="true" />
+            {mail ? "Mail" : draft ? "Szkic" : "Wysyłka"}</>,
+    };
 }
+
+function senderName(from: string) {
+    const name = from.replace(/<[^<>]+>\s*$/, "").trim().replace(/^"(.+)"$/, "$1");
+    return name.split("|")[0].trim() || name || from;
+}
+
 const columns = [{ selectionAction, renderTdBody: (row: FeedRow) => <Summary row={row} /> }];
 
 function Summary({ row }: { row: FeedRow }) {
@@ -32,22 +45,20 @@ function Summary({ row }: { row: FeedRow }) {
     const mail = row.kind === "mail" ? row.mail : letter?.envelope;
     const dispatch = row.kind === "dispatch" ? row.dispatch : undefined;
     const delivery = rowDelivery(row);
-    const draft = delivery?.state === "DRAFT";
-    const caption = letter ? "Pismo " + (letter.letter.number ?? "bez numeru") : draft ? "Szkic" : dispatch ? "Wysyłka" : "Mail";
+    const status = letter && visibleLetterStatus(letter);
     const tone = mail?.direction === "IN" ? "received" : "sent";
     return <div className="feed-summary">
-        <span className="tw-text-ps-primary"><FontAwesomeIcon icon={letter ? faFileLines : draft ? faPen : faEnvelope} /> {caption}</span>
         <div className="tw-min-w-0">
             <strong className="tw-block tw-truncate">{letter ? letter.letter.description || "Bez opisu" : dispatch?.subject || mail?.subject || "(bez tematu)"}</strong>
             <div className="tw-truncate tw-text-ps-text-secondary">
-                {mail && <>{letter && delivery?.state === "SENDING" && <>Wiadomość z {formatTime(letter.envelope?.date)} · </>}{mail.from} · {mail.snippet}</>}
+                {mail && <>{letter && delivery?.state === "SENDING" && <>Wiadomość z {formatTime(letter.envelope?.date)} · </>}{senderName(mail.from)}{mail.snippet && " · " + mail.snippet}</>}
                 {row.kind === "mail" && row.messagesInThread > 1 && <> · Wątek ({row.messagesInThread})</>}
                 {dispatch && dispatch.author}
             </div>
             {letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
         </div>
         <div className="tw-flex tw-flex-wrap tw-gap-ps-4">
-            {letter?.letter.status && <LetterStatusBadge appearance="ps" status={letter.letter.status} />}
+            {status && <LetterStatusBadge appearance="ps" status={status} />}
             {delivery ? <DeliveryBadges delivery={delivery} />
                 : !letter && mail && <span className={psStatusBase + " " + psTone[tone]}>{mail.direction === "IN" ? "Odebrano" : "Wychodząca"}</span>}
         </div>
@@ -94,7 +105,19 @@ function Feed({ filter }: { filter: FeedFilter }) {
     const [syncError, setSyncError] = useState("");
     const [syncing, setSyncing] = useState(false);
     const [boxes, setBoxes] = useState<MailboxSyncStatus[]>([]);
-    const [selected, select] = useState<FeedRow>();
+    const [selected, select] = useState<{ row: FeedRow }>();
+    const results = useRef<HTMLDivElement>(null);
+    const returnKey = useRef<string>();
+    useEffect(() => {
+        if (selected) returnKey.current = selected.row.key;
+        else if (returnKey.current) {
+            const buttons = results.current?.querySelectorAll<HTMLButtonElement>("button[data-row-key]");
+            if (buttons) Array.from(buttons).find(button => button.dataset.rowKey === returnKey.current)?.focus();
+            returnKey.current = undefined;
+        }
+    }, [selected]);
+    const [statusRevision, refreshStatus] = useState(0);
+    const [statusError, setStatusError] = useState("");
     const [refresh, setRefresh] = useState(0);
     const reload = () => { setCursor(undefined); setRefresh(n => n + 1); };
     const previousFilter = useRef(filter);
@@ -102,11 +125,12 @@ function Feed({ filter }: { filter: FeedFilter }) {
     useEffect(() => {
         document.title = "Pisma i korespondencja";
         let current = true;
+        setStatusError("");
         fetchSyncStatus().then(result => { if (current) setBoxes(result.mailboxes); }).catch(() => {
-            if (current) setSyncError("Nie udało się odczytać stanu skrzynek.");
+            if (current) setStatusError("Nie udało się odczytać stanu skrzynek.");
         });
         return () => { current = false; };
-    }, []);
+    }, [statusRevision]);
     useEffect(() => {
         if (previousFilter.current !== filter || previousCriteria.current !== criteria) {
             previousFilter.current = filter;
@@ -140,6 +164,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
             const failed = result.mailboxes.filter(box => box.error).map(box => box.address);
             if (failed.length) setSyncError("Błąd synchronizacji: " + failed.join(", "));
             else if (result.remaining > (result.held ?? 0)) setSyncError("Kliknij „Odśwież” ponownie, aby pobrać pozostałą pocztę.");
+            refreshStatus(n => n + 1);
             reload();
         } catch { setSyncError("Nie udało się zsynchronizować poczty."); }
         finally { setSyncing(false); }
@@ -168,18 +193,19 @@ function Feed({ filter }: { filter: FeedFilter }) {
                     </div>
                 </details>
             </form>
+            {statusError && <p role="alert">{statusError}</p>}
             {syncError && <p role="alert">{syncError}</p>}
             {error && <p role="alert">{error} <button className={psButtonClass("outline-primary")} onClick={() => setRefresh(n => n + 1)}>Ponów</button></p>}
             {busy && <p role="status">Ładuję korespondencję…</p>}
         </div>
-        <div className="feed-results">
+        <div ref={results} className="feed-results">
             <FilterableTable id="correspondenceFeed" appearance="ps" repository={repository} rowKey={keyOf}
                 initialObjects={page.rows} externalUpdate={page.revision} snapshotMode="criteria-only"
-                showTableHeader={false} isDeletable={false} tableStructure={columns} onRowClick={select} />
+                showTableHeader={false} isDeletable={false} tableStructure={columns} paginated onRowClick={row => select({ row })} />
         </div>
         {page.next && <div className="container tw-mt-ps-12"><button className={psButtonClass("outline-primary")}
             disabled={busy} onClick={() => { if (page.next === cursor) setRefresh(n => n + 1); else setCursor(page.next!); }}>Pokaż starsze</button></div>}
-        {selected && <FeedDrawer row={selected} boxes={boxes} needsAction={filter === "ATTENTION"}
-            close={() => select(undefined)} onChanged={() => { select(undefined); reload(); }} />}
+        {selected && <FeedDrawer row={selected.row} boxes={boxes} needsAction={filter === "ATTENTION"}
+            close={() => select(undefined)} onChanged={() => { select(current => current === selected ? undefined : current); reload(); }} />}
     </>;
 }

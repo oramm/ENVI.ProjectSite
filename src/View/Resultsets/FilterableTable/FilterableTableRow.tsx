@@ -103,7 +103,7 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
                         {index === 0 && (
                             <div className={icon ? "tw-text-center" : "tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-8"}>
                                 <button type="button" className={icon ? psIconButton : psButtonClass("outline-primary", { active: isActive })}
-                                    aria-label={action?.label ?? `Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
+                                    data-row-key={action ? recordKey : undefined} aria-label={action?.label ?? `Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
                                     onClick={() => onRowClick(recordKey)}>
                                     {action?.content ?? (icon ? content : "Wybierz")}
                                 </button>

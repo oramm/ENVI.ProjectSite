@@ -26,7 +26,7 @@ describe("LetterStatusBadge", () => {
         expect(el).toHaveClass("tw-rounded-ps-pill", "tw-bg-ps-status-attention-bg", "tw-text-ps-status-attention-fg");
         expect(el).not.toHaveClass("badge");
         rerender(<LetterStatusBadge status="Coś nowego" appearance="ps" />);
-        expect(screen.getByText("Coś nowego")).toHaveClass("tw-bg-ps-neutral-bg");
+        expect(screen.getByText("Status: Coś nowego")).toHaveClass("tw-bg-ps-neutral-bg");
         rerender(<LetterStatusBadge status="" appearance="ps" />);
         expect(container).toBeEmptyDOMElement();
     });

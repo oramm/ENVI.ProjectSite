@@ -3,9 +3,10 @@ import { Offcanvas } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { MailboxSyncStatus } from "./correspondenceApi";
 import { Dispatch, dispatchApi, dispatchError, dispatchPath } from "./dispatchApi";
-import { FeedRow, LetterRow, rowDelivery } from "./feed";
+import { FeedRow, LetterRow, rowDelivery, visibleLetterStatus } from "./feed";
 import { DeliveryBadges } from "./DeliveryBadges";
 import { MessageView } from "./MessageView";
+import { psButtonClass } from "../View/psAppearance";
 import { LetterStatusBadge } from "../View/Resultsets/CommonComponents";
 
 export function formatTime(value?: string | null, dayOnly = false) {
@@ -39,6 +40,7 @@ function DispatchDetails({ id }: { id: number }) {
 
 function LetterDetails({ row }: { row: LetterRow }) {
     const delivery = rowDelivery(row);
+    const status = visibleLetterStatus(row);
     const [ids, setIds] = useState<number[]>();
     const [error, setError] = useState("");
     useEffect(() => {
@@ -50,7 +52,7 @@ function LetterDetails({ row }: { row: LetterRow }) {
     }, [row.id]);
     return <>
         <h3 className="tw-text-base">{row.letter.description}</h3>
-        {row.letter.status && <LetterStatusBadge appearance="ps" status={row.letter.status} />}
+        {status && <LetterStatusBadge appearance="ps" status={status} />}
         <h3 className="tw-text-base tw-mt-ps-16">Wysyłki i szkice</h3>
         {error && <p role="alert">{error}</p>}
         {!ids && !error && <p role="status">Sprawdzam wysyłki…</p>}
@@ -65,17 +67,24 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
     const delivery = rowDelivery(row);
     const mail = row.kind === "mail" ? { id: row.id, ...row.mail } : row.kind === "letter" ? row.envelope : undefined;
     const title = row.kind === "letter" ? "Pismo " + (row.letter.number ?? "bez numeru") :
-        row.kind === "mail" ? "Wiadomość" : row.dispatch.state === "DRAFT" ? "Szkic" : "Wysyłka";
+        row.kind === "mail" ? "Mail · " + (row.mail.subject || "(bez tematu)") : row.dispatch.state === "DRAFT" ? "Szkic" : "Wysyłka";
     return <Offcanvas show placement="end" onHide={close} aria-labelledby="feed-title" className="feed-drawer tw-font-ps tw-text-ps-base">
-        <Offcanvas.Header closeButton closeLabel="Zamknij"><Offcanvas.Title as="h2" id="feed-title">{title}</Offcanvas.Title></Offcanvas.Header>
+        <Offcanvas.Header className="tw-gap-ps-12">
+            <Offcanvas.Title as="h2" id="feed-title">{title}</Offcanvas.Title>
+            <button type="button" className={psButtonClass("outline-primary")} onClick={close}>Zamknij</button>
+        </Offcanvas.Header>
         <Offcanvas.Body>
-            <p>{delivery?.state === "SENDING" && "Przejęto do wysyłki · "}{formatTime(row.date, row.kind === "letter" && !mail && !delivery)}</p>
+            {row.kind !== "mail" && <p>{delivery?.state === "SENDING" && "Przejęto do wysyłki · "}{formatTime(row.date, row.kind === "letter" && !mail && !delivery)}</p>}
             {row.kind === "letter" && <LetterDetails row={row} />}
-            {row.kind !== "letter" && delivery && <DispatchDetails id={delivery.id} />}
+            {row.kind === "dispatch" && delivery && <DispatchDetails id={delivery.id} />}
+            {row.kind === "mail" && delivery && <div className="tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-12">
+                <DeliveryBadges delivery={delivery} />
+                <Link to={dispatchPath(delivery.id)}>Szczegóły wysyłki</Link>
+            </div>}
             {mail && <>
-                <h3 className="tw-text-base tw-mt-ps-16">Wiadomość i odpowiedzi</h3>
+                {row.kind === "letter" && <h3 className="tw-text-base tw-mt-ps-16">Wiadomość i odpowiedzi</h3>}
                 <MessageView messageId={mail.id} viewedMailboxId={mail.mailboxId} mailboxes={boxes}
-                    appearance="ps" needsAction={needsAction} onChanged={onChanged} />
+                    appearance="ps" inMailDrawer={row.kind === "mail"} needsAction={needsAction} onChanged={onChanged} />
             </>}
         </Offcanvas.Body>
     </Offcanvas>;

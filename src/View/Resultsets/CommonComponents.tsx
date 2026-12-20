@@ -843,6 +843,7 @@ export function LetterStatusBadge({ status, appearance = "legacy" }: { status: s
     let textMode: Color = "light";
     let tone: keyof typeof psTone = "neutral"; // wyglad ps (spojny z legacy: kolor wg znaczenia, nie wg koloru Bootstrapa)
 
+    if (appearance === "ps" && status === "CREATED") status = MainSetup.OurLetterStatus.CREATED;
     switch (status) {
         case MainSetup.OurLetterStatus.CREATED:
             variant = "secondary"; tone = "neutral";
@@ -873,6 +874,7 @@ export function LetterStatusBadge({ status, appearance = "legacy" }: { status: s
             variant = "info"; tone = "neutral";
             break;
         default:
+            if (appearance === "ps" && status) status = "Status: " + status;
             variant = "light";
             textMode = "dark";
             break;
