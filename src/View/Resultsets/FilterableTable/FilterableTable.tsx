@@ -246,6 +246,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }, [sections, activeSectionId]);
 
     const refreshTree = onInvalidateSections || sectionsFilterHandlers?.onRefreshSections;
+    React.useImperativeHandle(sectionsFilterHandlers?.refreshRef, () => refreshSectionsFromHandlers);
 
     function handleEditObject(object: LeafDataItemType) {
         if (refreshTree) {

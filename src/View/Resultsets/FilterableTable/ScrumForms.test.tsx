@@ -88,6 +88,7 @@ function pendingWrites(...statuses: number[]) {
         const body = JSON.parse(String(options.body));
         if (options.method !== "PUT") {
             if (!url.endsWith("contractsWithChildren")) return Response.json([]);
+            if (body.orConditions[0]._project?.id === 9) return Response.json([]);
             if (body.orConditions[0]._project) projectReads.push(server.estimatedHours);
             return Response.json(rows);
         }
@@ -218,27 +219,128 @@ it("kolejka obu zamontowanych zakładek publikuje szacunek i PO–PT w obu drzew
     expect(transport).toHaveBeenCalledTimes(6);
 });
 
-it.each(["TasksGlobal", "sprint"])("kolejka TasksGlobal → %s wywołuje onSaved i odświeża projekt oraz filtr po ostatnim PUT", async target => {
+function holdNextRead(transport: ReturnType<typeof pendingWrites>["transport"]) {
+    const fetch = transport.getMockImplementation()!;
+    let finish!: () => void;
+    transport.mockImplementationOnce((url, options) => {
+        const snapshot = fetch(url, options);
+        return new Promise(resolve => { finish = () => resolve(snapshot); });
+    });
+    return () => finish();
+}
+
+it.each(["sprint", "moje", "pełne"])("kolejka po odmontowaniu wiersza zastępuje trwający odczyt – %s", async mode => {
+    const { writes, transport, server } = pendingWrites();
+    const sprintView = <MemoryRouter><ContractTreePanel contract={contract as any} /></MemoryRouter>;
+    const source = render(sprintView);
+    await screen.findByText("Pierwsze");
+    setEstimate(4);
+    setEstimate(6);
+    source.unmount();
+
+    if (mode === "pełne") {
+        render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+        await screen.findByText("Pierwsze");
+    }
+    const before = transport.mock.calls.length;
+    const finishRead = holdNextRead(transport);
+    if (mode === "pełne") fireEvent.click(screen.getByText("Pełne"));
+    else render(mode === "sprint" ? sprintView : <MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await waitFor(() => expect(transport).toHaveBeenCalledTimes(before + 1));
+    expect(screen.queryByText("Pierwsze")).toBeNull();
+    await act(async () => writes[0]());
+    await act(async () => writes[1]());
+    await act(async () => finishRead());
+    expect(server.estimatedHours).toBe(6);
+    const repo = mode === "sprint" ? scrumTasksRepository : scrumMyTasksRepository;
+    expect(repo.items[0].estimatedHours).toBe(6);
+    expect(screen.getAllByTitle("Kliknij, aby edytować szac. czas")[0]).toHaveTextContent("6 h");
+});
+
+function setupProjects() {
     const restore = isolateRepositories(projectsRepository, tasksGlobalRepository, contractsWithChildrenRepository);
-    const { writes, server, projectReads, transport } = pendingWrites();
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    sessionStorage.setItem("filtersableTableSnapshot_tasks_8", JSON.stringify({ criteria: { _owner: owner } }));
     sessionStorage.setItem("filtersableTableSnapshot_projects", JSON.stringify({
-        criteria: {}, storedObjects: [{ id: 8, _ourId_Alias: "Projekt 8" }],
+        criteria: {}, storedObjects: [{ id: 8, _ourId_Alias: "Projekt A" }, { id: 9, _ourId_Alias: "Projekt B" }],
     }));
+    return restore;
+}
+
+it("kolejka TasksGlobal A → B → A kończy oba PUT przed zamontowaniem tabeli", async () => {
+    const restore = setupProjects();
+    const { writes, server, projectReads, transport } = pendingWrites();
+    try {
+        render(<MemoryRouter><TasksGlobal /></MemoryRouter>);
+        fireEvent.click(screen.getByText("Projekt A"));
+        await screen.findByText("Pierwsze");
+        setEstimate(4);
+        setEstimate(6);
+        expect(writes).toHaveLength(1);
+        fireEvent.click(screen.getByText("Projekt B"));
+        await waitFor(() => expect(screen.queryByText(/Ładuję zadania/)).toBeNull());
+        const finishRead = holdNextRead(transport);
+        fireEvent.click(screen.getByText("Projekt A"));
+        await waitFor(() => expect(projectReads).toEqual([1, 4]));
+        await act(async () => writes[0]());
+        await act(async () => writes[1]());
+        expect(server.estimatedHours).toBe(6);
+        expect(screen.getByText(/Ładuję zadania/)).toBeInTheDocument();
+        await act(async () => finishRead());
+        await screen.findByText("Pierwsze");
+        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(server.estimatedHours);
+        expect(screen.getAllByTitle("Kliknij, aby edytować szac. czas")[0]).toHaveTextContent("6 h");
+        expect(projectReads).toEqual([1, 4, 6]);
+    } finally { restore(); }
+});
+
+it.each(["reset", "znane zadanie", "nowy wynik"])("kolejka ze sprintu w trakcie odczytu TasksGlobal – %s", async mode => {
+    const restore = setupProjects();
+    const { writes, server, projectReads, transport } = pendingWrites();
     try {
         render(<MemoryRouter><TasksGlobal /><ContractTreePanel contract={contract as any} /></MemoryRouter>);
-        fireEvent.click(screen.getByText("Projekt 8"));
+        await screen.findByText("Pierwsze");
+        // Szerszy filtr może zwrócić kontrakt spoza początkowej listy aktywnych.
+        const newTask = mode === "nowy wynik";
+        if (newTask) {
+            sessionStorage.setItem("filtersableTableSnapshot_tasks_8", JSON.stringify({
+                criteria: { statuses: [MainSetup.ContractStatuses.FINISHED] },
+            }));
+            transport.mockResolvedValueOnce(Response.json([]));
+        }
+        fireEvent.click(screen.getByText("Projekt A"));
+        await waitFor(() => expect(screen.getAllByText("Wyczyść")).toHaveLength(2));
+        setEstimate(4, newTask ? 0 : 1);
+        setEstimate(6, newTask ? 0 : 1);
+        const finishRead = holdNextRead(transport);
+        if (mode !== "reset") {
+            fireEvent.click(screen.getAllByText("Szukaj")[1]);
+            await waitFor(() => expect(projectReads).toEqual(newTask ? [4] : [1, 4]));
+        }
+        await act(async () => writes[0]());
+        if (mode === "reset") {
+            fireEvent.click(screen.getAllByText("Wyczyść")[1]);
+            expect.soft(tasksGlobalRepository.items[0].estimatedHours).toBe(4);
+        }
+        await act(async () => writes[1]());
+        await act(async () => finishRead());
+        expect(server.estimatedHours).toBe(6);
+        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(6);
+        if (mode !== "reset") expect(projectReads).toEqual(newTask ? [4, 6] : [1, 4, 6]);
+    } finally { restore(); }
+});
+
+it.each(["TasksGlobal", "sprint"])("kolejka TasksGlobal → %s wywołuje onSaved i odświeża projekt oraz filtr po ostatnim PUT", async target => {
+    const restore = setupProjects();
+    const { writes, server, projectReads, transport } = pendingWrites();
+    sessionStorage.setItem("filtersableTableSnapshot_tasks_8", JSON.stringify({ criteria: { _owner: owner } }));
+    try {
+        render(<MemoryRouter><TasksGlobal /><ContractTreePanel contract={contract as any} /></MemoryRouter>);
+        fireEvent.click(screen.getByText("Projekt A"));
         await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
         setEstimate(4);
         setEstimate(6, target === "sprint" ? 1 : 0);
         expect(writes).toHaveLength(1);
-        const fetch = transport.getMockImplementation()!;
-        let finishRead!: () => void;
-        transport.mockImplementationOnce((url, options) => {
-            const snapshot = fetch(url, options);
-            return new Promise(resolve => { finishRead = () => resolve(snapshot); });
-        });
+        const finishRead = holdNextRead(transport);
         await act(async () => writes[0]());
         expect(tasksGlobalRepository.items[0].estimatedHours).toBe(4);
         expect(projectReads).toEqual([1, 4]);

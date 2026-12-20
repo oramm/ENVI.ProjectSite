@@ -17,6 +17,7 @@ export type RowActionMenuItemProps<DataItemType extends RepositoryDataItem = Rep
 };
 
 export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
+    refreshRef?: React.Ref<() => Promise<boolean>>;
     onSubmitSections: (criteria: FieldValues, current: () => boolean) => Promise<SectionNode<DataItemType>[]>;
     onResetSections: () => SectionNode<DataItemType>[];
     onRefreshSections?: (criteria: FieldValues, current: () => boolean) => Promise<SectionNode<DataItemType>[]>;
