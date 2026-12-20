@@ -7,7 +7,7 @@ import { MeetingNoteModalBody } from './MeetingNoteModalBody';
 import { makeMeetingNoteValidationSchema } from './MeetingNoteValidationSchema';
 
 export function MeetingNoteEditModalButton({
-    modalProps: { onEdit, initialData },
+    modalProps: { onEdit, initialData, repository = meetingNotesRepository },
     buttonProps,
 }: SpecificEditModalButtonProps<ContractMeetingNoteData>) {
     return (
@@ -16,7 +16,7 @@ export function MeetingNoteEditModalButton({
                 onEdit,
                 ModalBodyComponent: MeetingNoteModalBody,
                 modalTitle: 'Edycja notatki ze spotkania',
-                repository: meetingNotesRepository,
+                repository,
                 initialData,
                 makeValidationSchema: makeMeetingNoteValidationSchema,
             }}

@@ -12,12 +12,14 @@ import { GeneralDeleteModalButton } from "../../../../View/Modals/GeneralModalBu
 
 interface MeetingNoteSectionProps {
     meetingId: number;
+    repository?: typeof meetingNotesRepository;
     refreshToken?: number;
     onNoteStateChange?: (note: ContractMeetingNoteData | null) => void;
 }
 
 export default function MeetingNoteSection({
     meetingId,
+    repository = meetingNotesRepository,
     refreshToken,
     onNoteStateChange,
 }: MeetingNoteSectionProps) {
@@ -30,7 +32,7 @@ export default function MeetingNoteSection({
 
     const loadNote = useCallback(async () => {
         try {
-            const items = await meetingNotesRepository.loadItemsFromServerPOST([{ meetingId }]);
+            const items = await repository.loadItemsFromServerPOST([{ meetingId }]);
             const found = items.find((n: ContractMeetingNoteData) => n.meetingId === meetingId) ?? null;
             setNote(found);
             onNoteStateChange?.(found);
@@ -39,7 +41,7 @@ export default function MeetingNoteSection({
             setNote(null);
             onNoteStateChange?.(null);
         }
-    }, [meetingId, onNoteStateChange]);
+    }, [meetingId, onNoteStateChange, repository]);
 
     useEffect(() => {
         loadNote();
@@ -47,9 +49,9 @@ export default function MeetingNoteSection({
 
     useEffect(() => {
         if (note?.id) {
-            meetingNotesRepository.currentItems = [note];
+            repository.currentItems = [note];
         }
-    }, [note]);
+    }, [note, repository]);
 
     if (note === undefined) {
         return (
@@ -92,6 +94,7 @@ export default function MeetingNoteSection({
                                 <div className="border-start mx-1" style={{ height: "20px" }}></div>
                                 <MeetingNoteEditModalButton
                                     modalProps={{
+                                        repository,
                                         onEdit: loadNote,
                                         initialData: note,
                                     }}
@@ -107,7 +110,7 @@ export default function MeetingNoteSection({
                                         },
                                         modalTitle: "Usuwanie notatki ze spotkania",
                                         initialData: note,
-                                        repository: meetingNotesRepository,
+                                        repository,
                                     }}
                                     buttonProps={{
                                         layout: "horizontal",

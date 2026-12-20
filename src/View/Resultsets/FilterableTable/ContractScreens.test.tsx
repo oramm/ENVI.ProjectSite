@@ -10,10 +10,12 @@ import { invoiceItemsRepository, invoicesRepository as register } from "../../..
 import { ContractDetailsProvider } from "../../../Contracts/ContractsList/ContractDetails/ContractDetailsContext";
 import { ContractMainViewTabs } from "../../../Contracts/ContractsList/ContractDetails/ContractMainViewTabs";
 import ContractOurDetails from "../../../Contracts/ContractsList/ContractDetails/ContractOurDetails";
+import { icon, submitModal } from "./tests/actions";
+import MeetingAgendaPanel from "../../../Contracts/ContractsList/ContractDetails/Meetings/MeetingAgendaPanel";
 import Meetings from "../../../Contracts/ContractsList/ContractDetails/Meetings/Meetings";
 import MeetingNotes from "../../../Contracts/ContractsList/ContractDetails/MeetingNotes/MeetingNotes";
 import ContractsSearch from "../../../Contracts/ContractsList/ContractsSearch";
-import { contractsRepository, invoicesRepository, meetingsRepository, meetingNotesRepository } from "../../../Contracts/ContractsList/ContractsController";
+import { contractsRepository, invoicesRepository, meetingsRepository, meetingNotesRepository, meetingArrangementsRepository } from "../../../Contracts/ContractsList/ContractsController";
 import ContractsList from "../../../React/MainWindow/Content/Dashboard/UpcominigEvents/ContractsList";
 import SecuritiesList from "../../../React/MainWindow/Content/Dashboard/UpcominigEvents/SecuritiesList";
 import { contractsRepository as dashboard, securitiesRepository } from "../../../React/MainWindow/MainWindowController";
@@ -24,7 +26,7 @@ beforeEach(() => {
     sessionStorage.clear();
     MainSetup.currentUser = { id: 1, userName: "Tester", systemRoleName: "ADMIN" } as typeof MainSetup.currentUser;
     vi.spyOn(MainSetup, "canViewInvoices").mockReturnValue(true);
-    return isolateRepositories(meetingsRepository, meetingNotesRepository, register, invoiceItemsRepository, invoicesRepository, securitiesRepository, dashboard, contractsRepository);
+    return isolateRepositories(meetingArrangementsRepository, meetingsRepository, meetingNotesRepository, register, invoiceItemsRepository, invoicesRepository, securitiesRepository, dashboard, contractsRepository);
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear(); });
 
@@ -199,4 +201,45 @@ it("StrictMode nie dubluje początkowego odczytu zabezpieczeń", async () => {
     show(<React.StrictMode><SecuritiesList /></React.StrictMode>);
     await screen.findByText("ZN7");
     expect(transport).toHaveBeenCalledTimes(1);
+});
+
+it.each(["edycja", "usunięcie"])("spóźniona notatka A nie narusza B – %s", async action => {
+    let finish!: () => void;
+    const note = { id: 22, meetingId: 2, contractId: 7, title: "Notatka B", meetingDate: "2026-03-13" };
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (url, options) => {
+        if (options.method === "PUT") return { ...note, title: "Zmieniona" };
+        if (!url.endsWith("/contractMeetingNotes")) return [];
+        const { meetingId } = JSON.parse(String(options.body)).orConditions[0];
+        if (meetingId === 2) return [note];
+        return new Promise(resolve => { finish = () => resolve([{ id: 11, meetingId: 1, title: "Notatka A" }]); });
+    });
+    const remove = vi.fn(async (_url: string, _options: RequestInit) => Response.json({}));
+    vi.stubGlobal("fetch", remove);
+    vi.spyOn(ToolsFetch, "sendClientErrorReport").mockResolvedValue(undefined);
+    const agenda = (id: number) => <MemoryRouter>
+        <ContractDetailsProvider contract={{ id: 7 } as any}>
+            <MeetingAgendaPanel meeting={{ id, name: "Spotkanie", date: "2026-03-13" }} />
+        </ContractDetailsProvider>
+    </MemoryRouter>;
+    const { rerender } = render(agenda(1));
+    await waitFor(() => expect(finish).toBeDefined());
+    rerender(agenda(2));
+    await screen.findByText("Notatka B");
+    await act(async () => finish());
+    fireEvent.click(icon("ellipsis")!);
+    if (action === "edycja") {
+        fireEvent.click(icon("pencil")!);
+        fireEvent.change(await screen.findByPlaceholderText("Podaj temat spotkania"), { target: { value: "Zmieniona" } });
+        await submitModal();
+        const writes = transport.mock.calls.filter(([, options]) => options.method === "PUT");
+        expect(writes).toHaveLength(1);
+        expect(writes[0][0]).toBe(MainSetup.serverUrl + "contractMeetingNote/22");
+        expect(JSON.parse(String(writes[0][1].body))).toMatchObject({ id: 22, meetingId: 2, title: "Zmieniona" });
+    } else {
+        fireEvent.click(icon("trash")!);
+        fireEvent.click(await screen.findByText("Ok"));
+        await screen.findByText("Brak notatki");
+        expect(remove).toHaveBeenCalledExactlyOnceWith(MainSetup.serverUrl + "contractMeetingNote/22",
+            expect.objectContaining({ method: "DELETE", body: JSON.stringify(note) }));
+    }
 });
