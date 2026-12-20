@@ -13,7 +13,10 @@ import { isolateRepositories } from "./tests/table";
 
 vi.mock("../../../Mailboxes/MailboxStatus", () => ({ MailboxesSection: () => null, useMailboxConfirmation: () => ({}) }));
 vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
-    default: ({ toggles }: any) => <button onClick={() => toggles.setFullTree(!toggles.fullTree)}>Pełne</button>,
+    default: ({ toggles, onApply }: any) => <>
+        <button onClick={() => toggles.setFullTree(!toggles.fullTree)}>Pełne</button>
+        <button onClick={() => onApply({ _contract: contract })}>Filtruj umowę</button>
+    </>,
 }));
 
 const owner = { id: 1, name: "Jan", surname: "Test", email: "jan@example.org" };
@@ -121,6 +124,21 @@ it.each(["sprint", "moje"])("odwrotne odpowiedzi PUT godzin i statusu – %s", a
     await edit("Pierwsze");
     expect(screen.getByLabelText("Szacowany czas [h]")).toHaveValue(6);
     expect(screen.getByDisplayValue("Zrobione")).toBeInTheDocument();
+});
+
+it("filtr kontraktu zastosowany przed odpowiedzią PUT zachowuje potwierdzone godziny", async () => {
+    const { writes, transport } = pendingWrites();
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await screen.findByText("Pierwsze");
+    setEstimate(4);
+    fireEvent.click(screen.getByText("Filtruj umowę"));
+    await screen.findByText("Pierwsze");
+    expect(transport.mock.calls.map(([, options]) => options.method)).toEqual(["POST", "PUT", "POST"]);
+    expect(JSON.parse(String(transport.mock.calls[2][1].body)).orConditions[0]._contract.id).toBe(contract.id);
+    expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(1);
+    await act(async () => writes[0]());
+    expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(4);
+    expect(screen.getAllByTitle("Kliknij, aby edytować szac. czas")[0]).toHaveTextContent("4 h");
 });
 
 it.each(["Drugie", "Sprawa: Rodzic"])("opóźniony odczyt zachowuje szkic otwartego formularza – %s", async name => {

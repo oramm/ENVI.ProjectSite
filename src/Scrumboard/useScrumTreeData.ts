@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { RepositoryDataItem, Task } from "../../Typings/bussinesTypes";
 import { ContractsWithChildren } from "../TasksGlobal/TasksGlobalTypes";
 import { TreeChange } from "../View/Resultsets/FilterableTable/FilterableTableTypes";
@@ -99,7 +99,7 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
         if (fullTree && rows?.length && !full && !refreshing && !error) void read({ fullOnly: true });
     }, [fullTree]);
 
-    function invalidate(change?: TreeChange, inline = false) {
+    function invalidateScope(change?: TreeChange, inline = false) {
         const previous = latest.current;
         if (!query || previous.query !== query) return Promise.resolve(false);
         if (change && "added" in change) {
@@ -114,10 +114,16 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
                 full: applyChange(previous.full, change),
             });
             // Godziny i status zadania nie zmieniają zakresu zapytania. Starszy odczyt trzeba jednak zastąpić.
-            if (inline && !previous.refreshing) return Promise.resolve(true);
+            if (inline && previous.rows && !previous.refreshing) return Promise.resolve(true);
         }
         return read({ saved: true });
     }
+
+    // PUT może zakończyć się po zmianie filtrów. Tylko odczyt jest związany ze starym zapytaniem.
+    const activeInvalidate = useRef(invalidateScope);
+    useLayoutEffect(() => { activeInvalidate.current = invalidateScope; });
+    const invalidate = useCallback((change?: TreeChange, inline = false) =>
+        activeInvalidate.current(change, inline), []);
 
     return {
         ...data,
