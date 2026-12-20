@@ -40,6 +40,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     showTableHeader = true,
     repository,
     initialSections,
+    onInvalidateSections,
     emptyTreeContent,
     tableStructure,
     AddNewButtonComponents = [],
@@ -225,7 +226,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             setObjects([...rows]);
             updateSnapshot({ activeRowId: selected, storedObjects: rows });
         }
-    }, [externalUpdate]);
+    }, [externalUpdate, onInvalidateSections && initialSections]);
 
     // Zapis może zakończyć się po zmianie wyboru lub odmontowaniu tabeli.
     const publishFlat = React.useCallback(() => {
@@ -263,6 +264,10 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }
 
     async function refreshSectionsFromHandlers(): Promise<boolean> {
+        if (onInvalidateSections) {
+            onInvalidateSections();
+            return true;
+        }
         const refresh = sectionsFilterHandlers?.onRefreshSections;
         if (!refresh || !requests.mounted) {
             return false;

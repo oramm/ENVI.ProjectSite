@@ -21,7 +21,6 @@ export default function MyTasksTab() {
     const [fullTree, setFullTree] = useState(false);
     const [onlyMine, setOnlyMine] = useState(false);
     const [hoursFilledOnly, setHoursFilledOnly] = useState(false);
-    const [externalUpdate, setExternalUpdate] = useState(0);
     const [filter, setFilter] = useState<MyTasksFilter>({});
     const selfId = MainSetup.getCurrentUserAsPerson()?.id;
     const filterCaseId = (filter._case as Case | undefined)?.id;
@@ -61,30 +60,20 @@ export default function MyTasksTab() {
         else condition.statusType = "active";
         return [condition];
     }, [selectedPerson, filter]);
-    const ownerData = useScrumTreeData(ownerQuery);
+    const { rows: ownerData, invalidate } = useScrumTreeData(ownerQuery);
     const fullQuery = useMemo(() => ownerData?.length
         ? ownerData.map(c => ({ contractId: c.contract.id, statusType: "active" }))
         : undefined, [ownerData]);
-    const fullData = useScrumTreeData(fullQuery, fullTree);
+    const { rows: fullData } = useScrumTreeData(fullQuery, fullTree, ownerQuery);
     const currentData = fullTree && fullQuery ? fullData : ownerData;
-    const data = (currentData ?? []).filter(
-        (c) => c.contract.status !== MainSetup.ContractStatuses.FINISHED
-    );
-
-    // Zmiana filtrów musi wymusić odświeżenie sekcji w FilterableTable
-    useEffect(() => {
-        setExternalUpdate((n) => n + 1);
-    }, [fullTree, onlyMine, hoursFilledOnly]);
-
-    const sections: SectionNode<Task>[] = useMemo(
-        () =>
-            buildScrumTree(data, {
-                ownerId: onlyMine ? selfId : undefined,
-                hoursFilledOnly,
-                caseId: filterCaseId,
-            }),
-        [data, onlyMine, hoursFilledOnly, selfId, filterCaseId]
-    );
+    const sections: SectionNode<Task>[] = useMemo(() => {
+        const data = (currentData ?? []).filter(c => c.contract.status !== MainSetup.ContractStatuses.FINISHED);
+        return buildScrumTree(data, {
+            ownerId: onlyMine ? selfId : undefined,
+            hoursFilledOnly,
+            caseId: filterCaseId,
+        });
+    }, [currentData, onlyMine, hoursFilledOnly, selfId, filterCaseId]);
 
     const tree = !currentData ? (
         <SpinnerBootstrap />
@@ -99,13 +88,13 @@ export default function MyTasksTab() {
             repository={scrumMyTasksRepository}
             EditButtonComponent={TaskEditModalButton}
             initialSections={sections}
+            onInvalidateSections={invalidate}
             snapshotMode="criteria-only"
-            externalUpdate={externalUpdate}
             tableStructure={[
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} />
+                        <ScrumTaskRow task={task} isActive={isActive} onChanged={invalidate} />
                     ),
                     colLg: 11,
                 },

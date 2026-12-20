@@ -69,6 +69,21 @@ it.each(["Szukaj", "Odśwież", "ładowanie"])("TasksGlobal A → B odrzuca spó
     expect(tasksGlobalRepository.currentItems[0]).toBe(fresh);
 });
 
+it.each(["sprint", "moje"])("zmiana w wierszu odświeża źródło Scrumboardu – %s", async mode => {
+    const fresh = data(1);
+    fresh[0].milestonesWithCases[0].casesWithTasks[0].tasks[0].name = "Zadanie 2";
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(data(1)).mockResolvedValue(fresh);
+    render(<MemoryRouter>{mode === "sprint" ? <ContractTreePanel contract={data(1)[0].contract as any} />
+        : <MyTasksTab />}</MemoryRouter>);
+    await screen.findByText("Zadanie 1");
+    const header = document.getElementById("milestone10_contract1");
+    expect(header).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Odśwież"));
+    await screen.findByText("Zadanie 2");
+    expect(header).toBeInTheDocument();
+    expect(screen.queryByText("Zadanie 1")).toBeNull();
+});
+
 it("MyTasksTab usuwa wiersz i wybór po odfiltrowaniu wszystkich godzin", async () => {
     vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(data(1));
     render(<MemoryRouter><MyTasksTab /></MemoryRouter>);

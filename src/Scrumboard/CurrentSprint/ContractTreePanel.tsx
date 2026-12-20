@@ -26,9 +26,8 @@ export default function ContractTreePanel({ contract }: Props) {
         if ("ourId" in contract) conditions.push({ ourIdRelated: contract.ourId, statusType: "active" });
         return conditions;
     }, [contract]);
-    const data = useScrumTreeData(query);
+    const { rows: data, invalidate } = useScrumTreeData(query);
     const [ownerId, setOwnerId] = useState<number | undefined>(undefined);
-    const [externalUpdate, setExternalUpdate] = useState(0);
 
     const employees = useMemo<PersonData[]>(() => MainSetup.personsEnviRepository?.items ?? [], []);
 
@@ -55,7 +54,6 @@ export default function ContractTreePanel({ contract }: Props) {
                     value={ownerId ?? ""}
                     onChange={(e) => {
                         setOwnerId(e.target.value ? Number(e.target.value) : undefined);
-                        setExternalUpdate((n) => n + 1);
                     }}
                 >
                     <option value="">Wszyscy</option>
@@ -90,13 +88,13 @@ export default function ContractTreePanel({ contract }: Props) {
             AddNewButtonComponents={[PersonFilterControl]}
             EditButtonComponent={TaskEditModalButton}
             initialSections={sections}
+            onInvalidateSections={invalidate}
             snapshotMode="criteria-only"
-            externalUpdate={externalUpdate}
             tableStructure={[
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} />
+                        <ScrumTaskRow task={task} isActive={isActive} onChanged={invalidate} />
                     ),
                     colLg: 11,
                 },
