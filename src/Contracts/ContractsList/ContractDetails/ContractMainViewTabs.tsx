@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
-import { Alert, Tab, Tabs } from "react-bootstrap";
+import { Alert, Button, Tab, Tabs } from "react-bootstrap";
 import { useParams } from "react-router-dom";
 import { OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -46,7 +46,8 @@ class ContractDetailsRepository extends RepositoryReact<Contract> {
 function ContractTabs({ id }: { id: string }) {
     const [contractsRepository] = useState(() => new ContractDetailsRepository(Number(id)));
     const [contract, setContract] = useState<Contract>();
-    const [missing, setMissing] = useState(false);
+    const [error, setError] = useState<"missing" | "network">();
+    const [attempt, setAttempt] = useState(0);
 
     useLayoutEffect(() => {
         if (!contract || contract.id !== Number(id)) return;
@@ -61,7 +62,7 @@ function ContractTabs({ id }: { id: string }) {
             if (!active) return;
             const contractData = rows.find(row => row.id === Number(id));
             if (!contractData) {
-                setMissing(true);
+                setError("missing");
                 return;
             }
             setContract(contractData);
@@ -69,11 +70,21 @@ function ContractTabs({ id }: { id: string }) {
             document.title = `Umowa ${label || id}`;
         }
 
-        fetchData();
+        fetchData().catch(() => {
+            if (active) setError("network");
+        });
         return () => { active = false; };
-    }, [id, contractsRepository]);
+    }, [id, contractsRepository, attempt]);
 
-    if (missing || (contract && contract.id !== Number(id)))
+    if (error === "network") return (
+        <Alert variant="danger">
+            Nie udało się pobrać danych umowy.{" "}
+            <Button size="sm" onClick={() => { setError(undefined); setAttempt(n => n + 1); }}>
+                Ponów odczyt
+            </Button>
+        </Alert>
+    );
+    if (error === "missing" || (contract && contract.id !== Number(id)))
         return <Alert variant="danger">Nie znaleziono umowy o podanym ID.</Alert>;
 
     if (!contract) {

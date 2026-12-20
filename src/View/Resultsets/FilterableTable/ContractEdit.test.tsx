@@ -21,6 +21,35 @@ vi.mock("../../../Mailboxes/MailboxStatus", () => ({ MailboxesSection: () => nul
 
 afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
 
+it.each([1, 2])("po błędzie sieci szczegóły umowy 2 ponawiają odczyt i sprawdzają ID %i", async id => {
+    vi.spyOn(MainSetup, "isRoleAllowed").mockReturnValue(false);
+    vi.spyOn(ToolsFetch, "sendClientErrorReport").mockResolvedValue(undefined);
+    const contract = { id, name: "Umowa po ponowieniu", number: "B" };
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue([contract]);
+    render(<MemoryRouter initialEntries={["/contract/2"]}>
+        <Routes><Route path="/contract/:id" element={<ContractMainViewTabs />} /></Routes>
+    </MemoryRouter>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie udało się pobrać danych umowy");
+    expect(screen.queryByText("Ładuję dane...")).toBeNull();
+    expect(screen.queryByText(contract.name)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ponów odczyt" }));
+    if (id === 2) {
+        fireEvent.click(await screen.findByText(contract.name));
+        expect(await screen.findByPlaceholderText("Podaj nazwę")).toHaveValue(contract.name);
+    } else {
+        await screen.findByText("Nie znaleziono umowy o podanym ID.");
+        expect(screen.queryByText(contract.name)).toBeNull();
+        expect(screen.queryByPlaceholderText("Podaj nazwę")).toBeNull();
+    }
+    expect(transport).toHaveBeenCalledTimes(2);
+    for (const [url, options] of transport.mock.calls) {
+        expect(url).toBe(MainSetup.serverUrl + "contracts");
+        expect(options.method).toBe("POST");
+        expect(JSON.parse(String(options.body))).toEqual({ orConditions: [{ id: "2" }] });
+    }
+});
+
 it.each(["link", "adres", "utrata wyboru", "błędna odpowiedź"])("edycja nazwy umowy B – %s", async mode => {
     vi.spyOn(MainSetup, "isRoleAllowed").mockReturnValue(false);
     vi.spyOn(ToolsFetch, "sendClientErrorReport").mockImplementation(vi.fn());
