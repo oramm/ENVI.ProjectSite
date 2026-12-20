@@ -245,8 +245,10 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         latestTree.current = { sections, activeSectionId };
     }, [sections, activeSectionId]);
 
+    const refreshTree = onInvalidateSections || sectionsFilterHandlers?.onRefreshSections;
+
     function handleEditObject(object: LeafDataItemType) {
-        if (sectionsFilterHandlers?.onRefreshSections) {
+        if (refreshTree) {
             void refreshSectionsFromHandlers();
             return;
         }
@@ -254,8 +256,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }
 
     function handleDeleteObject(objectId: number) {
-        if (sectionsFilterHandlers?.onRefreshSections) {
-            void refreshSectionsFromHandlers();
+        if (refreshTree) {
+            void refreshSectionsFromHandlers(true);
             return;
         }
         if (!requests.mounted) return;
@@ -263,9 +265,9 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         updateSnapshot();
     }
 
-    async function refreshSectionsFromHandlers(): Promise<boolean> {
+    async function refreshSectionsFromHandlers(discard = false): Promise<boolean> {
         if (onInvalidateSections) {
-            onInvalidateSections();
+            onInvalidateSections(discard);
             return true;
         }
         const refresh = sectionsFilterHandlers?.onRefreshSections;
@@ -315,23 +317,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }
 
     function handleEditSection(sectionDataObject: RepositoryDataItem) {
-        void (async () => {
-            if (sectionsFilterHandlers?.onRefreshSections) {
-                await refreshSectionsFromHandlers();
-                return;
-            }
-            setSections(editNode(latestTree.current.sections, activeSectionId, sectionDataObject));
-        })();
+        if (refreshTree) void refreshSectionsFromHandlers();
+        else setSections(editNode(latestTree.current.sections, activeSectionId, sectionDataObject));
     }
 
     function handleDeleteSection() {
-        void (async () => {
-            if (sectionsFilterHandlers?.onRefreshSections) {
-                await refreshSectionsFromHandlers();
-                return;
-            }
-            setSections(deleteNode(latestTree.current.sections, activeSectionId));
-        })();
+        if (refreshTree) void refreshSectionsFromHandlers(true);
+        else setSections(deleteNode(latestTree.current.sections, activeSectionId));
     }
 
     function handleHeaderClick(sectionNode: SectionNode<LeafDataItemType>) {

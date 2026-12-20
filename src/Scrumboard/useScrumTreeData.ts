@@ -11,7 +11,11 @@ export function useScrumTreeData(query: object[] | undefined, enabled = true, sc
         rows: ContractsWithChildren[];
     }>();
     const [revision, setRevision] = useState(0);
-    const invalidate = useCallback(() => setRevision(value => value + 1), []);
+    const invalidate = useCallback((discard = false) => {
+        // Po DELETE repozytorium nie ma już obiektu, więc nie udostępniaj starego wiersza.
+        if (discard) setLoaded(undefined);
+        setRevision(value => value + 1);
+    }, []);
     // Przy ponowieniu dla tej samej osoby/umowy nie demontuj otwartych gałęzi.
     const rows = loaded?.scope === scope ? loaded?.rows : undefined;
     useEffect(() => {

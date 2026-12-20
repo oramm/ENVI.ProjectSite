@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import MainSetup from "../../../React/MainSetupReact";
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
+import { confirmDelete } from "./tests/actions";
 import { isolateRepositories } from "./tests/table";
 import TasksGlobal from "../../../TasksGlobal/TasksGlobal";
 import { contractsWithChildrenRepository, tasksGlobalRepository } from "../../../TasksGlobal/TasksGlobalController";
@@ -14,10 +15,17 @@ import MyTasksTab from "../../../Scrumboard/MyTasks/MyTasksTab";
 import { scrumMyTasksRepository } from "../../../Scrumboard/ScrumboardController";
 
 vi.mock("../../../Mailboxes/MailboxStatus", () => ({ MailboxesSection: () => null, useMailboxConfirmation: () => ({}) }));
+vi.mock("../../../TasksGlobal/Modals/TasksGlobalModalButtons", () => ({
+    TaskAddNewModalButton: () => null,
+    TaskEditModalButton: ({ modalProps }: any) => <button onClick={async () => {
+        const saved = await modalProps.repository.editItem({ ...modalProps.initialData, name: "Po zmianie" });
+        modalProps.onEdit(saved);
+    }}>Zapisz zadanie</button>,
+}));
 vi.mock("../../../TasksGlobal/ProjectsFilterBody", () => ({ ProjectsFilterBody: () => null }));
 vi.mock("../../../TasksGlobal/TasksGlobalFilterBody", () => ({ TasksGlobalFilterBody: () => null }));
 vi.mock("../../../Scrumboard/CurrentSprint/ScrumTaskRow", () => ({
-    default: ({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={onChanged}>Odśwież</button></>,
+    default: ({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={() => onChanged?.()}>Odśwież</button></>,
 }));
 vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
     default: ({ toggles }: any) => <><button onClick={() => toggles.setHoursFilledOnly(true)}>Godziny</button>
@@ -38,7 +46,7 @@ beforeEach(() => {
     vi.spyOn(MainSetup, "getCurrentUserAsPerson").mockReturnValue({ id: 1 } as any);
     return isolateRepositories(scrumTasksRepository, scrumContractsWithChildrenRepository, tasksGlobalRepository, scrumMyTasksRepository, contractsWithChildrenRepository);
 });
-afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); sessionStorage.clear(); });
 
 it.each(["Szukaj", "Odśwież", "ładowanie"])("TasksGlobal A → B odrzuca spóźnione %s projektu A", async action => {
     const storedObjects = [1, 2].map(id => ({ id, _ourId_Alias: "Projekt " + id }));
@@ -151,4 +159,53 @@ it("dopiero załadowany brak kontraktów osoby czyści wybór", async () => {
     await screen.findByText("Brak zadań przypisanych do tej osoby.");
     expect(scrumMyTasksRepository.currentItems).toEqual([]);
     expect(JSON.parse(sessionStorage.getItem(key)!).activeRowId).toBe(0);
+});
+
+it.each(["sprint", "moje", "pełne"])("edycja i usunięcie przetrwają zmianę filtra – %s", async mode => {
+    const sprint = mode === "sprint";
+    const repo = sprint ? scrumTasksRepository : scrumMyTasksRepository;
+    const owner = { id: 1, name: "Anna", surname: "Test" };
+    const people = MainSetup.personsEnviRepository;
+    const tasks = [1, 2].map(id => ({ id, name: "Zadanie " + id, estimatedHours: 2, _owner: owner, status: "W trakcie" }));
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
+        if (options.method === "PUT") {
+            tasks[0].name = "Po zmianie";
+            return { ...tasks[0] };
+        }
+        const rows = data(1);
+        rows[0].milestonesWithCases[0].casesWithTasks[0].tasks = tasks.map(task => ({ ...task }));
+        return rows;
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => {
+        tasks.shift();
+        return Response.json({});
+    }));
+    try {
+        MainSetup.personsEnviRepository = { items: [owner] } as typeof people;
+        render(<MemoryRouter>{sprint ? <ContractTreePanel contract={data(1)[0].contract as any} /> : <MyTasksTab />}</MemoryRouter>);
+        await screen.findByText("Zadanie 1");
+        const toggle = () => fireEvent.click(screen.getByText("Pełne"));
+        if (mode === "pełne") toggle();
+        fireEvent.click(await screen.findByText("Zadanie 1"));
+        fireEvent.click(screen.getByText("Zapisz zadanie"));
+        await screen.findByText("Po zmianie");
+        if (sprint) fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } });
+        else {
+            fireEvent.click(screen.getByText("Godziny"));
+            toggle();
+        }
+        fireEvent.click(await screen.findByText("Po zmianie"));
+        expect(repo.currentItems[0].name).toBe("Po zmianie");
+        await confirmDelete();
+        await waitFor(() => expect(screen.queryByText("Po zmianie")).toBeNull());
+        await screen.findByText("Zadanie 2");
+        if (sprint) fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
+        else toggle();
+        await screen.findByText("Zadanie 2");
+        expect(repo.items.map(item => item.id)).toEqual([2]);
+        expect(screen.queryByText("Zadanie 1")).toBeNull();
+        expect(screen.queryByText("Po zmianie")).toBeNull();
+    } finally {
+        MainSetup.personsEnviRepository = people;
+    }
 });
