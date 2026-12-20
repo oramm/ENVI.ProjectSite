@@ -2,73 +2,88 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEnvelope, faFileLines, faPen } from "@fortawesome/free-solid-svg-icons";
-import MainSetup from "../React/MainSetupReact";
+import { useMailAccess } from "./MailAccess";
 import RepositoryReact from "../React/RepositoryReact";
 import LettersSearch from "../Letters/LettersList/LettersSearch";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
 import { LetterStatusBadge } from "../View/Resultsets/CommonComponents";
 import { psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
 import CorrespondencePage from "./CorrespondencePage";
-import { Criteria, Cursor, draftCountEvent, FeedFilter, FeedRow, fetchFeed, filters, mailRoles } from "./feed";
-import { stateLabel } from "./dispatchApi";
+import { Criteria, Cursor, FeedFilter, FeedRow, fetchFeed, filters, rowDelivery } from "./feed";
+import { DeliveryBadges } from "./DeliveryBadges";
 import { fetchSyncStatus, MailboxSyncStatus, syncMailboxes } from "./correspondenceApi";
 import { FeedDrawer, formatTime } from "./FeedDrawer";
 import "./FeedScreen.css";
 
 const keyOf = (item: FeedRow) => item.key;
-const columns = [{ renderTdBody: (row: FeedRow) => <Summary row={row} /> }];
+function selectionAction(row: FeedRow) {
+    if (row.kind === "letter") return {
+        label: "Otwórz pocztę pisma " + (row.letter.number || row.letter.description || row.id),
+        content: <FontAwesomeIcon icon={faEnvelope} aria-hidden="true" />,
+    };
+    const kind = row.kind === "mail" ? "wiadomość" : row.dispatch.state === "DRAFT" ? "szkic" : "wysyłkę";
+    const subject = row.kind === "mail" ? row.mail.subject : row.dispatch.subject;
+    return { label: "Otwórz " + kind + " " + (subject || row.id), content: "Otwórz" };
+}
+const columns = [{ selectionAction, renderTdBody: (row: FeedRow) => <Summary row={row} /> }];
 
 function Summary({ row }: { row: FeedRow }) {
     const letter = row.kind === "letter" ? row : undefined;
     const mail = row.kind === "mail" ? row.mail : letter?.envelope;
     const dispatch = row.kind === "dispatch" ? row.dispatch : undefined;
-    const draft = dispatch?.state === "DRAFT";
+    const delivery = rowDelivery(row);
+    const draft = delivery?.state === "DRAFT";
     const caption = letter ? "Pismo " + (letter.letter.number ?? "bez numeru") : draft ? "Szkic" : dispatch ? "Wysyłka" : "Mail";
-    const tone = dispatch ? ({ DRAFT: "draft", SENDING: "sending", SENT: "sent", TO_CLARIFY: "clarify" } as const)[dispatch.state]
-        : mail?.direction === "IN" ? "received" : "sent";
+    const tone = mail?.direction === "IN" ? "received" : "sent";
     return <div className="feed-summary">
         <span className="tw-text-ps-primary"><FontAwesomeIcon icon={letter ? faFileLines : draft ? faPen : faEnvelope} /> {caption}</span>
         <div className="tw-min-w-0">
             <strong className="tw-block tw-truncate">{letter ? letter.letter.description || "Bez opisu" : dispatch?.subject || mail?.subject || "(bez tematu)"}</strong>
             <div className="tw-truncate tw-text-ps-text-secondary">
-                {mail && <>{letter && <FontAwesomeIcon icon={faEnvelope} title="Poczta pisma" />} {mail.from} · {mail.snippet}</>}
+                {mail && <>{letter && delivery?.state === "SENDING" && <>Wiadomość z {formatTime(letter.envelope?.date)} · </>}{mail.from} · {mail.snippet}</>}
                 {row.kind === "mail" && row.messagesInThread > 1 && <> · Wątek ({row.messagesInThread})</>}
                 {dispatch && dispatch.author}
             </div>
             {letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
         </div>
-        <div>
-            {letter ? letter.letter.status && <LetterStatusBadge appearance="ps" status={letter.letter.status} /> : <span className={psStatusBase + " " + psTone[tone]}>
-                {dispatch ? stateLabel[dispatch.state] : mail?.direction === "IN" ? "Odebrano" : "Wysłano"}
-            </span>}
-            {dispatch?.copyState === "FAILED" && <span className={psStatusBase + " " + psTone.error}>Błąd kopii</span>}
+        <div className="tw-flex tw-flex-wrap tw-gap-ps-4">
+            {letter?.letter.status && <LetterStatusBadge appearance="ps" status={letter.letter.status} />}
+            {delivery ? <DeliveryBadges delivery={delivery} />
+                : !letter && mail && <span className={psStatusBase + " " + psTone[tone]}>{mail.direction === "IN" ? "Odebrano" : "Wychodząca"}</span>}
         </div>
-        <time dateTime={row.date}>{formatTime(row.date, !!letter && !mail)}</time>
+        <time dateTime={row.date?.startsWith("0001-01-01") ? undefined : row.date}>{formatTime(row.date, !!letter && !mail && !delivery)}</time>
     </div>;
 }
 
 export function FeedScreen({ register = false }: { register?: boolean }) {
     const [params] = useSearchParams();
-    const allowed = MainSetup.isRoleAllowed(mailRoles);
+    const { access, refresh } = useMailAccess();
+    const allowed = typeof access === "number";
     const folder = params.get("folder");
     const filter = folder === "DRAFTS" || folder === "MAIL" || folder === "ATTENTION" ? folder : "ALL";
-    if (!allowed) return <LettersSearch title="Rejestr pism" />;
+    if (!register && !allowed) return <main className="container">
+        {access === "loading" ? <p role="status">Sprawdzam dostęp do poczty…</p>
+            : access === "error" ? <p role="alert">Nie udało się sprawdzić dostępu do poczty. <button onClick={refresh}>Ponów</button></p>
+            : <p>Brak dostępu do poczty.</p>}
+        <Link to="/letters">Rejestr pism</Link>
+    </main>;
     if (!register && (["mailboxId", "contractId", "projectOurId", "caseId"].some(k => params.has(k))
         || folder === "INBOX" || folder === "SENT")) return <CorrespondencePage />;
     return <main className="feed-screen tw-font-ps tw-text-ps-text">
-        <div className="container">
+        {allowed && <div key="tabs" className="container">
             <h1 className="tw-text-lg tw-font-semibold tw-mb-ps-12">Pisma i korespondencja</h1>
             <nav aria-label="Rodzaj korespondencji" className="feed-tabs">
                 {Object.entries(filters).map(([key, label]) => <Link key={key}
                     aria-current={key === (register ? "LETTERS" : filter) ? "page" : undefined}
                     to={key === "LETTERS" ? "/letters" : key === "ALL" ? "/correspondence" : "/correspondence?folder=" + key}>{label}</Link>)}
             </nav>
-        </div>
+        </div>}
         {register ? <LettersSearch title="Rejestr pism" appearance="ps" /> : <Feed filter={filter} />}
     </main>;
 }
 
 function Feed({ filter }: { filter: FeedFilter }) {
+    const { report } = useMailAccess();
     const repository = useMemo(() => new RepositoryReact<FeedRow>({ name: "correspondenceFeed_temp",
         actionRoutes: { getRoute: "correspondenceFeed", editRoute: "", addNewRoute: "", deleteRoute: "" } }), []);
     const [criteria, setCriteria] = useState<Omit<Criteria, "filter">>({});
@@ -106,7 +121,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
         setError("");
         fetchFeed({ filter, ...criteria, cursor }, signal).then(result => {
             if (signal.aborted) return;
-            window.dispatchEvent(new CustomEvent(draftCountEvent, { detail: result.myDraftCount }));
+            report(result.myDraftCount);
             setPage(p => {
                 const rows = new Map((cursor ? p.rows : []).map(row => [row.key, row]));
                 result.rows.forEach(row => rows.set(row.key, row));
@@ -115,7 +130,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
         }).catch(() => { if (!signal.aborted) setError("Nie udało się pobrać korespondencji. Spróbuj ponownie."); })
             .finally(() => { if (!signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [filter, criteria, cursor, refresh]);
+    }, [filter, criteria, cursor, refresh, report]);
 
     async function synchronize() {
         setSyncing(true);

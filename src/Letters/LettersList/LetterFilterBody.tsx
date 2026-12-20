@@ -28,7 +28,7 @@ export function LettersFilterBody({ compact = false }: { compact?: boolean } = {
     }, [_contract]);
 
     const search = <Form.Group as={Col} md={compact ? 8 : 2} controlId="letter-search">
-        <Form.Label>Szukana fraza</Form.Label>
+        <Form.Label className={compact ? "visually-hidden" : undefined}>Szukana fraza</Form.Label>
         <Form.Control type={compact ? "search" : "text"} placeholder={compact ? "Numer lub opis pisma…" : "Wpisz tekst"} {...register("searchText")} />
     </Form.Group>;
     const fields = (

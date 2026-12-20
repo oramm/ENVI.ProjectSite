@@ -96,15 +96,16 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
                 const key = String(column.objectAttributeToShow || index);
                 const content = tdBodyRender(column, dataObject);
                 if (!ps) return <Col key={key} {...getColSize(column)} xs={isActive ? 11 : 12}>{content}</Col>;
+                const action = ps && index === 0 ? column.selectionAction?.(dataObject) : undefined;
                 const icon = selectionIcon && index === 0;
                 return (
                     <Col key={key} {...getColSize(column)} xs={12} className="tw-min-w-0 tw-break-words">
                         {index === 0 && (
                             <div className={icon ? "tw-text-center" : "tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-8"}>
                                 <button type="button" className={icon ? psIconButton : psButtonClass("outline-primary", { active: isActive })}
-                                    aria-label={`Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
+                                    aria-label={action?.label ?? `Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
                                     onClick={() => onRowClick(recordKey)}>
-                                    {icon ? content : "Wybierz"}
+                                    {action?.content ?? (icon ? content : "Wybierz")}
                                 </button>
                                 {details && (
                                     <Link to={details} state={{ repository }} aria-label={`Szczegóły wiersza ${dataObject.id}`}

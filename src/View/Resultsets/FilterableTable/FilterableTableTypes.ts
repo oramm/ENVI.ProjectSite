@@ -100,6 +100,7 @@ export type FilterBodyProps = {};
 export type RowStructure<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
     /** Nieinteraktywny znacznik w pierwszej kolumnie zastępuje napis Wybierz. */
     selectionIcon?: boolean;
+    selectionAction?: (item: DataItemType) => { label: string; content: React.ReactNode };
     header?: string;
     objectAttributeToShow?: keyof DataItemType;
     colMd?: number; // Added for column width in medium screens

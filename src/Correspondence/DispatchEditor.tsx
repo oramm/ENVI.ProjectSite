@@ -6,6 +6,7 @@ import { Dispatch, dispatchApi, dispatchError, DispatchFiles, LetterSummary, Tex
 import { DispatchAttachments } from "./DispatchAttachments";
 import { DispatchStatus } from "./DispatchStatus";
 import { RecordPicker } from "./RecordPicker";
+import { useMailAccess } from "./MailAccess";
 import { useDispatch } from "./useDispatch";
 
 const letterLabel = (letter: LetterSummary) => [letter.number, letter.description].filter(Boolean).join(" - ") || "bez numeru";
@@ -38,6 +39,8 @@ function addressList(items: Dispatch["to"]) {
 function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) {
     const { draft, changes, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         pollError, resume, save, send, resolve, copy } = useDispatch(initial);
+    const { refresh: refreshCount } = useMailAccess();
+    useEffect(() => { refreshCount(); }, [draft.id, editable, refreshCount]);
     const [catalog, setCatalog] = useState<DispatchFiles>();
     const [filesError, setFilesError] = useState("");
     const [refresh, setRefresh] = useState(0);
@@ -66,6 +69,7 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
         setDeleting(true);
         try {
             await dispatchApi.remove(draft);
+            refreshCount();
             navigate(draftsPath, { replace: true });
         } catch (e) { setRemoveError(dispatchError(e)); setDeleting(false); }
     }
@@ -86,7 +90,7 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
             <h2 className="h4 mb-0">Wysyłka wiadomości</h2>
             {!dirty && !busy && <Link to={draftsPath}>Szkice</Link>}
         </div>
-        <DispatchStatus key={draft.attempt} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />
+        <DispatchStatus appearance="ps" key={draft.attempt} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />
         {pollError && <Alert variant="warning">{pollError} <Button size="sm" onClick={resume}>Wznów sprawdzanie</Button></Alert>}
         {(error || removeError) && <Alert variant="danger">
             {error || removeError}{" "}

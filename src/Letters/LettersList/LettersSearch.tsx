@@ -20,11 +20,13 @@ import MainSetup from "../../React/MainSetupReact";
 import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
 import { prepareLetterSignatures } from "../Signing/letterSignaturesStore";
 import { PsAppearance } from "../../View/psAppearance";
+import { useMailAccess } from "../../Correspondence/MailAccess";
 import { LetterMail } from "../../Correspondence/LetterMail";
 
 function CompactFilters() { return <LettersFilterBody compact />; }
 
 export default function LettersSearch({ title, appearance }: { title: string; appearance?: PsAppearance }) {
+    const { access } = useMailAccess();
     useEffect(() => {
         document.title = title;
     }, [title]);
@@ -68,7 +70,7 @@ export default function LettersSearch({ title, appearance }: { title: string; ap
                     context="contract"
                     renderStatus={(rowLetter) => <StatusCell appearance={appearance} letter={rowLetter as OurLetterContract | IncomingLetterContract} readOnly={readOnly} />}
                 />
-                {active && appearance === "ps" && <LetterMail letter={letter} />}
+                {active && typeof access === "number" && appearance === "ps" && <LetterMail letter={letter} />}
             </>
         );
     }
@@ -79,7 +81,7 @@ export default function LettersSearch({ title, appearance }: { title: string; ap
             id="contractsLetters"
             appearance={appearance}
             incrementalRows={{ prepare: prepareLetterSignatures }}
-            title={title}
+            title={appearance === "ps" && typeof access === "number" ? undefined : title}
             FilterBodyComponent={appearance === "ps" ? CompactFilters : LettersFilterBody}
             tableStructure={[
                 // Kolumny „Utworzono” i „Wysłano” zeszły do paska meta w bloku pisma

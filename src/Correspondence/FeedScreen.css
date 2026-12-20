@@ -33,3 +33,17 @@
     .feed-summary > div:last-of-type { min-height: 2rem; padding-right: 5rem; }
     .feed-drawer.offcanvas { width: 100%; }
 }
+
+.feed-screen form:has(#letter-search) summary { color: var(--ps-link); padding-block: .45rem; }
+.feed-screen form:has(#letter-search) summary:hover { background: var(--ps-surface-hover); }
+@media (min-width: 768px) {
+    .feed-screen form:has(#letter-search):has(> details:not([open])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 1rem;
+        align-items: center;
+    }
+    .feed-screen form:has(#letter-search) > :first-child { width: 100%; }
+    .feed-screen form:has(#letter-search) > .alert { grid-column: 1 / -1; }
+    .feed-screen form:has(#letter-search) > .mt-2 { margin-top: 0 !important; }
+}

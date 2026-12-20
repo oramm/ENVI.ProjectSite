@@ -11,6 +11,7 @@ import ContractsSearch from "../../Contracts/ContractsList/ContractsSearch";
 import InvoiceDetails from "../../Erp/InvoicesList/InvoiceDetails/InvoiceDetails";
 import InvoicePdfPreview from "../../Erp/InvoicesList/InvoiceDetails/InvoicePdfPreview";
 import InvoicesSearch from "../../Erp/InvoicesList/InvoicesSearch";
+import { MailAccessProvider } from "../../Correspondence/MailAccess";
 import { FeedScreen } from "../../Correspondence/FeedScreen";
 import { mailRoles } from "../../Correspondence/feed";
 
@@ -215,6 +216,7 @@ function AppRoutes() {
 
     return (
         <HashRouter basename={rootPath}>
+            <MailAccessProvider key={MainSetup.currentUserOrNull?.systemEmail}>
             <MainMenu />
             {/* Dobre rady zasłaniają za dużo ekranu na telefonie/w aplikacji - tylko desktop */}
             {!isMobileOrAppView() && <GoodTipToast />}
@@ -339,6 +341,7 @@ function AppRoutes() {
                     {/* Dodaj tutaj inne ścieżki, jeśli są potrzebne */}
                 </Routes>
             </div>
+            </MailAccessProvider>
         </HashRouter>
     );
 }
