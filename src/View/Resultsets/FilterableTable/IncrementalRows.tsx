@@ -52,12 +52,12 @@ export function IncrementalRows<T extends { id: number }>({
             if (event.key === "Tab") finishMounting();
         }
         window.addEventListener("beforeprint", finishMounting);
-        if (!searchPending) document.addEventListener("keydown", onKeyDown, true);
+        document.addEventListener("keydown", onKeyDown, true);
         return () => {
             window.removeEventListener("beforeprint", finishMounting);
             document.removeEventListener("keydown", onKeyDown, true);
         };
-    }, [complete, searchPending, resultNumber, rows.length]);
+    }, [complete, resultNumber, rows.length]);
 
     useLayoutEffect(() => prepare(rows), [prepare, rows]);
     useLayoutEffect(() => {

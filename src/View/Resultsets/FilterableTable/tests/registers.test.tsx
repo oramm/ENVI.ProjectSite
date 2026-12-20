@@ -172,6 +172,30 @@ it("duży rejestr ogłasza oczekiwanie, uzupełnianie i zakończenie przy tej sa
     expect(status).toHaveTextContent("Lista gotowa. Liczba wyników: 85.");
 });
 
+it.each(["Tab", "Shift+Tab", "po błędzie"])("udostępnia całą poprzednią listę podczas wyszukiwania: %s", async mode => {
+    vi.stubGlobal("requestAnimationFrame", vi.fn());
+    const records = letters(Array.from({ length: 60 }, (_, i) => i + 1));
+    open(<LettersSearch title="Pisma" />, "contractsLetters", records);
+    let finish!: () => void;
+    transport.mockImplementation(async url => url.endsWith("/contractsLetters")
+        ? new Promise((resolve, reject) => {
+            finish = () => mode === "po błędzie" ? reject(new Error("Błąd odczytu")) : resolve(letters([100]));
+        }) : []);
+    await searchLetters();
+    expect(screen.getByText("Wyszukiwanie…")).toBeInTheDocument();
+    if (mode === "po błędzie") {
+        await act(async () => finish());
+        expect(screen.getByText("Błąd odczytu")).toBeInTheDocument();
+    }
+    expect(numbers()).toHaveLength(30);
+    expect(fireEvent.keyDown(document, { key: "Tab", shiftKey: mode === "Shift+Tab" })).toBe(true);
+    expect(numbers()).toEqual(records.map(item => item.number));
+    if (mode !== "po błędzie") {
+        await act(async () => finish());
+        expect(numbers()).toEqual(["P-100"]);
+    }
+});
+
 function trackTabListeners() {
     const added = vi.spyOn(document, "addEventListener");
     const removed = vi.spyOn(document, "removeEventListener");
