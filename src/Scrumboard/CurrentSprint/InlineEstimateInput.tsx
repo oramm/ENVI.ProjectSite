@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Task } from "../../../Typings/bussinesTypes";
 import ScrumboardApi from "../ScrumboardApi";
+import { saveTaskField } from "./saveTaskField";
 
 interface Props {
     task: Task;
@@ -21,8 +22,8 @@ export default function InlineEstimateInput({ task, onSaved }: Props) {
         if (parsed === initial || parsed === (task.estimatedHours ?? null)) return;
         try {
             setSaving(true);
-            const result = await ScrumboardApi.updateTaskHours(task.id, { estimatedHours: parsed });
-            onSaved({ estimatedHours: result.estimatedHours });
+            await saveTaskField(task.id, "estimate", ScrumboardApi.updateTaskHours(task.id, { estimatedHours: parsed }),
+                result => onSaved({ estimatedHours: result.estimatedHours }));
         } catch (err) {
             console.error("Błąd zapisu szac. czasu:", err);
         } finally {

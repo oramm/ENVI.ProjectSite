@@ -5,12 +5,16 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import MainSetup from "../../../React/MainSetupReact";
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import ContractTreePanel from "../../../Scrumboard/CurrentSprint/ContractTreePanel";
-import { scrumTasksRepository } from "../../../Scrumboard/ScrumboardController";
+import MyTasksTab from "../../../Scrumboard/MyTasks/MyTasksTab";
+import { scrumMyTasksRepository, scrumTasksRepository } from "../../../Scrumboard/ScrumboardController";
 import { casesRepository } from "../../../TasksGlobal/TasksGlobalController";
 import { icon, submitModal } from "./tests/actions";
 import { isolateRepositories } from "./tests/table";
 
 vi.mock("../../../Mailboxes/MailboxStatus", () => ({ MailboxesSection: () => null, useMailboxConfirmation: () => ({}) }));
+vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
+    default: ({ toggles }: any) => <button onClick={() => toggles.setFullTree(!toggles.fullTree)}>Pełne</button>,
+}));
 
 const owner = { id: 1, name: "Jan", surname: "Test", email: "jan@example.org" };
 const contract = { id: 7, ourId: "IK7", status: MainSetup.ContractStatuses.IN_PROGRESS };
@@ -18,14 +22,15 @@ const contract = { id: 7, ourId: "IK7", status: MainSetup.ContractStatuses.IN_PR
 beforeEach(() => {
     const people = MainSetup.personsEnviRepository;
     MainSetup.personsEnviRepository = { items: [owner] } as typeof people;
-    const restore = isolateRepositories(scrumTasksRepository, casesRepository);
+    const restore = isolateRepositories(scrumTasksRepository, scrumMyTasksRepository, casesRepository);
+    vi.spyOn(MainSetup, "isRoleAllowed").mockReturnValue(false);
     vi.spyOn(MainSetup, "getCurrentUserAsPerson").mockReturnValue(owner as any);
     vi.spyOn(ToolsFetch, "sendClientErrorReport").mockResolvedValue(undefined);
     return () => { MainSetup.personsEnviRepository = people; restore(); };
 });
 afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
 
-function sprint() {
+function treeData() {
     const milestone = { id: 10, _contract: contract, _type: { id: 5, name: "Etap" }, _dates: [] };
     const caseItem = { id: 20, _parent: milestone, _type: { id: 7, isUniquePerMilestone: true },
         status: "W trakcie", description: "", _typeFolderNumber_TypeName_Number_Name: "Rodzic" };
@@ -33,6 +38,11 @@ function sprint() {
         id: i + 1, name, _parent: caseItem, _owner: owner, status: "W trakcie", description: "", estimatedHours: 1,
     }));
     const rows = [{ id: 7, contract, milestonesWithCases: [{ milestone, casesWithTasks: [{ caseItem, tasks }] }] }];
+    return { rows, tasks, caseItem };
+}
+
+function sprint() {
+    const { rows, tasks, caseItem } = treeData();
     let finish!: () => void;
     const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(structuredClone(rows))
         .mockImplementation(async (_, options) => {
@@ -61,6 +71,57 @@ async function saveHours() {
     fireEvent.change(screen.getByLabelText("Szacowany czas [h]"), { target: { value: "4" } });
     await submitModal();
 }
+
+function pendingWrites() {
+    const { rows } = treeData();
+    const writes: (() => void)[] = [];
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
+        if (options.method !== "PUT") return structuredClone(rows);
+        const body = JSON.parse(String(options.body));
+        return new Promise(resolve => writes.push(() => resolve(body)));
+    });
+    return { writes, transport };
+}
+
+function setEstimate(value: number) {
+    fireEvent.click(screen.getAllByTitle("Kliknij, aby edytować szac. czas")[0]);
+    const input = document.querySelector(".scrum-inline-input")!;
+    fireEvent.change(input, { target: { value: String(value) } });
+    fireEvent.blur(input);
+}
+
+it.each(["sprint", "moje"])("odwrotne odpowiedzi PUT godzin i statusu – %s", async mode => {
+    const { writes, transport } = pendingWrites();
+    const mine = mode === "moje";
+    const repo = mine ? scrumMyTasksRepository : scrumTasksRepository;
+    render(<MemoryRouter>{mine ? <MyTasksTab /> : <ContractTreePanel contract={contract as any} />}</MemoryRouter>);
+    await screen.findByText("Pierwsze");
+    const toggle = () => fireEvent.click(screen.getByText("Pełne"));
+    const setStatus = async (status: string) => {
+        fireEvent.click(document.querySelector(".scrum-task-row .scrum-status-toggle")!);
+        fireEvent.click(await screen.findByText(status));
+    };
+    setEstimate(4);
+    await setStatus("Do poprawy");
+    if (mine) {
+        toggle();
+        await screen.findByText("Pierwsze");
+    }
+    setEstimate(6);
+    await setStatus("Zrobione");
+    expect(writes).toHaveLength(4);
+    await act(async () => { writes[3](); writes[2](); });
+    const latest = { estimatedHours: 6, status: "Zrobione" };
+    expect(repo.items[0]).toMatchObject(latest);
+    await act(async () => { writes[1](); writes[0](); });
+    expect(repo.items[0]).toMatchObject(latest);
+    if (mine) toggle();
+    expect(repo.items[0]).toMatchObject(latest);
+    expect(transport).toHaveBeenCalledTimes(mine ? 6 : 5);
+    await edit("Pierwsze");
+    expect(screen.getByLabelText("Szacowany czas [h]")).toHaveValue(6);
+    expect(screen.getByDisplayValue("Zrobione")).toBeInTheDocument();
+});
 
 it.each(["Drugie", "Sprawa: Rodzic"])("opóźniony odczyt zachowuje szkic otwartego formularza – %s", async name => {
     const { tasks, caseItem, transport, refresh } = sprint();
