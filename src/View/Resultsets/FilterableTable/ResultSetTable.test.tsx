@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { Col } from "react-bootstrap";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FilterableTableContext } from "./FilterableTableContext";
@@ -11,6 +12,22 @@ beforeEach(() => sessionStorage.clear());
 
 describe("ResultSetTable – kolejność i zawartość", () => {
     const names = () => screen.getAllByText(/^Wpis /).map(cell => cell.textContent);
+
+    it("legacy przekazuje treść komórki bez dodatkowej tablicy dzieci wariantu PS", () => {
+        const columns = vi.spyOn(Col as typeof Col & {
+            render: (props: React.ComponentProps<typeof Col>) => React.ReactNode;
+        }, "render");
+        try {
+            const content = <span>Treść</span>;
+            mount(items(1), { showTableHeader: false, tableStructure: [
+                { objectAttributeToShow: "name" }, { renderTdBody: () => content },
+            ] });
+            const cells = columns.mock.calls.filter(([props]) => "xs" in props);
+            expect(cells.map(([props]) => props.children)).toEqual(["Wpis 1", content]);
+        } finally {
+            columns.mockRestore();
+        }
+    });
 
     it("pokazuje komplet wyników w kolejności źródła", () => {
         mount(items(3, 1, 2));

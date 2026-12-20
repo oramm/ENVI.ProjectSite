@@ -90,10 +90,11 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
         >
             {tableStructure.map((column, index) => {
                 const key = String(column.objectAttributeToShow || index);
+                const content = tdBodyRender(column, dataObject);
+                if (!ps) return <Col key={key} {...getColSize(column)} xs={isActive ? 11 : 12}>{content}</Col>;
                 return (
-                    <Col key={key} {...getColSize(column)} xs={!ps && isActive ? 11 : 12}
-                        className={ps ? "tw-min-w-0 tw-break-words" : undefined}>
-                        {ps && index === 0 && (
+                    <Col key={key} {...getColSize(column)} xs={12} className="tw-min-w-0 tw-break-words">
+                        {index === 0 && (
                             <div className="tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-8">
                                 <button type="button" className={psButtonClass("outline-primary", { active: isActive })}
                                     aria-label={`Wybierz wiersz ${dataObject.id}`} aria-pressed={isActive}
@@ -108,7 +109,7 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
                                 )}
                             </div>
                         )}
-                        {tdBodyRender(column, dataObject)}
+                        {content}
                     </Col>
                 );
             })}
