@@ -65,7 +65,7 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false }: {
                 {mailbox.agentCopyStatus !== "SET" && <> <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={() => void act("agentCopy")}>Ponów kopię</Button></>}
             </div>}
-            {mailbox.statusCode === "ACTIVE" && typeof access === "number" && access > 0 && <div><a href={`#/correspondence?mailboxId=${mailbox.id}`}>Korespondencja</a></div>}
+            {mailbox.statusCode === "ACTIVE" && typeof access === "number" && <div><a href={`#/correspondence?mailboxId=${mailbox.id}`}>Korespondencja</a></div>}
             <div className="d-flex gap-2 flex-wrap mt-1">
                 {mailbox.statusCode === "PENDING" && <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={() => void act("provision")}>Ponów</Button>}

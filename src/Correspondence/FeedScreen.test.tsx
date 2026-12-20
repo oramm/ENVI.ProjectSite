@@ -351,7 +351,7 @@ it.each([undefined, 0, 1])("zarządzanie skrzynką i link przy liczniku %s", asy
         code: "PR", projectId: 1, contractId: null, statusCode: "ACTIVE", lastError: null,
         agentCopyStatus: "SET", agentCopyLastError: null }} /></MailAccessProvider>); });
     expect(screen.getByText("Zmień hasło")).toBeEnabled();
-    expect(!!screen.queryByText("Korespondencja")).toBe(count === 1);
+    expect(!!screen.queryByText("Korespondencja")).toBe(count !== undefined);
 });
 
 it.each(["mail", "bez wysyłki", "koperta"])("OUT w wątku dwóch wiadomości — %s", async kind => {
