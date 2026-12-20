@@ -60,7 +60,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     resetCriteria,
     autoSearchOnReset = false,
     searchOnMount = false,
-    snapshotMode = "criteria+objects",
+    // Dane przekazane przez rodzica mają przy montażu pierwszeństwo przed zapisanym wynikiem.
+    snapshotMode = initialObjects === undefined ? "criteria+objects" : "criteria-only",
     sectionsFilterHandlers,
 }: FilterableTableProps<LeafDataItemType> & { scope: string }) {
     const snapshotName = `filtersableTableSnapshot_${id}`;

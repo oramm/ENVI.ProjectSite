@@ -22,7 +22,7 @@ export function mount(rows: Item[], options: Options = {}) {
     const repo = repository(rows);
     const view = (changes: Options) => (
         <MemoryRouter>
-            <FilterableTable<Item> id="lista" repository={repo} initialObjects={rows}
+            <FilterableTable<Item> id="lista" repository={repo} initialObjects={rows} snapshotMode="criteria+objects"
                 tableStructure={[{ header: "Nazwa", objectAttributeToShow: "name" }]}
                 {...options} {...changes} />
         </MemoryRouter>
