@@ -233,10 +233,12 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         expect(snapshot().storedObjects).toEqual(repo.items);
     });
 
-    // znany stan, do decyzji – po usunięciu snapshot nadal wskazuje usunięty rekord.
-    it("usuwa tylko wybrany wiersz i aktualizuje licznik, pozostawia activeRowId", async () => {
+    it.each([false, true])("po usunięciu utrwala tylko istniejący wybór (zmiana w trakcie: %s)", async change => {
+        let finish!: () => void;
+        const pending = new Promise<void>(resolve => { finish = resolve; });
         const { repo } = mount(items(1, 2));
         const remove = vi.spyOn(repo, "deleteItemNodeJS").mockImplementation(async id => {
+            await pending;
             const old = repo.items.find(item => item.id === id)!;
             repo.items = repo.items.filter(item => item.id !== id);
             repo.currentItems = [];
@@ -248,11 +250,14 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         expect(await screen.findByText("Usuwanie Wpis 2")).toBeInTheDocument();
         expect(remove).not.toHaveBeenCalled();
         fireEvent.click(screen.getByText("Ok"));
+        if (change) fireEvent.click(screen.getByText("Wpis 1"));
+        await act(async () => finish());
         await screen.findByText("Znaleziono: 1 pozycji");
         expect(remove).toHaveBeenCalledWith(2);
         expect(screen.queryByText("Wpis 2")).toBeNull();
         expect(screen.getByText("Wpis 1")).toBeInTheDocument();
-        expect(snapshot()).toMatchObject({ storedObjects: items(1), activeRowId: 2 });
+        expect(snapshot()).toMatchObject({ storedObjects: items(1), activeRowId: change ? 1 : 0 });
+        expect(repo.currentItems).toEqual(change ? items(1) : []);
     });
 
     it("przekazuje edycji dane, repozytorium i trasę pobrania, po zapisie pokazuje nowy obiekt", () => {

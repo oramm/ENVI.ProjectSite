@@ -231,8 +231,10 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         if (!requests.mounted) return;
         const selected = repository.items.find(item => item.id === snapshot.current.activeRowId);
         repository.currentItems = selected ? [selected] : [];
+        const activeRowId = selected?.id ?? 0;
+        setActiveRowId(activeRowId);
         setObjects([...repository.items]);
-        updateSnapshot();
+        updateSnapshot({ activeRowId, storedObjects: repository.items });
     }, [repository, requests, updateSnapshot, setObjects]);
 
     const latestTree = useRef({ sections, activeSectionId });
