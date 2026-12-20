@@ -96,6 +96,8 @@ type GeneralEditModalButtonModalProps<DataItemType extends RepositoryDataItem = 
     GeneralModalButtonModalProps<DataItemType> & {
         onEdit: ModalSaveCallback<DataItemType>;
         beforeSubmit?: ModalBeforeSubmit;
+        /** Ustala dane na czas otwarcia i wykrywa zmianę edytowanych pól w źródle. */
+        editVersion?: (item: DataItemType) => string;
         specialActionRoute?: string;
         specialRetrieveActionRoute?: string;
         initialData: DataItemType;

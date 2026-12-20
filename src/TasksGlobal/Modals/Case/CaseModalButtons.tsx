@@ -25,6 +25,7 @@ export function CaseEditModalButton({
                 headerBadge,
                 repository: casesRepository,
                 initialData: initialData,
+                editVersion: c => JSON.stringify([c.name, c.description, c.status, c._type?.id, c._parent?.id, c.parentCaseId]),
                 makeValidationSchema: makeCaseValidationSchema,
             }}
             buttonProps={{

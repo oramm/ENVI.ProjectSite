@@ -35,6 +35,7 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
     modalProps: {
         onEdit,
         beforeSubmit,
+        editVersion,
         specialActionRoute,
         specialRetrieveActionRoute,
         ModalBodyComponent,
@@ -53,8 +54,10 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
     },
 }: GeneralEditModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
+    const [opening, setOpening] = useState<{ item: DataItemType; version: string }>();
 
     async function handleOpen() {
+        if (editVersion) setOpening({ item: initialData, version: editVersion(initialData) });
         setShowForm(true);
     }
     function handleClose() {
@@ -74,14 +77,19 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
                 headerBadge={headerBadge}
                 repository={repository}
                 onEdit={onEdit}
-                beforeSubmit={beforeSubmit}
+                beforeSubmit={opening && editVersion ? data => {
+                    if (repository.currentItems[0]?.id !== opening.item.id || initialData.id !== opening.item.id ||
+                        editVersion(initialData) !== opening.version)
+                        throw new Error("Dane zmieniły się podczas edycji. Skopiuj swoje zmiany i otwórz formularz ponownie.");
+                    return beforeSubmit ? beforeSubmit(data) : true;
+                } : beforeSubmit}
                 specialActionRoute={specialActionRoute}
                 specialRetrieveActionRoute={specialRetrieveActionRoute}
                 ModalBodyComponent={ModalBodyComponent}
                 makeValidationSchema={makeValidationSchema}
                 modalBodyProps={{
                     isEditing: true,
-                    initialData: initialData,
+                    initialData: opening?.item ?? initialData,
                     additionalProps: additionalModalBodyProps,
                     contextData: contextData,
                 }}
