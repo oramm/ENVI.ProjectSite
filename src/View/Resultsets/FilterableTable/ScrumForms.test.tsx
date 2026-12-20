@@ -79,3 +79,24 @@ it.each(["Drugie", "Sprawa: Rodzic"])("opóźniony odczyt zachowuje szkic otwart
     fireEvent.click(icon("pencil")!);
     expect(await screen.findByDisplayValue("Nowe uwagi z serwera")).toBeInTheDocument();
 });
+
+it.each(["po odczycie", "w trakcie odczytu"])("modal 1 → 4 h, inline i blur bez drugiego PUT – %s", async mode => {
+    const { tasks, transport, refresh } = sprint();
+    await saveHours();
+    if (mode === "po odczycie") await refresh();
+    const estimate = "Kliknij, aby edytować szac. czas";
+    fireEvent.click(screen.getAllByTitle(estimate)[0]);
+    const input = document.querySelector<HTMLInputElement>(".scrum-inline-input")!;
+    expect.soft(input).toHaveValue(4);
+    if (mode === "w trakcie odczytu") {
+        tasks[0].estimatedHours = 6;
+        await refresh();
+        expect(input).toHaveValue(4);
+    }
+    await act(async () => { fireEvent.blur(input); });
+    const writes = transport.mock.calls.filter(([, options]) => options.method === "PUT");
+    expect(writes).toHaveLength(1);
+    expect(writes[0][0]).toBe(MainSetup.serverUrl + "task/1");
+    expect(JSON.parse(String(writes[0][1].body))).toMatchObject({ id: 1, estimatedHours: 4 });
+    expect(screen.getAllByTitle(estimate)[0]).toHaveTextContent(tasks[0].estimatedHours + " h");
+});
