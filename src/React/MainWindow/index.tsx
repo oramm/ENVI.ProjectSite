@@ -11,8 +11,9 @@ import ContractsSearch from "../../Contracts/ContractsList/ContractsSearch";
 import InvoiceDetails from "../../Erp/InvoicesList/InvoiceDetails/InvoiceDetails";
 import InvoicePdfPreview from "../../Erp/InvoicesList/InvoiceDetails/InvoicePdfPreview";
 import InvoicesSearch from "../../Erp/InvoicesList/InvoicesSearch";
-import LettersSearch from "../../Letters/LettersList/LettersSearch";
-import CorrespondencePage from "../../Correspondence/CorrespondencePage";
+import { FeedScreen } from "../../Correspondence/FeedScreen";
+import { mailRoles } from "../../Correspondence/feed";
+
 import DispatchEditor from "../../Correspondence/DispatchEditor";
 import EnviPodpisPage from "../../Signing/EnviPodpisPage";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
@@ -226,10 +227,10 @@ function AppRoutes() {
                         o dostępie rozstrzyga bramka roli przy oknie docelowym, nie ta linia. */}
                     <Route path="/admin/systemUsers" element={<Navigate to="/admin/staffMembers" replace />} />
                     <Route path="/public/experience-update/:token" element={<PublicProfileSubmissionPage />} />
-                    <Route path="/letters" element={<LettersSearch title={"Rejestr pism"} />} />
+                    <Route path="/letters" element={<FeedScreen register />} />
                     {/* Poczta projektów: role zakresowe bez poczty (pracownik kontraktowy, klient) jej nie mają. */}
-                    <Route element={<ProtectedRoute allowedRoles={MainSetup.CONTRACT_SCOPED_ROLES.filter(role => !MainSetup.NO_PROJECT_MAIL_ROLES.includes(role))} />}>
-                        <Route path="/correspondence" element={<CorrespondencePage />} />
+                    <Route element={<ProtectedRoute allowedRoles={mailRoles} />}>
+                        <Route path="/correspondence" element={<FeedScreen />} />
                         <Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} />
                     </Route>
                     {/* Widoki kontraktowe - także dla ról zakresowych (pracownik kontraktowy, klient).

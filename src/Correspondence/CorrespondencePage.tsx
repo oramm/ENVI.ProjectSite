@@ -50,7 +50,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     }), [params, contractId]);
     const hasProjectScope = !!(scope.projectOurId || scope.contractId || scope.mailboxId);
 
-    const repository = useMemo(() => new CorrespondenceRepository(), []);
+    const repository = useMemo(() => new CorrespondenceRepository(), [scope, folder]);
     const mailboxScope = useMemo(() => ({ mailboxId: scope.mailboxId, projectOurId: scope.projectOurId, contractId: scope.contractId }),
         [scope.mailboxId, scope.projectOurId, scope.contractId]);
 
@@ -116,7 +116,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                 : <Row className="g-3">
                     <Col xs={12} lg={5}>
                         <FilterableTable<MailMessageData>
-                            key={`${folder}-${refreshKey}`}
+                            refreshToken={refreshKey}
                             id={`correspondence-${folder}-${JSON.stringify(scope)}`}
                             repository={repository}
                             fixedCriteria={fixedCriteria}

@@ -12,10 +12,11 @@ const FIRST_SCREEN = 30;
 const BATCH = 20;
 
 export function IncrementalRows<T extends { id: number }>({
-    id, rows, prepare, searchPending, resultNumber, renderRow, activeRowId, className,
+    id, rows, prepare, searchPending, resultNumber, renderRow, rowKey, activeRowId, className,
 }: IncrementalOptions<T> & {
     id: string;
-    activeRowId: number;
+    rowKey?: (row: T) => string;
+    activeRowId: number | string;
     className: string;
     rows: T[];
     renderRow: (row: T, index: number) => React.ReactElement;
@@ -24,7 +25,7 @@ export function IncrementalRows<T extends { id: number }>({
     const navigation = useNavigationType();
     const list = useRef<HTMLDivElement>(null);
     const [restoreIndex] = useState(() => navigation === "POP" && activeRowId
-        ? rows.findIndex(row => row.id === activeRowId) : -1);
+        ? rows.findIndex(row => (rowKey?.(row) ?? row.id) === activeRowId) : -1);
     const [progress, setProgress] = useState({
         resultNumber, count: Math.max(FIRST_SCREEN, restoreIndex + BATCH),
     });

@@ -25,7 +25,7 @@ type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
     refreshSectionsAfterMutation: (change?: TreeChange) => Promise<boolean>;
     setSections: (sections: SectionNode<DataItemType>[]) => void;
     selectedObjectRoute: string;
-    activeRowId: number;
+    activeRowId: number | string;
     activeSectionId: string;
     /** ID sekcji z widocznym Action Menu (tylko jedna naraz) */
     editingSectionId: string;

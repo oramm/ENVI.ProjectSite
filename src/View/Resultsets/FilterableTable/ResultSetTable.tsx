@@ -39,7 +39,8 @@ function useLocalDay(enabled: boolean) {
 export type ResultSetTableProps<DataItemType extends RepositoryDataItem> = {
     incremental?: IncrementalOptions<DataItemType>;
     showTableHeader: boolean;
-    onRowClick: (id: number, parentSectionId?: string) => void;
+    rowKey?: (item: DataItemType) => string;
+    onRowClick: (id: number | string, parentSectionId?: string) => void;
     filteredObjects?: DataItemType[];
     isStriped?: boolean;
     /** ID sekcji rodzica dla liści (używane do podświetlenia ścieżki przy kliknięciu) */
@@ -49,6 +50,7 @@ export type ResultSetTableProps<DataItemType extends RepositoryDataItem> = {
 export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     showTableHeader,
     onRowClick,
+    rowKey,
     filteredObjects,
     isStriped = true,
     incremental,
@@ -60,20 +62,22 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     const memoized = dataRevision !== undefined && !parentSectionId && !filteredObjects;
     const TableRow = memoized ? FlatRow : TableRowContent;
     const localDay = useLocalDay(memoized);
-    const select = React.useCallback((id: number) => onRowClick(id, parentSectionId), [onRowClick, parentSectionId]);
+    const select = React.useCallback((id: number | string) => onRowClick(id, parentSectionId), [onRowClick, parentSectionId]);
 
     const listClass = "d-flex flex-column gap-2";
     const renderRow = (dataObject: DataItemType, index: number) => {
-        const isActive = dataObject.id === activeRowId && (!parentSectionId || parentSectionId === activeSectionId);
+        const key = rowKey?.(dataObject) ?? dataObject.id;
+        const isActive = key === activeRowId && (!parentSectionId || parentSectionId === activeSectionId);
         const isStripedRow = isStriped && objectsToShow.length > 5 && index % 2 === 1;
 
         return (
-            <ErrorBoundary key={dataObject.id}>
+            <ErrorBoundary key={key}>
                 <div>
                     <TableRow<DataItemType>
                         dataRevision={dataRevision}
                         localDay={localDay}
                         dataObject={dataObject}
+                        recordKey={key}
                         isActive={isActive}
                         isStriped={isStripedRow}
                         onRowClick={select}
@@ -99,7 +103,7 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                 )}
                 {incremental ? (
                     <IncrementalRows {...incremental} rows={objectsToShow} id={id} renderRow={renderRow}
-                        activeRowId={activeRowId} className={listClass} />
+                        rowKey={rowKey} activeRowId={activeRowId} className={listClass} />
                 ) : <div className={listClass}>{objectsToShow.map(renderRow)}</div>}
             </div>
         </RowProviders>

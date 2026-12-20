@@ -1,0 +1,170 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEnvelope, faFileLines, faPen } from "@fortawesome/free-solid-svg-icons";
+import MainSetup from "../React/MainSetupReact";
+import RepositoryReact from "../React/RepositoryReact";
+import LettersSearch from "../Letters/LettersList/LettersSearch";
+import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
+import { LetterStatusBadge } from "../View/Resultsets/CommonComponents";
+import { psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
+import CorrespondencePage from "./CorrespondencePage";
+import { Criteria, Cursor, draftCountEvent, FeedFilter, FeedRow, fetchFeed, filters, mailRoles } from "./feed";
+import { stateLabel } from "./dispatchApi";
+import { fetchSyncStatus, MailboxSyncStatus, syncMailboxes } from "./correspondenceApi";
+import { FeedDrawer, formatTime } from "./FeedDrawer";
+import "./FeedScreen.css";
+
+const keyOf = (item: FeedRow) => item.key;
+const columns = [{ renderTdBody: (row: FeedRow) => <Summary row={row} /> }];
+
+function Summary({ row }: { row: FeedRow }) {
+    const letter = row.kind === "letter" ? row : undefined;
+    const mail = row.kind === "mail" ? row.mail : letter?.envelope;
+    const dispatch = row.kind === "dispatch" ? row.dispatch : undefined;
+    const draft = dispatch?.state === "DRAFT";
+    const caption = letter ? "Pismo " + (letter.letter.number ?? "bez numeru") : draft ? "Szkic" : dispatch ? "Wysyłka" : "Mail";
+    const tone = dispatch ? ({ DRAFT: "draft", SENDING: "sending", SENT: "sent", TO_CLARIFY: "clarify" } as const)[dispatch.state]
+        : mail?.direction === "IN" ? "received" : "sent";
+    return <div className="feed-summary">
+        <span className="tw-text-ps-primary"><FontAwesomeIcon icon={letter ? faFileLines : draft ? faPen : faEnvelope} /> {caption}</span>
+        <div className="tw-min-w-0">
+            <strong className="tw-block tw-truncate">{letter ? letter.letter.description || "Bez opisu" : dispatch?.subject || mail?.subject || "(bez tematu)"}</strong>
+            <div className="tw-truncate tw-text-ps-text-secondary">
+                {mail && <>{letter && <FontAwesomeIcon icon={faEnvelope} title="Poczta pisma" />} {mail.from} · {mail.snippet}</>}
+                {row.kind === "mail" && row.messagesInThread > 1 && <> · Wątek ({row.messagesInThread})</>}
+                {dispatch && dispatch.author}
+            </div>
+            {letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
+        </div>
+        <div>
+            {letter ? letter.letter.status && <LetterStatusBadge appearance="ps" status={letter.letter.status} /> : <span className={psStatusBase + " " + psTone[tone]}>
+                {dispatch ? stateLabel[dispatch.state] : mail?.direction === "IN" ? "Odebrano" : "Wysłano"}
+            </span>}
+            {dispatch?.copyState === "FAILED" && <span className={psStatusBase + " " + psTone.error}>Błąd kopii</span>}
+        </div>
+        <time dateTime={row.date}>{formatTime(row.date, !!letter && !mail)}</time>
+    </div>;
+}
+
+export function FeedScreen({ register = false }: { register?: boolean }) {
+    const [params] = useSearchParams();
+    const allowed = MainSetup.isRoleAllowed(mailRoles);
+    const folder = params.get("folder");
+    const filter = folder === "DRAFTS" || folder === "MAIL" || folder === "ATTENTION" ? folder : "ALL";
+    if (!allowed) return <LettersSearch title="Rejestr pism" />;
+    if (!register && (["mailboxId", "contractId", "projectOurId", "caseId"].some(k => params.has(k))
+        || folder === "INBOX" || folder === "SENT")) return <CorrespondencePage />;
+    return <main className="feed-screen tw-font-ps tw-text-ps-text">
+        <div className="container">
+            <h1 className="tw-text-lg tw-font-semibold tw-mb-ps-12">Pisma i korespondencja</h1>
+            <nav aria-label="Rodzaj korespondencji" className="feed-tabs">
+                {Object.entries(filters).map(([key, label]) => <Link key={key}
+                    aria-current={key === (register ? "LETTERS" : filter) ? "page" : undefined}
+                    to={key === "LETTERS" ? "/letters" : key === "ALL" ? "/correspondence" : "/correspondence?folder=" + key}>{label}</Link>)}
+            </nav>
+        </div>
+        {register ? <LettersSearch title="Rejestr pism" appearance="ps" /> : <Feed filter={filter} />}
+    </main>;
+}
+
+function Feed({ filter }: { filter: FeedFilter }) {
+    const repository = useMemo(() => new RepositoryReact<FeedRow>({ name: "correspondenceFeed_temp",
+        actionRoutes: { getRoute: "correspondenceFeed", editRoute: "", addNewRoute: "", deleteRoute: "" } }), []);
+    const [criteria, setCriteria] = useState<Omit<Criteria, "filter">>({});
+    const [cursor, setCursor] = useState<Cursor>();
+    const [page, setPage] = useState<{ rows: FeedRow[]; next: Cursor | null; revision: number }>({ rows: [], next: null, revision: 0 });
+    const [busy, setBusy] = useState(true);
+    const [error, setError] = useState("");
+    const [syncError, setSyncError] = useState("");
+    const [syncing, setSyncing] = useState(false);
+    const [boxes, setBoxes] = useState<MailboxSyncStatus[]>([]);
+    const [selected, select] = useState<FeedRow>();
+    const [refresh, setRefresh] = useState(0);
+    const reload = () => { setCursor(undefined); setRefresh(n => n + 1); };
+    const previousFilter = useRef(filter);
+    const previousCriteria = useRef(criteria);
+    useEffect(() => {
+        document.title = "Pisma i korespondencja";
+        let current = true;
+        fetchSyncStatus().then(result => { if (current) setBoxes(result.mailboxes); }).catch(() => {
+            if (current) setSyncError("Nie udało się odczytać stanu skrzynek.");
+        });
+        return () => { current = false; };
+    }, []);
+    useEffect(() => {
+        if (previousFilter.current !== filter || previousCriteria.current !== criteria) {
+            previousFilter.current = filter;
+            previousCriteria.current = criteria;
+            select(undefined);
+            setPage(p => ({ rows: [], next: null, revision: p.revision + 1 }));
+            if (cursor) { setCursor(undefined); return; }
+        }
+        const controller = new AbortController();
+        const { signal } = controller;
+        setBusy(true);
+        setError("");
+        fetchFeed({ filter, ...criteria, cursor }, signal).then(result => {
+            if (signal.aborted) return;
+            window.dispatchEvent(new CustomEvent(draftCountEvent, { detail: result.myDraftCount }));
+            setPage(p => {
+                const rows = new Map((cursor ? p.rows : []).map(row => [row.key, row]));
+                result.rows.forEach(row => rows.set(row.key, row));
+                return { rows: [...rows.values()], next: result.nextCursor, revision: p.revision + 1 };
+            });
+        }).catch(() => { if (!signal.aborted) setError("Nie udało się pobrać korespondencji. Spróbuj ponownie."); })
+            .finally(() => { if (!signal.aborted) setBusy(false); });
+        return () => controller.abort();
+    }, [filter, criteria, cursor, refresh]);
+
+    async function synchronize() {
+        setSyncing(true);
+        setSyncError("");
+        try {
+            const result = await syncMailboxes(criteria);
+            const failed = result.mailboxes.filter(box => box.error).map(box => box.address);
+            if (failed.length) setSyncError("Błąd synchronizacji: " + failed.join(", "));
+            else if (result.remaining > (result.held ?? 0)) setSyncError("Kliknij „Odśwież” ponownie, aby pobrać pozostałą pocztę.");
+            reload();
+        } catch { setSyncError("Nie udało się zsynchronizować poczty."); }
+        finally { setSyncing(false); }
+    }
+
+    return <>
+        <div className="container">
+            <form role="search" autoComplete="off" className="feed-search" onSubmit={event => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                const value = (name: string) => String(data.get(name) || "").trim() || undefined;
+                setCursor(undefined);
+                setCriteria({ searchText: value("searchText"), projectOurId: value("projectOurId"),
+                    contractId: Number(value("contractId")) || undefined, caseId: Number(value("caseId")) || undefined });
+            }}>
+                <input type="search" name="searchText" maxLength={200} autoComplete="off" aria-label="Szukaj pism i maili" placeholder="Numer pisma, temat, nadawca lub treść…" />
+                <button className={psButtonClass("primary")}>Szukaj</button>
+                <button type="button" className={psButtonClass("outline-primary")} disabled={syncing}
+                    onClick={() => void synchronize()}>{syncing ? "Odświeżam…" : "Odśwież"}</button>
+                <details>
+                    <summary>Filtry</summary>
+                    <div className="tw-flex tw-flex-wrap tw-gap-ps-12">
+                        <label>Oznaczenie projektu<input name="projectOurId" maxLength={40} pattern="[a-zA-Z0-9._\-]+" /></label>
+                        <label>ID kontraktu<input name="contractId" type="number" min="1" /></label>
+                        <label>ID sprawy<input name="caseId" type="number" min="1" /></label>
+                    </div>
+                </details>
+            </form>
+            {syncError && <p role="alert">{syncError}</p>}
+            {error && <p role="alert">{error} <button className={psButtonClass("outline-primary")} onClick={() => setRefresh(n => n + 1)}>Ponów</button></p>}
+            {busy && <p role="status">Ładuję korespondencję…</p>}
+        </div>
+        <div className="feed-results">
+            <FilterableTable id="correspondenceFeed" appearance="ps" repository={repository} rowKey={keyOf}
+                initialObjects={page.rows} externalUpdate={page.revision} snapshotMode="criteria-only"
+                showTableHeader={false} isDeletable={false} tableStructure={columns} onRowClick={select} />
+        </div>
+        {page.next && <div className="container tw-mt-ps-12"><button className={psButtonClass("outline-primary")}
+            disabled={busy} onClick={() => { if (page.next === cursor) setRefresh(n => n + 1); else setCursor(page.next!); }}>Pokaż starsze</button></div>}
+        {selected && <FeedDrawer row={selected} boxes={boxes} needsAction={filter === "ATTENTION"}
+            close={() => select(undefined)} onChanged={() => { select(undefined); reload(); }} />}
+    </>;
+}

@@ -60,7 +60,7 @@ function readSnapshot<T extends RepositoryDataItem>(
     if (saved.scope !== scope && !(acceptLegacy && saved.scope === undefined)) return { criteria: saved.criteria };
     if (saved.storedObjects !== undefined && (!Array.isArray(saved.storedObjects) ||
         !saved.storedObjects.every(item => isRecord(item) && typeof item.id === "number"))) return empty;
-    if (saved.activeRowId !== undefined && typeof saved.activeRowId !== "number") return empty;
+    if (saved.activeRowId !== undefined && typeof saved.activeRowId !== "number" && typeof saved.activeRowId !== "string") return empty;
     if (saved.activeRowSectionId !== undefined && typeof saved.activeRowSectionId !== "string") return empty;
     const { criteria, storedObjects, activeRowId, activeRowSectionId } = saved;
     return { criteria, scope, storedObjects, activeRowId, activeRowSectionId } as FilterableTableSnapShot<T>;

@@ -53,6 +53,7 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
 
     // Wybór pisma i sprawy tylko w zakresie projektu (albo kontraktu) skrzynki.
     // Trasa spraw pod nazwą `projectId` oczekuje oznaczenia projektu (Contracts.ProjectOurId), nie numeru z bazy.
+    scope ??= thread?.find(item => item.id === messageId)?._mailbox;
     const scopeKey = `${scope?.projectOurId ?? ""}|${scope?.contractId ?? ""}`;
     useEffect(() => {
         let cancelled = false;
@@ -133,7 +134,7 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
 
     return (
         <Card className="mb-2" style={{ overflowWrap: "anywhere" }}>
-            <Card.Header role="button" onClick={() => setOpen(!open)} className="d-flex flex-wrap justify-content-between gap-2">
+            <Card.Header as="button" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="d-flex flex-wrap justify-content-between gap-2 text-start border-0">
                 <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="text-muted">{message.from}</small>
                     {statusPills.length > 0 && <span className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-gap-ps-6">
                         {statusPills.map(([tone, text]) => <span key={text} className={`${psStatusBase} ${psTone[tone]}`}>{text}</span>)}
@@ -181,8 +182,8 @@ function MessageCard({ message, open: initiallyOpen, letters, cases, viewedMailb
                     {match?.level === "CONFLICT" && <Alert variant="warning" className="mt-2 mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
                     <div className="my-2">
                         Pisma: {message._letters?.length ? message._letters.map(letter => <Badge key={letter.id} bg="secondary" className="me-1">
-                            {letter.number} <span role="button" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
-                                onClick={() => void run(() => setMessageLetter(message.id, letter.id, true))}>×</span>
+                            {letter.number} <button type="button" className="border-0 bg-transparent text-reset" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
+                                onClick={() => void run(() => setMessageLetter(message.id, letter.id, true))}>×</button>
                         </Badge>) : <span className="text-muted">brak</span>}
                         <RecordPicker options={letters} placeholder="Przypisz pismo…" disabled={busy}
                             label={item => `${item.number}${item.description ? ` - ${item.description}` : ""}`}

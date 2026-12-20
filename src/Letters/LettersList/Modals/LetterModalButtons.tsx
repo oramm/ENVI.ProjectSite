@@ -123,6 +123,7 @@ export function IncomingLetterAddNewModalButton({
  * podmiot (odbiorca ↔ nadawca) oraz relatedLetterNumber (powiązanie ze źródłem). */
 export function RespondToLetterButton({
     dataObject,
+    appearance,
     layout,
 }: RowActionMenuItemProps<OurLetterContract | IncomingLetterContract>) {
     const { handleAddObject } = useFilterableTableContext<OurLetterContract | IncomingLetterContract>();
@@ -153,7 +154,7 @@ export function RespondToLetterButton({
 
     return (
         <>
-            <ReplyIconButton layout={layout} onClick={() => setShowForm(true)} />
+            <ReplyIconButton appearance={appearance} layout={layout} onClick={() => setShowForm(true)} />
             <GeneralModal<OurLetterContract | IncomingLetterContract>
                 show={showForm}
                 onClose={() => setShowForm(false)}
@@ -178,9 +179,10 @@ export function RespondToLetterButton({
 /** Eksport pisma do PDF — pozycja menu akcji wiersza; tylko dla pism naszych. */
 export function ExportOurLetterContractToPDFButton({
     dataObject,
+    appearance,
     layout,
 }: RowActionMenuItemProps<OurLetterContract | IncomingLetterContract>) {
-    return <ExportOurLetterToPDFAction dataObject={dataObject} layout={layout} repository={lettersRepository} />;
+    return <ExportOurLetterToPDFAction appearance={appearance} dataObject={dataObject} layout={layout} repository={lettersRepository} />;
 }
 
 /**
@@ -189,9 +191,11 @@ export function ExportOurLetterContractToPDFButton({
  */
 export function ExportOurLetterToPDFAction({
     dataObject,
+    appearance,
     layout,
     repository,
 }: {
+    appearance?: RowActionMenuItemProps["appearance"];
     dataObject: Letter & { isOur: boolean };
     layout: "vertical" | "horizontal";
     repository: { fetch: (actionRoute: string, item?: any) => Promise<unknown> };
@@ -219,7 +223,7 @@ export function ExportOurLetterToPDFAction({
             {requestPending ? (
                 <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />
             ) : (
-                <PdfIconButton layout={layout} onClick={handleClick} />
+                <PdfIconButton appearance={appearance} layout={layout} onClick={handleClick} />
             )}
             <SuccessToast
                 message="Eksport do PDF zakończył się powodzeniem!"

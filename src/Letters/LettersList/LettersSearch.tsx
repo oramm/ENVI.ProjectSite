@@ -19,8 +19,12 @@ import { SignOurLetterPdfButton, UploadSignedLetterButton } from "../Signing/Sig
 import MainSetup from "../../React/MainSetupReact";
 import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
 import { prepareLetterSignatures } from "../Signing/letterSignaturesStore";
+import { PsAppearance } from "../../View/psAppearance";
+import { LetterMail } from "../../Correspondence/LetterMail";
 
-export default function LettersSearch({ title }: { title: string }) {
+function CompactFilters() { return <LettersFilterBody compact />; }
+
+export default function LettersSearch({ title, appearance }: { title: string; appearance?: PsAppearance }) {
     useEffect(() => {
         document.title = title;
     }, [title]);
@@ -56,13 +60,16 @@ export default function LettersSearch({ title }: { title: string }) {
         return <LetterRowMarkers letter={letter} />;
     }
 
-    function renderRowContent(letter: OurLetterContract | IncomingLetterContract) {
+    function renderRowContent(letter: OurLetterContract | IncomingLetterContract, active?: boolean) {
         return (
-            <LetterRowContent
-                letter={letter}
-                context="contract"
-                renderStatus={(rowLetter) => <StatusCell letter={rowLetter as OurLetterContract | IncomingLetterContract} readOnly={readOnly} />}
-            />
+            <>
+                <LetterRowContent
+                    letter={letter}
+                    context="contract"
+                    renderStatus={(rowLetter) => <StatusCell appearance={appearance} letter={rowLetter as OurLetterContract | IncomingLetterContract} readOnly={readOnly} />}
+                />
+                {active && appearance === "ps" && <LetterMail letter={letter} />}
+            </>
         );
     }
 
@@ -70,15 +77,16 @@ export default function LettersSearch({ title }: { title: string }) {
         <SendLetterProvider>
         <FilterableTable<OurLetterContract | IncomingLetterContract>
             id="contractsLetters"
+            appearance={appearance}
             incrementalRows={{ prepare: prepareLetterSignatures }}
             title={title}
-            FilterBodyComponent={LettersFilterBody}
+            FilterBodyComponent={appearance === "ps" ? CompactFilters : LettersFilterBody}
             tableStructure={[
                 // Kolumny „Utworzono” i „Wysłano” zeszły do paska meta w bloku pisma
                 // (decyzja właściciela 2026-07-31) — odzyskane miejsce idzie na treść.
                 // Suma colLg musi zostawić 1 kolumnę na RowActionMenu aktywnego wiersza,
                 // czyli maks. 11 — przy 12 menu zawija się na nowy wiersz i ląduje po lewej.
-                { renderThBody: () => <i className="fa fa-inbox fa-lg"></i>, renderTdBody: renderIconTdBody, colLg: 1 },
+                { selectionIcon: true, renderThBody: () => <i className="fa fa-inbox fa-lg"></i>, renderTdBody: renderIconTdBody, colLg: 1 },
                 { header: "Pismo", renderTdBody: renderRowContent, colLg: 7 },
                 { header: "Odbiorcy", renderTdBody: makeEntitiesLabel, colLg: 3 },
             ]}
@@ -100,9 +108,9 @@ export default function LettersSearch({ title }: { title: string }) {
     );
 }
 
-function StatusCell({ letter, readOnly }: { letter: OurLetterContract | IncomingLetterContract; readOnly: boolean }) {
+function StatusCell({ letter, readOnly, appearance }: { appearance?: PsAppearance; letter: OurLetterContract | IncomingLetterContract; readOnly: boolean }) {
     const { handleEditObject } = useRowActions<OurLetterContract | IncomingLetterContract>();
-    if (readOnly) return <LetterStatusBadge status={letter.status || ""} />;
+    if (readOnly) return <LetterStatusBadge appearance={appearance} status={letter.status || ""} />;
     return (
         <PartialEditTrigger
             lazy
@@ -118,7 +126,7 @@ function StatusCell({ letter, readOnly }: { letter: OurLetterContract | Incoming
                 fieldsToUpdate: ["status"],
             }}
         >
-            <LetterStatusBadge status={letter.status || ""} />
+            <LetterStatusBadge appearance={appearance} status={letter.status || ""} />
         </PartialEditTrigger>
     );
 }

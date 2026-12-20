@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
 import { FieldValues, useForm, useFormState, useWatch } from "react-hook-form";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
-import { CorrespondenceRepository, normalizeCriteria } from "../../../Correspondence/correspondenceApi";
 import { FormProvider, useFormContext } from "../../Modals/FormContext";
 import { useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableSnapShot, FilterBodyProps, FilterPanelProps } from "./FilterableTableTypes";
@@ -123,21 +122,17 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
                 setSections(newSections);
                 saveSnapshotToStorage(criteria);
             } else {
-                // D7: istniejący ekran używa lastCriteria także do ręcznego odświeżenia.
-                const mail = repository instanceof CorrespondenceRepository;
-                const condition = mail ? normalizeCriteria(criteria) : criteria;
-                if (mail) repository.lastCriteria = condition;
                 // Zapis w trakcie odczytu unieważnia wynik, ale nie kryteria tego wyszukania.
                 let rows: DataItemType[];
                 let version: number;
                 do {
                     version = requests.dataVersion;
-                    rows = await repository.fetchItemsFromServerPOST([condition]);
+                    rows = await repository.fetchItemsFromServerPOST([criteria]);
                     if (!current()) return;
                 } while (version !== requests.dataVersion);
-                if (!saveSnapshot) repository.publishItems(rows, mail);
+                if (!saveSnapshot) repository.publishItems(rows);
                 setObjects(rows);
-                saveSnapshotToStorage(criteria, rows, !mail);
+                saveSnapshotToStorage(criteria, rows, true);
             }
         } catch (err) {
             if (current() && err instanceof Error)

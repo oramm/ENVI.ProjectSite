@@ -31,6 +31,8 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     id: string;
     /** Rozróżnia ekrany korzystające z tego samego id i repozytorium. */
     snapshotScope?: string;
+    /** Lista płaska z rekordami różnych typów, dla których id nie jest unikatowe. */
+    rowKey?: (item: DataItemType) => string;
     title?: string;
     showTableHeader?: boolean;
     emptyTreeContent?: React.ReactNode;
@@ -72,7 +74,7 @@ export type FilterableTableSnapShot<DataItemType extends RepositoryDataItem = Re
     scope?: string;
     storedObjects?: DataItemType[];
     /** Ostatnio kliknięty wiersz - po powrocie ze szczegółów widać, gdzie się było. */
-    activeRowId?: number;
+    activeRowId?: number | string;
     /** Kontekst wystąpienia wiersza w drzewie sekcji. */
     activeRowSectionId?: string;
 };
@@ -96,6 +98,8 @@ export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> 
 export type FilterBodyProps = {};
 
 export type RowStructure<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
+    /** Nieinteraktywny znacznik w pierwszej kolumnie zastępuje napis Wybierz. */
+    selectionIcon?: boolean;
     header?: string;
     objectAttributeToShow?: keyof DataItemType;
     colMd?: number; // Added for column width in medium screens

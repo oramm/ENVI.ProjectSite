@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { PsAppearance, psButtonClass } from "../../psAppearance";
+import { PsAppearance, psButtonClass, psIconButton } from "../../psAppearance";
 import { Link, useNavigate } from "react-router-dom";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -25,7 +25,8 @@ export type FilterTableRowProps<DataItemType extends RepositoryDataItem> = {
     isActive: boolean;
     isStriped: boolean;
     onDoubleClick?: (object: DataItemType) => void;
-    onRowClick: (id: number) => void;
+    recordKey?: number | string;
+    onRowClick: (id: number | string) => void;
 };
 
 // Przy bezpośrednim montażu nie ma adaptera z ResultSetTable.
@@ -35,6 +36,7 @@ export function FilterableTableRow<Item extends RepositoryDataItem>(props: Filte
 
 export function TableRowContent<DataItemType extends RepositoryDataItem>({
     dataObject,
+    recordKey = dataObject.id,
     isActive,
     isStriped,
     onRowClick,
@@ -55,7 +57,8 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
     } = useRowConfig<DataItemType>();
 
     const ps = appearance === "ps";
-    const details = ps && selectedObjectRoute ? buildDetailsPath(selectedObjectRoute, dataObject.id) : "";
+    const selectionIcon = ps && tableStructure[0]?.selectionIcon;
+    const details = ps && (!selectionIcon || isActive) && selectedObjectRoute ? buildDetailsPath(selectedObjectRoute, dataObject.id) : "";
 
     function tdBodyRender(columnStructure: RowStructure<DataItemType>, dataObject: DataItemType) {
         if (columnStructure.objectAttributeToShow !== undefined) {
@@ -78,7 +81,8 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
         <Row
             onClick={(e) => {
                 if (!isRealRowClick(e)) return;
-                onRowClick(dataObject.id);
+                if (ps) e.currentTarget.querySelector<HTMLButtonElement>("button[aria-pressed]")?.focus();
+                onRowClick(recordKey);
             }}
             onDoubleClick={(e) => {
                 if (!isRealRowClick(e)) return;
@@ -92,14 +96,15 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
                 const key = String(column.objectAttributeToShow || index);
                 const content = tdBodyRender(column, dataObject);
                 if (!ps) return <Col key={key} {...getColSize(column)} xs={isActive ? 11 : 12}>{content}</Col>;
+                const icon = selectionIcon && index === 0;
                 return (
                     <Col key={key} {...getColSize(column)} xs={12} className="tw-min-w-0 tw-break-words">
                         {index === 0 && (
-                            <div className="tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-8">
-                                <button type="button" className={psButtonClass("outline-primary", { active: isActive })}
-                                    aria-label={`Wybierz wiersz ${dataObject.id}`} aria-pressed={isActive}
-                                    onClick={() => onRowClick(dataObject.id)}>
-                                    Wybierz
+                            <div className={icon ? "tw-text-center" : "tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-8"}>
+                                <button type="button" className={icon ? psIconButton : psButtonClass("outline-primary", { active: isActive })}
+                                    aria-label={`Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
+                                    onClick={() => onRowClick(recordKey)}>
+                                    {icon ? content : "Wybierz"}
                                 </button>
                                 {details && (
                                     <Link to={details} state={{ repository }} aria-label={`Szczegóły wiersza ${dataObject.id}`}
@@ -109,7 +114,7 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
                                 )}
                             </div>
                         )}
-                        {content}
+                        {!icon && content}
                     </Col>
                 );
             })}

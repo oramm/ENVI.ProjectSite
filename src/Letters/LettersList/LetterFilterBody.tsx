@@ -12,12 +12,10 @@ import { casesRepository, contractsRepository, projectsRepository } from "./Lett
 import { DateRangeInput } from "../../View/Modals/CommonFormComponents/GenericComponents";
 import { LetterStatusMultipleSelector } from "../../View/Modals/CommonFormComponents/StatusSelectors";
 
-export function LettersFilterBody() {
+export function LettersFilterBody({ compact = false }: { compact?: boolean } = {}) {
     const { register, watch, setValue } = useFormContext();
     const _project = watch("_project");
     const _contract = watch("_contract");
-    const _case = watch("_case");
-    const allValues = watch();
     // Użytkownik zewnętrzny: serwer zamyka /projects, /contracts, /entities, /cases (403 = raport błędu).
     const readOnly = MainSetup.isRoleAllowed(MainSetup.LETTERS_READ_ONLY_ROLES);
     useEffect(() => {
@@ -29,16 +27,14 @@ export function LettersFilterBody() {
         setValue("_case", undefined);
     }, [_contract]);
 
-    useEffect(() => {
-        console.log("Form updated state:", allValues);
-    }, [allValues]);
-    return (
+    const search = <Form.Group as={Col} md={compact ? 8 : 2} controlId="letter-search">
+        <Form.Label>Szukana fraza</Form.Label>
+        <Form.Control type={compact ? "search" : "text"} placeholder={compact ? "Numer lub opis pisma…" : "Wpisz tekst"} {...register("searchText")} />
+    </Form.Group>;
+    const fields = (
         <>
             <Row xl={12} md={6} xs={12}>
-                <Form.Group as={Col} md={2}>
-                    <Form.Label>Szukana fraza</Form.Label>
-                    <Form.Control type="text" placeholder="Wpisz tekst" {...register("searchText")} />
-                </Form.Group>
+                {!compact && search}
                 <DateRangeInput
                     as={Col}
                     sm={12}
@@ -107,4 +103,8 @@ export function LettersFilterBody() {
             </Row>
         </>
     );
+    return compact ? <>
+        {search}
+        <details className="mt-2"><summary>Filtry</summary>{fields}</details>
+    </> : fields;
 }

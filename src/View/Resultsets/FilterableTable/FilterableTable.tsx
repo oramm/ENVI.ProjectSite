@@ -53,6 +53,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     initialObjects = undefined,
     onRowClick,
     externalUpdate = 0,
+    rowKey,
     refreshToken,
     incrementalRows,
     shouldRetrieveDataBeforeEdit = false,
@@ -157,17 +158,18 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         }
     }, [repository, snapshotMode, snapshotName, scope]);
 
-    function storeActiveRowId(id: number, sectionId = "") {
+    function storeActiveRowId(id: number | string, sectionId = "") {
         setActiveRowId(id);
         updateSnapshot({ activeRowId: id, activeRowSectionId: sectionId });
     }
 
-    function synchronize(rows: LeafDataItemType[], candidate: number) {
-        const selected = candidate ? rows.find(item => item.id === candidate) : undefined;
+    function synchronize(rows: LeafDataItemType[], candidate: number | string) {
+        const selected = candidate ? rows.find(item => (rowKey?.(item) ?? item.id) === candidate) : undefined;
         repository.items = [...rows];
         repository.currentItems = selected ? [selected] : [];
-        setActiveRowId(selected?.id ?? 0);
-        return selected?.id ?? 0;
+        const key = selected ? rowKey?.(selected) ?? selected.id : 0;
+        setActiveRowId(key);
+        return key;
     }
 
     function saveSearch(next: Snapshot, result?: LeafDataItemType[], cache?: boolean) {
@@ -196,7 +198,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         next.forEach(collect);
         repository.items = [...leaves.values()];
         const { activeRowId: candidate, activeRowSectionId: parent } = snapshot.current;
-        const selected = candidate && (!parent || findNodeById(next, parent)?.leaves?.some(item => item.id === candidate))
+        const selected = typeof candidate === "number" && candidate && (!parent || findNodeById(next, parent)?.leaves?.some(item => item.id === candidate))
             ? leaves.get(candidate) : undefined;
         repository.currentItems = selected ? [selected] : [];
         if (candidate && !selected) storeActiveRowId(0);
@@ -239,13 +241,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     const publishFlat = React.useCallback(() => {
         if (!requests.mounted) return;
         ++requests.dataVersion;
-        const selected = repository.items.find(item => item.id === snapshot.current.activeRowId);
+        const selected = repository.items.find(item => (rowKey?.(item) ?? item.id) === snapshot.current.activeRowId);
         repository.currentItems = selected ? [selected] : [];
-        const activeRowId = selected?.id ?? 0;
+        const activeRowId = selected ? rowKey?.(selected) ?? selected.id : 0;
         setActiveRowId(activeRowId);
         setObjects([...repository.items]);
         updateSnapshot({ activeRowId, storedObjects: repository.items });
-    }, [repository, requests, updateSnapshot, setObjects]);
+    }, [repository, requests, updateSnapshot, setObjects, rowKey]);
 
     const latestTree = useRef({ sections, activeSectionId });
     useLayoutEffect(() => {
@@ -345,7 +347,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         repository.addToCurrentItems(sectionNode.dataItem.id);
     }
 
-    const handleRowClick = React.useCallback((id: number, parentSectionId?: string) => {
+    const handleRowClick = React.useCallback((id: number | string, parentSectionId?: string) => {
         storeActiveRowId(id, parentSectionId);
         // Ukryj menu sekcji przy kliknięciu w liść (wiersz tabeli)
         setEditingSectionId("");
@@ -356,11 +358,15 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             // W trybie bez sekcji (czysta tabela) wyczyść activeSectionId
             setActiveSectionId("");
         }
-        repository.addToCurrentItems(id);
+        if (typeof id === "string") {
+            const item = repository.items.find(row => rowKey?.(row) === id);
+            if (!item) return;
+            repository.currentItems = [item];
+        } else repository.addToCurrentItems(id);
         if (onRowClick) {
             onRowClick(repository.currentItems[0]);
         }
-    }, [repository, onRowClick, updateSnapshot]);
+    }, [repository, onRowClick, updateSnapshot, rowKey]);
 
     if (isTree && !sections.length && emptyTreeContent) return <>{emptyTreeContent}</>;
 
@@ -458,6 +464,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                                 <ResultSetTable<LeafDataItemType>
                                     incremental={incrementalRows && { ...incrementalRows, searchPending, resultNumber }}
                                     showTableHeader={showTableHeader}
+                                    rowKey={rowKey}
                                     onRowClick={handleRowClick}
                                 />
                             </>

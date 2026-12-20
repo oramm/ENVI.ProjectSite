@@ -343,7 +343,7 @@ function LetterLastEvent({ letter }: { letter: LetterRowLetter }) {
 /** Kolumna znaczników: kierunek pisma, dokumentacja zatwierdzona, znacznik agenta. */
 export function LetterRowMarkers({ letter }: { letter: LetterRowLetter }) {
     return (
-        <div className="d-flex flex-column align-items-center gap-2">
+        <span className="d-flex flex-column align-items-center gap-2">
             {letter.isOur ? icons.outgoing : icons.incoming}
             {letter.addedToApprovedDocumentation && (
                 // `title` na FontAwesomeIcon nie trafia do DOM (idzie do <title> w SVG), więc
@@ -357,7 +357,7 @@ export function LetterRowMarkers({ letter }: { letter: LetterRowLetter }) {
                     {icons.agentMarker}
                 </span>
             )}
-        </div>
+        </span>
     );
 }
 

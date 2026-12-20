@@ -1,0 +1,35 @@
+.feed-screen { padding-block: 1rem 2rem; font-size: .875rem; }
+.feed-tabs, .feed-search { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.feed-tabs { border-bottom: 1px solid var(--ps-border); gap: 0; }
+.feed-tabs a { color: var(--ps-text-secondary); padding: .6rem .8rem; text-decoration: none; border-bottom: 3px solid transparent; }
+.feed-tabs a:hover, .feed-search summary:hover { background: var(--ps-surface-hover); }
+.feed-tabs a[aria-current] { color: var(--ps-primary-outline); border-color: var(--ps-primary); font-weight: 600; }
+.feed-search input { display: block; min-width: 0; max-width: 100%; padding: .4rem .65rem; border: 1px solid var(--ps-border-control); border-radius: var(--ps-radius-md); }
+.feed-search input[type=search] { flex: 1; }
+.feed-search summary { color: var(--ps-link); padding: .5rem; }
+.feed-search details[open] { width: 100%; }
+.feed-screen :is(input, a, summary, button):focus-visible, .feed-drawer :is(a, button):focus-visible {
+    outline: var(--ps-focus-width) solid var(--ps-focus);
+    outline-offset: var(--ps-focus-offset);
+}
+.feed-results .row > .tw-min-w-0 { width: 100%; display: flex; align-items: center; gap: 1rem; }
+.feed-results .row > .tw-min-w-0 > div:first-child { margin-bottom: 0; }
+.feed-results .row:has(.feed-summary) { cursor: pointer; }
+.feed-summary { display: grid; flex: 1; min-width: 0; grid-template-columns: 9rem minmax(0, 1fr) 9rem 8rem; gap: .75rem; align-items: center; }
+.feed-summary time { text-align: right; font-variant-numeric: tabular-nums; color: var(--ps-text-secondary); }
+.feed-drawer.offcanvas { width: min(100%, 42rem); overflow-wrap: anywhere; }
+.feed-drawer .offcanvas-body { overscroll-behavior: contain; }
+.feed-drawer .offcanvas-header { border-bottom: 1px solid var(--ps-border); }
+@media (max-width: 991px) {
+    .feed-summary { grid-template-columns: 1fr auto; gap: .25rem; }
+    .feed-summary > div { grid-column: 1 / -1; }
+    .feed-summary time { grid-area: 1 / 2; }
+}
+@media (max-width: 575px) {
+    .feed-tabs a { padding: .6rem .5rem; }
+    .feed-search input[type=search] { flex-basis: 100%; }
+    .feed-results .row > .tw-min-w-0 { display: block; position: relative; }
+    .feed-results .row > .tw-min-w-0 > div:first-child { position: absolute; bottom: 0; right: 0; }
+    .feed-summary > div:last-of-type { min-height: 2rem; padding-right: 5rem; }
+    .feed-drawer.offcanvas { width: 100%; }
+}
