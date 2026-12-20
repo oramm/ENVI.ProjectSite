@@ -48,10 +48,6 @@ import PublicProfileSubmissionPage from "../../Persons/PersonProfile/PublicProfi
 import TasksGlobal from "../../TasksGlobal/TasksGlobal";
 import ScrumboardMainView from "../../Scrumboard/ScrumboardMainView";
 import VacationsPage from "../../Vacations/VacationsPage";
-import ApplicationCallsSearch from "../../financialAidProgrammes/FocusAreas/ApplicationCalls/ApplicationCallsSearch";
-import FocusAreasSearch from "../../financialAidProgrammes/FocusAreas/FocusAreasSearch";
-import FinancialAidProgrammesSearch from "../../financialAidProgrammes/Programmes/FinancialAidProgrammesSearch";
-import NeedsSearch from "../../financialAidProgrammes/needs/NeedsSearch";
 import ProtectedRoute from "../ProtectedRoute";
 import MileagePage from "../../Mileage/MileagePage";
 import SiteVisitsPage from "../../SiteVisits/SiteVisitsPage";
@@ -304,19 +300,6 @@ function AppRoutes() {
                         <Route path="/offers" element={<OffersMainView title="Oferty" />} />
                         <Route path="/offers/list" element={<OffersMainView title="Oferty" />} />
                         <Route path="/offers/letters" element={<OffersLettersSearch title="Oferty - pisma" />} />
-                        <Route
-                            path="/financialAidProgrammes"
-                            element={<FinancialAidProgrammesSearch title="Programy wsparcia" />}
-                        />
-                        <Route
-                            path="/financialAidProgrammes/focusAreas"
-                            element={<FocusAreasSearch title="Działania" />}
-                        />
-                        <Route
-                            path="/financialAidProgrammes/applicationCalls"
-                            element={<ApplicationCallsSearch title="Nabory" />}
-                        />
-                        <Route path="/financialAidProgrammes/needs" element={<NeedsSearch title="Potrzeby" />} />
                     </Route>
                     {/* Faktury kosztowe - flaga StaffMembers.HasCostInvoiceAccess (ADMIN zawsze). */}
                     {costInvoicesAccess && (

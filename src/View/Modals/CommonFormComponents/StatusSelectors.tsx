@@ -213,40 +213,6 @@ export function LetterStatusMultipleSelector({
     });
 }
 
-export function ApplicationCallStatusSelector({
-    showValidationInfo = true,
-    name,
-    label,
-    multiple = false,
-    as,
-}: SpecificTextOptionProps) {
-    return statusSelector({
-        statuses: Object.values(MainSetup.ApplicationCallStatus),
-        showValidationInfo,
-        name: name ?? (multiple ? "statuses" : "status"),
-        label,
-        multiple,
-        as,
-    });
-}
-
-export function ClientNeedStatusSelector({
-    showValidationInfo = true,
-    name,
-    label,
-    multiple = false,
-    as,
-}: SpecificTextOptionProps) {
-    return statusSelector({
-        statuses: Object.values(MainSetup.ClientNeedStatus),
-        showValidationInfo,
-        name: name ?? (multiple ? "statuses" : "status"),
-        label,
-        multiple,
-        as,
-    });
-}
-
 export function LetterStatusSelector({
     showValidationInfo = true,
     name,

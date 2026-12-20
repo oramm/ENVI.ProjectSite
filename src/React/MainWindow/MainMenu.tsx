@@ -269,26 +269,6 @@ export default function MainMenu() {
                                     </Nav.Link>
                                 )
                             )}
-                            {isStaff && (
-                                <NavDropdown
-                                    title="Dotacje"
-                                    id="basic-nav-dropdown"
-                                    className={isActive("/financialAidProgrammes")}
-                                >
-                                    <NavDropdown.Item as={Link} to="/financialAidProgrammes">
-                                        Programy
-                                    </NavDropdown.Item>
-                                    <NavDropdown.Item as={Link} to="/financialAidProgrammes/focusAreas">
-                                        Działania
-                                    </NavDropdown.Item>
-                                    <NavDropdown.Item as={Link} to="/financialAidProgrammes/applicationCalls">
-                                        Nabory
-                                    </NavDropdown.Item>
-                                    <NavDropdown.Item as={Link} to="/financialAidProgrammes/needs">
-                                        Potrzeby klientów
-                                    </NavDropdown.Item>
-                                </NavDropdown>
-                            )}
                             {/* Biuro: organizacja pracy (scrumboard, urlopy), koszty (kilometrówka, zaliczki),
                                 słowniki i administracja. Każda pozycja ma własną bramkę; administratorzy
                                 są w STAFF_ROLES, więc warunek otwarcia menu nie musi się zmieniać. */}

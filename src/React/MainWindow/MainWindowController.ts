@@ -1,5 +1,4 @@
 import {
-    ApplicationCallData,
     Case,
     ExternalOffer,
     Invoice,
@@ -82,16 +81,6 @@ export const invoicesRepository = new RepositoryReact<Invoice>({
         deleteRoute: "",
     },
     name: "dashBoard-invoices",
-});
-
-export const applicationCallsRepository = new RepositoryReact<ApplicationCallData>({
-    actionRoutes: {
-        getRoute: "applicationCalls",
-        addNewRoute: "",
-        editRoute: "applicationCall",
-        deleteRoute: "",
-    },
-    name: "dashBoard-applicationCalls",
 });
 
 export class MilestonesBusinessLogic {

@@ -3,8 +3,6 @@ import {
     CityData,
     ContractRangeData,
     EntityData,
-    FinancialAidProgrammeData,
-    FocusAreaData,
     PersonData,
 } from "../../../Typings/bussinesTypes";
 import RepositoryReact from "../../React/RepositoryReact";
@@ -13,12 +11,6 @@ import { EntityModalBody } from "../../Entities/Modals/EntityModalBody";
 import { makeEntityValidationSchema } from "../../Entities/Modals/EntityValidationSchema";
 import { CityModalBody } from "../../Admin/Cities/Modals/CityModalBody";
 import { makeCityValidationSchema } from "../../Admin/Cities/Modals/CityValidationSchema";
-import { FinancialAidProgrammeModalBody } from "../../financialAidProgrammes/Programmes/Modals/FinancialAidProgrammeModalBody";
-import { makeFinancialAidProgrammeValidationSchema } from "../../financialAidProgrammes/Programmes/FinancialAidProgrammeValidationSchema";
-import { FocusAreaModalBody } from "../../financialAidProgrammes/FocusAreas/Modals/FocusAreaModalBody";
-import { makeFocusAreaValidationSchema } from "../../financialAidProgrammes/FocusAreas/FocusAreaValidationSchema";
-import { financialAidProgrammesRepository } from "../../financialAidProgrammes/FinancialAidProgrammesController";
-import { focusAreasRepository } from "../../financialAidProgrammes/FocusAreas/FocusAreasController";
 import { PersonModalBody } from "../../Persons/Modals/PersonModalBody";
 import { makePersonValidationSchema } from "../../Persons/Modals/PersonValidationSchema";
 import { ContractRangeModalBody } from "../../Admin/ContractRanges/Modals/ContractRangeModalBody";
@@ -55,28 +47,6 @@ export function CityInlineCreateDrawer({
             repository={repository}
             ModalBodyComponent={CityModalBody}
             makeValidationSchema={makeCityValidationSchema}
-            {...props}
-        />
-    );
-}
-
-export function FinancialAidProgrammeInlineCreateDrawer(props: DrawerBaseProps<FinancialAidProgrammeData>) {
-    return (
-        <InlineCreateDrawer<FinancialAidProgrammeData>
-            repository={financialAidProgrammesRepository}
-            ModalBodyComponent={FinancialAidProgrammeModalBody}
-            makeValidationSchema={makeFinancialAidProgrammeValidationSchema}
-            {...props}
-        />
-    );
-}
-
-export function FocusAreaInlineCreateDrawer(props: DrawerBaseProps<FocusAreaData>) {
-    return (
-        <InlineCreateDrawer<FocusAreaData>
-            repository={focusAreasRepository}
-            ModalBodyComponent={FocusAreaModalBody}
-            makeValidationSchema={makeFocusAreaValidationSchema}
             {...props}
         />
     );

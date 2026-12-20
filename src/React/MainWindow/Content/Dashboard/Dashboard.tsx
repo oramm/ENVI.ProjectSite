@@ -5,7 +5,6 @@ import MyData from "./MyData";
 import OffersCard from "./OffersCard";
 import MainSetup from "../../../MainSetupReact";
 import InvoicesCard from "./InvoicesCard";
-import ApplicationCallsCard from "./ApplicationCallsCard";
 import MilestonesCard from "./MilestonesCard";
 import CyberSecurityCard from "./CyberSecurityCard";
 import { SystemRoleName } from "../../../../../Typings/bussinesTypes";
@@ -42,15 +41,12 @@ export default function Dashboard() {
     return (
         <Row className="mx-3">
             <Col md={3} className="mb-3">
-                {/* Oferty i nabory to sprawy firmowe - widzą je tylko pracownicy ENVI. */}
+                {/* Oferty to sprawy firmowe - widzą je tylko pracownicy ENVI. */}
                 {MainSetup.STAFF_ROLES.includes(currentUser.systemRoleName) && (
                     <OffersCard className="mb-3 bg-white" />
                 )}
                 {["ADMIN", "ENVI_MANAGER"].includes(currentUser.systemRoleName) && (
                     <InvoicesCard className="mb-3 bg-white" />
-                )}
-                {MainSetup.STAFF_ROLES.includes(currentUser.systemRoleName) && (
-                    <ApplicationCallsCard className="mb-3 bg-white" />
                 )}
             </Col>
             <Col md={6} className="mb-3">

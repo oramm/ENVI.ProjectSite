@@ -54,7 +54,6 @@ src/
 ├── Persons/         - Person/Employee management
 ├── Entities/        - Business entities (companies, clients)
 ├── TasksGlobal/     - Cross-domain task management
-├── financialAidProgrammes/ - Financial aid, focus areas, needs
 ├── Erp/             - ERP integration (invoices)
 ├── Admin/           - Admin modules (Cities, ContractRanges, StaffMembers = accounts & permissions, Cars, AbsenceTypes, TypesTree, SkillsDictionary)
 ├── Offers/          - Offers and offer letters
