@@ -34,6 +34,24 @@ beforeEach(() => sessionStorage.clear());
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("Section – akordeon i wybór w drzewie", () => {
+    it.each([true, false])("akcja kamienia czeka na wynik odczytu rodzica – %s", async ok => {
+        let finish!: (value: boolean) => void;
+        const result = vi.fn();
+        function Action() {
+            const { refreshSectionsAfterMutation } = useFilterableTableContext();
+            return <button onClick={() => refreshSectionsAfterMutation().then(result)}>Przypnij</button>;
+        }
+        mount([], {
+            initialSections: [section(10, { title: <Action /> })],
+            onInvalidateSections: () => new Promise<boolean>(resolve => { finish = resolve; }),
+        });
+        click("Przypnij");
+        await waitFor(() => expect(finish).toBeDefined());
+        expect(result).not.toHaveBeenCalled();
+        finish(ok);
+        await waitFor(() => expect(result).toHaveBeenCalledExactlyOnceWith(ok));
+    });
+
     it.each([true, false])("initialExpanded=%s ustawia stan nagłówka", initialExpanded => {
         mount([], { initialSections: [section(10, { isInAccordion: true, initialExpanded })] });
         expect(accordion(10)).toHaveAttribute("aria-expanded", String(initialExpanded));

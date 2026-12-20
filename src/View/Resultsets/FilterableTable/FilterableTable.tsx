@@ -266,10 +266,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     }
 
     async function refreshSectionsFromHandlers(change?: TreeChange): Promise<boolean> {
-        if (onInvalidateSections) {
-            onInvalidateSections(change);
-            return true;
-        }
+        if (onInvalidateSections) return onInvalidateSections(change);
         const refresh = sectionsFilterHandlers?.onRefreshSections;
         if (!refresh || !requests.mounted) {
             return false;

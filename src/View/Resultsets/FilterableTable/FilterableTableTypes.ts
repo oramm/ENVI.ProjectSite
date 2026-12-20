@@ -33,8 +33,8 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     title?: string;
     showTableHeader?: boolean;
     emptyTreeContent?: React.ReactNode;
-    /** Ponowne pobranie drzewa zarządzanego przez rodzica po zmianie. */
-    onInvalidateSections?: (change?: TreeChange) => void;
+    /** true dopiero po odczycie aktualnego drzewa zarządzanego przez rodzica. */
+    onInvalidateSections?: (change?: TreeChange) => Promise<boolean>;
     initialSections?: SectionNode<DataItemType>[];
     tableStructure: RowStructure<DataItemType>[];
     repository: RepositoryReact<DataItemType>;
