@@ -53,20 +53,33 @@ export default function MyTasksTab() {
 
     // Drzewo zadań osoby (tylko gałęzie z jej zadaniami — filtr po stronie serwera).
     // Kontrakt i statusy z panelu filtrów doładowywane z serwera (jak w „Projekty i zadania").
+    async function fetchOwnerData() {
+        const condition: Record<string, unknown> = { _owner: selectedPerson };
+        if (filter._contract) condition._contract = filter._contract;
+        if (filter.statuses && filter.statuses.length)
+            condition.statuses = filter.statuses;
+        else condition.statusType = "active";
+        return (await scrumContractsWithChildrenRepository.loadItemsFromServerPOST(
+            [condition],
+            undefined,
+            { skipCache: true }
+        )) as ContractsWithChildren[];
+    }
+
+    async function fetchFullData() {
+        const orConditions = ownerData.map((c) => ({ contractId: c.contract.id, statusType: "active" }));
+        return (await scrumContractsWithChildrenRepository.loadItemsFromServerPOST(
+            orConditions,
+            undefined,
+            { skipCache: true }
+        )) as ContractsWithChildren[];
+    }
+
     useEffect(() => {
         if (!selectedPerson) return;
         async function load() {
             setLoading(true);
-            const condition: Record<string, unknown> = { _owner: selectedPerson };
-            if (filter._contract) condition._contract = filter._contract;
-            if (filter.statuses && filter.statuses.length)
-                condition.statuses = filter.statuses;
-            else condition.statusType = "active";
-            const result = (await scrumContractsWithChildrenRepository.loadItemsFromServerPOST(
-                [condition],
-                undefined,
-                { skipCache: true }
-            )) as ContractsWithChildren[];
+            const result = await fetchOwnerData();
             setOwnerData(result);
             setFullData([]); // unieważnij pełne drzewo poprzedniej osoby / filtra
             setExternalUpdate((n) => n + 1);
@@ -80,12 +93,7 @@ export default function MyTasksTab() {
         if (!fullTree || fullData.length > 0 || ownerData.length === 0) return;
         async function loadFull() {
             setLoading(true);
-            const orConditions = ownerData.map((c) => ({ contractId: c.contract.id, statusType: "active" }));
-            const result = (await scrumContractsWithChildrenRepository.loadItemsFromServerPOST(
-                orConditions,
-                undefined,
-                { skipCache: true }
-            )) as ContractsWithChildren[];
+            const result = await fetchFullData();
             setFullData(result);
             setExternalUpdate((n) => n + 1);
             setLoading(false);
@@ -93,26 +101,41 @@ export default function MyTasksTab() {
         loadFull();
     }, [fullTree, ownerData, fullData.length]);
 
+    const showsFullData = fullTree && fullData.length > 0;
     // nie pokazuj kontraktów zakończonych
-    const data = (fullTree && fullData.length > 0 ? fullData : ownerData).filter(
-        (c) => c.contract.status !== MainSetup.ContractStatuses.FINISHED
-    );
+    const visible = (source: ContractsWithChildren[]) =>
+        source.filter((c) => c.contract.status !== MainSetup.ContractStatuses.FINISHED);
+    const data = visible(showsFullData ? fullData : ownerData);
 
     // Zmiana filtrów musi wymusić odświeżenie sekcji w FilterableTable
     useEffect(() => {
         setExternalUpdate((n) => n + 1);
     }, [fullTree, onlyMine, hoursFilledOnly]);
 
+    function buildSections(source: ContractsWithChildren[]) {
+        return buildScrumTree(source, {
+            leavesRepository: scrumMyTasksRepository,
+            ownerId: onlyMine ? selfId : undefined,
+            hoursFilledOnly,
+            caseId: filterCaseId,
+        });
+    }
+
     const sections: SectionNode<Task>[] = useMemo(
-        () =>
-            buildScrumTree(data, {
-                leavesRepository: scrumMyTasksRepository,
-                ownerId: onlyMine ? selfId : undefined,
-                hoursFilledOnly,
-                caseId: filterCaseId,
-            }),
+        () => buildSections(data),
         [data, onlyMine, hoursFilledOnly, selfId, filterCaseId]
     );
+
+    // Po dodaniu, edycji lub usunięciu w drzewie struktura pochodzi z serwera (jak w „Projekty i zadania").
+    const sectionsFilterHandlers = {
+        onSubmitSections: async () => sections,
+        onResetSections: () => sections,
+        onRefreshSections: async () => {
+            const result = showsFullData ? await fetchFullData() : await fetchOwnerData();
+            (showsFullData ? setFullData : setOwnerData)(result);
+            return buildSections(visible(result));
+        },
+    };
 
     const tree = loading ? (
         <SpinnerBootstrap />
@@ -126,6 +149,7 @@ export default function MyTasksTab() {
             repository={scrumMyTasksRepository}
             EditButtonComponent={TaskEditModalButton}
             initialSections={sections}
+            sectionsFilterHandlers={sectionsFilterHandlers}
             snapshotMode="criteria-only"
             externalUpdate={externalUpdate}
             tableStructure={[
