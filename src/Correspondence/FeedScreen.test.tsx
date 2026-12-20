@@ -1,9 +1,10 @@
 import React from "react";
 import * as api from "./correspondenceApi";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, within, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MailAccessProvider } from "./MailAccess";
+import { MailboxStatus } from "../Mailboxes/MailboxStatus";
 import { FeedScreen } from "./FeedScreen";
 import { LettersMenu } from "./LettersMenu";
 import { dispatchApi } from "./dispatchApi";
@@ -140,6 +141,7 @@ it("Pisma zachowują dodawanie, odpowiedź, eksport i kopertę", async () => {
 function showRows(rows: unknown[], filter = "ATTENTION", item?: object) {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("/correspondenceFeed")
         ? { rows, nextCursor: null, myDraftCount: 0 }
+        : url.endsWith("/mailDispatches/85") ? { id: 85, state: "SENT", to: [], cc: [] }
         : url.endsWith("/mailDispatches/84") ? item
         : url.endsWith("/mailDispatches") && item ? [item]
         : url.endsWith("/status") ? { mailboxes: [] } : [])));
@@ -219,13 +221,16 @@ function deferred() {
 }
 
 const from = "Anna Nowak | Firma Projektowa <anna@example.org>";
-function renderMail(options: { page?: Promise<void>; save?: Promise<void>; failStatus?: boolean } = {}) {
+function renderMail(options: { page?: Promise<void>; save?: Promise<void>; draft?: Promise<void>; removeOlder?: boolean; failStatus?: boolean } = {}) {
     let statuses = 0;
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith("/correspondenceFeed")) {
             const query = JSON.parse(String(init?.body));
             calls.push(query);
             if (query.cursor) await options.page;
+            if (options.removeOlder && query.cursor && calls.length > 3) {
+                return Response.json({ rows: [], myDraftCount: 0, nextCursor: null });
+            }
             const row = { ...message, mail: { ...mail, from }, messagesInThread: 1,
                 delivery: { id: 8, state: "SENT", copyState: "OK" } };
             return Response.json({ rows: query.cursor ? [letter] : [row], myDraftCount: 0, nextCursor: query.cursor ? null : cursor });
@@ -235,6 +240,7 @@ function renderMail(options: { page?: Promise<void>; save?: Promise<void>; failS
             expect(JSON.parse(String(init?.body))).toEqual({});
             return Response.json({ mailboxes: [{ id: 5, canDispatch: true }] });
         }
+        if (url.endsWith("/mailDispatch")) { await options.draft; return Response.json({ id: 777 }); }
         if (url.endsWith("/sync")) return Response.json({ mailboxes: [], remaining: 0 });
         if (url.endsWith("/letter")) { await options.save; return Response.json({}); }
         if (url.includes("/correspondenceMessages/1201?")) return Response.json([{ ...mail, from, date, id: 1201,
@@ -285,8 +291,11 @@ it.each(["pobranie", "zapis"])("opóźnione %s z A nie zamyka B", async action =
     if (action === "pobranie") {
         expect(save).toHaveBeenCalledOnce();
         expect(calls[calls.length - 1]?.cursor).toEqual(cursor);
-    } else await waitFor(() => expect(calls).toHaveLength(4));
+    } else await waitFor(() => expect(calls).toHaveLength(5));
     expect(screen.getByRole("heading", { name: "Pismo K-1" })).toBeVisible();
+    expect(screen.getByText("Pokazano 2")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Otwórz pocztę pisma K-1" })).toHaveFocus());
 });
 
 it("pobranie zachowuje drugą stronę, wątek i drugi plik", async () => {
@@ -313,4 +322,98 @@ it("Odśwież po błędzie statusu przywraca odpowiedzi z pełnej listy skrzynek
     fireEvent.click(await screen.findByText("Mail"));
     expect(await screen.findByText("Odpowiedz")).toBeEnabled();
     expect(screen.getByText("Przekaż")).toBeEnabled();
+});
+
+it.each(["Odpowiedz", "Odpowiedz wszystkim", "Przekaż"])("spóźnione %s nie przejmuje B ani ponownie otwartego A", async action => {
+    for (const reopen of [false, true]) {
+        const pending = deferred();
+        const origin = window.location.hash;
+        calls.length = 0;
+        renderMail({ draft: pending.promise });
+        fireEvent.click(await screen.findByText("Pokaż starsze"));
+        await screen.findByText("Pokazano 2");
+        fireEvent.click(screen.getByText("Mail"));
+        fireEvent.click(await screen.findByText(action));
+        fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+        fireEvent.click(screen.getByText(reopen ? "Mail" : "Protokół"));
+        const title = await screen.findByRole("heading", { name: reopen ? "Mail · Termin wizji" : "Pismo K-1" });
+        await act(async () => pending.finish());
+        await waitFor(() => expect(calls.filter(q => q.filter === "DRAFTS")).toHaveLength(2));
+        expect(window.location.hash).toBe(origin);
+        expect(title).toBeVisible();
+        cleanup();
+    }
+});
+
+it.each([undefined, 0, 1])("zarządzanie skrzynką i link przy liczniku %s", async count => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ rows: [], myDraftCount: count })));
+    await act(async () => { render(<MailAccessProvider><MailboxStatus initialMailbox={{ id: 5, address: mail.from,
+        code: "PR", projectId: 1, contractId: null, statusCode: "ACTIVE", lastError: null,
+        agentCopyStatus: "SET", agentCopyLastError: null }} /></MailAccessProvider>); });
+    expect(screen.getByText("Zmień hasło")).toBeEnabled();
+    expect(!!screen.queryByText("Korespondencja")).toBe(count === 1);
+});
+
+it.each(["mail", "bez wysyłki", "koperta"])("OUT w wątku dwóch wiadomości — %s", async kind => {
+    const delivery = { id: 84, state: "TO_CLARIFY", copyState: "OK" };
+    const source = kind === "koperta" ? 12 : message.id;
+    const outgoing = { ...mail, direction: "OUT" };
+    vi.spyOn(api, "fetchThread").mockResolvedValue([
+        { ...outgoing, date, to: mail.from, id: source, body: "Tekst koperty", locations: [{ mailboxId: 5, folder: "Sent", direction: "OUT" }] },
+        { ...mail, date, to: mail.from, id: 55, subject: "Druga wiadomość", body: "Odpowiedź" },
+    ]);
+    showRows([kind === "koperta" ? { ...letter, envelope: { ...letter.envelope, direction: "OUT" }, delivery }
+        : { ...message, mail: outgoing, delivery: kind === "mail" ? delivery : undefined }],
+        kind === "bez wysyłki" ? "ALL" : "ATTENTION", { ...delivery, bodyText: "Tekst koperty", to: [], cc: [] });
+    fireEvent.click(await screen.findByRole("button", { name: /^Otwórz/ }));
+    await screen.findByText("Druga wiadomość");
+    const drawer = within(screen.getByRole("dialog"));
+    expect(drawer.getByText("Wychodząca")).toBeVisible();
+    expect(drawer.queryByText("Wysłana")).toBeNull();
+    if (kind !== "bez wysyłki") {
+        expect(await drawer.findByText("Szczegóły wysyłki")).toHaveAttribute("href", "/correspondence/dispatch/84");
+        expect(drawer.getByText("do wyjaśnienia")).toBeVisible();
+        expect(drawer.getByText("Kopia zapisana")).toBeVisible();
+    }
+    await waitFor(() => expect(drawer.getAllByText("Tekst koperty")).toHaveLength(1));
+    fireEvent.click(drawer.getByText("Druga wiadomość"));
+    const inputs = ["Przypisz pismo…", "Przypisz sprawę…"].flatMap(name => {
+        const fields = drawer.getAllByLabelText(name);
+        expect(fields).toHaveLength(2);
+        return fields;
+    });
+    expect(new Set(inputs.map(field => field.id)).size).toBe(4);
+    inputs[0].focus();
+    fireEvent.change(inputs[0], { target: { value: "K" } });
+    expect(inputs[0]).toHaveAccessibleName("Przypisz pismo…");
+});
+
+it("po wypadnięciu B z wyników Escape przenosi fokus do wyszukiwania", async () => {
+    const pending = deferred();
+    renderMail({ save: pending.promise, removeOlder: true });
+    fireEvent.click(await screen.findByText("Pokaż starsze"));
+    await screen.findByText("Pokazano 2");
+    fireEvent.click(screen.getByText("Mail"));
+    fireEvent.click(await screen.findByLabelText("Odepnij pismo P7"));
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    fireEvent.click(screen.getByText("Protokół"));
+    await act(async () => pending.finish());
+    await screen.findByText("Pokazano 1");
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+});
+
+it.each(["SENDING", "brak wątku", "inna próba", "szkic"])("osobna treść wysyłki — %s", async mode => {
+    const delivery = { id: mode === "inna próba" ? 85 : 84, state: mode === "SENDING" ? "SENDING" : "SENT", copyState: "OK" };
+    const bodyText = "Ta sama treść";
+    vi.spyOn(api, "fetchThread").mockResolvedValue(mode === "brak wątku" ? [] : [
+        { ...mail, id: 12, date, to: mail.from, body: bodyText },
+    ]);
+    showRows([{ ...letter, delivery }], "ALL", { ...delivery, id: 84, state: mode === "szkic" ? "DRAFT" : delivery.state,
+        bodyText, to: [], cc: [] });
+    fireEvent.click(await screen.findByRole("button", { name: /^Otwórz/ }));
+    await screen.findByText(mode === "szkic" ? "Otwórz szkic" : "Szczegóły wysyłki");
+    if (mode === "brak wątku") await screen.findByText(/Nie ma tej wiadomości/);
+    else await screen.findByText(bodyText, { selector: "pre" });
+    expect(screen.getAllByText(bodyText)).toHaveLength(mode === "brak wątku" ? 1 : 2);
 });

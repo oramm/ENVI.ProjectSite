@@ -5,6 +5,7 @@ import RepositoryReact from "../React/RepositoryReact";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, MailboxSyncStatus, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
 import { dispatchApi, dispatchError, dispatchPath, ReplyKind } from "./dispatchApi";
+import { useMailAccess } from "./MailAccess";
 import { RecordPicker } from "./RecordPicker";
 import { buildMailSrcDoc } from "./sanitizeMailHtml";
 import { PsAppearance, psStatusBase, psTone } from "../View/psAppearance";
@@ -17,12 +18,13 @@ const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFi
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction }: {
+export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody }: {
     mailboxes?: MailboxSyncStatus[];
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
-    /** "ps": status wiadomosci jako kapsulka (odebrana / wyslana / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
+    /** "ps": status wiadomosci jako kapsulka (odebrana / wychodzaca / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
     appearance?: PsAppearance;
     inMailDrawer?: boolean;
+    onThreadBody?: (id?: number) => void;
     /** kontekst folderu ATTENTION dla wiadomosci otwartej z listy (wazny tylko w wygladzie ps) */
     needsAction?: boolean;
 }) {
@@ -83,6 +85,11 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
         onChanged();
     }
 
+    useEffect(() => {
+        const source = thread?.find(item => item.id === messageId);
+        onThreadBody?.(source?.body || source?.html ? source.id : undefined);
+    }, [thread, messageId, onThreadBody]);
+
     if (error) return <Alert variant="warning">{error}</Alert>;
     if (!thread) return <div><Spinner animation="border" size="sm" /> Ładuję wiadomość…</div>;
     if (thread.length === 0) return <Alert variant="secondary">Nie ma tej wiadomości albo nie masz do niej dostępu.</Alert>;
@@ -90,7 +97,7 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
     const ordered = [...thread].sort((a, b) => b.date.localeCompare(a.date));
     return <div>
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
-        {ordered.map(message => <MessageCard key={message.id} message={message} open={message.id === messageId}
+        {ordered.map(message => <MessageCard key={`${messageId}:${message.id}`} message={message} open={message.id === messageId}
             single={inMailDrawer && ordered.length === 1 && message.id === messageId}
             canDispatch={!!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
             letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange}
@@ -118,17 +125,26 @@ function MessageCard({ message, single, open: initiallyOpen, letters, cases, vie
     const statusPills = appearance !== "ps" ? [] : [
         needsAction && ["attention", "Wymaga reakcji"],
         directions.size === 1 && directions.has("IN") && ["received", "Odebrana"],
-        directions.size === 1 && directions.has("OUT") && ["sent", "Wysłana"],
+        directions.size === 1 && directions.has("OUT") && ["neutral", "Wychodząca"],
     ].filter((item): item is [keyof typeof psTone, string] => !!item);
+
+    const { refresh } = useMailAccess();
+    const opening = useRef<object | null>(null);
+    React.useLayoutEffect(() => {
+        opening.current = {};
+        return () => { opening.current = null; };
+    }, [message.id, mailboxId]);
 
     async function reply(kind: ReplyKind) {
         if (!mailboxId || !available || busy) return;
         const origin = window.location.hash;
+        const token = opening.current;
         setBusy(true);
         setReplyError("");
         try {
             const draft = await dispatchApi.create({ sourceMailId: message.id, mailboxId, kind });
-            if (window.location.hash === origin) window.location.hash = dispatchPath(draft.id);
+            if (token && opening.current === token && window.location.hash === origin) window.location.hash = dispatchPath(draft.id);
+            else refresh();
         } catch (e) { setReplyError(dispatchError(e)); }
         finally { setBusy(false); }
     }

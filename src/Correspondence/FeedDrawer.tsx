@@ -14,7 +14,7 @@ export function formatTime(value?: string | null, dayOnly = false) {
     return new Date(value).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: dayOnly ? undefined : "short", timeZone: "Europe/Warsaw" });
 }
 
-function DispatchDetails({ id }: { id: number }) {
+function DispatchDetails({ id, inThread }: { id: number; inThread?: boolean }) {
     const [item, setItem] = useState<Dispatch>();
     const [error, setError] = useState("");
     useEffect(() => {
@@ -33,14 +33,17 @@ function DispatchDetails({ id }: { id: number }) {
         {!!item.cc.length && <div>DW: {item.cc.map(address => address.address).join(", ")}</div>}
         {item.letter && <div>Pismo {item.letter.number} · {item.letter.description}</div>}
         {item.repliesToLetter && <div>Odpowiedź na pismo {item.repliesToLetter.number}</div>}
-        <p className="tw-whitespace-pre-wrap">{item.bodyText}</p>
+        {(!inThread || item.state === "DRAFT" || item.state === "SENDING") && <p className="tw-whitespace-pre-wrap">{item.bodyText}</p>}
         <Link to={dispatchPath(id)}>{item.state === "DRAFT" ? "Otwórz szkic" : "Szczegóły wysyłki"}</Link>
     </section>;
 }
 
-function LetterDetails({ row }: { row: LetterRow }) {
+function LetterDetails({ row, threadBody }: { row: LetterRow; threadBody?: number }) {
     const delivery = rowDelivery(row);
     const status = visibleLetterStatus(row);
+    // Przy SENDING serwer może zestawić nową próbę ze starszą kopertą.
+    const inThread = threadBody !== undefined && threadBody === row.envelope?.id && delivery?.state !== "SENDING"
+        ? delivery?.id : undefined;
     const [ids, setIds] = useState<number[]>();
     const [error, setError] = useState("");
     useEffect(() => {
@@ -57,7 +60,7 @@ function LetterDetails({ row }: { row: LetterRow }) {
         {error && <p role="alert">{error}</p>}
         {!ids && !error && <p role="status">Sprawdzam wysyłki…</p>}
         {ids?.length === 0 && !delivery && !row.draft && <p>Brak dostępnych wysyłek z PS.</p>}
-        {[...new Set([...(delivery ? [delivery.id] : []), ...(ids ?? []), ...(row.draft ? [row.draft.id] : [])])].map(id => <DispatchDetails key={id} id={id} />)}
+        {[...new Set([...(delivery ? [delivery.id] : []), ...(ids ?? []), ...(row.draft ? [row.draft.id] : [])])].map(id => <DispatchDetails key={id} id={id} inThread={id === inThread} />)}
     </>;
 }
 
@@ -65,6 +68,7 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
     row: FeedRow; boxes: MailboxSyncStatus[]; needsAction?: boolean; close: () => void; onChanged: () => void;
 }) {
     const delivery = rowDelivery(row);
+    const [threadBody, setThreadBody] = useState<number>();
     const mail = row.kind === "mail" ? { id: row.id, ...row.mail } : row.kind === "letter" ? row.envelope : undefined;
     const title = row.kind === "letter" ? "Pismo " + (row.letter.number ?? "bez numeru") :
         row.kind === "mail" ? "Mail · " + (row.mail.subject || "(bez tematu)") : row.dispatch.state === "DRAFT" ? "Szkic" : "Wysyłka";
@@ -75,7 +79,7 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
         </Offcanvas.Header>
         <Offcanvas.Body>
             {row.kind !== "mail" && <p>{delivery?.state === "SENDING" && "Przejęto do wysyłki · "}{formatTime(row.date, row.kind === "letter" && !mail && !delivery)}</p>}
-            {row.kind === "letter" && <LetterDetails row={row} />}
+            {row.kind === "letter" && <LetterDetails row={row} threadBody={threadBody} />}
             {row.kind === "dispatch" && delivery && <DispatchDetails id={delivery.id} />}
             {row.kind === "mail" && delivery && <div className="tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-12">
                 <DeliveryBadges delivery={delivery} />
@@ -83,7 +87,7 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
             </div>}
             {mail && <>
                 {row.kind === "letter" && <h3 className="tw-text-base tw-mt-ps-16">Wiadomość i odpowiedzi</h3>}
-                <MessageView messageId={mail.id} viewedMailboxId={mail.mailboxId} mailboxes={boxes}
+                <MessageView onThreadBody={row.kind === "letter" ? setThreadBody : undefined} messageId={mail.id} viewedMailboxId={mail.mailboxId} mailboxes={boxes}
                     appearance="ps" inMailDrawer={row.kind === "mail"} needsAction={needsAction} onChanged={onChanged} />
             </>}
         </Offcanvas.Body>

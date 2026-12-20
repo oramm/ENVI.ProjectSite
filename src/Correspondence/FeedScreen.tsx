@@ -107,12 +107,15 @@ function Feed({ filter }: { filter: FeedFilter }) {
     const [boxes, setBoxes] = useState<MailboxSyncStatus[]>([]);
     const [selected, select] = useState<{ row: FeedRow }>();
     const results = useRef<HTMLDivElement>(null);
+    const search = useRef<HTMLInputElement>(null);
+    const loadedPages = useRef(1);
     const returnKey = useRef<string>();
     useEffect(() => {
         if (selected) returnKey.current = selected.row.key;
         else if (returnKey.current) {
             const buttons = results.current?.querySelectorAll<HTMLButtonElement>("button[data-row-key]");
-            if (buttons) Array.from(buttons).find(button => button.dataset.rowKey === returnKey.current)?.focus();
+            const target = buttons && Array.from(buttons).find(button => button.dataset.rowKey === returnKey.current);
+            (target ?? search.current)?.focus();
             returnKey.current = undefined;
         }
     }, [selected]);
@@ -133,6 +136,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
     }, [statusRevision]);
     useEffect(() => {
         if (previousFilter.current !== filter || previousCriteria.current !== criteria) {
+            loadedPages.current = 1;
             previousFilter.current = filter;
             previousCriteria.current = criteria;
             select(undefined);
@@ -143,8 +147,26 @@ function Feed({ filter }: { filter: FeedFilter }) {
         const { signal } = controller;
         setBusy(true);
         setError("");
-        fetchFeed({ filter, ...criteria, cursor }, signal).then(result => {
+        async function readPages() {
+            const count = cursor ? 1 : loadedPages.current;
+            let result = await fetchFeed({ filter, ...criteria, cursor }, signal);
+            const rows = [...result.rows];
+            let pages = 1;
+            while (!signal.aborted && pages < count && result.nextCursor) {
+                result = await fetchFeed({ filter, ...criteria, cursor: result.nextCursor }, signal);
+                rows.push(...result.rows);
+                pages++;
+            }
+            return { ...result, rows, pages };
+        }
+        readPages().then(result => {
             if (signal.aborted) return;
+            loadedPages.current = cursor ? loadedPages.current + 1 : result.pages;
+            const focused = document.activeElement as HTMLElement | null;
+            const key = focused?.dataset.rowKey;
+            if (!cursor && key && results.current?.contains(focused) && !result.rows.some(row => row.key === key)) {
+                search.current?.focus();
+            }
             report(result.myDraftCount);
             setPage(p => {
                 const rows = new Map((cursor ? p.rows : []).map(row => [row.key, row]));
@@ -180,7 +202,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
                 setCriteria({ searchText: value("searchText"), projectOurId: value("projectOurId"),
                     contractId: Number(value("contractId")) || undefined, caseId: Number(value("caseId")) || undefined });
             }}>
-                <input type="search" name="searchText" maxLength={200} autoComplete="off" aria-label="Szukaj pism i maili" placeholder="Numer pisma, temat, nadawca lub treść…" />
+                <input ref={search} type="search" name="searchText" maxLength={200} autoComplete="off" aria-label="Szukaj pism i maili" placeholder="Numer pisma, temat, nadawca lub treść…" />
                 <button className={psButtonClass("primary")}>Szukaj</button>
                 <button type="button" className={psButtonClass("outline-primary")} disabled={syncing}
                     onClick={() => void synchronize()}>{syncing ? "Odświeżam…" : "Odśwież"}</button>
