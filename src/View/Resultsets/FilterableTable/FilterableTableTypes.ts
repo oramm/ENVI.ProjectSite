@@ -72,7 +72,7 @@ export type FilterableTableSnapShot<DataItemType extends RepositoryDataItem = Re
 };
 
 export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> = {
-    requests?: { sequence: number; stopSpinner: () => void };
+    requests?: { sequence: number; dataVersion: number; stopSpinner: () => void };
     onSearchPending?: (pending: boolean) => void;
     scope?: string;
     initialCriteria?: FieldValues;

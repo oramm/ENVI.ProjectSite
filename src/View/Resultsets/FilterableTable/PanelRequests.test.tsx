@@ -6,6 +6,7 @@ import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import { useFormContext } from "../../Modals/FormContext";
 import { ProjectSelector } from "../../Modals/CommonFormComponents/BussinesObjectSelectors";
 import { isolateRepositories, items, mount, repository, snapshot } from "./tests/table";
+import { confirmDelete } from "./tests/actions";
 import { FilterPanel } from "./FilterPanel";
 import { FilterableTableContext } from "./FilterableTableContext";
 import { skillsDictionaryRepository as skills } from "../../../Admin/SkillsDictionary/SkillsDictionaryController";
@@ -108,6 +109,55 @@ it.each([items(2), []].map(rows => ({ rows })))("dane rodzica $rows unieważniaj
     expect(snapshot().storedObjects).toEqual(rows);
     expect(screen.queryByText("Wpis 1")).toBeNull();
     expect(spinner).toBeNull();
+});
+
+it.each(["PUT", "DELETE"])("spóźniony POST po %s powtarza wyszukanie i zachowuje wybór B", async method => {
+    const edited = { id: 1, name: "Po zapisie" };
+    const saved = method === "PUT" ? [edited, ...items(2)] : items(2);
+    const order: string[] = [];
+    let finishRead!: () => void;
+    let finishWrite!: () => void;
+    const write = new Promise<void>(resolve => { finishWrite = resolve; });
+    const read = new Promise<void>(resolve => { finishRead = resolve; });
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
+        order.push(options.method!);
+        if (options.method === "PUT") {
+            await write;
+            return edited;
+        }
+        if (order.length > 1) return [...saved, ...items(3)];
+        await read;
+        return items(1, 2);
+    });
+    vi.stubGlobal("fetch", vi.fn(async (_url, options) => {
+        order.push(options.method);
+        await write;
+        return Response.json({});
+    }));
+    const { repo } = mount(items(1, 2), {
+        FilterBodyComponent: Fields,
+        EditButtonComponent: ({ modalProps }) => <button onClick={async () => {
+            const result = await modalProps.repository!.editItem(edited);
+            modalProps.onEdit(result);
+        }}>Zapisz A</button>,
+    });
+    search("fraza");
+    await waitFor(() => expect(order).toEqual(["POST"]));
+    fireEvent.click(screen.getByText("Wpis 1"));
+    if (method === "PUT") fireEvent.click(screen.getByText("Zapisz A"));
+    else await confirmDelete();
+    await waitFor(() => expect(order).toEqual(["POST", method]));
+    fireEvent.click(screen.getByText("Wpis 2"));
+    await act(async () => finishWrite());
+    expect(repo.items).toEqual(saved);
+    expect(repo.currentItems).toEqual(items(2));
+    await act(async () => finishRead());
+    expect(screen.queryByText("Wpis 1")).toBeNull();
+    expect(order).toEqual(["POST", method, "POST"]);
+    expect(transport.mock.calls[transport.mock.calls.length - 1][1].body).toBe(transport.mock.calls[0][1].body);
+    expect(repo.items).toEqual([...saved, ...items(3)]);
+    expect(repo.currentItems).toEqual(items(2));
+    expect(snapshot()).toMatchObject({ criteria: { text: "fraza" }, activeRowId: 2, storedObjects: repo.items });
 });
 
 it("spinner i publikacja wyników nie renderują ponownie pól z podpowiedziami", async () => {

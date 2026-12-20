@@ -178,7 +178,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         return save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
     }
 
-    const [requests] = useState(() => ({ sequence: 0, mounted: false, stopSpinner: () => {} }));
+    const [requests] = useState(() => ({ sequence: 0, dataVersion: 0, mounted: false, stopSpinner: () => {} }));
     useLayoutEffect(() => {
         requests.mounted = true;
         return () => { requests.mounted = false; };
@@ -229,6 +229,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     // Zapis może zakończyć się po zmianie wyboru lub odmontowaniu tabeli.
     const publishFlat = React.useCallback(() => {
         if (!requests.mounted) return;
+        ++requests.dataVersion;
         const selected = repository.items.find(item => item.id === snapshot.current.activeRowId);
         repository.currentItems = selected ? [selected] : [];
         const activeRowId = selected?.id ?? 0;

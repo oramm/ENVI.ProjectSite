@@ -53,7 +53,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     const snapshotName = `filtersableTableSnapshot_${id}`;
     const effectiveFixedCriteria = fixedCriteria ?? EMPTY_FIXED_CRITERIA;
     const scopeKey = useDataScope({ repository, fixedCriteria }, scope);
-    const requests = useMemo(() => sharedRequests ?? { sequence: 0, stopSpinner: () => {} },
+    const requests = useMemo(() => sharedRequests ?? { sequence: 0, dataVersion: 0, stopSpinner: () => {} },
         [sharedRequests, id, repository, scopeKey]);
     const active = useRef<typeof requests | null>(null);
     useLayoutEffect(() => {
@@ -127,8 +127,14 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
                 const mail = repository instanceof CorrespondenceRepository;
                 const condition = mail ? normalizeCriteria(criteria) : criteria;
                 if (mail) repository.lastCriteria = condition;
-                const rows = await repository.fetchItemsFromServerPOST([condition]);
-                if (!current()) return;
+                // Zapis w trakcie odczytu unieważnia wynik, ale nie kryteria tego wyszukania.
+                let rows: DataItemType[];
+                let version: number;
+                do {
+                    version = requests.dataVersion;
+                    rows = await repository.fetchItemsFromServerPOST([condition]);
+                    if (!current()) return;
+                } while (version !== requests.dataVersion);
                 if (!saveSnapshot) repository.publishItems(rows, mail);
                 setObjects(rows);
                 saveSnapshotToStorage(criteria, rows, !mail);
