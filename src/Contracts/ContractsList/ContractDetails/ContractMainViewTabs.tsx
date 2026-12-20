@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { Tab, Tabs } from "react-bootstrap";
-import { useLocation, useParams } from "react-router-dom";
+import React, { useEffect, useLayoutEffect, useState } from "react";
+import { Alert, Tab, Tabs } from "react-bootstrap";
+import { useParams } from "react-router-dom";
 import { OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpinnerBootstrap } from "../../../View/Resultsets/CommonComponents";
@@ -14,54 +14,69 @@ import Meetings from "./Meetings/Meetings";
 import Tasks from "./Tasks/Tasks";
 
 export function ContractMainViewTabs() {
-    const location = useLocation();
-    const contractsRepository = createContractRepository();
+    const { id } = useParams();
+    if (!id) throw new Error("Nie znaleziono id w adresie url");
+    return <ContractTabs key={id} id={id} />;
+}
 
-    const [contract, setContract] = useState(undefined as OurContract | OtherContract | undefined);
-    let { id } = useParams();
+type Contract = OurContract | OtherContract;
 
-    useEffect(() => {
-        console.log(`ContractMainViewTabs: useEffect(() => { id: ${contract?.id}`);
-    }, [contract]);
-
-    useEffect(() => {
-        async function fetchData() {
-            if (!id) throw new Error("Nie znaleziono id w adresie url");
-            const contractData = (await contractsRepository.loadItemsFromServerPOST([{ id }]))[0];
-            setContract(contractData);
-            initContractRepository(contractData);
-            const idNumber = Number(id);
-            const titleCOntractLabel = "ourId" in contractData ? contractData.ourId : contractData.number;
-            document.title = `Umowa ${titleCOntractLabel || idNumber}`;
-        }
-
-        fetchData();
-    }, []);
-
-    function createContractRepository() {
-        // ✅ Lokalne repository dla szczegółów - nie koliduje z głównym "contracts"
-        const repository = new RepositoryReact<OurContract | OtherContract>({
+/** Repozytorium szczegółów jednej umowy: zapis przechodzi tylko dla ID z adresu. */
+class ContractDetailsRepository extends RepositoryReact<Contract> {
+    constructor(private readonly contractId: number) {
+        super({
+            name: "contractDetails_temp",
             actionRoutes: {
                 getRoute: "contracts",
                 addNewRoute: "contractReact",
                 editRoute: "contract",
                 deleteRoute: "contract",
             },
-            name: "contractDetails_temp",
         });
-        let repositoryDataFromRoute = location?.state?.repository as RepositoryReact<OurContract | OtherContract>;
-        if (repositoryDataFromRoute) {
-            repository.items = repositoryDataFromRoute.items;
-            repository.currentItems = repositoryDataFromRoute.currentItems;
-        }
-        return repository;
     }
 
-    function initContractRepository(contractData: OurContract | OtherContract) {
-        if (!contractsRepository.currentItems.find((c) => c.id === contractData.id))
-            contractsRepository.items.push(contractData);
-        contractsRepository.addToCurrentItems(contractData.id);
+    override async editItem(...args: Parameters<RepositoryReact<Contract>["editItem"]>) {
+        const [item] = args;
+        const id = item instanceof FormData ? Number(item.get("id")) : item.id;
+        if (id !== this.contractId || this.currentItems[0]?.id !== this.contractId)
+            throw new Error("Niezgodne ID umowy. Odśwież szczegóły przed zapisem.");
+        return super.editItem(...args);
     }
+}
+
+function ContractTabs({ id }: { id: string }) {
+    // Jedna instancja na czas życia szczegółów; nie przejmuje wyboru ze stanu nawigacji.
+    const [contractsRepository] = useState(() => new ContractDetailsRepository(Number(id)));
+    const [contract, setContract] = useState<Contract>();
+    const [missing, setMissing] = useState(false);
+
+    useLayoutEffect(() => {
+        if (!contract || contract.id !== Number(id)) return;
+        contractsRepository.items = [contract];
+        contractsRepository.currentItems = [contract];
+    }, [contract, contractsRepository, id]);
+
+    useEffect(() => {
+        let active = true;
+        async function fetchData() {
+            const rows: Contract[] = await contractsRepository.loadItemsFromServerPOST([{ id }]);
+            if (!active) return;
+            const contractData = rows.find((row) => row.id === Number(id));
+            if (!contractData) {
+                setMissing(true);
+                return;
+            }
+            setContract(contractData);
+            const label = "ourId" in contractData ? contractData.ourId : contractData.number;
+            document.title = `Umowa ${label || id}`;
+        }
+
+        fetchData();
+        return () => { active = false; };
+    }, [id, contractsRepository]);
+
+    if (missing || (contract && contract.id !== Number(id)))
+        return <Alert variant="danger">Nie znaleziono umowy o podanym ID.</Alert>;
 
     if (!contract) {
         return (
