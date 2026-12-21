@@ -254,7 +254,7 @@ function renderMail(options: { page?: Promise<void>; save?: Promise<void>; draft
         if (url.endsWith("/letter")) { await options.save; return Response.json({}); }
         if (url.includes("/correspondenceMessages/1201?")) return Response.json([{ ...mail, from, date, id: 1201,
             locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }],
-            body: "Pierwsza treść", _letters: [{ id: 7, number: "P7" }],
+            replyFrom: { mailboxId: 5, address: "a@test.pl" }, body: "Pierwsza treść", _letters: [{ id: 7, number: "P7" }],
             attachments: ["a", "b"].map(part => ({ filename: part, part, size: 12, contentType: "text/plain" })) }]);
         if (url.endsWith("/mailDispatches/8")) return Response.json({ id: 8, attempt: 1, incomingMailId: 1201, state: "SENT", bodyText: "Pierwsza treść", to: [], cc: [] });
         return Response.json([]);
@@ -627,41 +627,44 @@ it.each(["mail", "letter"])("nowa próba tego samego zlecenia nie zastępuje kop
 
 it.each([true, false])("kopie OUT w A i IN w B, widok wysyłki %s", async sent => {
     const delivery = { id: 84, attempt: 1, mailboxId: 5, state: "SENT", copyState: "OK" };
-    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id: message.id, date, to: mail.from, body: "Tekst",
+    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id: message.id, date, to: mail.from, body: "Tekst", replyFrom: { mailboxId: 5, address: "a@test.pl" },
         locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }, { mailboxId: 6, direction: "IN", folder: "Inbox" }] }]);
     const create = vi.spyOn(dispatchApi, "create").mockRejectedValue({ status: 409 });
     showRows([{ ...message, mail: { ...mail, mailboxId: 6 }, delivery: sent ? delivery : undefined }], "ALL",
         { ...delivery, incomingMailId: message.id }, [5, 6].map(id => ({ id, canDispatch: true })));
     fireEvent.click(await screen.findByText("Mail"));
     fireEvent.click(await screen.findByRole("button", { name: "Odpowiedz" }));
-    expect(create).toHaveBeenCalledWith({ sourceMailId: message.id, mailboxId: sent ? 5 : 6, kind: "REPLY",
-        expectedDirection: sent ? "OUT" : undefined });
+    expect(create).toHaveBeenCalledWith({ sourceMailId: message.id, mailboxId: 5, kind: "REPLY" });
 });
 
-it.each([["Odpowiedz", "REPLY"], ["Odpowiedz wszystkim", "REPLY_ALL"], ["Przekaż", "FORWARD"]])(
-    "wysyłka w A i starsza karta w B — %s", async (action, kind) => {
+it.each([
+    ["Odpowiedz", "REPLY", 5, true], ["Odpowiedz wszystkim", "REPLY_ALL", 5, true], ["Przekaż", "FORWARD", 5, true],
+    ["Odpowiedz", "REPLY", 6, true], ["Odpowiedz wszystkim", "REPLY_ALL", 6, true], ["Przekaż", "FORWARD", 6, true],
+    ["Odpowiedz", "REPLY", 6, false], ["Odpowiedz wszystkim", "REPLY_ALL", 6, false], ["Przekaż", "FORWARD", 6, false],
+] as const)("starsza karta — %s (%s) ze skrzynki %i, dodatkowa OUT w A: %s", async (action, kind, mailboxId, hasOut) => {
     const delivery = { id: 84, attempt: 1, mailboxId: 5, state: "SENT", copyState: "OK" };
     vi.spyOn(api, "fetchThread").mockResolvedValue([
-        { ...mail, id: message.id, date, to: mail.from, body: "Tekst",
+        { ...mail, id: message.id, date, to: mail.from, body: "Tekst", replyFrom: { mailboxId: 5, address: "a@test.pl" },
             locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }, { mailboxId: 6, direction: "IN", folder: "Inbox" }] },
-        { ...mail, id: 55, subject: "Starsza karta", date, to: mail.from, body: "Wcześniej",
-            locations: [{ mailboxId: 6, direction: "IN", folder: "Inbox" }] },
+        { ...mail, id: 55, subject: "Starsza karta", date, to: mail.from, body: "Wcześniej", replyFrom: { mailboxId, address: mailboxId === 5 ? "a@test.pl" : "b@test.pl" },
+            locations: [...(hasOut ? [{ mailboxId: 5, direction: "OUT" as const, folder: "Sent" }] : []),
+                { mailboxId: 6, direction: "IN", folder: "Inbox" }] },
     ]);
-    const create = vi.spyOn(dispatchApi, "create").mockRejectedValue(Object.assign(new Error("Brak kopii w Wysłanych. Odśwież widok."), { status: 409 }));
+    const create = vi.spyOn(dispatchApi, "create").mockRejectedValue(Object.assign(new Error("Wiadomość zmieniła się. Odśwież widok."), { status: 409 }));
     showRows([{ ...message, mail: { ...mail, mailboxId: 6 }, delivery }], "ALL",
         { ...delivery, incomingMailId: message.id }, [5, 6].map(id => ({ id, canDispatch: true })));
     fireEvent.click(await screen.findByText("Mail"));
     if (kind !== "FORWARD") {
         fireEvent.click(await screen.findByRole("button", { name: action }));
         expect(await screen.findByText(/Odśwież widok/)).toBeVisible();
-        expect(create).toHaveBeenCalledWith({ sourceMailId: message.id, mailboxId: 5, kind, expectedDirection: "OUT" });
+        expect(create).toHaveBeenCalledWith({ sourceMailId: message.id, mailboxId: 5, kind });
     }
     const older = await screen.findByText("Starsza karta");
     fireEvent.click(older);
     const button = within(older.closest(".card") as HTMLElement).getByRole("button", { name: action });
     expect(button).toBeEnabled();
     fireEvent.click(button);
-    expect(create).toHaveBeenLastCalledWith({ sourceMailId: 55, mailboxId: 6, kind });
+    expect(create).toHaveBeenLastCalledWith({ sourceMailId: 55, mailboxId, kind });
     await waitFor(() => expect(button).toBeEnabled());
 });
 

@@ -145,7 +145,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                     </Col>
                     <Col xs={12} lg={7}>
                         {selected ? <MessageView messageId={selected.id} scope={selected._mailbox} viewedMailboxId={scope.mailboxId}
-                            mailboxes={boxes} onChanged={() => setRefreshKey(key => key + 1)} />
+                            onChanged={() => setRefreshKey(key => key + 1)} />
                             : <p className="text-muted">Wybierz wiadomość z listy.</p>}
                     </Col>
                 </Row>}

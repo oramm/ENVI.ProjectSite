@@ -28,8 +28,7 @@ export function SentActions({ item, allowed }: { item: Dispatch; allowed?: boole
         setBusy(true);
         setError("");
         try {
-            const result = await dispatchApi.create({ sourceMailId: incomingMailId, mailboxId, kind,
-                expectedDirection: kind === "FORWARD" ? undefined : "OUT" });
+            const result = await dispatchApi.create({ sourceMailId: incomingMailId, mailboxId, kind });
             if (active.current && origin === window.location.hash) window.location.hash = dispatchPath(result.id);
             else refresh();
         } catch (e) { setError(dispatchError(e)); }

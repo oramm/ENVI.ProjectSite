@@ -107,7 +107,7 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
                 {row.kind === "mail" && row.hiddenAt && <p>{row.hiddenByName && <>Ukrył(a): {row.hiddenByName}, </>}{formatTime(row.hiddenAt)}</p>}
                 <MessageView deliveryAt={delivery?.state === "SENDING" ? undefined : delivery?.sentAt}
                     onThreadBody={row.kind === "letter" ? setThreadBody : undefined} messageId={mail.id} viewedMailboxId={delivery?.state !== "SENDING" ? delivery?.mailboxId ?? mail.mailboxId : mail.mailboxId}
-                    threadMailboxId={mail.mailboxId} requireOutgoing={!!delivery && delivery.state !== "SENDING"} mailboxes={boxes}
+                    olderCardMailboxId={delivery && delivery.state !== "SENDING" ? mail.mailboxId : undefined}
                     appearance="ps" inMailDrawer={row.kind === "mail"} needsAction={needsAction} onChanged={onChanged} />
             </>}
         </Offcanvas.Body>

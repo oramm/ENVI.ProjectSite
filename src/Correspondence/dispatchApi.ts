@@ -77,7 +77,7 @@ export type DraftChanges = TextChanges & {
 };
 export type Resolution = { action: "BACK_TO_DRAFT"; confirmPossibleDuplicate?: true } | { action: "RESEND"; confirmPossibleDuplicate: true }
     | { action: "CONFIRM_SENT"; basis: string; sentAt: string };
-type NewDispatch = { letterId: number } | { sourceMailId: number; mailboxId: number; kind: ReplyKind; expectedDirection?: "OUT" };
+type NewDispatch = { letterId: number } | { sourceMailId: number; mailboxId: number; kind: ReplyKind };
 
 export const stateLabel = { DRAFT: "szkic", SENDING: "wysyła się", SENT: "wysłana", TO_CLARIFY: "wymaga wyjaśnienia" };
 export const dispatchPath = (id: number) => `/correspondence/dispatch/${id}`;

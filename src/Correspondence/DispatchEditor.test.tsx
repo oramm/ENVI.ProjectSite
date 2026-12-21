@@ -89,17 +89,17 @@ describe("DispatchEditor", () => {
         expect(screen.getByLabelText("Temat")).toHaveValue("Pismo");
     });
 
-    it.each(["Odpowiedz", "Odpowiedz wszystkim"])("SENT bez OUT — %s pozostawia szczegóły i prosi o odświeżenie", async action => {
+    it.each(["Odpowiedz", "Odpowiedz wszystkim"])("SENT bez aktywnej kopii — %s pozostawia szczegóły i prosi o odświeżenie", async action => {
         answer({ ...draft, state: "SENT", incomingMailId: 31 });
         answer({ mailboxes: [{ id: 7, canDispatch: true }] });
         await act(async () => { render(<MemoryRouter initialEntries={["/correspondence/dispatch/8"]}>
             <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
         </MemoryRouter>); });
-        answer({ errorMessage: "Brak kopii w Wysłanych. Odśwież widok." }, 409);
+        answer({ errorMessage: "Wiadomość zmieniła się. Odśwież widok." }, 409);
         const origin = window.location.hash;
         await click(action);
         expect(payload(2)).toEqual({ kind: action === "Odpowiedz" ? "REPLY" : "REPLY_ALL",
-            mailboxId: 7, sourceMailId: 31, expectedDirection: "OUT" });
+            mailboxId: 7, sourceMailId: 31 });
         expect(screen.getByText(/Odśwież widok/)).toBeVisible();
         expect(window.location.hash).toBe(origin);
     });
@@ -113,7 +113,7 @@ describe("DispatchEditor", () => {
         </MemoryRouter>); });
         answer(reply);
         await click("Odpowiedz");
-        expect(payload(2)).toEqual({ kind: "REPLY", mailboxId: 7, sourceMailId: 31, expectedDirection: "OUT" });
+        expect(payload(2)).toEqual({ kind: "REPLY", mailboxId: 7, sourceMailId: 31 });
         expect(window.location.hash).toBe("#/correspondence/dispatch/9");
         answer(reply);
         answer(catalog);

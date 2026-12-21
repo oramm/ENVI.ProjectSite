@@ -1313,6 +1313,7 @@ export interface MailMessageMailbox {
 }
 
 export interface MailSentMatch {
+    mailboxId: number;
     level: "HIGH" | "LOW" | "CONFLICT" | "NONE";
     letterId?: number;
     letterNumber?: string | number;
@@ -1349,6 +1350,7 @@ export interface MailMessageData extends RepositoryDataItem {
 
 /** Wiadomość w wątku (`GET /correspondenceMessages/:id`). */
 export interface MailThreadMessage extends MailMessageData {
+    replyFrom?: { mailboxId: number; address: string } | null;
     hidden?: boolean;
     canHide?: boolean;
     body?: string | null;

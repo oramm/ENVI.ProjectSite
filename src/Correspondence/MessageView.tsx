@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Card, Spinner } from "react-bootstrap";
 import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
 import RepositoryReact from "../React/RepositoryReact";
 import { AttachmentPreview } from "./AttachmentPreview";
-import { setMessageHidden, attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, MailboxSyncStatus, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
+import { setMessageHidden, attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
 import { dispatchApi, dispatchError, dispatchPath, ReplyKind } from "./dispatchApi";
 import { useMailAccess } from "./MailAccess";
 import { RecordPicker } from "./RecordPicker";
@@ -17,11 +17,9 @@ const formatDate = (value: string) => new Date(value).toLocaleString("pl-PL", { 
 const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} kB`);
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
-/** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, deliveryAt, threadMailboxId, requireOutgoing }: {
-    threadMailboxId?: number;
-    requireOutgoing?: boolean;
-    mailboxes?: MailboxSyncStatus[];
+/** `viewedMailboxId`: skrzynka wybrana na ekranie; pomaga wybrać kopię do propozycji pisma. */
+export function MessageView({ messageId, scope, viewedMailboxId, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, deliveryAt, olderCardMailboxId }: {
+    olderCardMailboxId?: number;
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
     /** "ps": status wiadomosci jako kapsulka (odebrana / wychodzaca / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
     appearance?: PsAppearance;
@@ -101,25 +99,23 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
     return <div>
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
         {ordered.map(message => {
-            const outgoing = !!requireOutgoing && message.id === messageId;
-            const mailboxId = requireOutgoing && !outgoing
-                ? [threadMailboxId, message._mailbox?.id].find(id => message.locations?.some(l => !l.deletedAt && l.mailboxId === id))
-                    ?? message.locations?.find(l => !l.deletedAt)?.mailboxId ?? threadMailboxId
+            // Kontekst kapsułki kierunku starszej karty, niezależny od skrzynki odpowiedzi.
+            const mailboxId = olderCardMailboxId && message.id !== messageId
+                ? [olderCardMailboxId, message._mailbox?.id].find(id => message.locations?.some(l => !l.deletedAt && l.mailboxId === id))
+                    ?? message.locations?.find(l => !l.deletedAt)?.mailboxId ?? olderCardMailboxId
                 : viewedMailboxId;
-            return <MessageCard outgoing={outgoing} key={`${messageId}:${message.id}`} message={message.id === messageId && deliveryAt ? { ...message, date: deliveryAt } : message} open={message.id === messageId}
+            return <MessageCard key={`${messageId}:${message.id}`} message={message.id === messageId && deliveryAt ? { ...message, date: deliveryAt } : message} open={message.id === messageId}
             visibility={message.hidden ? "restore" : message.canHide ? "hide" : undefined}
             single={inMailDrawer && ordered.length === 1 && message.id === messageId}
-            canDispatch={(!outgoing || !!message.locations?.some(l =>
-                l.mailboxId === mailboxId && !l.deletedAt && l.direction === "OUT")) && !!mailboxes?.some(box => box.id === (mailboxId ?? message._mailbox?.id) && box.canDispatch)}
             letters={letters} cases={cases} viewedMailboxId={mailboxId} onChanged={afterChange}
             appearance={appearance} needsAction={needsAction && message.id === messageId} />;
         })}
     </div>;
 }
 
-function MessageCard({ outgoing, message, single, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged, appearance, needsAction, visibility }: {
+function MessageCard({ message, single, open: initiallyOpen, letters, cases, viewedMailboxId, onChanged, appearance, needsAction, visibility }: {
     visibility?: "hide" | "restore";
-    outgoing: boolean; single?: boolean; canDispatch: boolean; appearance: PsAppearance; needsAction?: boolean;
+    single?: boolean; appearance: PsAppearance; needsAction?: boolean;
     message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(initiallyOpen);
@@ -130,6 +126,7 @@ function MessageCard({ outgoing, message, single, open: initiallyOpen, letters, 
     const attachments = (message.attachments ?? []).filter(item => !item.inline);
     const deletedFromServer = !!message.locations?.length && message.locations.every(item => item.deletedAt);
     const match = message._sentMatch;
+    const replyFrom = message.replyFrom;
     const mailboxId = viewedMailboxId ?? message._mailbox?.id;
     const available = mailboxId && (!message.locations?.length || message.locations.some(l => l.mailboxId === mailboxId && !l.deletedAt));
     const [replyError, setReplyError] = useState("");
@@ -146,17 +143,16 @@ function MessageCard({ outgoing, message, single, open: initiallyOpen, letters, 
     React.useLayoutEffect(() => {
         opening.current = {};
         return () => { opening.current = null; };
-    }, [message.id, mailboxId]);
+    }, [message.id, mailboxId, replyFrom?.mailboxId]);
 
     async function reply(kind: ReplyKind) {
-        if (!mailboxId || !available || busy) return;
+        if (!replyFrom || busy) return;
         const origin = window.location.hash;
         const token = opening.current;
         setBusy(true);
         setReplyError("");
         try {
-            const draft = await dispatchApi.create({ sourceMailId: message.id, mailboxId, kind,
-                expectedDirection: outgoing && kind !== "FORWARD" ? "OUT" : undefined });
+            const draft = await dispatchApi.create({ sourceMailId: message.id, mailboxId: replyFrom.mailboxId, kind });
             if (token && opening.current === token && window.location.hash === origin) window.location.hash = dispatchPath(draft.id);
             else refresh();
         } catch (e) { setReplyError(dispatchError(e)); }
@@ -215,9 +211,10 @@ function MessageCard({ outgoing, message, single, open: initiallyOpen, letters, 
                             }
                         })}>{visibility === "hide" ? "Ukryj" : "Przywróć"}</Button>
                     </div>}
-                {canDispatch && <div className="d-flex flex-wrap gap-2 mb-2">
+                {replyFrom && <div className="d-flex flex-wrap gap-2 mb-2">
+                    <div className="w-100 small text-break">Odpowiesz ze skrzynki: <bdi>{replyFrom.address}</bdi></div>
                     {actions.map(([kind, label]) => <Button key={kind} size="sm" variant="outline-primary"
-                        disabled={!available || busy} onClick={() => void reply(kind)}>{label}</Button>)}
+                        disabled={busy} onClick={() => void reply(kind)}>{label}</Button>)}
                 </div>}
                 {error && <Alert variant="warning" className="py-1">{error}</Alert>}
                 {replyError && <Alert variant="warning">{replyError}</Alert>}
@@ -235,7 +232,7 @@ function MessageCard({ outgoing, message, single, open: initiallyOpen, letters, 
                 </div>}
                 <section className="mt-3 border-top pt-2" aria-label="Pisma i sprawa">
                     <strong>Pisma i sprawa</strong>
-                    {match && (match.level === "HIGH" || match.level === "LOW") && match.letterId !== undefined && match.locationId !== undefined && !message._letters?.length &&
+                    {match && (match.level === "HIGH" || match.level === "LOW") && match.letterId !== undefined && match.locationId !== undefined && match.mailboxId !== undefined && !message._letters?.length &&
                         <Alert variant="info" className="mt-2 mb-2">
                             <div>{match.level === "HIGH" ? "Wygląda na to, że" : "Możliwe, że"} pismo {match.letterNumber || "bez numeru"} zostało wysłane tym mailem.
                                 {" "}Mail leży w Wysłanych skrzynki projektu - to nie znaczy, że adresat go otrzymał.</div>
@@ -244,7 +241,7 @@ function MessageCard({ outgoing, message, single, open: initiallyOpen, letters, 
                                 {match.cc && <div><strong>DW (wg kopii w Wysłanych):</strong> {match.cc}</div>}
                             </div>
                             <Button size="sm" className="mt-1" disabled={busy}
-                                onClick={() => void run(() => confirmSent(message.id, match.letterId!, match.locationId!, viewedMailboxId))}>Potwierdź</Button>
+                                onClick={() => void run(() => confirmSent(message.id, match.letterId!, match.locationId!, match.mailboxId))}>Potwierdź</Button>
                         </Alert>}
                     {match?.level === "CONFLICT" && <Alert variant="warning" className="mt-2 mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
                     <div className="my-2">
