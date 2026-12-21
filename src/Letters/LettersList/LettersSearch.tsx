@@ -70,6 +70,8 @@ export default function LettersSearch({ title, appearance }: { title: string; ap
                     context="contract"
                     renderStatus={(rowLetter) => <StatusCell appearance={appearance} letter={rowLetter as OurLetterContract | IncomingLetterContract} readOnly={readOnly} />}
                 />
+                {active && !readOnly && appearance === "ps" &&
+                    <SendLetterButton dataObject={letter} layout="horizontal" appearance="ps" />}
                 {active && typeof access === "number" && appearance === "ps" && <LetterMail letter={letter} />}
             </>
         );
@@ -97,7 +99,7 @@ export default function LettersSearch({ title, appearance }: { title: string; ap
             EditButtonComponent={readOnly ? undefined : LetterEditModalButton}
             RowActionMenuComponents={readOnly ? [] : [
                 RespondToLetterButton,
-                SendLetterButton,
+                ...(appearance === "ps" ? [] : [SendLetterButton]),
                 ExportOurLetterContractToPDFButton,
                 SignOurLetterPdfButton,
                 UploadSignedLetterButton,

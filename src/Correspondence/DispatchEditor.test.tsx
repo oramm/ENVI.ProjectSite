@@ -348,4 +348,31 @@ describe("DispatchEditor", () => {
         await click("Dołącz");
         expect(payload(3)).toEqual({ version: 5, selection: [{ key: "DRIVE:pdf" }, { key: "DRIVE:drugi", version: "9" }] });
     });
+
+    it("po 409 i 503 przechowuje obie wersje bez ponowienia zapisu", async () => {
+        await open();
+        answer({}, 409);
+        answer(draft);
+        change("Temat", "Pierwsza");
+        await tick(1100);
+        answer(draft);
+        await click("Odśwież widok");
+        answer({}, 503);
+        change("Temat", "Druga");
+        await tick(1100);
+        answer(draft);
+        await click("Zachowaj tekst i odśwież widok");
+        await tick(2000);
+        expect(screen.getByText("Pierwsza")).toBeInTheDocument();
+        expect(screen.getByText("Druga")).toBeInTheDocument();
+        expect(screen.getByLabelText("Temat")).not.toHaveAttribute("readonly");
+        expect(http.mock.calls.filter(([, init]) => init.method === "PUT")).toHaveLength(2);
+    });
+    it("PARTIAL bez historii ostrzega także w oknie zgody", async () => {
+        await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "OK", acceptedRecipients: ["a@example.org"] });
+        expect(screen.getByText(/Brakuje pełnej listy/)).toBeVisible();
+        expect(screen.queryByText(/Serwer pocztowy przyjął/)).toBeNull();
+        await click("Wróć do szkicu");
+        expect(screen.getAllByText(/Brakuje pełnej listy/)).toHaveLength(2);
+    });
 });

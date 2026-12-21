@@ -16,12 +16,21 @@ export function deliveryTime(item: Dispatch) {
         ? attempt.finishedAt ?? item.sentAt : item.sentAt;
 }
 
+export function missingPartialDetails(item: Dispatch) {
+    const attempt = currentAttempt(item);
+    return (item.clarifyReason === "PARTIAL" || attempt?.outcome === "PARTIAL") &&
+        (attempt?.outcome !== "PARTIAL" || !attempt.acceptedRecipients.length || !attempt.rejectedRecipients.length);
+}
+
+export const partialWarning = "Brakuje pełnej listy przyjętych i odrzuconych adresów. Przed ponowną wysyłką sprawdź wynik u adresatów.";
+
 export function DeliveryProof({ item }: { item: Dispatch }) {
     const attempt = currentAttempt(item);
     const accepted = attempt?.outcome === "ACCEPTED" || attempt?.outcome === "PARTIAL";
     const note = item.resolutionNote ?? attempt?.resolutionNote;
     if (item.state !== "SENT" && item.state !== "TO_CLARIFY") return null;
     return <div className="text-break">
+        {missingPartialDetails(item) && <p role="alert">{partialWarning}</p>}
         {accepted ? <div className="delivery-proof">
             {attempt.outcome === "PARTIAL" ? "Serwer pocztowy przyjął tylko część adresów." : "Serwer pocztowy przyjął wiadomość."}
             {!!attempt.acceptedRecipients.length && <div>Przyjęte adresy: {attempt.acceptedRecipients.join(", ")}</div>}

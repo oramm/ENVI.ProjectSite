@@ -11,7 +11,7 @@ export type FeedFilter = Exclude<keyof typeof filters, "LETTERS">;
 export type Criteria = { filter: FeedFilter; searchText?: string; projectOurId?: string; contractId?: number; caseId?: number };
 type Mail = { subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
 type DispatchInfo = Pick<DispatchSummary, "state" | "copyState" | "mailboxId" | "letterId" | "subject"> & { author?: string | null };
-type Delivery = Pick<DispatchSummary, "id" | "state" | "copyState" | "sentAt">;
+export type Delivery = { attempt?: number; mailboxId?: number } & Pick<DispatchSummary, "id" | "state" | "copyState" | "sentAt">;
 type Identity = { id: number; date: string };
 export type LetterRow = Identity & {
     key: string; kind: "letter";

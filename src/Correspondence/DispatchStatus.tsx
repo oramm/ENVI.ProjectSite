@@ -1,7 +1,7 @@
 import React, { ButtonHTMLAttributes, ReactNode, useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { PsAppearance, psAlertBase, psAlertTone, psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
-import { currentAttempt, DeliveryProof, deliveryTime, formatTime } from "./DeliveryProof";
+import { missingPartialDetails, partialWarning, currentAttempt, DeliveryProof, deliveryTime, formatTime } from "./DeliveryProof";
 import { DeliveryState } from "./DeliveryBadges";
 import { AttemptOutcome, Dispatch, Resolution, stateLabel } from "./dispatchApi";
 
@@ -79,8 +79,8 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
         {clarify && warn(<>
             {waitingForCopy && <p id="dispatch-copy-wait">Zaczekaj. Do szkicu możesz wrócić, gdy PS zakończy zapis kopii w Wysłanych.</p>}
             {(partial || draft.clarifyReason === "REJECTED") && <>
-                <p>{partial ? "Przed ponowną wysyłką usuń ze szkicu adresy, które serwer już przyjął."
-                    : "Serwer odrzucił wiadomość. Możesz poprawić szkic."}</p>
+                {!missingPartialDetails(draft) && <p>{partial ? "Przed ponowną wysyłką usuń ze szkicu adresy, które serwer już przyjął."
+                    : "Serwer odrzucił wiadomość. Możesz poprawić szkic."}</p>}
                 <Act appearance={appearance} disabled={disabled || waitingForCopy} aria-describedby={waitingForCopy ? "dispatch-copy-wait" : undefined}
                     onClick={() => partial ? setConfirming(true) : resolve({ action: "BACK_TO_DRAFT" })}>Wróć do szkicu</Act>
             </>}
@@ -116,7 +116,8 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
                 onHide={() => { setConfirming(false); setRisk(false); }}>
                 <Modal.Header closeButton closeLabel="Zamknij"><Modal.Title id="risk-title">Ryzyko podwójnej wysyłki</Modal.Title></Modal.Header>
                 <Modal.Body>
-                    <p>{partial ? "Usuń wcześniej przyjęte adresy przed ponowną wysyłką." : "Nie znamy wyniku poprzedniej próby."}</p>
+                    <p>{missingPartialDetails(draft) ? partialWarning : partial ? "Usuń wcześniej przyjęte adresy przed ponowną wysyłką." : "Nie znamy wyniku poprzedniej próby."}</p>
+                    {outcome === "PARTIAL" && !!attempt?.rejectedRecipients.length && <p className="tw-break-words">Odrzucone adresy: {attempt.rejectedRecipients.join(", ")}</p>}
                     {outcome === "PARTIAL" && !!attempt?.acceptedRecipients.length && <p className="tw-break-words">Przyjęte adresy: {attempt.acceptedRecipients.join(", ")}</p>}
                     <p>Powrót do szkicu nie wysyła wiadomości.</p>
                     <Form.Check id="duplicateRisk" checked={risk} onChange={e => setRisk(e.target.checked)}

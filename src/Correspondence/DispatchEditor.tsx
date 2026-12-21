@@ -102,17 +102,18 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
         {pollError && <Alert variant="warning">{pollError} <Button size="sm" onClick={resume}>Wznów sprawdzanie</Button></Alert>}
         {(error || removeError) && <Alert variant="danger">
             {error || removeError}{" "}
-            {conflict && !recovery && <>
-                {dirty && <span>Skopiuj niezapisane zmiany przed odświeżeniem. </span>}
-                <Button size="sm" onClick={() => reload()}>Odśwież widok</Button>
-            </>}
+            {conflict && !recovery && !dirty && <Button size="sm" onClick={() => reload()}>Odśwież widok</Button>}
         </Alert>}
+        {conflict && dirty && <Button disabled={!!busy || deleting} onClick={refreshState}>Zachowaj tekst i odśwież widok</Button>}
         {recovery && <Alert variant="warning">
             <details><summary>Niezapisane zmiany do skopiowania</summary>
-                {Object.entries(recovery).map(([field, value]) => <p key={field} className="tw-whitespace-pre-wrap">{value}</p>)}
+                {recovery.map((snapshot, index) => <div key={index}>
+                    <strong>Wersja {index + 1}</strong>
+                    {Object.entries(snapshot).map(([field, value]) => <p key={field} className="tw-whitespace-pre-wrap">{value}</p>)}
+                </div>)}
             </details>
             Skopiuj tekst przed opuszczeniem widoku.{" "}
-            <Button size="sm" disabled={!!busy || dirty || deleting} onClick={refreshState}>Odśwież widok</Button>
+            {!dirty && <Button size="sm" disabled={!!busy || deleting} onClick={refreshState}>Odśwież widok</Button>}
         </Alert>}
         {draft.warnings.length > 0 && <Alert variant="warning" className="py-2">
             {draft.warnings.map(w => <div key={w}>{w}</div>)}

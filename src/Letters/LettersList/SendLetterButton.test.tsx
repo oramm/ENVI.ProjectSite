@@ -36,7 +36,7 @@ describe("SendLetterButton", () => {
             <Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} />
         </Routes></MemoryRouter>;
         const view = render(app("/"));
-        expect(await screen.findByText(/10:22/)).toBeVisible();
+        expect(await screen.findByText(/Wysyłka maila: .*10:22/)).toBeVisible();
         fireEvent.click(screen.getByRole("button", { name: "Wysyłka: wysłana" }));
         await screen.findByText("Protokół");
         expect(screen.queryByLabelText("Temat")).toBeNull();

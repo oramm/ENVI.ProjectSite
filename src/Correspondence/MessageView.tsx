@@ -18,7 +18,8 @@ const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFi
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, deliveryAt }: {
+export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, deliveryAt, requireOutgoing }: {
+    requireOutgoing?: boolean;
     mailboxes?: MailboxSyncStatus[];
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
     /** "ps": status wiadomosci jako kapsulka (odebrana / wychodzaca / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
@@ -101,7 +102,8 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
         {ordered.map(message => <MessageCard key={`${messageId}:${message.id}`} message={message.id === messageId && deliveryAt ? { ...message, date: deliveryAt } : message} open={message.id === messageId}
             visibility={message.hidden ? "restore" : message.canHide ? "hide" : undefined}
             single={inMailDrawer && ordered.length === 1 && message.id === messageId}
-            canDispatch={!!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
+            canDispatch={(!requireOutgoing || message.id !== messageId || !!message.locations?.some(l =>
+                l.mailboxId === viewedMailboxId && !l.deletedAt && l.direction === "OUT")) && !!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
             letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange}
             appearance={appearance} needsAction={needsAction && message.id === messageId} />)}
     </div>;
@@ -189,7 +191,7 @@ function MessageCard({ message, single, open: initiallyOpen, letters, cases, vie
                     {message._mailbox && <div><strong>Skrzynka:</strong> {message._mailbox.address}</div>}
                 </div>
                 {deletedFromServer && <Alert variant="secondary" className="py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
-                {visibility && available && (visibility === "restore" || !message._letters?.length) &&
+                {visibility && (!message.locations?.length ? available : message.locations.some(l => !l.deletedAt)) && (visibility === "restore" || !message._letters?.length) &&
                     <div className="tw-mb-ps-12">
                         <p className="tw-mb-ps-4">{visibility === "hide"
                             ? "Ukryjesz ten mail dla wszystkich w PS. Możesz go przywrócić w zakładce Ukryte. Na serwerze pocztowym nic się nie zmieni."

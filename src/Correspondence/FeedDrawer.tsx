@@ -3,7 +3,7 @@ import { Offcanvas } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { MailboxSyncStatus } from "./correspondenceApi";
 import { Dispatch, dispatchApi, dispatchError, dispatchPath } from "./dispatchApi";
-import { FeedRow, LetterRow, rowDelivery, visibleLetterStatus } from "./feed";
+import { Delivery, FeedRow, LetterRow, rowDelivery, visibleLetterStatus } from "./feed";
 import { DeliveryBadges } from "./DeliveryBadges";
 import { useMailAccess } from "./MailAccess";
 import { SentActions } from "./SentActions";
@@ -14,7 +14,7 @@ import { LetterStatusBadge } from "../View/Resultsets/CommonComponents";
 import { DeliveryProof, deliveryTime, formatTime } from "./DeliveryProof";
 export { formatTime } from "./DeliveryProof";
 
-function DispatchDetails({ id, inThread, boxes, sentAt, proofOnly }: { id: number; proofOnly?: boolean; inThread?: boolean; boxes?: MailboxSyncStatus[]; sentAt?: string | null }) {
+function DispatchDetails({ id, inThread, boxes, expected, copyId, proofOnly }: { expected?: Delivery; copyId?: number; id: number; proofOnly?: boolean; inThread?: boolean; boxes?: MailboxSyncStatus[] }) {
     const [item, setItem] = useState<Dispatch>();
     const [error, setError] = useState("");
     useEffect(() => {
@@ -25,7 +25,10 @@ function DispatchDetails({ id, inThread, boxes, sentAt, proofOnly }: { id: numbe
     }, [id]);
     if (error) return <p role="alert">{error}</p>;
     if (!item) return <p role="status">Ładuję wysyłkę…</p>;
-    const time = deliveryTime(item) ?? sentAt;
+    const sameAttempt = expected?.id === item.id && expected.attempt != null && expected.attempt === item.attempt;
+    const sameCopy = sameAttempt && copyId != null && item.incomingMailId === copyId;
+    if (proofOnly && !sameCopy) return <p role="status">Nie potwierdzono powiązania tej kopii z bieżącą próbą. Odśwież listę.</p>;
+    const time = deliveryTime(item) ?? (sameAttempt ? expected?.sentAt : null);
     if (proofOnly) return <DeliveryProof item={item} />;
     return <section className="tw-mb-ps-16 tw-grid tw-gap-ps-12">
         <strong>{item.subject || "(bez tematu)"}</strong>
@@ -43,7 +46,7 @@ function DispatchDetails({ id, inThread, boxes, sentAt, proofOnly }: { id: numbe
         {item.letter && <div>Pismo {item.letter.number} · {item.letter.description}</div>}
         {item.repliesToLetter && <div>Odpowiedź na pismo {item.repliesToLetter.number}</div>}
         {boxes && <SentActions item={item} allowed={boxes.some(box => box.id === item.mailboxId && box.canDispatch)} />}
-        {(!inThread || item.state === "DRAFT" || item.state === "SENDING") && <p className="delivery-body tw-whitespace-pre-wrap">{item.bodyText}{item.footer}</p>}
+        {(!sameCopy || !inThread || item.state === "DRAFT" || item.state === "SENDING") && <p className="delivery-body tw-whitespace-pre-wrap">{item.bodyText}{item.footer}</p>}
         <Link to={dispatchPath(id)}>{item.state === "DRAFT" ? "Otwórz szkic" : item.state === "TO_CLARIFY" ? "Sprawdź wynik i zdecyduj" : "Szczegóły wysyłki"}</Link>
     </section>;
 }
@@ -70,7 +73,7 @@ function LetterDetails({ row, threadBody }: { row: LetterRow; threadBody?: numbe
         {error && <p role="alert">{error}</p>}
         {!ids && !error && <p role="status">Sprawdzam wysyłki…</p>}
         {ids?.length === 0 && !delivery && !row.draft && <p>Brak dostępnych wysyłek z PS.</p>}
-        {[...new Set([...(delivery ? [delivery.id] : []), ...(ids ?? []), ...(row.draft ? [row.draft.id] : [])])].map(id => <DispatchDetails key={id} id={id} sentAt={id === delivery?.id ? delivery.sentAt : null} inThread={id === inThread} />)}
+        {[...new Set([...(delivery ? [delivery.id] : []), ...(ids ?? []), ...(row.draft ? [row.draft.id] : [])])].map(id => <DispatchDetails key={id} id={id} expected={delivery} copyId={row.envelope?.id} inThread={id === inThread} />)}
     </>;
 }
 
@@ -92,18 +95,19 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
             {refreshFailed && <p role="alert">Nie udało się odświeżyć licznika szkiców. <button className={psButtonClass("outline-primary")} onClick={refresh}>Ponów</button></p>}
             {row.kind !== "mail" && !delivery?.sentAt && <p>{delivery?.state === "SENDING" && "Przejęto do wysyłki · "}{formatTime(row.date, row.kind === "letter" && !mail && !delivery)}</p>}
             {row.kind === "letter" && <LetterDetails row={row} threadBody={threadBody} />}
-            {row.kind === "dispatch" && delivery && <DispatchDetails id={delivery.id} boxes={boxes} sentAt={delivery.sentAt} />}
+            {row.kind === "dispatch" && delivery && <DispatchDetails id={delivery.id} boxes={boxes} expected={delivery} />}
             {row.kind === "mail" && delivery && <div className="tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-12">
                 <DeliveryBadges delivery={delivery} />
                 {delivery.sentAt && <time dateTime={delivery.sentAt}>{formatTime(delivery.sentAt)}</time>}
-                {(delivery.state === "SENT" || delivery.state === "TO_CLARIFY") && <DispatchDetails id={delivery.id} proofOnly />}
-                <Link to={dispatchPath(delivery.id)}>{delivery.state === "TO_CLARIFY" ? "Sprawdź wynik i zdecyduj" : "Szczegóły wysyłki"}</Link>
+                {(delivery.state === "SENT" || delivery.state === "TO_CLARIFY") && <DispatchDetails id={delivery.id} expected={delivery} copyId={row.id} proofOnly />}
+                <div className="tw-w-full"><Link className={delivery.state === "TO_CLARIFY" ? psButtonClass("primary") : undefined} to={dispatchPath(delivery.id)}>{delivery.state === "TO_CLARIFY" ? "Sprawdź wynik i zdecyduj" : "Szczegóły wysyłki"}</Link></div>
             </div>}
             {mail && <>
                 {row.kind === "letter" && <h3 className="tw-text-base tw-mt-ps-16">Wiadomość i odpowiedzi</h3>}
-                {row.kind === "mail" && row.hiddenAt && <p>{row.hiddenByName && <>Ukrycie · {row.hiddenByName} · </>}{formatTime(row.hiddenAt)}</p>}
+                {row.kind === "mail" && row.hiddenAt && <p>{row.hiddenByName && <>Ukrył(a): {row.hiddenByName}, </>}{formatTime(row.hiddenAt)}</p>}
                 <MessageView deliveryAt={delivery?.state === "SENDING" ? undefined : delivery?.sentAt}
-                    onThreadBody={row.kind === "letter" ? setThreadBody : undefined} messageId={mail.id} viewedMailboxId={mail.mailboxId} mailboxes={boxes}
+                    onThreadBody={row.kind === "letter" ? setThreadBody : undefined} messageId={mail.id} viewedMailboxId={delivery?.state !== "SENDING" ? delivery?.mailboxId ?? mail.mailboxId : mail.mailboxId}
+                    requireOutgoing={!!delivery && delivery.state !== "SENDING"} mailboxes={boxes}
                     appearance="ps" inMailDrawer={row.kind === "mail"} needsAction={needsAction} onChanged={onChanged} />
             </>}
         </Offcanvas.Body>

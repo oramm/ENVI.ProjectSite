@@ -71,14 +71,14 @@ function LetterAction({ letter, layout, appearance }: { letter: OurLetterContrac
     const label = existing ? `Wysyłka: ${stateLabel[existing.state]}` : "Wyślij pismo";
     const icon = existing?.state === "SENT" ? faCircleCheck : existing?.state === "TO_CLARIFY" ? faTriangleExclamation
         : existing?.state === "DRAFT" ? faEnvelope : faPaperPlane;
-    return <span title={blocked || label} onClick={e => e.stopPropagation()}>
+    return <span className={appearance === "ps" ? "tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8" : undefined} title={blocked || label} onClick={e => e.stopPropagation()}>
         <button type="button" className={appearance === "ps" ? psIconButton : `border-0 p-0 bg-transparent icon icon-${layout} ${blocked || busy ? "text-muted" : "text-primary"}`}
             aria-label={label} aria-description={blocked || undefined} disabled={busy || !!blocked} onClick={open}>
             <FontAwesomeIcon icon={icon} size="lg" aria-hidden="true" />
         </button>
         {existing && appearance === "ps" && <>
             <DeliveryState state={existing.state} />
-            {existing.sentAt && <time dateTime={existing.sentAt}> {new Date(existing.sentAt).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Warsaw" })}</time>}
+            {existing.sentAt && <time dateTime={existing.sentAt}>Wysyłka maila: {new Date(existing.sentAt).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Warsaw" })}</time>}
         </>}
         <Toast show={!!error} onClose={() => setError("")} autohide delay={6000}
             className="position-fixed bottom-0 end-0 m-2" style={{ zIndex: 1080, maxWidth: "calc(100vw - 1rem)" }}>

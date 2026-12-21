@@ -60,7 +60,7 @@ function Summary({ row }: { row: FeedRow }) {
                 {row.kind === "mail" && row.messagesInThread > 1 && <> · Wątek ({row.messagesInThread})</>}
                 {dispatch && dispatch.author}
             </div>
-            {row.kind === "mail" && row.hiddenAt && <div>{row.hiddenByName && <>Ukrycie · {row.hiddenByName} · </>}{formatTime(row.hiddenAt)}</div>}
+            {row.kind === "mail" && row.hiddenAt && <div>{row.hiddenByName && <>Ukrył(a): {row.hiddenByName}, </>}{formatTime(row.hiddenAt)}</div>}
             {letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
         </div>
         <div className="tw-flex tw-flex-wrap tw-gap-ps-4">
@@ -104,6 +104,8 @@ function Feed({ filter }: { filter: FeedFilter }) {
     const repository = useMemo(() => new RepositoryReact<FeedRow>({ name: "correspondenceFeed_temp",
         actionRoutes: { getRoute: "correspondenceFeed", editRoute: "", addNewRoute: "", deleteRoute: "" } }), []);
     const form = useForm();
+    const contractLabel = React.useId();
+    const caseLabel = React.useId();
     const contract: Contract | undefined = form.watch("_contract");
     const cases = useMemo(() => new RepositoryReact<Case>({
         name: "feedCases_temp", actionRoutes: { getRoute: "cases", editRoute: "", addNewRoute: "", deleteRoute: "" },
@@ -229,9 +231,10 @@ function Feed({ filter }: { filter: FeedFilter }) {
                     <div className="tw-flex tw-flex-wrap tw-gap-ps-12">
                         <label>Oznaczenie projektu<input name="projectOurId" maxLength={40} pattern="[a-zA-Z0-9._\-]+" /></label>
                         <FormProvider value={form}>
-                            <div className="tw-min-w-0 tw-flex-1 tw-basis-64" role="group" aria-label="Numer umowy">Numer umowy<ContractSelector defaultStatuses={[]} /></div>
-                            {contract && <div className="tw-min-w-0 tw-flex-1 tw-basis-64" role="group" aria-label="Sprawa">Sprawa
-                                <CaseSelectMenuElement key={contract.id} _contract={contract} repository={cases} multiple={false} />
+                            <div className="tw-min-w-0 tw-flex-1 tw-basis-64" role="group" aria-label="Numer umowy"><span id={contractLabel}>Numer umowy</span><ContractSelector labelledBy={contractLabel} defaultStatuses={[]} /></div>
+                            {contract && <div className="tw-min-w-0 tw-flex-1 tw-basis-64" role="group" aria-label="Sprawa">
+                                <span id={caseLabel}>Sprawa</span>
+                                <CaseSelectMenuElement labelledBy={caseLabel} key={contract.id} _contract={contract} repository={cases} multiple={false} />
                             </div>}
                         </FormProvider>
                     </div>

@@ -33,6 +33,7 @@ beforeEach(() => {
             calls.push(query);
             return Response.json({ rows: query.cursor ? [message] : [letter, message], myDraftCount: 3, nextCursor: query.cursor ? null : cursor });
         }
+        if (url.endsWith("/contracts")) return Response.json([{ id: 51, ourId: "UM-51", alias: "Projekt", _ourIdOrNumber_Name: "UM-51 Projekt" }]);
         if (url.endsWith("/correspondence/status")) return Response.json({ mailboxes: [{ id: 5, projectOurId: "PR", canDispatch: true }] });
         if (url.includes("/correspondenceMessages/12?")) return Response.json([{ ...mail, id: 12, date, to: "biuro@example.org", body: "Dane prywatne" }]);
         return Response.json([]);
@@ -143,13 +144,13 @@ it("Pisma zachowują dodawanie, odpowiedź, eksport i kopertę", async () => {
     for (const name of ["Odpowiedz", "Pokaż PDF", "Wyślij pismo"]) expect(await screen.findByRole("button", { name })).toBeVisible();
 });
 
-function showRows(rows: unknown[], filter = "ATTENTION", item?: object) {
+function showRows(rows: unknown[], filter = "ATTENTION", item?: object, mailboxes: object[] = []) {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("/correspondenceFeed/access") ? { myDraftCount: 0 } : url.endsWith("/correspondenceFeed")
         ? { rows, nextCursor: null, myDraftCount: 0 }
         : url.endsWith("/mailDispatches/85") ? { id: 85, state: "SENT", to: [], cc: [] }
         : url.endsWith("/mailDispatches/84") ? item
         : url.endsWith("/mailDispatches") && item ? [item]
-        : url.endsWith("/status") ? { mailboxes: [] } : [])));
+        : url.endsWith("/status") ? { mailboxes } : [])));
     render(<MemoryRouter initialEntries={["/correspondence?folder=" + filter]}><MailAccessProvider><FeedScreen /></MailAccessProvider></MemoryRouter>);
 }
 
@@ -240,7 +241,7 @@ function renderMail(options: { page?: Promise<void>; save?: Promise<void>; draft
                 return Response.json({ rows: [], myDraftCount: 0, nextCursor: null });
             }
             const row = { ...message, mail: { ...mail, from }, messagesInThread: 1,
-                delivery: { id: 8, state: "SENT", copyState: "OK" } };
+                delivery: { id: 8, attempt: 1, mailboxId: 5, state: "SENT", copyState: "OK" } };
             return Response.json({ rows: query.cursor ? [letter] : [row], myDraftCount: 0, nextCursor: query.cursor ? null : cursor });
         }
         if (url.endsWith("/status")) {
@@ -252,9 +253,10 @@ function renderMail(options: { page?: Promise<void>; save?: Promise<void>; draft
         if (url.endsWith("/sync")) return Response.json({ mailboxes: [], remaining: 0 });
         if (url.endsWith("/letter")) { await options.save; return Response.json({}); }
         if (url.includes("/correspondenceMessages/1201?")) return Response.json([{ ...mail, from, date, id: 1201,
+            locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }],
             body: "Pierwsza treść", _letters: [{ id: 7, number: "P7" }],
             attachments: ["a", "b"].map(part => ({ filename: part, part, size: 12, contentType: "text/plain" })) }]);
-        if (url.endsWith("/mailDispatches/8")) return Response.json({ id: 8, state: "SENT", bodyText: "Pierwsza treść", to: [], cc: [] });
+        if (url.endsWith("/mailDispatches/8")) return Response.json({ id: 8, attempt: 1, incomingMailId: 1201, state: "SENT", bodyText: "Pierwsza treść", to: [], cc: [] });
         return Response.json([]);
     }));
     render(<MemoryRouter><MailAccessProvider><FeedScreen /></MailAccessProvider></MemoryRouter>);
@@ -363,7 +365,7 @@ it.each([undefined, 0, 1])("zarządzanie skrzynką i link przy liczniku %s", asy
 });
 
 it.each(["mail", "bez wysyłki", "koperta"])("OUT w wątku dwóch wiadomości — %s", async kind => {
-    const delivery = { id: 84, state: "TO_CLARIFY", copyState: "OK" };
+    const delivery = { id: 84, attempt: 1, mailboxId: 5, state: "TO_CLARIFY", copyState: "OK" };
     const source = kind === "koperta" ? 12 : message.id;
     const outgoing = { ...mail, direction: "OUT" };
     vi.spyOn(api, "fetchThread").mockResolvedValue([
@@ -372,7 +374,7 @@ it.each(["mail", "bez wysyłki", "koperta"])("OUT w wątku dwóch wiadomości �
     ]);
     showRows([kind === "koperta" ? { ...letter, envelope: { ...letter.envelope, direction: "OUT" }, delivery }
         : { ...message, mail: outgoing, delivery: kind === "mail" ? delivery : undefined }],
-        kind === "bez wysyłki" ? "ALL" : "ATTENTION", { ...delivery, bodyText: "Tekst koperty", to: [], cc: [] });
+        kind === "bez wysyłki" ? "ALL" : "ATTENTION", { ...delivery, incomingMailId: source, bodyText: "Tekst koperty", to: [], cc: [] });
     fireEvent.click(await screen.findByRole("button", { name: /^Otwórz/ }));
     await screen.findByText("Druga wiadomość");
     const drawer = within(screen.getByRole("dialog"));
@@ -522,8 +524,8 @@ it("pokazuje czas przyjęcia z delivery zamiast daty sortowania samodzielnej wys
 });
 
 it.each(["UNKNOWN", "PARTIAL"])("decyzja i czas bieżącej próby %s", async outcome => {
-    const delivery = { id: 84, state: "SENT", copyState: "OK", sentAt: outcome === "UNKNOWN" ? date : "2026-12-19T09:22Z" };
-    showRows([{ ...message, delivery }], "ALL", { ...delivery, sentAt: date, attempt: 2, smtpResponse: "550 no",
+    const delivery = { id: 84, attempt: 2, state: "SENT", copyState: "OK", sentAt: outcome === "UNKNOWN" ? date : "2026-12-19T09:22Z" };
+    showRows([{ ...message, delivery }], "ALL", { ...delivery, incomingMailId: message.id, sentAt: date, attempt: 2, smtpResponse: "550 no",
         attempts: [{ attempt: 1, outcome: "ACCEPTED" }, { attempt: 2, outcome, resolution: "CONFIRM_SENT",
             resolvedByName: "Jan Test", resolvedAt: "2026-12-19T15:11Z", resolutionNote: "Telefon", finishedAt: "2026-12-19T09:22Z",
             smtpResponse: "550 no", acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] }] });
@@ -543,7 +545,7 @@ it.each(["UNKNOWN", "PARTIAL"])("decyzja i czas bieżącej próby %s", async out
 
 it("starsza karta wysyła własny numer, chroniona kopia nie ma akcji", async () => {
     vi.spyOn(api, "fetchThread").mockResolvedValue([1201, 55, 56].map(id =>
-        ({ ...mail, id, date, subject: "Karta " + id, to: mail.from, canHide: id !== 56, body: "Tekst" })));
+        ({ ...mail, id, date, subject: "Karta " + id, locations: [{ mailboxId: id === 55 ? 6 : 5, direction: "IN" as const, folder: "Inbox" }], to: mail.from, canHide: id !== 56, body: "Tekst" })));
     const hide = vi.spyOn(api, "setMessageHidden").mockRejectedValue({ status: 409 });
     showRows([message], "MAIL");
     fireEvent.click(await screen.findByText("Mail"));
@@ -581,7 +583,7 @@ it.each(["Jan Test", null])("ukrycie bez klucza osoby, nazwa %s", async hiddenBy
     fireEvent.click(await screen.findByRole("button", { name: /Otwórz wiadomość anna@example.org.*14:05/ }));
     await screen.findByRole("dialog");
     expect(screen.queryByText(/#8/)).toBeNull();
-    if (hiddenByName) expect(screen.getAllByText(/Jan Test/)).toHaveLength(2);
+    if (hiddenByName) expect(screen.getAllByText(/Ukrył\(a\): Jan Test, .*14:05/)).toHaveLength(2);
 });
 
 it("spóźniony błąd strony po access nie cofa licznika i ponawia brakującą stronę", async () => {
@@ -605,4 +607,42 @@ it("spóźniony błąd strony po access nie cofa licznika i ponawia brakującą 
     expect(screen.getByText("Licznik 2")).toBeVisible();
     expect(pages).toBe(2);
     expect(screen.queryByText("Ponów")).toBeNull();
+});
+
+it.each(["mail", "letter"])("nowa próba tego samego zlecenia nie zastępuje kopii — %s", async kind => {
+    const delivery = { id: 84, attempt: 1, mailboxId: 5, state: "TO_CLARIFY", copyState: "OK" };
+    const id = kind === "mail" ? message.id : 12;
+    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id, date, to: mail.from, body: "Stara treść" }]);
+    showRows([{ ...(kind === "mail" ? message : letter), delivery }], "ALL", {
+        ...delivery, attempt: 3, incomingMailId: 73, state: "SENT", to: [], cc: [], bodyText: "Nowa treść",
+        attempts: [{ attempt: 3, outcome: "ACCEPTED", acceptedRecipients: ["nowy@example.org"], rejectedRecipients: [] }],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /^Otwórz/ }));
+    await screen.findByText("Stara treść");
+    if (kind === "mail") {
+        await screen.findByText(/Nie potwierdzono powiązania/);
+        expect(screen.queryByText(/nowy@example.org/)).toBeNull();
+    } else expect(await screen.findByText("Nowa treść")).toBeVisible();
+});
+
+it.each([true, false])("kopie OUT w A i IN w B, widok wysyłki %s", async sent => {
+    const delivery = { id: 84, attempt: 1, mailboxId: 5, state: "SENT", copyState: "OK" };
+    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id: message.id, date, to: mail.from, body: "Tekst",
+        locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }, { mailboxId: 6, direction: "IN", folder: "Inbox" }] }]);
+    const create = vi.spyOn(dispatchApi, "create").mockRejectedValue({ status: 409 });
+    showRows([{ ...message, mail: { ...mail, mailboxId: 6 }, delivery: sent ? delivery : undefined }], "ALL",
+        { ...delivery, incomingMailId: message.id }, [5, 6].map(id => ({ id, canDispatch: true })));
+    fireEvent.click(await screen.findByText("Mail"));
+    fireEvent.click(await screen.findByRole("button", { name: "Odpowiedz" }));
+    expect(create).toHaveBeenCalledWith({ sourceMailId: message.id, mailboxId: sent ? 5 : 6, kind: "REPLY" });
+});
+
+it("filtry umowy i sprawy mają nazwy na polach wyboru", async () => {
+    render(<MemoryRouter><MailAccessProvider><FeedScreen /></MailAccessProvider></MemoryRouter>);
+    fireEvent.click(await screen.findByText("Filtry"));
+    const contract = screen.getByRole("combobox", { name: "Numer umowy" });
+    fireEvent.focus(contract);
+    fireEvent.change(contract, { target: { value: "UM-51" } });
+    fireEvent.click(await screen.findByRole("option", { name: /UM-51/ }));
+    expect(await screen.findByRole("combobox", { name: "Sprawa" })).toBeVisible();
 });

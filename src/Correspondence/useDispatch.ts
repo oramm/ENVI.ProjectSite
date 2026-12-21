@@ -3,7 +3,10 @@ import { Dispatch, dispatchApi, dispatchError, DraftChanges, Resolution, TextCha
 
 export function useDispatch(initial: Dispatch) {
     const [draft, setDraft] = useState(initial);
-    const [{ changes, recovery }, setText] = useState<{ changes: TextChanges; recovery?: TextChanges }>({ changes: {} });
+    const [{ changes, recovery }, setText] = useState<{ changes: TextChanges; recovery?: TextChanges[] }>({ changes: {} });
+    function preserveChanges() {
+        setText(state => ({ changes: {}, recovery: [...(state.recovery ?? []), state.changes] }));
+    }
     function setChanges(update: (current: TextChanges) => TextChanges) {
         setText(state => ({ ...state, changes: update(state.changes) }));
     }
@@ -41,7 +44,7 @@ export function useDispatch(initial: Dispatch) {
             setConflict(status === 409 || status === 404 || !status || status >= 500);
             setError(dispatchError(e));
             if (status === 409) {
-                if (saving && dirty) setText(state => ({ changes: {}, recovery: { ...state.recovery, ...state.changes } }));
+                if (saving && dirty) preserveChanges();
                 try {
                     const current = await dispatchApi.get(draft.id);
                     setDraft(current);
@@ -96,7 +99,8 @@ export function useDispatch(initial: Dispatch) {
         (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE"));
     return {
         draft, changes, recovery, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
-        refreshState: () => !busy && !dirty && run(async () => {
+        refreshState: () => !busy && (!dirty || conflict) && run(async () => {
+            if (dirty) preserveChanges();
             const current = await dispatchApi.get(draft.id);
             setConflict(false);
             return current;
