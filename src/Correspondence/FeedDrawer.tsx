@@ -96,7 +96,7 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
             {row.kind !== "mail" && !delivery?.sentAt && <p>{delivery?.state === "SENDING" && "Przejęto do wysyłki · "}{formatTime(row.date, row.kind === "letter" && !mail && !delivery)}</p>}
             {row.kind === "letter" && <LetterDetails row={row} threadBody={threadBody} />}
             {row.kind === "dispatch" && delivery && <DispatchDetails id={delivery.id} boxes={boxes} expected={delivery} />}
-            {row.kind === "mail" && delivery && <div className="tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-12">
+            {row.kind === "mail" && delivery && <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-ps-8 tw-mb-ps-12">
                 <DeliveryBadges delivery={delivery} />
                 {delivery.sentAt && <time dateTime={delivery.sentAt}>{formatTime(delivery.sentAt)}</time>}
                 {(delivery.state === "SENT" || delivery.state === "TO_CLARIFY") && <DispatchDetails id={delivery.id} expected={delivery} copyId={row.id} proofOnly />}
