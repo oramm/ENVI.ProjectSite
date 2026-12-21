@@ -12,23 +12,25 @@ const previewable = (p: Pin) => isPreviewable(p.kind === "DRIVE" ? p.mimeType : 
 const size = (n: number) => (n / 1048576).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " MiB";
 
 export function fileChanged(pin: Pin, current?: Pin) {
-    return pin.kind === "DRIVE" && (current?.kind !== "DRIVE" || current.version !== pin.version || current.md5Checksum !== pin.md5Checksum);
+    return pin.kind === "DRIVE" && (pin.unavailable || current?.kind !== "DRIVE" || current.version !== pin.version || current.md5Checksum !== pin.md5Checksum);
 }
 
 export function hasChangedFiles(draft: Dispatch, catalog?: DispatchFiles) {
     return draft.attachments.some(pin => fileChanged(pin, catalog?.files.find(file => file.key === pinKey(pin))));
 }
 
-export function DispatchAttachments({ draft, catalog, disabled, select, reload }: {
-    draft: Dispatch; catalog?: DispatchFiles; disabled: boolean; select: (selection: Selection) => void; reload: () => void;
+export function DispatchAttachments({ draft, catalog, disabled, allowDetach, select, reload }: {
+    draft: Dispatch; catalog?: DispatchFiles; disabled: boolean; allowDetach?: boolean; select: (selection: Selection) => void; reload: () => void;
 }) {
     const [error, setError] = useState("");
-    const [preview, setPreview] = useState<{ url: string; key: string }>();
+    const [preview, setPreview] = useState<{ index: number; identity: string }>();
     const editable = draft.state === "DRAFT";
     const pins = draft.attachments;
     const selection = pins.map(p => ({ key: pinKey(p) }));
     const [choices, setChoices] = useState<Record<string, "refresh" | "remove">>({});
-    const changedKeys = pins.filter(pin => fileChanged(pin, catalog?.files.find(file => file.key === pinKey(pin)))).map(pinKey);
+    const signature = JSON.stringify(pins);
+    React.useEffect(() => { setChoices({}); }, [signature, catalog]);
+    const changedKeys = pins.filter(pin => catalog ? fileChanged(pin, catalog.files.find(file => file.key === pinKey(pin))) : pin.kind === "DRIVE" && pin.unavailable).map(pinKey);
     function decide(key: string, choice: "refresh" | "remove") {
         const next = { ...choices, [key]: choice };
         setChoices(next);
@@ -41,7 +43,11 @@ export function DispatchAttachments({ draft, catalog, disabled, select, reload }
     }
     const remaining = catalog?.files.filter(file => !selection.some(p => p.key === file.key));
     const percent = draft.estimatedSize / 52428800 * 100;
-    const active = pins.find(p => pinKey(p) === preview?.key);
+    const candidate = preview && pins[preview.index];
+    const active = candidate && JSON.stringify(candidate) === preview.identity &&
+        !(candidate.kind === "DRIVE" && (candidate.unavailable || (catalog && !catalog.files.some(file => file.key === pinKey(candidate)))))
+        ? candidate : undefined;
+    React.useEffect(() => { if (!active) setPreview(undefined); }, [active]);
 
     async function download(p: Pin, index: number) {
         setError("");
@@ -58,23 +64,24 @@ export function DispatchAttachments({ draft, catalog, disabled, select, reload }
             const key = pinKey(pin);
             const description = "pin-" + index;
             const current = catalog?.files.find(file => file.key === key);
-            const changed = !!catalog && fileChanged(pin, current);
-            return <div key={key} className="py-2 border-bottom">
+            const missing = pin.kind === "DRIVE" && (pin.unavailable || (!!catalog && !current));
+            const changed = missing || (!!catalog && fileChanged(pin, current));
+            return <div key={key} className="py-2 border-bottom text-break">
                 <span id={description}><strong>{filename(pin)}</strong> <small className="text-muted">{source(pin)} · {size(pin.size)}</small></span>
                 <div className="d-flex gap-2 flex-wrap mt-1">
-                    {previewable(pin) && <Button size="sm" variant="outline-primary"
-                        aria-describedby={description} onClick={() => setPreview({ key, url: attachmentPath(draft, index, "preview") })}>Podgląd</Button>}
-                    <Button size="sm" variant="outline-secondary" aria-describedby={description} onClick={() => void download(pin, index)}>Pobierz</Button>
+                    {!missing && previewable(pin) && <Button size="sm" variant="outline-primary"
+                        aria-describedby={description} onClick={() => setPreview({ index, identity: JSON.stringify(pin) })}>Podgląd</Button>}
+                    {!missing && <Button size="sm" variant="outline-secondary" aria-describedby={description} onClick={() => void download(pin, index)}>Pobierz</Button>}
                     {editable && <Button size="sm" variant="outline-danger" aria-describedby={description}
-                        disabled={disabled || (!changed && changedKeys.length > 0)}
+                        disabled={(disabled && !allowDetach) || (!changed && changedKeys.length > 0)}
                         onClick={() => decide(key, "remove")}>Odłącz</Button>}
                 </div>
                 {editable && changed && <Alert variant="warning" className="mt-1 mb-0">
-                    {current ? "Plik na Dysku zmienił się po dołączeniu." : "Brak pliku w tym folderze. Odłącz go lub odśwież listę."}{" "}
+                    {!missing && current ? "Plik na Dysku zmienił się po dołączeniu." : "Brak pliku w tym folderze. Odłącz go lub odśwież listę."}{" "}
                     {changedKeys.length > 1 && <span role="status">{choices[key]
                         ? choices[key] === "remove" ? "Wybrano odłączenie. " : "Wybrano nową wersję. "
                         : "Wybierz dla każdego pliku. Ostatni wybór zapisze wszystkie zmiany. "}</span>}
-                    {current && <Button size="sm" aria-describedby={description} disabled={disabled} onClick={() => decide(key, "refresh")}>Użyj nowej wersji</Button>}
+                    {!missing && current && <Button size="sm" aria-describedby={description} disabled={disabled} onClick={() => decide(key, "refresh")}>Użyj nowej wersji</Button>}
                 </Alert>}
             </div>;
         })}
@@ -92,7 +99,7 @@ export function DispatchAttachments({ draft, catalog, disabled, select, reload }
         {error && <Alert variant="warning">{error}</Alert>}
         {active && preview && <div className="mt-3">
             <h4 className="h6">Podgląd · {filename(active)}</h4>
-            <AttachmentPreview key={preview.url} url={preview.url} filename={filename(active)} />
+            <AttachmentPreview key={preview.identity} url={attachmentPath(draft, preview.index, "preview")} filename={filename(active)} />
         </div>}
     </section>;
 }

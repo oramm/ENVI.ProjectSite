@@ -21,12 +21,28 @@ import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
 import { prepareLetterSignatures } from "../Signing/letterSignaturesStore";
 import { PsAppearance } from "../../View/psAppearance";
 import { useMailAccess } from "../../Correspondence/MailAccess";
+import { dispatchApi } from "../../Correspondence/dispatchApi";
 import { LetterMail } from "../../Correspondence/LetterMail";
 
 function CompactFilters() { return <LettersFilterBody compact />; }
 
 export default function LettersSearch({ title, appearance }: { title: string; appearance?: PsAppearance }) {
-    const { access } = useMailAccess();
+    const { access, revision } = useMailAccess();
+    const [rows, setRows] = React.useState<(OurLetterContract | IncomingLetterContract)[]>([]);
+    const [counts, setCounts] = React.useState<Map<number, number>>();
+    React.useLayoutEffect(() => {
+        setCounts(undefined);
+        if (appearance !== "ps" || typeof access !== "number" || !rows.length) return;
+        let active = true;
+        const ids = [...new Set(rows.map(row => Number(row.id)).filter(id => Number.isSafeInteger(id) && id > 0))];
+        const requests = [];
+        for (let start = 0; start < ids.length; start += 1000)
+            requests.push(dispatchApi.draftCounts(ids.slice(start, start + 1000)));
+        void Promise.all(requests).then(results => {
+            if (active) setCounts(new Map(results.flat().map(row => [row.id, row.draftCount ?? 0])));
+        }).catch(() => { if (active) setCounts(undefined); });
+        return () => { active = false; };
+    }, [appearance, access, revision, rows]);
     useEffect(() => {
         document.title = title;
     }, [title]);
@@ -70,8 +86,8 @@ export default function LettersSearch({ title, appearance }: { title: string; ap
                     context="contract"
                     renderStatus={(rowLetter) => <StatusCell appearance={appearance} letter={rowLetter as OurLetterContract | IncomingLetterContract} readOnly={readOnly} />}
                 />
-                {appearance === "ps" && typeof access === "number" && !!letter.draftCount &&
-                    <span className="badge text-bg-secondary">Szkice ({letter.draftCount})</span>}
+                {appearance === "ps" && typeof access === "number" && !!counts?.get(Number(letter.id)) &&
+                    <span className="badge text-bg-secondary">Szkice ({counts.get(Number(letter.id))})</span>}
                 {active && !readOnly && appearance === "ps" &&
                     <SendLetterButton dataObject={letter} layout="horizontal" appearance="ps" />}
                 {active && typeof access === "number" && appearance === "ps" && <LetterMail letter={letter} />}
@@ -83,6 +99,7 @@ export default function LettersSearch({ title, appearance }: { title: string; ap
         <SendLetterProvider>
         <FilterableTable<OurLetterContract | IncomingLetterContract>
             id="contractsLetters"
+            onRowsChange={setRows}
             appearance={appearance}
             incrementalRows={{ prepare: prepareLetterSignatures }}
             title={appearance === "ps" && typeof access === "number" ? undefined : title}

@@ -46,7 +46,6 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
     const { refresh: refreshCount } = useMailAccess();
     useEffect(() => { refreshCount(); }, [draft.id, editable, conflict, refreshCount]);
     const [catalog, setCatalog] = useState<DispatchFiles>();
-    const [catalogRevision, setCatalogRevision] = useState(0);
     const [checking, setChecking] = useState(true);
     const [filesError, setFilesError] = useState("");
     const [refresh, setRefresh] = useState(0);
@@ -75,7 +74,6 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
             if (result.version !== draft.version) setFilesError("Szkic zmienił się. Odśwież widok przed wyborem plików.");
             else {
                 setCatalog(result);
-                setCatalogRevision(n => n + 1);
             }
         })
             .catch(e => { if (!cancelled) setFilesError(dispatchError(e)); })
@@ -188,9 +186,9 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
                 {filesError && <Alert variant="warning">{filesError}{" "}
                     <Button size="sm" disabled={!!busy || deleting || (dirty && !conflict)} onClick={refreshState}>Wczytaj szkic ponownie</Button>
                 </Alert>}
-                {!!detached.length && <Alert variant="warning">Odłączono pliki po zmianie powiązań — {detached.join(", ")}</Alert>}
-                <DispatchAttachments key={JSON.stringify([draft.id, draft.version, draft.attachments, catalogRevision])}
-                    draft={draft} catalog={catalog} disabled={disabled || checking || !!filesError}
+                {!!detached.length && <Alert variant="warning" role="status">Odłączono pliki — {detached.join(", ")}</Alert>}
+                <DispatchAttachments key={draft.id}
+                    draft={draft} catalog={catalog} disabled={disabled || checking || !!filesError} allowDetach={!disabled && !checking && !!filesError}
                     reload={() => setRefresh(n => n + 1)} select={selection => save({ selection })} />
                 {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="mt-2" disabled={disabled}
                     checked={draft.pdfOlderToken === draft.pdfOlderAck} label="Chcę wysłać ten PDF mimo późniejszych zmian dokumentu."

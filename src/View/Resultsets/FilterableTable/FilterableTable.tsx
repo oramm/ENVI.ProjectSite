@@ -56,6 +56,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     rowKey,
     paginated,
     refreshToken,
+    onRowsChange,
     incrementalRows,
     shouldRetrieveDataBeforeEdit = false,
     specialRetrieveActionRoute,
@@ -84,6 +85,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         sections: initialSections ?? [],
         dataRevision: 0,
     }));
+    useLayoutEffect(() => { onRowsChange?.(objects); }, [objects, dataRevision, onRowsChange]);
     // Nawet ta sama tablica może zawierać rekord zmieniony w miejscu.
     const publish = React.useCallback((change: { objects: React.SetStateAction<LeafDataItemType[]> }
         | { sections: SectionNode<LeafDataItemType>[] }) => {

@@ -31,7 +31,7 @@ export interface DispatchSummary {
 }
 
 export type Pin = {
-    kind: "DRIVE"; source?: "LETTER" | "CASE" | "CONTRACT"; gdFileId: string; name: string; mimeType: string; size: number;
+    kind: "DRIVE"; unavailable?: boolean; source?: "LETTER" | "CASE" | "CONTRACT"; gdFileId: string; name: string; mimeType: string; size: number;
     md5Checksum: string; version: string; modifiedTime: string;
 } | (MailAttachmentInfo & {
     kind: "MAIL"; sourceMailId: number; mailboxId: number; folder: string; uidValidity: string; uid: number;
@@ -110,6 +110,8 @@ const request = <T>(path: string, method = "GET", data?: object): Promise<T> =>
     ToolsFetch.fetchJsonWithSafeError(MainSetup.serverUrl + path, { ...json(method, data), cache: "no-store" });
 
 export const dispatchApi = {
+    draftCounts: (draftCountIds: number[]) =>
+        request<{ id: number; draftCount?: number }[]>("contractsLetters", "POST", { draftCountIds }),
     boxes: () => request<DispatchBox[]>("mailDispatchBoxes"),
     restore: (id: number, version: number) => request<Dispatch>(`mailDispatches/${id}/restore`, "POST", { version }),
     list: (letterId?: number) => request<DispatchSummary[]>("mailDispatches", "POST", { letterId }),

@@ -87,10 +87,20 @@ export function useDispatch(initial: Dispatch) {
         } finally { setBusy(null); }
     }
 
+    async function saveDraft(delta: DraftChanges) {
+        const updated = await dispatchApi.save(draft, delta);
+        if (updated.id !== draft.id || updated.version !== draft.version + 1 || updated.state !== "DRAFT")
+            throw Object.assign(new Error("Szkic zmienił się. Sprawdź aktualną wersję."), { status: 409 });
+        setDetached(draft.attachments.flatMap(pin =>
+            pin.kind === "DRIVE" && (!delta.selection || delta.selection.some(item => item.key === "DRIVE:" + pin.gdFileId)) &&
+            !updated.attachments.some(p => p.kind === "DRIVE" && p.gdFileId === pin.gdFileId) ? [pin.name] : []));
+        return updated;
+    }
+
     // Jeden PUT naraz. Zmiany wpisane w czasie zapisu czekają na wersję z jego odpowiedzi.
     function saveText() {
         return run(async () => {
-            const updated = await dispatchApi.save(draft, changes);
+            const updated = await saveDraft(changes);
             setChanges(current => {
                 const remaining = { ...current };
                 for (const key of Object.keys(changes) as (keyof TextChanges)[]) {
@@ -122,7 +132,7 @@ export function useDispatch(initial: Dispatch) {
         return () => { cancelled = true; clearTimeout(timer); };
     }, [draft, busy, conflict, pollError]);
 
-    const canSend = editable && !locked && draft.to.length > 0 && !!draft.subject.trim() && !draft.needsReplyChoice &&
+    const canSend = editable && !locked && !draft.attachments.some(p => p.kind === "DRIVE" && p.unavailable) && draft.to.length > 0 && !!draft.subject.trim() && !draft.needsReplyChoice &&
         (!draft.pdfOlderToken || draft.pdfOlderToken === draft.pdfOlderAck) &&
         (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE" && (!p.source || p.source === "LETTER")));
     return {
@@ -136,13 +146,7 @@ export function useDispatch(initial: Dispatch) {
             return current;
         }),
         pollError, resume: () => setPollError(""),
-        save: (delta: DraftChanges) => !locked && editable && run(async () => {
-            const result = await dispatchApi.save(draft, delta);
-            if (!delta.selection) setDetached(draft.attachments.flatMap(pin =>
-                pin.kind === "DRIVE" && !result.attachments.some(p => p.kind === "DRIVE" && p.gdFileId === pin.gdFileId)
-                    ? [pin.name] : []));
-            return result;
-        }, true),
+        save: (delta: DraftChanges) => !locked && editable && run(() => saveDraft(delta), true),
         send: () => canSend && run(async () => ({ ...draft, ...await dispatchApi.send(draft), lastError: null })),
         resolve: (choice: Resolution) => !locked && run(() => dispatchApi.resolve(draft, choice)),
         copy: () => !locked && run(async () => ({ ...draft, ...await dispatchApi.copy(draft.id), copyError: null })),

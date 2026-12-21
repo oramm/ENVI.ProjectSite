@@ -62,6 +62,7 @@ it.each(["error", "denied", "zero"])("dostęp %s po opóźnieniu na trasie i w r
     let finish!: () => void;
     const pending = new Promise<void>(resolve => { finish = resolve; });
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+        if (url.endsWith("/contractsLetters")) return Response.json([{ id: 1201, draftCount: 3 }]);
         if (!url.endsWith("/correspondenceFeed") && !url.endsWith("/correspondenceFeed/access")) return Response.json({ mailboxes: [] });
         calls.push({});
         await pending;
@@ -92,7 +93,8 @@ it.each(["error", "denied", "zero"])("dostęp %s po opóźnieniu na trasie i w r
     view.rerender(app(true));
     expect(screen.getByText("Rejestruj wychodzące")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Wybierz wiersz 1201" }));
-    expect(!!screen.queryByText("Szkice (2)")).toBe(mode === "zero");
+    expect(screen.queryByText("Szkice (2)")).toBeNull();
+    if (mode === "zero") expect(await screen.findByText("Szkice (3)")).toBeVisible();
     for (const label of ["Maile", "Szkice", "Wymagające reakcji", "Poczta pisma"]) {
         expect(!!screen.queryByText(label)).toBe(mode === "zero");
     }
@@ -204,6 +206,7 @@ it("koperta wyłącznie przy poczcie, statusy pisma i kopii, liczba pokazanych p
         { ...plain, key: "letter:3", id: 3, draft: { author: "Jan", date } },
         { ...plain, key: "letter:4", id: 4, delivery: { id: 8, state: "SENDING" } }], "ALL", { id: 84, state: "SENT", copyState: "OK", to: [], cc: [] });
     await screen.findByText("Pokazano 4");
+    expect(screen.getByText("Szkice (1)")).toBeVisible();
     expect(screen.queryByText(/Znaleziono/)).toBeNull();
     const buttons = screen.getAllByRole("button", { name: /Otwórz pocztę/ });
     expect(buttons.map(b => !!b.querySelector('[data-icon="envelope"]'))).toEqual([false, true, true, true]);
@@ -227,7 +230,7 @@ function deferred() {
 }
 
 const from = "Anna Nowak | Firma Projektowa <anna@example.org>";
-function renderMail(options: { page?: Promise<void>; save?: Promise<void>; draft?: Promise<void>; removeOlder?: boolean; failStatus?: boolean } = {}) {
+function renderMail(options: { envelopeLocked?: boolean; page?: Promise<void>; save?: Promise<void>; draft?: Promise<void>; removeOlder?: boolean; failStatus?: boolean } = {}) {
     let statuses = 0;
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith("/correspondenceFeed/access")) {
@@ -255,7 +258,7 @@ function renderMail(options: { page?: Promise<void>; save?: Promise<void>; draft
         if (url.endsWith("/letter")) { await options.save; return Response.json({}); }
         if (url.includes("/correspondenceMessages/1201?")) return Response.json([{ ...mail, from, date, id: 1201,
             locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }],
-            replyFrom: { mailboxId: 5, address: "a@test.pl" }, body: "Pierwsza treść", _regardingLetter: { id: 4, number: "R-4" }, _letters: [{ id: 7, number: "P7" }],
+            replyFrom: { mailboxId: 5, address: "a@test.pl" }, body: "Pierwsza treść", _regardingLetter: { id: 4, number: "R-4" }, _letters: [{ id: 7, number: "P7", envelopeLocked: options.envelopeLocked }],
             attachments: ["a", "b"].map(part => ({ filename: part, part, size: 12, contentType: "text/plain" })) }]);
         if (url.endsWith("/mailDispatches/8")) return Response.json({ id: 8, attempt: 1, incomingMailId: 1201, state: "SENT", bodyText: "Pierwsza treść", to: [], cc: [] });
         return Response.json([]);
@@ -808,4 +811,11 @@ it("P3.2 Kosz nie powtarza daty w niepodpisanym polu", async () => {
     showRows([{ ...draftRow, dispatch: { ...working, deletedAt: date, deletedByName: "Jan" } }], "TRASH");
     await screen.findByText(/Usunął.*Jan.*Przywróć do/);
     expect(screen.getAllByText(/14:05/)).toHaveLength(1);
+});
+
+it("N4 koperta wysyłki formalnej nie ma odpięcia", async () => {
+    renderMail({ envelopeLocked: true });
+    fireEvent.click(await screen.findByText("Termin wizji"));
+    await screen.findByText("Pierwsza treść");
+    expect(screen.queryByLabelText("Odepnij pismo P7")).toBeNull();
 });

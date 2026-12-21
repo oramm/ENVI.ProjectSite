@@ -247,8 +247,8 @@ function MessageCard({ message, single, open: initiallyOpen, letters, cases, vie
                     <div className="my-2">
                         {message._regardingLetter && <div>Dotyczy pisma {message._regardingLetter.number || "bez numeru"}</div>}
                         Pismo formalne: {message._letters?.length ? message._letters.map(letter => <Badge key={letter.id} bg="secondary" className="me-1">
-                            {letter.number} <button type="button" className="border-0 bg-transparent text-reset" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
-                                onClick={() => void run(() => setMessageLetter(message.id, letter.id, true))}>×</button>
+                            {letter.number} {!letter.envelopeLocked && <button type="button" className="border-0 bg-transparent text-reset" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
+                                onClick={() => void run(() => setMessageLetter(message.id, letter.id, true))}>×</button>}
                         </Badge>) : <span className="text-muted">brak</span>}
                         <RecordPicker options={letters} placeholder="Przypisz pismo…" disabled={busy}
                             label={item => `${item.number}${item.description ? ` - ${item.description}` : ""}`}

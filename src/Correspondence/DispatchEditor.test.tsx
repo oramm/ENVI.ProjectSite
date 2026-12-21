@@ -436,6 +436,63 @@ describe("DispatchEditor", () => {
         expect(button("Uznaj za wysłane")).toBeEnabled();
     });
 
+    it.each(["DRAFT", "TO_CLARIFY"] as const)("N1 obce 200 %s zachowuje późny tekst bez PUT", async state => {
+        await open();
+        const current = { ...draft, state, version: 7, clarifyReason: "PARTIAL", copyState: "OK" };
+        let finish!: () => void;
+        http.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(response(current)); }));
+        await click("Odłącz");
+        change("Temat", "Jeszcze piszę");
+        answer(current);
+        await act(async () => finish());
+        await tick(1500);
+        expect(screen.getByText("Jeszcze piszę")).toBeInTheDocument();
+        expect(http.mock.calls.filter(call => call[1].method === "PUT")).toHaveLength(1);
+        if (state === "TO_CLARIFY") expect(button("Wróć do szkicu")).toBeEnabled();
+    });
+    it("N2 N8 niedostępny plik wymaga odłączenia nawet przy zgodnym katalogu", async () => {
+        await open({ ...draft, attachments: [{ ...file, unavailable: true } as Pin] });
+        expect(button("Wyślij")).toBeDisabled();
+        expect(screen.queryByText("Podgląd")).toBeNull();
+        expect(screen.queryByText("Pobierz")).toBeNull();
+        expect(button("Odłącz")).toBeEnabled();
+    });
+    it("N9 opóźniony podgląd starej wersji nie podmienia nowych bajtów", async () => {
+        await open();
+        URL.createObjectURL = vi.fn(() => "blob:fresh");
+        URL.revokeObjectURL = vi.fn();
+        const pdf = { ok: true, blob: async () => new Blob(["%PDF"], { type: "application/pdf" }) };
+        let finish!: () => void;
+        http.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(pdf); }));
+        await click("Podgląd");
+        answer({ ...draft, version: 5, subject: "Inny" });
+        http.mockResolvedValueOnce(pdf);
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(http.mock.calls[4][0]).toMatch(/version=5&preview=1$/);
+        await act(async () => finish());
+        expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    });
+    it("N9 autozapis zachowuje otwarty PDF", async () => {
+        await open();
+        URL.createObjectURL = vi.fn(() => "blob:first");
+        URL.revokeObjectURL = vi.fn();
+        http.mockResolvedValueOnce({ ok: true, blob: async () => new Blob(["%PDF"], { type: "application/pdf" }) });
+        await click("Podgląd");
+        const frame = screen.getByTitle("Pismo.pdf");
+        answer({ ...draft, version: 5, subject: "Inny" });
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(screen.getByTitle("Pismo.pdf")).toBe(frame);
+    });
+    it("P2.8 autozapis pokazuje nazwę utraconego przypięcia", async () => {
+        await open();
+        answer({ ...draft, version: 5, subject: "Inny", attachments: [] });
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(screen.getByText(/Odłączono.*Pismo.pdf/)).toBeVisible();
+    });
+
     it("P1.2 zamyka podgląd po zmianie wersji pod tym samym kluczem", async () => {
         await open();
         URL.createObjectURL = vi.fn(() => "blob:first");

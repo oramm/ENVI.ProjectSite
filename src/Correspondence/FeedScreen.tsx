@@ -64,10 +64,9 @@ function Summary({ row }: { row: FeedRow }) {
             {dispatch?.state === "DRAFT" && <DraftSummary item={dispatch} />}
             {mail?.regardingLetterId && <div>Mail roboczy · Dotyczy pisma {mail.regardingLetterNumber || "bez numeru"}</div>}
             {row.kind === "mail" && row.hiddenAt && <div>{row.hiddenByName && <>Ukrył(a): {row.hiddenByName}, </>}{formatTime(row.hiddenAt)}</div>}
-            {!letter?.draftCount && letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
         </div>
         <div className="tw-flex tw-flex-wrap tw-gap-ps-4">
-            {!!letter?.draftCount && <span className={psStatusBase + " " + psTone.draft}>Szkice ({letter.draftCount})</span>}
+            {(!!letter?.draftCount || !!letter?.draft) && <span className={psStatusBase + " " + psTone.draft}>Szkice ({letter.draftCount || 1})</span>}
             {status && <span>{delivery && "Pismo: "}<LetterStatusBadge appearance="ps" status={status} /></span>}
             {dispatch?.deletedAt ? <span>Usunięto</span> : delivery ? <DeliveryBadges delivery={delivery} />
                 : !letter && mail && <span className={psStatusBase + " " + psTone[tone]}>{mail.direction === "IN" ? "Odebrano" : "Wychodząca"}</span>}
