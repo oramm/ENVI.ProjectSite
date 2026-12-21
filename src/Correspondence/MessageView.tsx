@@ -13,18 +13,18 @@ import { PsAppearance, psStatusBase, psTone } from "../View/psAppearance";
 const actions: [ReplyKind, string][] = [["REPLY", "Odpowiedz"], ["REPLY_ALL", "Odpowiedz wszystkim"], ["FORWARD", "Przekaż"]];
 type CaseOption = { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string };
 
-const formatDate = (value: string) => new Date(value).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
+const formatDate = (value: string) => new Date(value).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Warsaw" });
 const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} kB`);
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, visibility }: {
+export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, deliveryAt }: {
     mailboxes?: MailboxSyncStatus[];
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
     /** "ps": status wiadomosci jako kapsulka (odebrana / wychodzaca / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
     appearance?: PsAppearance;
     inMailDrawer?: boolean;
-    visibility?: "hide" | "restore";
+    deliveryAt?: string | null;
     onThreadBody?: (id?: number) => void;
     /** kontekst folderu ATTENTION dla wiadomosci otwartej z listy (wazny tylko w wygladzie ps) */
     needsAction?: boolean;
@@ -98,8 +98,8 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
     const ordered = [...thread].sort((a, b) => b.date.localeCompare(a.date));
     return <div>
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
-        {ordered.map(message => <MessageCard key={`${messageId}:${message.id}`} message={message} open={message.id === messageId}
-            visibility={message.id === messageId ? visibility : undefined}
+        {ordered.map(message => <MessageCard key={`${messageId}:${message.id}`} message={message.id === messageId && deliveryAt ? { ...message, date: deliveryAt } : message} open={message.id === messageId}
+            visibility={message.hidden ? "restore" : message.canHide ? "hide" : undefined}
             single={inMailDrawer && ordered.length === 1 && message.id === messageId}
             canDispatch={!!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
             letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange}

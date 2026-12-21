@@ -1349,6 +1349,8 @@ export interface MailMessageData extends RepositoryDataItem {
 
 /** Wiadomość w wątku (`GET /correspondenceMessages/:id`). */
 export interface MailThreadMessage extends MailMessageData {
+    hidden?: boolean;
+    canHide?: boolean;
     body?: string | null;
     html?: string | null;
     attachments?: MailAttachmentInfo[];

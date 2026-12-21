@@ -27,7 +27,7 @@ describe("DispatchStatus", () => {
         expect(screen.getByText("Wysyłka: wymaga wyjaśnienia")).toHaveClass("tw-bg-ps-status-clarify-bg");
         expect(screen.getByText("Częściowe przyjęcie")).toHaveClass("tw-bg-ps-warning-bg");
         expect(screen.getByText("Problem z potwierdzeniem kopii")).toHaveClass("tw-bg-ps-warning-bg");
-        const button = screen.getByRole("button", { name: "Uznaj za wysłane" });
+        const button = screen.getByRole("button", { name: "Wróć do szkicu" });
         expect(button).toHaveAttribute("type", "button");
         expect(button).toHaveClass("tw-bg-ps-primary");
         expect(container.querySelector(".alert, .btn")).not.toBeInTheDocument();

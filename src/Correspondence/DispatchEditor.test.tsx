@@ -62,6 +62,67 @@ describe("DispatchEditor", () => {
         expect(screen.queryByLabelText("Temat")).toBeNull();
     });
 
+    it("409 z PARTIAL zachowuje bufor po odświeżeniu i pozwala wrócić bez PUT", async () => {
+        await open();
+        const current = { ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "OK", version: 8, attempt: 1,
+            attempts: [{ attempt: 1, outcome: "PARTIAL", acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] }] };
+        answer({}, 409);
+        answer(current);
+        change("Temat", "Odzyskaj");
+        await tick(1100);
+        answer(current);
+        await click("Odśwież widok");
+        await click("Wróć do szkicu");
+        fireEvent.click(screen.getByLabelText(/dwa razy/));
+        fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+        await tick(500);
+        await click("Wróć do szkicu");
+        expect(screen.getByLabelText(/dwa razy/)).not.toBeChecked();
+        fireEvent.click(screen.getByLabelText(/dwa razy/));
+        answer({ ...draft, version: 9 });
+        answer(catalog);
+        await click("Potwierdzam powrót do szkicu");
+        await tick(2000);
+        expect(payload(5)).toEqual({ version: 8, action: "BACK_TO_DRAFT", confirmPossibleDuplicate: true });
+        expect(http.mock.calls.filter(([, init]) => init.method === "PUT")).toHaveLength(1);
+        expect(screen.getByText("Odzyskaj")).toBeInTheDocument();
+        expect(screen.getByLabelText("Temat")).toHaveValue("Pismo");
+    });
+
+    it("odpowiedź na własną kopię otwiera szkic z adresatem w polu Do", async () => {
+        const reply = { ...draft, id: 9, kind: "REPLY", sourceMailId: 31, letterId: null, to: [{ name: "", address: "anna@example.org" }] };
+        answer({ ...draft, state: "SENT", incomingMailId: 31 });
+        answer({ mailboxes: [{ id: 7, canDispatch: true }] });
+        await act(async () => { render(<MemoryRouter initialEntries={["/correspondence/dispatch/8"]}>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+        </MemoryRouter>); });
+        answer(reply);
+        await click("Odpowiedz");
+        expect(payload(2)).toEqual({ kind: "REPLY", mailboxId: 7, sourceMailId: 31 });
+        expect(window.location.hash).toBe("#/correspondence/dispatch/9");
+        answer(reply);
+        answer(catalog);
+        await act(async () => { render(<MemoryRouter initialEntries={[window.location.hash.slice(1)]}>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+        </MemoryRouter>); });
+        expect(screen.getByLabelText("Do")).toHaveValue("anna@example.org");
+        window.location.hash = "";
+    });
+
+    it.each(["UNKNOWN", "PARTIAL"] as const)("SENT po decyzji %s rozdziela czas próby i decyzji", async outcome => {
+        await open({ ...draft, state: "SENT", attempt: 2, sentAt: "2026-12-19T13:05Z",
+            attempts: [{ attempt: 2, outcome, resolution: "CONFIRM_SENT", resolvedByName: "Jan Test",
+                claimedAt: "2026-12-19T09:21Z", finishedAt: "2026-12-19T09:22Z", resolvedAt: "2026-12-19T15:11Z",
+                acceptedRecipients: ["a@example.org"], rejectedRecipients: [], smtpResponse: "550 no", resolutionNote: "Telefon" }] });
+        expect(screen.getByRole("status")).toHaveTextContent(outcome === "PARTIAL" ? "10:22" : "14:05");
+        expect(screen.getByText(/Jan Test.*16:11/)).toBeVisible();
+        expect(screen.getByText("550 no")).not.toBeVisible();
+        if (outcome === "UNKNOWN") {
+            expect(screen.getByText(/Brak dowodu/)).toBeVisible();
+            expect(screen.queryByText(/Przyjęte adresy/)).toBeNull();
+        }
+    });
+
     it("pokazuje komunikat skrzynki i ukrywa inne błędy infrastruktury", () => {
         const message = "Nie udało się połączyć ze skrzynką test@example.org. Spróbuj za chwilę.";
         const error = (text: string) => Object.assign(new Error(text), { status: 503 });
@@ -116,7 +177,8 @@ describe("DispatchEditor", () => {
         change("Temat", "Mój tekst");
         await tick(4000);
         expect(screen.getByText(/wersja zlecenia/)).toBeInTheDocument();
-        expect(screen.getByLabelText("Temat")).toHaveValue("Mój tekst");
+        expect(screen.getByLabelText("Temat")).toHaveValue(draft.subject);
+        expect(screen.getByText("Mój tekst")).toBeInTheDocument();
         expect(button("Wyślij")).toBeDisabled();
         expect(http).toHaveBeenCalledTimes(4);
     });
@@ -235,19 +297,22 @@ describe("DispatchEditor", () => {
 
     it("po częściowym przyjęciu wymaga podstawy i daty, także przy błędzie kopii", async () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "FAILED",
-            acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] });
+            attempts: [{ attempt: 0, claimedAt: "2024-06-10T11:30Z", finishedAt: null, outcome: "PARTIAL",
+                acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"], resolutionNote: null }] });
         expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
-        expect(screen.getByText(/Serwer przyjął wiadomość dla części/)).toBeInTheDocument();
+        expect(screen.getByText(/Serwer pocztowy przyjął tylko część/)).toBeInTheDocument();
         expect(screen.queryByText("Ponów kopię")).toBeNull();
         expect(button("Wróć do szkicu")).toBeEnabled();
         expect(screen.queryByText("Wyślij")).toBeNull();
-        expect(button("Uznaj za wysłane")).toBeDisabled();
+        expect(screen.queryByLabelText("Podstawa potwierdzenia wysyłki")).toBeNull();
+        await click("Uznaj za wysłane");
+        expect(screen.getByText(/Nikomu nie wyśle/)).toBeVisible();
         change("Podstawa potwierdzenia wysyłki", "Telefon");
-        expect(button("Uznaj za wysłane")).toBeDisabled();
+        expect(button("Potwierdź wysłanie")).toBeDisabled();
         const date = "2024-06-10T11:30";
         change("Rzeczywista data i godzina wysyłki", date);
         answer({ ...draft, state: "SENT" });
-        await click("Uznaj za wysłane");
+        await click("Potwierdź wysłanie");
         expect(payload(1)).toEqual({ version: 4, action: "CONFIRM_SENT", basis: "Telefon", sentAt: new Date(date).toISOString() });
     });
 
@@ -255,10 +320,10 @@ describe("DispatchEditor", () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "UNKNOWN", attempt: 1,
             attempts: [{ attempt: 1, claimedAt: "2024-06-10T11:30Z", finishedAt: null, outcome: "PARTIAL",
                 acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"], resolutionNote: null }] });
-        expect(screen.getByText(/Serwer przyjął wiadomość dla części/)).toBeInTheDocument();
+        expect(screen.getByText(/Serwer pocztowy przyjął tylko część/)).toBeInTheDocument();
         expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
         expect(screen.queryByText("Przywróć szkic do ponownej wysyłki")).toBeNull();
-        expect(button("Uznaj za wysłane")).toBeDisabled();
+        expect(button("Uznaj za wysłane")).toBeEnabled();
         answer({ ...draft, attempt: 2 });
         answer(catalog);
         await click("Wróć do szkicu");

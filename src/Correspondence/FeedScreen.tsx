@@ -3,6 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEnvelope, faFileLines, faPen } from "@fortawesome/free-solid-svg-icons";
 import { useMailAccess } from "./MailAccess";
+import { FormProvider } from "../View/Modals/FormContext";
+import { useForm } from "react-hook-form";
+import type { Case, Contract } from "../../Typings/bussinesTypes";
+import { CaseSelectMenuElement, ContractSelector } from "../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import RepositoryReact from "../React/RepositoryReact";
 import LettersSearch from "../Letters/LettersList/LettersSearch";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
@@ -18,7 +22,7 @@ import "./FeedScreen.css";
 const keyOf = (item: FeedRow) => item.key;
 function selectionAction(row: FeedRow) {
     if (row.kind === "letter") return {
-        label: "Otwórz pocztę pisma " + (row.letter.number || row.letter.description || row.id),
+        label: "Otwórz pocztę pisma " + (row.letter.number || row.letter.description || formatTime(row.date)),
         content: <><FontAwesomeIcon icon={row.envelope || row.delivery || row.draft ? faEnvelope : faFileLines}
             aria-hidden="true" /> Pismo {row.letter.number ?? "bez numeru"}</>,
     };
@@ -27,7 +31,7 @@ function selectionAction(row: FeedRow) {
     const kind = mail ? "wiadomość" : draft ? "szkic" : "wysyłkę";
     const subject = mail ? row.mail.subject : row.dispatch.subject;
     return {
-        label: "Otwórz " + kind + " " + (subject || row.id),
+        label: "Otwórz " + kind + " " + (subject?.trim() || [mail ? senderName(row.mail.from) : row.dispatch.author, formatTime(row.date)].filter(Boolean).join(" · ")),
         content: <><FontAwesomeIcon icon={draft ? faPen : faEnvelope} aria-hidden="true" />
             {mail ? "Mail" : "Wysyłka"}</>,
     };
@@ -56,7 +60,7 @@ function Summary({ row }: { row: FeedRow }) {
                 {row.kind === "mail" && row.messagesInThread > 1 && <> · Wątek ({row.messagesInThread})</>}
                 {dispatch && dispatch.author}
             </div>
-            {row.kind === "mail" && row.hiddenAt && <div>Ukrył użytkownik #{row.hiddenBy} · {formatTime(row.hiddenAt)}</div>}
+            {row.kind === "mail" && row.hiddenAt && <div>{row.hiddenByName && <>Ukrycie · {row.hiddenByName} · </>}{formatTime(row.hiddenAt)}</div>}
             {letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
         </div>
         <div className="tw-flex tw-flex-wrap tw-gap-ps-4">
@@ -99,6 +103,12 @@ function Feed({ filter }: { filter: FeedFilter }) {
     const { beginRead, refreshFailed, refresh: retryAccess } = useMailAccess();
     const repository = useMemo(() => new RepositoryReact<FeedRow>({ name: "correspondenceFeed_temp",
         actionRoutes: { getRoute: "correspondenceFeed", editRoute: "", addNewRoute: "", deleteRoute: "" } }), []);
+    const form = useForm();
+    const contract: Contract | undefined = form.watch("_contract");
+    const cases = useMemo(() => new RepositoryReact<Case>({
+        name: "feedCases_temp", actionRoutes: { getRoute: "cases", editRoute: "", addNewRoute: "", deleteRoute: "" },
+    }), [contract?.id]);
+    useEffect(() => { form.setValue("_case", null); }, [contract?.id, form.setValue]);
     const [criteria, setCriteria] = useState<Omit<Criteria, "filter">>({});
     const [cursor, setCursor] = useState<Cursor>();
     const [page, setPage] = useState<{ rows: FeedRow[]; next: Cursor | null; revision: number }>({ rows: [], next: null, revision: 0 });
@@ -161,7 +171,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
             }
             return { ...result, rows, pages };
         }
-        const report = beginRead();
+        const { report, stale } = beginRead();
         readPages().then(result => {
             if (signal.aborted) return;
             loadedPages.current = cursor ? loadedPages.current + 1 : result.pages;
@@ -176,7 +186,12 @@ function Feed({ filter }: { filter: FeedFilter }) {
                 result.rows.forEach(row => rows.set(row.key, row));
                 return { rows: [...rows.values()], next: result.nextCursor, revision: p.revision + 1 };
             });
-        }).catch(() => { if (!signal.aborted) setError("Nie udało się pobrać korespondencji. Spróbuj ponownie."); })
+        }).catch(() => {
+            if (signal.aborted) return;
+            // Nowszy licznik nie zawiera wierszy. Pobierz brakującą stronę na nowo.
+            if (stale()) setRefresh(n => n + 1);
+            else setError("Nie udało się pobrać korespondencji. Spróbuj ponownie.");
+        })
             .finally(() => { if (!signal.aborted) setBusy(false); });
         return () => controller.abort();
     }, [filter, criteria, cursor, refresh, beginRead]);
@@ -203,7 +218,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
                 const value = (name: string) => String(data.get(name) || "").trim() || undefined;
                 setCursor(undefined);
                 setCriteria({ searchText: value("searchText"), projectOurId: value("projectOurId"),
-                    contractId: Number(value("contractId")) || undefined, caseId: Number(value("caseId")) || undefined });
+                    contractId: contract?.id, caseId: contract ? form.getValues("_case")?.id : undefined });
             }}>
                 <input ref={search} type="search" name="searchText" maxLength={200} autoComplete="off" aria-label="Szukaj pism i maili" placeholder="Numer pisma, temat, nadawca lub treść…" />
                 <button className={psButtonClass("primary")}>Szukaj</button>
@@ -213,8 +228,12 @@ function Feed({ filter }: { filter: FeedFilter }) {
                     <summary>Filtry</summary>
                     <div className="tw-flex tw-flex-wrap tw-gap-ps-12">
                         <label>Oznaczenie projektu<input name="projectOurId" maxLength={40} pattern="[a-zA-Z0-9._\-]+" /></label>
-                        <label>ID kontraktu<input name="contractId" type="number" min="1" /></label>
-                        <label>ID sprawy<input name="caseId" type="number" min="1" /></label>
+                        <FormProvider value={form}>
+                            <div className="tw-min-w-0 tw-flex-1 tw-basis-64" role="group" aria-label="Numer umowy">Numer umowy<ContractSelector defaultStatuses={[]} /></div>
+                            {contract && <div className="tw-min-w-0 tw-flex-1 tw-basis-64" role="group" aria-label="Sprawa">Sprawa
+                                <CaseSelectMenuElement key={contract.id} _contract={contract} repository={cases} multiple={false} />
+                            </div>}
+                        </FormProvider>
                     </div>
                 </details>
             </form>

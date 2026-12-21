@@ -40,7 +40,7 @@ function addressList(items: Dispatch["to"]) {
 }
 
 function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message?: string) => void }) {
-    const { draft, changes, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+    const { draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         pollError, resume, save, send, resolve, copy } = useDispatch(initial);
     const { refresh: refreshCount } = useMailAccess();
     useEffect(() => { refreshCount(); }, [draft.id, editable, refreshCount]);
@@ -102,10 +102,17 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
         {pollError && <Alert variant="warning">{pollError} <Button size="sm" onClick={resume}>Wznów sprawdzanie</Button></Alert>}
         {(error || removeError) && <Alert variant="danger">
             {error || removeError}{" "}
-            {conflict && <>
+            {conflict && !recovery && <>
                 {dirty && <span>Skopiuj niezapisane zmiany przed odświeżeniem. </span>}
                 <Button size="sm" onClick={() => reload()}>Odśwież widok</Button>
             </>}
+        </Alert>}
+        {recovery && <Alert variant="warning">
+            <details><summary>Niezapisane zmiany do skopiowania</summary>
+                {Object.entries(recovery).map(([field, value]) => <p key={field} className="tw-whitespace-pre-wrap">{value}</p>)}
+            </details>
+            Skopiuj tekst przed opuszczeniem widoku.{" "}
+            <Button size="sm" disabled={!!busy || dirty || deleting} onClick={refreshState}>Odśwież widok</Button>
         </Alert>}
         {draft.warnings.length > 0 && <Alert variant="warning" className="py-2">
             {draft.warnings.map(w => <div key={w}>{w}</div>)}
@@ -121,9 +128,6 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
                     {draft.repliesToLetter && <div>Odpowiedź na pismo {draft.repliesToLetter.number}</div>}
                     <p className="tw-whitespace-pre-wrap tw-my-ps-16">{draft.bodyText}{draft.footer}</p>
                     <SentActions item={draft} />
-                    {dirty && <details><summary>Niezapisane zmiany do skopiowania</summary>
-                        {Object.entries(changes).map(([field, value]) => <p key={field} className="tw-whitespace-pre-wrap">{value}</p>)}
-                    </details>}
                 </article> : <>
                 <div className="mb-2"><strong>Od:</strong> {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
                 {field("to", "Do")}

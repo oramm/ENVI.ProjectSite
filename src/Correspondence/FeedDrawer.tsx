@@ -11,26 +11,8 @@ import { MessageView } from "./MessageView";
 import { psButtonClass } from "../View/psAppearance";
 import { LetterStatusBadge } from "../View/Resultsets/CommonComponents";
 
-export function formatTime(value?: string | null, dayOnly = false) {
-    if (!value || value.startsWith("0001-01-01")) return "Brak daty";
-    return new Date(value).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: dayOnly ? undefined : "short", timeZone: "Europe/Warsaw" });
-}
-
-function Acceptance({ item }: { item: Dispatch }) {
-    const attempt = item.attempts?.find(a => a.attempt === item.attempt);
-    if (item.state !== "SENT") return null;
-    const accepted = attempt?.acceptedRecipients ?? item.acceptedRecipients ?? [];
-    const partial = attempt?.outcome === "PARTIAL" || !!item.rejectedRecipients?.length;
-    return <>
-        {(attempt?.outcome === "ACCEPTED" || item.smtpResponse || !!accepted.length) &&
-            <div className="delivery-proof">
-                {partial ? "Serwer pocztowy przyjął tylko część adresów." : "Serwer pocztowy przyjął wiadomość."}
-                {accepted.length > 0 && <div>Przyjęte adresy: {accepted.join(", ")}</div>}
-                {item.smtpResponse && <div className="tw-text-ps-text-secondary">{item.smtpResponse}</div>}
-            </div>}
-        {item.resolutionNote && <p className="tw-whitespace-pre-wrap">{item.resolutionNote}</p>}
-    </>;
-}
+import { DeliveryProof, deliveryTime, formatTime } from "./DeliveryProof";
+export { formatTime } from "./DeliveryProof";
 
 function DispatchDetails({ id, inThread, boxes, sentAt, proofOnly }: { id: number; proofOnly?: boolean; inThread?: boolean; boxes?: MailboxSyncStatus[]; sentAt?: string | null }) {
     const [item, setItem] = useState<Dispatch>();
@@ -43,8 +25,8 @@ function DispatchDetails({ id, inThread, boxes, sentAt, proofOnly }: { id: numbe
     }, [id]);
     if (error) return <p role="alert">{error}</p>;
     if (!item) return <p role="status">Ładuję wysyłkę…</p>;
-    const time = sentAt ?? item.sentAt;
-    if (proofOnly) return <Acceptance item={item} />;
+    const time = deliveryTime(item) ?? sentAt;
+    if (proofOnly) return <DeliveryProof item={item} />;
     return <section className="tw-mb-ps-16 tw-grid tw-gap-ps-12">
         <strong>{item.subject || "(bez tematu)"}</strong>
         <div className="tw-flex tw-flex-wrap tw-gap-ps-8">
@@ -57,12 +39,12 @@ function DispatchDetails({ id, inThread, boxes, sentAt, proofOnly }: { id: numbe
             {!!item.cc.length && <><dt>DW</dt><dd>{item.cc.map(address => address.address).join(", ")}</dd></>}
             {time && <><dt>{item.state === "SENT" ? "Wysłano" : "Próba"}</dt><dd><time dateTime={time}>{formatTime(time)}</time></dd></>}
         </dl>
-        <Acceptance item={item} />
+        <DeliveryProof item={item} />
         {item.letter && <div>Pismo {item.letter.number} · {item.letter.description}</div>}
         {item.repliesToLetter && <div>Odpowiedź na pismo {item.repliesToLetter.number}</div>}
         {boxes && <SentActions item={item} allowed={boxes.some(box => box.id === item.mailboxId && box.canDispatch)} />}
         {(!inThread || item.state === "DRAFT" || item.state === "SENDING") && <p className="delivery-body tw-whitespace-pre-wrap">{item.bodyText}{item.footer}</p>}
-        <Link to={dispatchPath(id)}>{item.state === "DRAFT" ? "Otwórz szkic" : "Szczegóły wysyłki"}</Link>
+        <Link to={dispatchPath(id)}>{item.state === "DRAFT" ? "Otwórz szkic" : item.state === "TO_CLARIFY" ? "Sprawdź wynik i zdecyduj" : "Szczegóły wysyłki"}</Link>
     </section>;
 }
 
@@ -114,13 +96,13 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
             {row.kind === "mail" && delivery && <div className="tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-12">
                 <DeliveryBadges delivery={delivery} />
                 {delivery.sentAt && <time dateTime={delivery.sentAt}>{formatTime(delivery.sentAt)}</time>}
-                {delivery.state === "SENT" && <DispatchDetails id={delivery.id} proofOnly />}
-                <Link to={dispatchPath(delivery.id)}>Szczegóły wysyłki</Link>
+                {(delivery.state === "SENT" || delivery.state === "TO_CLARIFY") && <DispatchDetails id={delivery.id} proofOnly />}
+                <Link to={dispatchPath(delivery.id)}>{delivery.state === "TO_CLARIFY" ? "Sprawdź wynik i zdecyduj" : "Szczegóły wysyłki"}</Link>
             </div>}
             {mail && <>
                 {row.kind === "letter" && <h3 className="tw-text-base tw-mt-ps-16">Wiadomość i odpowiedzi</h3>}
-                {row.kind === "mail" && row.hiddenAt && <p>Ukrył użytkownik #{row.hiddenBy} · {formatTime(row.hiddenAt)}</p>}
-                <MessageView visibility={row.kind !== "mail" ? undefined : row.hiddenAt ? "restore" : delivery ? undefined : "hide"}
+                {row.kind === "mail" && row.hiddenAt && <p>{row.hiddenByName && <>Ukrycie · {row.hiddenByName} · </>}{formatTime(row.hiddenAt)}</p>}
+                <MessageView deliveryAt={delivery?.state === "SENDING" ? undefined : delivery?.sentAt}
                     onThreadBody={row.kind === "letter" ? setThreadBody : undefined} messageId={mail.id} viewedMailboxId={mail.mailboxId} mailboxes={boxes}
                     appearance="ps" inMailDrawer={row.kind === "mail"} needsAction={needsAction} onChanged={onChanged} />
             </>}

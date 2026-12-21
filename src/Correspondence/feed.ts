@@ -21,7 +21,7 @@ export type LetterRow = Identity & {
     draft?: DispatchInfo & Identity;
 };
 export type FeedRow = LetterRow | (Identity & { key: string } & (
-    { kind: "mail"; hiddenBy?: number; hiddenAt?: string; delivery?: Delivery; mail: Mail; messagesInThread: number } | { kind: "dispatch"; delivery?: Delivery; dispatch: DispatchInfo }
+    { kind: "mail"; hiddenByName?: string | null; hiddenBy?: number; hiddenAt?: string; delivery?: Delivery; mail: Mail; messagesInThread: number } | { kind: "dispatch"; delivery?: Delivery; dispatch: DispatchInfo }
 ));
 export type Cursor = Identity & { kind: FeedRow["kind"] };
 export type FeedPage = { rows: FeedRow[]; nextCursor: Cursor | null; myDraftCount?: number };

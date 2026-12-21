@@ -103,11 +103,12 @@ it("zmiana filtrów zeruje kursor, starsza strona nie dubluje wyników", async (
     await waitFor(() => expect(calls[calls.length - 1]).toEqual({ filter: "ALL", cursor }));
     expect(screen.getAllByText("Termin wizji")).toHaveLength(1);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "  odbiór " } });
-    fireEvent.change(screen.getByLabelText("ID sprawy"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText("Oznaczenie projektu"), { target: { value: "PR" } });
+    expect(screen.getByText("Numer umowy")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Szukaj"));
     for (const [label, filter] of [["Maile", "MAIL"], ["Szkice", "DRAFTS"], ["Wymagające reakcji", "ATTENTION"], ["Wszystko", "ALL"]]) {
         fireEvent.click(screen.getByText(label));
-        await waitFor(() => expect(calls[calls.length - 1]).toEqual({ filter, searchText: "odbiór", caseId: 12 }));
+        await waitFor(() => expect(calls[calls.length - 1]).toEqual({ filter, searchText: "odbiór", projectOurId: "PR" }));
     }
 });
 
@@ -163,9 +164,8 @@ it.each(["letter", "mail", "dispatch"])("ATTENTION %s otwiera jedną właściwą
     expect(screen.getByText("Błąd kopii")).toBeVisible();
     expect(screen.queryByText("Wysłano")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Otwórz/ }));
-    expect(await screen.findByText("Szczegóły wysyłki")).toHaveAttribute("href", "/correspondence/dispatch/84");
-    if (kind === "mail") expect(get).not.toHaveBeenCalled();
-    else expect(get).toHaveBeenCalledExactlyOnceWith(84);
+    expect(await screen.findByText("Sprawdź wynik i zdecyduj")).toHaveAttribute("href", "/correspondence/dispatch/84");
+    expect(get).toHaveBeenCalledExactlyOnceWith(84);
 });
 
 it.each([true, false])("SENDING z kopertą %s zachowuje czas przejęcia", async envelope => {
@@ -379,7 +379,7 @@ it.each(["mail", "bez wysyłki", "koperta"])("OUT w wątku dwóch wiadomości �
     expect(drawer.getByText("Wychodząca")).toBeVisible();
     expect(drawer.queryByText("Wysłana")).toBeNull();
     if (kind !== "bez wysyłki") {
-        expect(await drawer.findByText("Szczegóły wysyłki")).toHaveAttribute("href", "/correspondence/dispatch/84");
+        expect(await drawer.findByText("Sprawdź wynik i zdecyduj")).toHaveAttribute("href", "/correspondence/dispatch/84");
         expect(drawer.getByText("wymaga wyjaśnienia")).toBeVisible();
         expect(drawer.getByText("Kopia zapisana")).toBeVisible();
     }
@@ -488,7 +488,7 @@ it.each(["hide", "restore"])("%s dotyczy jednej wiadomości i odświeża filtr",
             requests.push(init?.method + " " + url.split("/").slice(-3).join("/"));
             return Response.json({ id: 1201, hidden: !hidden });
         }
-        return Response.json([{ ...mail, id: 1201, date, body: "Tekst" }]);
+        return Response.json([{ ...mail, id: 1201, date, hidden, canHide: !hidden, body: "Tekst" }]);
     }));
     const filter = hidden ? "HIDDEN" : "ALL";
     render(<MemoryRouter initialEntries={["/correspondence?folder=" + filter]}><MailAccessProvider><FeedScreen /></MailAccessProvider></MemoryRouter>);
@@ -499,7 +499,7 @@ it.each(["hide", "restore"])("%s dotyczy jednej wiadomości i odświeża filtr",
 });
 
 it.each([404, 409])("ukrywanie wyjaśnia błąd %s bez usuwania wiadomości", async status => {
-    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id: 1201, date, to: mail.from, body: "Tekst" }]);
+    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id: 1201, date, canHide: true, to: mail.from, body: "Tekst" }]);
     vi.spyOn(api, "setMessageHidden").mockRejectedValue({ status });
     showRows([message], "MAIL");
     fireEvent.click(await screen.findByText("Mail"));
@@ -511,10 +511,98 @@ it.each([404, 409])("ukrywanie wyjaśnia błąd %s bez usuwania wiadomości", as
 it("pokazuje czas przyjęcia z delivery zamiast daty sortowania samodzielnej wysyłki", async () => {
     const delivery = { id: 84, state: "SENT", copyState: "OK", sentAt: "2026-12-19T09:22:00Z" };
     showRows([{ kind: "dispatch", id: 84, key: "dispatch:84", date, dispatch: { ...delivery, subject: "Protokół" }, delivery }],
-        "ALL", { ...delivery, to: [], cc: [], smtpResponse: "250 OK" });
+        "ALL", { ...delivery, to: [], cc: [], attempt: 1, attempts: [{ attempt: 1, outcome: "ACCEPTED", acceptedRecipients: [], rejectedRecipients: [], smtpResponse: "250 OK" }] });
     fireEvent.click(await screen.findByText("Protokół"));
-    expect(await screen.findByText("250 OK")).toBeVisible();
+    expect(await screen.findByText("250 OK")).not.toBeVisible();
+    fireEvent.click(screen.getByText("Odpowiedź serwera w tej próbie"));
+    expect(screen.getByText("250 OK")).toBeVisible();
     expect(screen.getAllByText(/10:22/)).toHaveLength(2);
     expect(screen.queryByText(/14:05/)).toBeNull();
     expect(screen.queryByText("Otwórz szkic")).toBeNull();
+});
+
+it.each(["UNKNOWN", "PARTIAL"])("decyzja i czas bieżącej próby %s", async outcome => {
+    const delivery = { id: 84, state: "SENT", copyState: "OK", sentAt: outcome === "UNKNOWN" ? date : "2026-12-19T09:22Z" };
+    showRows([{ ...message, delivery }], "ALL", { ...delivery, sentAt: date, attempt: 2, smtpResponse: "550 no",
+        attempts: [{ attempt: 1, outcome: "ACCEPTED" }, { attempt: 2, outcome, resolution: "CONFIRM_SENT",
+            resolvedByName: "Jan Test", resolvedAt: "2026-12-19T15:11Z", resolutionNote: "Telefon", finishedAt: "2026-12-19T09:22Z",
+            smtpResponse: "550 no", acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] }] });
+    fireEvent.click(await screen.findByText("Mail"));
+    expect(await screen.findByText(/Jan Test.*16:11/)).toBeVisible();
+    expect(screen.getByText("Telefon")).toBeVisible();
+    expect(screen.getByText("550 no")).not.toBeVisible();
+    if (outcome === "UNKNOWN") {
+        expect(screen.getByText(/Brak dowodu/)).toBeVisible();
+        expect(screen.queryByText(/Serwer pocztowy przyjął/)).toBeNull();
+        expect(screen.queryByText(/Przyjęte adresy/)).toBeNull();
+    } else {
+        expect(screen.getAllByText(/10:22/)).toHaveLength(2);
+        expect(screen.getByText(/Odrzucone adresy/)).toBeVisible();
+    }
+});
+
+it("starsza karta wysyła własny numer, chroniona kopia nie ma akcji", async () => {
+    vi.spyOn(api, "fetchThread").mockResolvedValue([1201, 55, 56].map(id =>
+        ({ ...mail, id, date, subject: "Karta " + id, to: mail.from, canHide: id !== 56, body: "Tekst" })));
+    const hide = vi.spyOn(api, "setMessageHidden").mockRejectedValue({ status: 409 });
+    showRows([message], "MAIL");
+    fireEvent.click(await screen.findByText("Mail"));
+    fireEvent.click(await screen.findByText("Karta 55"));
+    fireEvent.click(screen.getByText("Karta 56"));
+    expect(screen.getAllByText("Ukryj")).toHaveLength(2);
+    fireEvent.click(within(screen.getByText("Karta 55").closest(".card") as HTMLElement).getByText("Ukryj"));
+    await waitFor(() => expect(hide).toHaveBeenCalledWith(55, true));
+});
+
+it.each([true, false])("starszy access po nowszej stronie MAIL, błąd %s", async failed => {
+    const pending = deferred();
+    let first = true;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/access")) {
+            if (first) { first = false; return Response.json({ myDraftCount: 1 }); }
+            await pending.promise;
+            return Response.json({ myDraftCount: 2 }, { status: failed ? 503 : 200 });
+        }
+        if (url.endsWith("/status")) return Response.json({ mailboxes: [] });
+        return Response.json({ rows: [message], myDraftCount: JSON.parse(String(init?.body)).filter === "MAIL" ? 3 : 1 });
+    }));
+    render(<MemoryRouter><MailAccessProvider><RefreshCount /><FeedScreen /></MailAccessProvider></MemoryRouter>);
+    await screen.findByText("Mail");
+    fireEvent.click(screen.getByText("Licznik 1"));
+    fireEvent.click(screen.getByText("Maile"));
+    await screen.findByText("Licznik 3");
+    await act(async () => pending.finish());
+    expect(screen.getByText("Licznik 3")).toBeVisible();
+    expect(screen.queryByText("Ponów")).toBeNull();
+});
+
+it.each(["Jan Test", null])("ukrycie bez klucza osoby, nazwa %s", async hiddenByName => {
+    showRows([{ ...message, mail: { ...mail, subject: "" }, hiddenAt: date, hiddenBy: 8, hiddenByName }], "HIDDEN");
+    fireEvent.click(await screen.findByRole("button", { name: /Otwórz wiadomość anna@example.org.*14:05/ }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByText(/#8/)).toBeNull();
+    if (hiddenByName) expect(screen.getAllByText(/Jan Test/)).toHaveLength(2);
+});
+
+it("spóźniony błąd strony po access nie cofa licznika i ponawia brakującą stronę", async () => {
+    const pending = deferred();
+    let access = 0, pages = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+        if (url.endsWith("/access")) return Response.json({ myDraftCount: ++access });
+        if (url.endsWith("/status")) return Response.json({ mailboxes: [] });
+        if (++pages === 1) {
+            await pending.promise;
+            return Response.json({}, { status: 503 });
+        }
+        return Response.json({ rows: [letter], myDraftCount: 2 });
+    }));
+    render(<MemoryRouter><MailAccessProvider><RefreshCount /><FeedScreen /></MailAccessProvider></MemoryRouter>);
+    await screen.findByText("Ładuję korespondencję…");
+    fireEvent.click(screen.getByText("Licznik 1"));
+    await screen.findByText("Licznik 2");
+    pending.finish();
+    await screen.findByText("Protokół");
+    expect(screen.getByText("Licznik 2")).toBeVisible();
+    expect(pages).toBe(2);
+    expect(screen.queryByText("Ponów")).toBeNull();
 });

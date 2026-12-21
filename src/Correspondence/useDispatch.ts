@@ -3,7 +3,10 @@ import { Dispatch, dispatchApi, dispatchError, DraftChanges, Resolution, TextCha
 
 export function useDispatch(initial: Dispatch) {
     const [draft, setDraft] = useState(initial);
-    const [changes, setChanges] = useState<TextChanges>({});
+    const [{ changes, recovery }, setText] = useState<{ changes: TextChanges; recovery?: TextChanges }>({ changes: {} });
+    function setChanges(update: (current: TextChanges) => TextChanges) {
+        setText(state => ({ ...state, changes: update(state.changes) }));
+    }
     const [busy, setBusy] = useState<"save" | "action" | null>(null);
     const [savedAt, setSavedAt] = useState("");
     const [error, setError] = useState("");
@@ -14,11 +17,11 @@ export function useDispatch(initial: Dispatch) {
     const editable = draft.state === "DRAFT";
 
     useEffect(() => {
-        if (!dirty) return;
+        if (!dirty && !recovery) return;
         function warn(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = ""; }
         window.addEventListener("beforeunload", warn);
         return () => window.removeEventListener("beforeunload", warn);
-    }, [dirty]);
+    }, [dirty, recovery]);
 
     function edit(delta: TextChanges) {
         setChanges(current => ({ ...current, ...delta }));
@@ -38,6 +41,7 @@ export function useDispatch(initial: Dispatch) {
             setConflict(status === 409 || status === 404 || !status || status >= 500);
             setError(dispatchError(e));
             if (status === 409) {
+                if (saving && dirty) setText(state => ({ changes: {}, recovery: { ...state.recovery, ...state.changes } }));
                 try {
                     const current = await dispatchApi.get(draft.id);
                     setDraft(current);
@@ -91,7 +95,12 @@ export function useDispatch(initial: Dispatch) {
         (!draft.pdfOlderToken || draft.pdfOlderToken === draft.pdfOlderAck) &&
         (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE"));
     return {
-        draft, changes, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+        draft, changes, recovery, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+        refreshState: () => !busy && !dirty && run(async () => {
+            const current = await dispatchApi.get(draft.id);
+            setConflict(false);
+            return current;
+        }),
         pollError, resume: () => setPollError(""),
         save: (delta: DraftChanges) => !locked && editable && run(() => dispatchApi.save(draft, delta), true),
         send: () => canSend && run(async () => ({ ...draft, ...await dispatchApi.send(draft), lastError: null })),

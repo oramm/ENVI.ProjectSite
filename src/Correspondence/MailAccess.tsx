@@ -6,9 +6,9 @@ type Access = "loading" | "error" | "denied" | number;
 const MailAccess = createContext<{
     access: Access;
     refresh: () => void;
-    beginRead: () => (count?: number) => void;
+    beginRead: () => { report: (count?: number) => void; stale: () => boolean };
     refreshFailed: boolean;
-}>({ access: "denied", refresh: () => {}, beginRead: () => () => {}, refreshFailed: false });
+}>({ access: "denied", refresh: () => {}, beginRead: () => ({ report: () => {}, stale: () => false }), refreshFailed: false });
 
 export const useMailAccess = () => useContext(MailAccess);
 
@@ -27,29 +27,36 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
     const [revision, setRevision] = useState(0);
     const [refreshFailed, setRefreshFailed] = useState(false);
     const generation = useRef(0);
+    const accepted = useRef(0);
     const refresh = useCallback(() => {
-        generation.current++;
+        accepted.current = ++generation.current;
         setRevision(n => n + 1);
     }, []);
     const beginRead = useCallback(() => {
-        const started = generation.current;
-        return (count?: number) => {
-            if (started !== generation.current) return;
-            setAccess(count ?? "denied");
-            setRefreshFailed(false);
+        const started = ++generation.current;
+        const stale = () => started < accepted.current;
+        return {
+            stale,
+            report(count?: number) {
+                if (stale()) return;
+                accepted.current = started;
+                setAccess(count ?? "denied");
+                setRefreshFailed(false);
+            },
         };
     }, []);
 
     useEffect(() => {
         if (!allowed) return;
         const controller = new AbortController();
+        const { report, stale } = beginRead();
         const started = generation.current;
-        const report = beginRead();
         setAccess(previous => previous === "error" ? "loading" : previous);
         fetchAccess(controller.signal).then(page => {
             if (!controller.signal.aborted) report(page.myDraftCount);
         }).catch(error => {
-            if (controller.signal.aborted || started !== generation.current) return;
+            if (controller.signal.aborted || stale()) return;
+            accepted.current = started;
             const transient = error.status >= 500 || !error.status;
             setRefreshFailed(transient);
             setAccess(previous => transient && typeof previous === "number" ? previous : "error");

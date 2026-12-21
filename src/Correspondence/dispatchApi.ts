@@ -40,7 +40,8 @@ export interface Dispatch extends DispatchSummary {
     letter: LetterSummary | null;
     repliesToLetter: LetterSummary | null;
     attempt: number;
-    attempts?: { attempt: number; claimedAt: string; finishedAt: string | null; outcome: AttemptOutcome | null;
+    attempts?: { resolvedByName?: string | null; resolvedAt?: string | null; resolution?: string | null; smtpResponse?: string | null;
+        attempt: number; claimedAt: string; finishedAt: string | null; outcome: AttemptOutcome | null;
         acceptedRecipients: string[]; rejectedRecipients: string[]; resolutionNote: string | null }[];
     repliesToLetterId: number | null;
     fromName: string;

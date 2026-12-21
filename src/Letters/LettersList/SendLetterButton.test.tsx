@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OurLetterContract, IncomingLetterContract } from "../../../Typings/bussinesTypes";
 import * as correspondence from "../../Correspondence/correspondenceApi";
 import { dispatchApi, Dispatch, DispatchSummary } from "../../Correspondence/dispatchApi";
+import DispatchEditor from "../../Correspondence/DispatchEditor";
 import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
 
 const box = { id: 4, address: "test@example.org", projectOurId: "ABC", canDispatch: true, lastAttemptAt: null, lastSuccessAt: null };
@@ -22,6 +23,30 @@ function open(isOur = true, count = 1, appearance?: "legacy" | "ps") {
 describe("SendLetterButton", () => {
     beforeEach(() => { vi.spyOn(correspondence, "fetchSyncStatus").mockResolvedValue({ mailboxes: [box] }); });
     afterEach(() => vi.restoreAllMocks());
+
+    it("aktywny wiersz pokazuje czas, otwiera SENT i odczytuje ponownie po przeładowaniu", async () => {
+        const sent = { id: 11, state: "SENT", sentAt: "2026-12-19T09:22:00Z", subject: "Protokół", to: [], cc: [],
+            warnings: [], attachments: [], acceptedRecipients: [], rejectedRecipients: [], estimatedSize: 1 } as unknown as Dispatch;
+        vi.spyOn(dispatchApi, "list").mockResolvedValue([sent]);
+        const get = vi.spyOn(dispatchApi, "get").mockResolvedValue(sent);
+        const app = (path: string) => <MemoryRouter initialEntries={[path]}><Routes>
+            <Route path="/" element={<SendLetterProvider>
+                <SendLetterButton layout="vertical" appearance="ps" dataObject={{ id: 8, isOur: true, _project: { ourId: "ABC" } } as OurLetterContract} />
+            </SendLetterProvider>} />
+            <Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} />
+        </Routes></MemoryRouter>;
+        const view = render(app("/"));
+        expect(await screen.findByText(/10:22/)).toBeVisible();
+        fireEvent.click(screen.getByRole("button", { name: "Wysyłka: wysłana" }));
+        await screen.findByText("Protokół");
+        expect(screen.queryByLabelText("Temat")).toBeNull();
+        view.unmount();
+        render(app("/correspondence/dispatch/11"));
+        await screen.findByText("Protokół");
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(get).toHaveBeenLastCalledWith(11);
+        expect(screen.queryByLabelText("Temat")).toBeNull();
+    });
 
     it("pomija pisma przychodzące", () => {
         const list = vi.spyOn(dispatchApi, "list");
