@@ -42,6 +42,26 @@ describe("DispatchEditor", () => {
     });
     afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+    it.each(["SENT", "SENDING", "TO_CLARIFY"] as const)("link %s nie montuje formularza szkicu", async state => {
+        await open({ ...draft, state, resolutionNote: "Decyzja", repliesToLetter: { number: "R-123" } });
+        expect(screen.getByText("Odpowiedź na pismo R-123")).toBeVisible();
+        expect(screen.getByText("Decyzja")).toBeVisible();
+        expect(screen.queryByLabelText("Temat")).toBeNull();
+        expect(screen.queryByText("Wyślij")).toBeNull();
+        expect(http).toHaveBeenCalledTimes(1);
+    });
+
+    it("409 odświeża stan i zachowuje niezapisany tekst poza edytorem", async () => {
+        await open();
+        answer({ errorMessage: "Konflikt" }, 409);
+        answer({ ...draft, state: "SENT" });
+        change("Temat", "Do odzyskania");
+        await tick(1100);
+        expect(screen.getByText("Do odzyskania")).toBeInTheDocument();
+        expect(screen.getByText("Wysyłka: wysłana")).toBeVisible();
+        expect(screen.queryByLabelText("Temat")).toBeNull();
+    });
+
     it("pokazuje komunikat skrzynki i ukrywa inne błędy infrastruktury", () => {
         const message = "Nie udało się połączyć ze skrzynką test@example.org. Spróbuj za chwilę.";
         const error = (text: string) => Object.assign(new Error(text), { status: 503 });
@@ -76,7 +96,7 @@ describe("DispatchEditor", () => {
         await click("Wyślij");
         expect(http.mock.calls[4][0]).toMatch(/mailDispatches\/8\/send$/);
         expect(payload(4)).toEqual({ version: 6 });
-        expect(screen.getByText("Wysyłka: wysyłanie")).toBeInTheDocument();
+        expect(screen.getByText("Wysyłka: wysyła się")).toBeInTheDocument();
         await tick(1999);
         expect(http).toHaveBeenCalledTimes(5);
         answer({ ...first, state: "SENDING", version: 7 });
@@ -84,7 +104,7 @@ describe("DispatchEditor", () => {
         expect(http.mock.calls[5][1].method).toBe("GET");
         answer({ ...first, state: "SENT", copyState: "OK" });
         await tick(2000);
-        expect(screen.getByText("Wysyłka: wysłano z PS")).toBeInTheDocument();
+        expect(screen.getByText("Wysyłka: wysłana")).toBeInTheDocument();
         await tick(4000);
         expect(http).toHaveBeenCalledTimes(7);
     });
@@ -92,12 +112,13 @@ describe("DispatchEditor", () => {
     it("po konflikcie zachowuje tekst do skopiowania i nie ponawia zapisu", async () => {
         await open();
         answer({ errorMessage: "Stan lub wersja zlecenia uległy zmianie. Odśwież widok." }, 409);
+        answer({ ...draft, version: 5 });
         change("Temat", "Mój tekst");
         await tick(4000);
         expect(screen.getByText(/wersja zlecenia/)).toBeInTheDocument();
         expect(screen.getByLabelText("Temat")).toHaveValue("Mój tekst");
         expect(button("Wyślij")).toBeDisabled();
-        expect(http).toHaveBeenCalledTimes(3);
+        expect(http).toHaveBeenCalledTimes(4);
     });
 
     it("wymaga podstawy i rzeczywistej daty potwierdzenia", async () => {
@@ -116,12 +137,13 @@ describe("DispatchEditor", () => {
     it("przywraca szkic po zgodzie na ryzyko duplikatu bez wysyłania", async () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "UNKNOWN" });
         const label = "Przywróć szkic do ponownej wysyłki";
-        expect(button(label)).toBeDisabled();
+        await click(label);
+        expect(button("Potwierdzam powrót do szkicu")).toBeDisabled();
         fireEvent.click(screen.getByLabelText(/dwa razy/));
         answer({ ...draft, attempt: 2 });
         answer(catalog);
-        await click(label);
-        expect(payload(1)).toEqual({ version: 4, action: "RESEND", acceptDuplicateRisk: true });
+        await click("Potwierdzam powrót do szkicu");
+        expect(payload(1)).toEqual({ version: 4, action: "RESEND", confirmPossibleDuplicate: true });
         expect(button("Wyślij")).toBeEnabled();
         expect(http.mock.calls.some(([url]) => url.endsWith("/send"))).toBe(false);
     });
@@ -215,7 +237,7 @@ describe("DispatchEditor", () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "FAILED",
             acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] });
         expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
-        expect(screen.getByText(/Część adresatów już dostała/)).toBeInTheDocument();
+        expect(screen.getByText(/Serwer przyjął wiadomość dla części/)).toBeInTheDocument();
         expect(screen.queryByText("Ponów kopię")).toBeNull();
         expect(button("Wróć do szkicu")).toBeEnabled();
         expect(screen.queryByText("Wyślij")).toBeNull();
@@ -233,14 +255,18 @@ describe("DispatchEditor", () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "UNKNOWN", attempt: 1,
             attempts: [{ attempt: 1, claimedAt: "2024-06-10T11:30Z", finishedAt: null, outcome: "PARTIAL",
                 acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"], resolutionNote: null }] });
-        expect(screen.getByText(/Część adresatów już dostała/)).toBeInTheDocument();
+        expect(screen.getByText(/Serwer przyjął wiadomość dla części/)).toBeInTheDocument();
         expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
         expect(screen.queryByText("Przywróć szkic do ponownej wysyłki")).toBeNull();
         expect(button("Uznaj za wysłane")).toBeDisabled();
         answer({ ...draft, attempt: 2 });
         answer(catalog);
         await click("Wróć do szkicu");
-        expect(payload(1)).toEqual({ version: 4, action: "BACK_TO_DRAFT" });
+        expect(button("Potwierdzam powrót do szkicu")).toBeDisabled();
+        expect(http).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByLabelText(/dwa razy/));
+        await click("Potwierdzam powrót do szkicu");
+        expect(payload(1)).toEqual({ version: 4, action: "BACK_TO_DRAFT", confirmPossibleDuplicate: true });
         expect(button("Wyślij")).toBeEnabled();
         expect(http.mock.calls.some(([url]) => url.endsWith("/send"))).toBe(false);
     });

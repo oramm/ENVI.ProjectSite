@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Card, Spinner } from "react-bootstrap";
 import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
 import RepositoryReact from "../React/RepositoryReact";
 import { AttachmentPreview } from "./AttachmentPreview";
-import { attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, MailboxSyncStatus, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
+import { setMessageHidden, attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, MailboxSyncStatus, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
 import { dispatchApi, dispatchError, dispatchPath, ReplyKind } from "./dispatchApi";
 import { useMailAccess } from "./MailAccess";
 import { RecordPicker } from "./RecordPicker";
@@ -18,12 +18,13 @@ const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFi
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody }: {
+export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, visibility }: {
     mailboxes?: MailboxSyncStatus[];
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
     /** "ps": status wiadomosci jako kapsulka (odebrana / wychodzaca / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
     appearance?: PsAppearance;
     inMailDrawer?: boolean;
+    visibility?: "hide" | "restore";
     onThreadBody?: (id?: number) => void;
     /** kontekst folderu ATTENTION dla wiadomosci otwartej z listy (wazny tylko w wygladzie ps) */
     needsAction?: boolean;
@@ -98,6 +99,7 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
     return <div>
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
         {ordered.map(message => <MessageCard key={`${messageId}:${message.id}`} message={message} open={message.id === messageId}
+            visibility={message.id === messageId ? visibility : undefined}
             single={inMailDrawer && ordered.length === 1 && message.id === messageId}
             canDispatch={!!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
             letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange}
@@ -105,7 +107,8 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
     </div>;
 }
 
-function MessageCard({ message, single, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged, appearance, needsAction }: {
+function MessageCard({ message, single, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged, appearance, needsAction, visibility }: {
+    visibility?: "hide" | "restore";
     single?: boolean; canDispatch: boolean; appearance: PsAppearance; needsAction?: boolean;
     message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
@@ -186,10 +189,26 @@ function MessageCard({ message, single, open: initiallyOpen, letters, cases, vie
                     {message._mailbox && <div><strong>Skrzynka:</strong> {message._mailbox.address}</div>}
                 </div>
                 {deletedFromServer && <Alert variant="secondary" className="py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
+                {visibility && available && (visibility === "restore" || !message._letters?.length) &&
+                    <div className="tw-mb-ps-12">
+                        <p className="tw-mb-ps-4">{visibility === "hide"
+                            ? "Ukryjesz ten mail dla wszystkich w PS. Możesz go przywrócić w zakładce Ukryte. Na serwerze pocztowym nic się nie zmieni."
+                            : "Przywrócisz ten mail dla wszystkich w PS."}</p>
+                        <Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => void run(async () => {
+                            try { await setMessageHidden(message.id, visibility === "hide"); }
+                            catch (e) {
+                                const status = (e as { status?: number }).status;
+                                if (status === 404) throw Error("Wiadomość jest niedostępna. Odśwież listę i sprawdź dostęp do skrzynki.");
+                                if (status === 409) throw Error("Stan wiadomości zmienił się albo chroni ją powiązanie z pismem lub kopią wysyłki. Odśwież listę.");
+                                throw e;
+                            }
+                        })}>{visibility === "hide" ? "Ukryj" : "Przywróć"}</Button>
+                    </div>}
                 {canDispatch && <div className="d-flex flex-wrap gap-2 mb-2">
                     {actions.map(([kind, label]) => <Button key={kind} size="sm" variant="outline-primary"
                         disabled={!available || busy} onClick={() => void reply(kind)}>{label}</Button>)}
                 </div>}
+                {error && <Alert variant="warning" className="py-1">{error}</Alert>}
                 {replyError && <Alert variant="warning">{replyError}</Alert>}
                 {srcDoc
                     ? <iframe title="Treść wiadomości" sandbox="allow-popups" srcDoc={srcDoc} style={{ width: "100%", height: 480, border: "var(--ps-border-width) solid var(--ps-border)" }} />
@@ -236,7 +255,6 @@ function MessageCard({ message, single, open: initiallyOpen, letters, cases, vie
                         <RecordPicker options={cases} placeholder="Przypisz sprawę…" disabled={busy} label={caseLabel}
                             onPick={item => void run(() => setMessageCase(message.id, item.id))} />
                     </div>
-                    {error && <Alert variant="warning" className="py-1">{error}</Alert>}
                 </section>
             </Card.Body>}
             {preview && <AttachmentPreview {...preview} onClose={() => setPreview(null)} />}

@@ -247,7 +247,7 @@ it.each(["edycja", "usunięcie"])("spóźniona notatka A nie narusza B – %s", 
 });
 
 it.each([undefined, 0])("kontrakt i sprawa respektują myDraftCount=%s", async myDraftCount => {
-    vi.spyOn(feed, "fetchFeed").mockResolvedValue({ rows: [], nextCursor: null, myDraftCount });
+    vi.spyOn(feed, "fetchAccess").mockResolvedValue({ myDraftCount });
     vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async url =>
         String(url).endsWith("contracts") ? [contract(11)] : []);
     render(<MemoryRouter initialEntries={["/contract/11"]}><MailAccessProvider>
@@ -255,7 +255,7 @@ it.each([undefined, 0])("kontrakt i sprawa respektują myDraftCount=%s", async m
         <Routes><Route path="/contract/:id" element={<ContractMainViewTabs />} /></Routes>
     </MailAccessProvider></MemoryRouter>);
     await screen.findByText("Dane ogólne");
-    expect(feed.fetchFeed).toHaveBeenCalled();
+    expect(feed.fetchAccess).toHaveBeenCalled();
     const tab = screen.queryByRole("tab", { name: "Korespondencja" });
     const link = screen.queryByRole("link", { name: "Korespondencja" });
     expect(!!tab).toBe(myDraftCount === 0);

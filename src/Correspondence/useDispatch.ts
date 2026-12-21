@@ -37,6 +37,18 @@ export function useDispatch(initial: Dispatch) {
             const status = (e as { status?: number }).status;
             setConflict(status === 409 || status === 404 || !status || status >= 500);
             setError(dispatchError(e));
+            if (status === 409) {
+                try {
+                    const current = await dispatchApi.get(draft.id);
+                    setDraft(current);
+                    if (current.state !== "DRAFT") {
+                        setConflict(false);
+                        setError("Stan wysyłki zmienił się. Poniżej widzisz aktualną wiadomość.");
+                    }
+                } catch (readError) {
+                    setError(dispatchError(readError));
+                }
+            }
         } finally { setBusy(null); }
     }
 

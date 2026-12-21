@@ -29,7 +29,7 @@ function selectionAction(row: FeedRow) {
     return {
         label: "Otwórz " + kind + " " + (subject || row.id),
         content: <><FontAwesomeIcon icon={draft ? faPen : faEnvelope} aria-hidden="true" />
-            {mail ? "Mail" : draft ? "Szkic" : "Wysyłka"}</>,
+            {mail ? "Mail" : "Wysyłka"}</>,
     };
 }
 
@@ -45,6 +45,7 @@ function Summary({ row }: { row: FeedRow }) {
     const mail = row.kind === "mail" ? row.mail : letter?.envelope;
     const dispatch = row.kind === "dispatch" ? row.dispatch : undefined;
     const delivery = rowDelivery(row);
+    const timestamp = delivery?.sentAt ?? row.date;
     const status = letter && visibleLetterStatus(letter);
     const tone = mail?.direction === "IN" ? "received" : "sent";
     return <div className="feed-summary">
@@ -55,14 +56,15 @@ function Summary({ row }: { row: FeedRow }) {
                 {row.kind === "mail" && row.messagesInThread > 1 && <> · Wątek ({row.messagesInThread})</>}
                 {dispatch && dispatch.author}
             </div>
+            {row.kind === "mail" && row.hiddenAt && <div>Ukrył użytkownik #{row.hiddenBy} · {formatTime(row.hiddenAt)}</div>}
             {letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
         </div>
         <div className="tw-flex tw-flex-wrap tw-gap-ps-4">
-            {status && <LetterStatusBadge appearance="ps" status={status} />}
+            {status && <span>{delivery && "Pismo: "}<LetterStatusBadge appearance="ps" status={status} /></span>}
             {delivery ? <DeliveryBadges delivery={delivery} />
                 : !letter && mail && <span className={psStatusBase + " " + psTone[tone]}>{mail.direction === "IN" ? "Odebrano" : "Wychodząca"}</span>}
         </div>
-        <time dateTime={row.date?.startsWith("0001-01-01") ? undefined : row.date}>{formatTime(row.date, !!letter && !mail && !delivery)}</time>
+        <time dateTime={timestamp?.startsWith("0001-01-01") ? undefined : timestamp}>{formatTime(timestamp, !!letter && !mail && !delivery)}</time>
     </div>;
 }
 
@@ -71,7 +73,7 @@ export function FeedScreen({ register = false }: { register?: boolean }) {
     const { access, refresh } = useMailAccess();
     const allowed = typeof access === "number";
     const folder = params.get("folder");
-    const filter = folder === "DRAFTS" || folder === "MAIL" || folder === "ATTENTION" ? folder : "ALL";
+    const filter = folder === "DRAFTS" || folder === "MAIL" || folder === "ATTENTION" || folder === "HIDDEN" ? folder : "ALL";
     if (!register && !allowed) return <main className="container">
         {access === "loading" ? <p role="status">Sprawdzam dostęp do poczty…</p>
             : access === "error" ? <p role="alert">Nie udało się sprawdzić dostępu do poczty. <button onClick={refresh}>Ponów</button></p>
@@ -94,7 +96,7 @@ export function FeedScreen({ register = false }: { register?: boolean }) {
 }
 
 function Feed({ filter }: { filter: FeedFilter }) {
-    const { report } = useMailAccess();
+    const { beginRead, refreshFailed, refresh: retryAccess } = useMailAccess();
     const repository = useMemo(() => new RepositoryReact<FeedRow>({ name: "correspondenceFeed_temp",
         actionRoutes: { getRoute: "correspondenceFeed", editRoute: "", addNewRoute: "", deleteRoute: "" } }), []);
     const [criteria, setCriteria] = useState<Omit<Criteria, "filter">>({});
@@ -159,6 +161,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
             }
             return { ...result, rows, pages };
         }
+        const report = beginRead();
         readPages().then(result => {
             if (signal.aborted) return;
             loadedPages.current = cursor ? loadedPages.current + 1 : result.pages;
@@ -176,7 +179,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
         }).catch(() => { if (!signal.aborted) setError("Nie udało się pobrać korespondencji. Spróbuj ponownie."); })
             .finally(() => { if (!signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [filter, criteria, cursor, refresh, report]);
+    }, [filter, criteria, cursor, refresh, beginRead]);
 
     async function synchronize() {
         setSyncing(true);
@@ -215,6 +218,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
                     </div>
                 </details>
             </form>
+            {!selected && refreshFailed && <p role="alert">Nie udało się odświeżyć licznika szkiców. <button className={psButtonClass("outline-primary")} onClick={retryAccess}>Ponów</button></p>}
             {statusError && <p role="alert">{statusError}</p>}
             {syncError && <p role="alert">{syncError}</p>}
             {error && <p role="alert">{error} <button className={psButtonClass("outline-primary")} onClick={() => setRefresh(n => n + 1)}>Ponów</button></p>}
@@ -227,7 +231,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
         </div>
         {page.next && <div className="container tw-mt-ps-12"><button className={psButtonClass("outline-primary")}
             disabled={busy} onClick={() => { if (page.next === cursor) setRefresh(n => n + 1); else setCursor(page.next!); }}>Pokaż starsze</button></div>}
-        {selected && <FeedDrawer row={selected.row} boxes={boxes} needsAction={filter === "ATTENTION"}
+        {selected && <FeedDrawer key={selected.row.key} row={selected.row} boxes={boxes} needsAction={filter === "ATTENTION"}
             close={() => select(undefined)} onChanged={() => { select(current => current === selected ? undefined : current); reload(); }} />}
     </>;
 }

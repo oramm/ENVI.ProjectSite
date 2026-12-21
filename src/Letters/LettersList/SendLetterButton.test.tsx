@@ -112,7 +112,7 @@ describe("SendLetterButton", () => {
         expect(button).toHaveAttribute("aria-description", "Nie udało się sprawdzić dostępności wysyłki.");
     });
 
-    it.each([["DRAFT", "szkic"], ["TO_CLARIFY", "do wyjaśnienia"], ["SENT", "wysłano z PS"]])(
+    it.each([["DRAFT", "szkic"], ["TO_CLARIFY", "wymaga wyjaśnienia"], ["SENT", "wysłana"]])(
         "otwiera istniejącą wysyłkę – %s", async (state, label) => {
             const list = vi.spyOn(dispatchApi, "list").mockResolvedValue([{ id: 11, state } as DispatchSummary]);
             const create = vi.spyOn(dispatchApi, "create");

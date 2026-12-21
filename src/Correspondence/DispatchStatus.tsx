@@ -1,6 +1,7 @@
 import React, { ButtonHTMLAttributes, ReactNode, useState } from "react";
-import { Alert, Button, Form } from "react-bootstrap";
+import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { PsAppearance, psAlertBase, psAlertTone, psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
+import { DeliveryState } from "./DeliveryBadges";
 import { AttemptOutcome, Dispatch, Resolution, stateLabel } from "./dispatchApi";
 
 const outcomes: Record<AttemptOutcome, string> = {
@@ -20,7 +21,6 @@ function Act({ appearance, variant = "primary", size, className, psClassName, ..
         : <Button variant={variant} size={size} className={className} {...rest} />;
 }
 
-const stateTone = { DRAFT: "draft", SENDING: "sending", SENT: "sent", TO_CLARIFY: "clarify" } as const;
 const clarifyPills = { PARTIAL: ["warning", "Częściowe przyjęcie"], REJECTED: ["failed", "Serwer odrzucił wiadomość"], UNKNOWN: ["warning", "Brak potwierdzenia wyniku"] } as const;
 const outcomePills = { PRE_FAILURE: ["error", "Nie udało się przygotować wiadomości"], ACCEPTED: ["success", "Serwer przyjął wiadomość"] } as const;
 const copyPills = { PENDING: ["info", "Trwa zapisywanie kopii"], OK: ["success", "Kopia zapisana w Wysłanych"], FAILED: ["warning", "Problem z potwierdzeniem kopii"] } as const;
@@ -30,13 +30,14 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
 }) {
     const [basis, setBasis] = useState("");
     const [date, setDate] = useState("");
+    const [confirming, setConfirming] = useState(false);
     const [risk, setRisk] = useState(false);
     const sentAt = new Date(date);
     const clarify = draft.state === "TO_CLARIFY";
     const attempt = draft.attempts?.find(item => item.attempt === draft.attempt);
     const outcome = attempt?.outcome;
     const partial = draft.clarifyReason === "PARTIAL" || (draft.clarifyReason === "UNKNOWN" && outcome === "PARTIAL");
-    const waitingForCopy = partial && draft.copyState === "PENDING";
+    const waitingForCopy = clarify && draft.copyState === "PENDING";
     const recipients = outcome === "PARTIAL" && attempt ? attempt : draft;
     const ps = appearance === "ps";
     const pill = ([tone, text]: readonly [keyof typeof psTone, string]) => <span key={text} className={`${psStatusBase} ${psTone[tone]}`}>{text}</span>;
@@ -51,14 +52,16 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
         draft.copyState && draft.copyState in copyPills && pill(copyPills[draft.copyState as keyof typeof copyPills]),
     ].filter(Boolean);
     const head = <>
-        {ps ? <span className={`${psStatusBase} ${psTone[stateTone[draft.state]]}`}>Wysyłka: {stateLabel[draft.state]}</span>
+        {ps ? <DeliveryState state={draft.state} prefix />
             : <strong role="status">Wysyłka: {stateLabel[draft.state]}</strong>}
         {draft.sentAt && <> · {new Date(draft.sentAt).toLocaleString("pl-PL")}</>}
         {pills.length > 0 && <div className="tw-flex tw-flex-wrap tw-gap-ps-6 tw-my-ps-8">{pills}</div>}
     </>;
     return <section aria-label="Stan wysyłki" className="mb-3">
-        {/* ps: jeden region status (stan, powod, kopia). Jest stabilny w obrebie biezacej proby (zmiana kopii PENDING -> OK/FAILED jest ogłaszana); DispatchEditor ma key={draft.attempt}, wiec nowa proba montuje komponent od nowa. Legacy: <strong role="status"> i Alert Bootstrapa bez zmian. */}
+        {/* ps: jeden region status (stan, powod, kopia). Jest stabilny w obrebie biezacej proby (zmiana kopii PENDING -> OK/FAILED jest ogłaszana); DispatchView ma klucz próby i wersji, wiec nowa proba montuje komponent od nowa. Legacy: <strong role="status"> i Alert Bootstrapa bez zmian. */}
         {ps ? <div role="status">{head}</div> : head}
+        {draft.resolutionNote && <p className="tw-whitespace-pre-wrap">{draft.resolutionNote}</p>}
+        {draft.state === "SENT" && draft.smtpResponse && <div>Odpowiedź serwera pocztowego: {draft.smtpResponse}</div>}
         {draft.lastError && warn(draft.lastError, "my-2", "tw-my-ps-8", true)}
         {!!draft.attempts?.length && <details className="small my-1">
             <summary>Historia prób wysyłki</summary>
@@ -74,12 +77,12 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
         {recipients.acceptedRecipients.length > 0 && <div>Serwer przyjął adresy: {recipients.acceptedRecipients.join(", ")}</div>}
         {recipients.rejectedRecipients.length > 0 && <div className="text-danger">Odrzucone adresy: {recipients.rejectedRecipients.join(", ")}</div>}
         {clarify && warn(<>
+            {waitingForCopy && <p id="dispatch-copy-wait">Zaczekaj. Do szkicu możesz wrócić, gdy PS zakończy zapis kopii w Wysłanych.</p>}
             {(partial || draft.clarifyReason === "REJECTED") && <>
-                <p>{partial ? "Część adresatów już dostała wiadomość. Po powrocie do szkicu sprawdź adresy, aby nie wysłać jej do nich ponownie."
+                <p>{partial ? "Serwer przyjął wiadomość dla części adresatów. Po powrocie do szkicu sprawdź adresy, aby nie wysłać jej do nich ponownie."
                     : "Serwer odrzucił wiadomość. Możesz poprawić szkic."}</p>
-                {waitingForCopy && <p id="dispatch-copy-wait">Do szkicu możesz wrócić, gdy PS zapisze kopię w Wysłanych lub zgłosi błąd kończący próby zapisu.</p>}
                 <Act appearance={appearance} disabled={disabled || waitingForCopy} aria-describedby={waitingForCopy ? "dispatch-copy-wait" : undefined}
-                    onClick={() => resolve({ action: "BACK_TO_DRAFT" })}>Wróć do szkicu</Act>
+                    onClick={() => partial ? setConfirming(true) : resolve({ action: "BACK_TO_DRAFT" })}>Wróć do szkicu</Act>
             </>}
             {(draft.clarifyReason === "UNKNOWN" || partial) && <>
                 {!partial && <p>{outcome === "ACCEPTED" ? "Potwierdź wysyłkę na podstawie historii próby."
@@ -98,12 +101,29 @@ export function DispatchStatus({ draft, disabled, resolve, copy, appearance = "l
                     {partial ? "Uznaj za wysłane" : "Potwierdź wysłanie"}
                 </Act>
                 {!partial && draft.copyState === "NONE" && outcome !== "ACCEPTED" && <div className="mt-3 border-top pt-2">
-                    <Form.Check id="duplicateRisk" checked={risk} onChange={e => setRisk(e.target.checked)}
-                        label="Rozumiem, że przy ponownej wysyłce adresat może dostać wiadomość dwa razy." />
-                    <Act appearance={appearance} variant="outline-danger" className="mt-1" psClassName="tw-mt-ps-4" disabled={disabled || !risk}
-                        onClick={() => resolve({ action: "RESEND", acceptDuplicateRisk: true })}>Przywróć szkic do ponownej wysyłki</Act>
+                    <Act appearance={appearance} variant="outline-danger" disabled={disabled}
+                        onClick={() => setConfirming(true)}>Przywróć szkic do ponownej wysyłki</Act>
                 </div>}
             </>}
+            <Modal show={confirming && !waitingForCopy} aria-labelledby="risk-title"
+                onHide={() => { setConfirming(false); setRisk(false); }}>
+                <Modal.Header closeButton closeLabel="Zamknij"><Modal.Title id="risk-title">Ryzyko podwójnej wysyłki</Modal.Title></Modal.Header>
+                <Modal.Body>
+                    <p>{partial ? "Serwer przyjął część adresów. Usuń je przed ponowną wysyłką." : "Nie znamy wyniku poprzedniej próby."}</p>
+                    {!!recipients.acceptedRecipients.length && <p className="tw-break-words">Przyjęte adresy: {recipients.acceptedRecipients.join(", ")}</p>}
+                    <p>Powrót do szkicu nie wysyła wiadomości.</p>
+                    <Form.Check id="duplicateRisk" checked={risk} onChange={e => setRisk(e.target.checked)}
+                        label="Rozumiem, że przy ponownej wysyłce adresat może dostać wiadomość dwa razy." />
+                </Modal.Body>
+                <Modal.Footer>
+                    <Act appearance={appearance} variant="outline-primary" onClick={() => { setConfirming(false); setRisk(false); }}>Anuluj</Act>
+                    <Act appearance={appearance} disabled={disabled || !risk} onClick={() => {
+                        setConfirming(false);
+                        setRisk(false);
+                        resolve({ action: partial ? "BACK_TO_DRAFT" : "RESEND", confirmPossibleDuplicate: true });
+                    }}>Potwierdzam powrót do szkicu</Act>
+                </Modal.Footer>
+            </Modal>
         </>, "my-2", "tw-my-ps-8")}
         {draft.copyState === "OK" && !ps && <div>Kopia zapisana w Wysłanych.</div>}
         {draft.copyState === "PENDING" && <div className={ps ? "tw-mt-ps-8" : "mt-2"}>

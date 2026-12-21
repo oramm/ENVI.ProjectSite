@@ -7,6 +7,7 @@ export type ReplyKind = "REPLY" | "REPLY_ALL" | "FORWARD";
 export interface DispatchSummary {
     id: number;
     version: number;
+    sentAt?: string | null;
     kind: "LETTER" | ReplyKind;
     mailboxId: number;
     letterId: number | null;
@@ -55,6 +56,9 @@ export interface Dispatch extends DispatchSummary {
     pdfOlderAck: string | null;
     needsReplyChoice: boolean;
     sentAt: string | null;
+    incomingMailId?: number | null;
+    smtpResponse?: string | null;
+    resolutionNote?: string | null;
     lastError: string | null;
     acceptedRecipients: string[];
     rejectedRecipients: string[];
@@ -70,11 +74,11 @@ export type DraftChanges = TextChanges & {
     pdfOlderAck?: string | null;
     selection?: Selection;
 };
-export type Resolution = { action: "BACK_TO_DRAFT" } | { action: "RESEND"; acceptDuplicateRisk: true }
+export type Resolution = { action: "BACK_TO_DRAFT"; confirmPossibleDuplicate?: true } | { action: "RESEND"; confirmPossibleDuplicate: true }
     | { action: "CONFIRM_SENT"; basis: string; sentAt: string };
 type NewDispatch = { letterId: number } | { sourceMailId: number; mailboxId: number; kind: ReplyKind };
 
-export const stateLabel = { DRAFT: "szkic", SENDING: "wysyłanie", SENT: "wysłano z PS", TO_CLARIFY: "do wyjaśnienia" };
+export const stateLabel = { DRAFT: "szkic", SENDING: "wysyła się", SENT: "wysłana", TO_CLARIFY: "wymaga wyjaśnienia" };
 export const dispatchPath = (id: number) => `/correspondence/dispatch/${id}`;
 export const attachmentPath = (d: Dispatch, index: number, mode: "preview" | "download") =>
     `${MainSetup.serverUrl}mailDispatches/${d.id}/attachments/${index}/content?version=${d.version}&${mode}=1`;

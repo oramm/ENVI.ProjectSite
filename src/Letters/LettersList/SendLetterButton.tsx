@@ -4,6 +4,7 @@ import { faCircleCheck, faEnvelope, faPaperPlane, faTriangleExclamation } from "
 import { Toast } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { IncomingLetterContract, OurLetterContract } from "../../../Typings/bussinesTypes";
+import { DeliveryState } from "../../Correspondence/DeliveryBadges";
 import { fetchSyncStatus } from "../../Correspondence/correspondenceApi";
 import { dispatchApi, dispatchError, dispatchPath, DispatchSummary, stateLabel } from "../../Correspondence/dispatchApi";
 import MainSetup from "../../React/MainSetupReact";
@@ -75,6 +76,10 @@ function LetterAction({ letter, layout, appearance }: { letter: OurLetterContrac
             aria-label={label} aria-description={blocked || undefined} disabled={busy || !!blocked} onClick={open}>
             <FontAwesomeIcon icon={icon} size="lg" aria-hidden="true" />
         </button>
+        {existing && appearance === "ps" && <>
+            <DeliveryState state={existing.state} />
+            {existing.sentAt && <time dateTime={existing.sentAt}> {new Date(existing.sentAt).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Warsaw" })}</time>}
+        </>}
         <Toast show={!!error} onClose={() => setError("")} autohide delay={6000}
             className="position-fixed bottom-0 end-0 m-2" style={{ zIndex: 1080, maxWidth: "calc(100vw - 1rem)" }}>
             <Toast.Body>{error}</Toast.Body>

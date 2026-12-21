@@ -24,7 +24,7 @@ describe("DispatchStatus", () => {
 
     it("ps: stan, powod i kopia jako kapsulki; potwierdzenie to natywny przycisk, brak klas alert", () => {
         const { container } = renderStatus(dispatch({ state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "FAILED", copyError: "x" }), "ps");
-        expect(screen.getByText("Wysyłka: do wyjaśnienia")).toHaveClass("tw-bg-ps-status-clarify-bg");
+        expect(screen.getByText("Wysyłka: wymaga wyjaśnienia")).toHaveClass("tw-bg-ps-status-clarify-bg");
         expect(screen.getByText("Częściowe przyjęcie")).toHaveClass("tw-bg-ps-warning-bg");
         expect(screen.getByText("Problem z potwierdzeniem kopii")).toHaveClass("tw-bg-ps-warning-bg");
         const button = screen.getByRole("button", { name: "Uznaj za wysłane" });

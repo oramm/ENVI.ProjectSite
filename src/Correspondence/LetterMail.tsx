@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { IncomingLetterContract, OurLetterContract } from "../../Typings/bussinesTypes";
 import { psButtonClass } from "../View/psAppearance";
-import { Cursor, fetchFeed, LetterRow } from "./feed";
+import { fetchLetter, LetterRow } from "./feed";
 import { FeedDrawer } from "./FeedDrawer";
 import { fetchSyncStatus, MailboxSyncStatus } from "./correspondenceApi";
 
@@ -20,22 +20,11 @@ export function LetterMail({ letter }: { letter: IncomingLetterContract | OurLet
             const controller = new AbortController();
             request.current?.abort();
             request.current = controller;
-            const searchText = String(letter.number ?? "").slice(0, 200) || undefined;
-            let cursor: Cursor | undefined;
-            do {
-                const page = await fetchFeed({ filter: "LETTERS", searchText, cursor }, controller.signal);
-                if (controller.signal.aborted) return;
-                const match = page.rows.find(row => row.kind === "letter" && row.id === letter.id);
-                if (match?.kind === "letter") {
-                    setItem(match);
-                    void fetchSyncStatus().then(result => {
-                        if (!controller.signal.aborted) setBoxes(result.mailboxes);
-                    }).catch(() => setError("Nie udało się odczytać stanu skrzynek."));
-                    return;
-                }
-                cursor = page.nextCursor ?? undefined;
-            } while (cursor);
-            setError("Pismo jest niedostępne. Odśwież rejestr.");
+            const match = await fetchLetter(letter.id, controller.signal);
+            if (controller.signal.aborted) return;
+            setItem(match);
+            const result = await fetchSyncStatus();
+            if (!controller.signal.aborted) setBoxes(result.mailboxes);
         } catch { setError("Nie udało się odczytać poczty pisma."); }
         finally { setBusy(false); }
     }

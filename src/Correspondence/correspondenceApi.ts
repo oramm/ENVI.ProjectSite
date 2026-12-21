@@ -115,3 +115,6 @@ export function saveBlob(blob: Blob, filename: string) {
 }
 
 export const isPreviewable = (contentType: string) => /^(application\/pdf|image\/(png|jpeg|gif|webp))$/i.test(contentType);
+
+export const setMessageHidden = (id: number, hidden: boolean) =>
+    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/${hidden ? "hide" : "restore"}`, json("POST"));

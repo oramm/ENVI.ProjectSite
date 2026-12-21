@@ -1,13 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import MainSetup from "../React/MainSetupReact";
-import { fetchFeed, mailRoles } from "./feed";
+import { fetchAccess, mailRoles } from "./feed";
 
 type Access = "loading" | "error" | "denied" | number;
 const MailAccess = createContext<{
     access: Access;
     refresh: () => void;
-    report: (count?: number) => void;
-}>({ access: "denied", refresh: () => {}, report: () => {} });
+    beginRead: () => (count?: number) => void;
+    refreshFailed: boolean;
+}>({ access: "denied", refresh: () => {}, beginRead: () => () => {}, refreshFailed: false });
 
 export const useMailAccess = () => useContext(MailAccess);
 
@@ -24,22 +25,39 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
     const allowed = MainSetup.isRoleAllowed(mailRoles);
     const [access, setAccess] = useState<Access>("loading");
     const [revision, setRevision] = useState(0);
-    const refresh = useCallback(() => setRevision(n => n + 1), []);
-    const report = useCallback((count?: number) => setAccess(count ?? "denied"), []);
+    const [refreshFailed, setRefreshFailed] = useState(false);
+    const generation = useRef(0);
+    const refresh = useCallback(() => {
+        generation.current++;
+        setRevision(n => n + 1);
+    }, []);
+    const beginRead = useCallback(() => {
+        const started = generation.current;
+        return (count?: number) => {
+            if (started !== generation.current) return;
+            setAccess(count ?? "denied");
+            setRefreshFailed(false);
+        };
+    }, []);
 
     useEffect(() => {
         if (!allowed) return;
         const controller = new AbortController();
+        const started = generation.current;
+        const report = beginRead();
         setAccess(previous => previous === "error" ? "loading" : previous);
-        fetchFeed({ filter: "DRAFTS" }, controller.signal).then(page => {
+        fetchAccess(controller.signal).then(page => {
             if (!controller.signal.aborted) report(page.myDraftCount);
-        }).catch(() => {
-            if (!controller.signal.aborted) setAccess("error");
+        }).catch(error => {
+            if (controller.signal.aborted || started !== generation.current) return;
+            const transient = error.status >= 500 || !error.status;
+            setRefreshFailed(transient);
+            setAccess(previous => transient && typeof previous === "number" ? previous : "error");
         });
         return () => controller.abort();
-    }, [allowed, revision, report]);
+    }, [allowed, revision, beginRead]);
 
-    return <MailAccess.Provider value={{ access: allowed ? access : "denied", refresh, report }}>
+    return <MailAccess.Provider value={{ access: allowed ? access : "denied", refresh, beginRead, refreshFailed }}>
         {children}
     </MailAccess.Provider>;
 }

@@ -50,3 +50,9 @@
     .feed-screen form:has(#letter-search) > .alert { grid-column: 1 / -1; }
     .feed-screen form:has(#letter-search) > .mt-2 { margin-top: 0 !important; }
 }
+
+.feed-drawer .delivery-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem 1.5rem; margin: 0; }
+.feed-drawer .delivery-fields dt { color: var(--ps-text-secondary); font-weight: 500; }
+.feed-drawer .delivery-fields dd { margin: 0; }
+.feed-drawer .delivery-proof { background: var(--ps-surface-hover); padding: .75rem; border-radius: .375rem; }
+.feed-drawer .delivery-body { padding-top: .75rem; border-top: 1px solid var(--ps-border); margin: 0; }

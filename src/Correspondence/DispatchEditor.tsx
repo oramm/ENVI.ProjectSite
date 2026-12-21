@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchThread, LetterOption, mailboxLetters } from "./correspondenceApi";
 import { Dispatch, dispatchApi, dispatchError, DispatchFiles, LetterSummary, TextChanges } from "./dispatchApi";
 import { DispatchAttachments } from "./DispatchAttachments";
+import { SentActions } from "./SentActions";
 import { DispatchStatus } from "./DispatchStatus";
 import { RecordPicker } from "./RecordPicker";
 import { useMailAccess } from "./MailAccess";
@@ -13,13 +14,15 @@ const letterLabel = (letter: LetterSummary) => [letter.number, letter.descriptio
 
 export default function DispatchEditor() {
     const { id } = useParams();
+    const [notice, setNotice] = useState("");
     const [revision, setRevision] = useState(0);
     return <div className="container-fluid py-3" style={{ overflowWrap: "anywhere" }}>
-        <LoadDispatch key={`${id}-${revision}`} id={Number(id)} reload={() => setRevision(n => n + 1)} />
+        {notice && <Alert variant="warning">{notice}</Alert>}
+        <LoadDispatch key={`${id}-${revision}`} id={Number(id)} reload={message => { setNotice(message ?? ""); setRevision(n => n + 1); }} />
     </div>;
 }
 
-function LoadDispatch({ id, reload }: { id: number; reload: () => void }) {
+function LoadDispatch({ id, reload }: { id: number; reload: (message?: string) => void }) {
     const [initial, setInitial] = useState<Dispatch>();
     const [error, setError] = useState("");
     useEffect(() => {
@@ -28,15 +31,15 @@ function LoadDispatch({ id, reload }: { id: number; reload: () => void }) {
             .catch(e => { if (!cancelled) setError(dispatchError(e)); });
         return () => { cancelled = true; };
     }, [id]);
-    if (error) return <Alert variant="warning">{error} <Button size="sm" onClick={reload}>Spróbuj ponownie</Button></Alert>;
-    return initial ? <Editor initial={initial} reload={reload} /> : <Spinner animation="border" size="sm" />;
+    if (error) return <Alert variant="warning">{error} <Button size="sm" onClick={() => reload()}>Spróbuj ponownie</Button></Alert>;
+    return initial ? <DispatchView initial={initial} reload={reload} /> : <Spinner animation="border" size="sm" />;
 }
 
 function addressList(items: Dispatch["to"]) {
     return items.map(a => a.name ? `${JSON.stringify(a.name)} <${a.address}>` : a.address).join(", ");
 }
 
-function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) {
+function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message?: string) => void }) {
     const { draft, changes, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         pollError, resume, save, send, resolve, copy } = useDispatch(initial);
     const { refresh: refreshCount } = useMailAccess();
@@ -71,7 +74,12 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
             await dispatchApi.remove(draft);
             refreshCount();
             navigate(draftsPath, { replace: true });
-        } catch (e) { setRemoveError(dispatchError(e)); setDeleting(false); }
+        } catch (e) {
+            setDeleting(false);
+            if ((e as { status?: number }).status === 409) {
+                reload("Stan szkicu zmienił się. Sprawdź aktualną wysyłkę.");
+            } else setRemoveError(dispatchError(e));
+        }
     }
 
     function field(name: keyof TextChanges, label: string, rows = 1) {
@@ -90,13 +98,13 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
             <h2 className="h4 mb-0">Wysyłka wiadomości</h2>
             {!dirty && !busy && <Link to={draftsPath}>Szkice</Link>}
         </div>
-        <DispatchStatus appearance="ps" key={draft.attempt} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />
+        <DispatchStatus appearance="ps" key={draft.attempt + "-" + draft.version} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />
         {pollError && <Alert variant="warning">{pollError} <Button size="sm" onClick={resume}>Wznów sprawdzanie</Button></Alert>}
         {(error || removeError) && <Alert variant="danger">
             {error || removeError}{" "}
             {conflict && <>
                 {dirty && <span>Skopiuj niezapisane zmiany przed odświeżeniem. </span>}
-                <Button size="sm" onClick={reload}>Odśwież widok</Button>
+                <Button size="sm" onClick={() => reload()}>Odśwież widok</Button>
             </>}
         </Alert>}
         {draft.warnings.length > 0 && <Alert variant="warning" className="py-2">
@@ -104,6 +112,19 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
         </Alert>}
         <Row className="g-3">
             <Col xs={12} lg={6}>
+                {!editable ? <article>
+                    <h3 className="tw-text-lg">{draft.subject || "(bez tematu)"}</h3>
+                    <div>Od: {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
+                    <div>Do: {addressList(draft.to)}</div>
+                    {!!draft.cc.length && <div>DW: {addressList(draft.cc)}</div>}
+                    {draft.letter && <div>Pismo {letterLabel(draft.letter)}</div>}
+                    {draft.repliesToLetter && <div>Odpowiedź na pismo {draft.repliesToLetter.number}</div>}
+                    <p className="tw-whitespace-pre-wrap tw-my-ps-16">{draft.bodyText}{draft.footer}</p>
+                    <SentActions item={draft} />
+                    {dirty && <details><summary>Niezapisane zmiany do skopiowania</summary>
+                        {Object.entries(changes).map(([field, value]) => <p key={field} className="tw-whitespace-pre-wrap">{value}</p>)}
+                    </details>}
+                </article> : <>
                 <div className="mb-2"><strong>Od:</strong> {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
                 {field("to", "Do")}
                 {field("cc", "DW")}
@@ -132,6 +153,7 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
                                 <option value={draft.repliesToLetterId}>{draft.repliesToLetter ? letterLabel(draft.repliesToLetter) : "Wybrane pismo"}</option>}
                         </Form.Select>
                     </Form.Group>
+                </>}
                 </>}
             </Col>
             <Col xs={12} lg={6}>
