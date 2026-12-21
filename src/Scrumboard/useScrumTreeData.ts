@@ -1,9 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { RepositoryDataItem, Task } from "../../Typings/bussinesTypes";
 import { ContractsWithChildren } from "../TasksGlobal/TasksGlobalTypes";
 import { TreeChange } from "../View/Resultsets/FilterableTable/FilterableTableTypes";
 import { scrumContractsWithChildrenRepository } from "./ScrumboardController";
-import { publishTaskChange, subscribeTaskChanges } from "./CurrentSprint/saveTaskField";
 
 type Rows = ContractsWithChildren[];
 type State = {
@@ -16,38 +14,7 @@ type State = {
     addedSubCaseId?: number;
 };
 
-// Ta sama sprawa lub zadanie może wystąpić w kilku kontraktach. ID są wspólne tylko w obrębie typu.
-function applyChange(rows: Rows | undefined, change: Extract<TreeChange, { id: number }>, ownerId?: number) {
-    const { sectionType, id, item } = change;
-    function update<T extends RepositoryDataItem>(value: T, type?: string) {
-        const matches = value.id === id && (sectionType === type || (sectionType === "subcase" && type === "case"));
-        return matches ? (item ? { ...value, ...item } : undefined) : value;
-    }
-    function updateCase<T extends { caseItem: Task["_parent"]; tasks: Task[] }>(entry: T) {
-        const caseItem = update(entry.caseItem, "case");
-        if (!caseItem) return [];
-        const tasks = (entry.tasks ?? []).flatMap(task => {
-            const next = update(task);
-            if (!next || (ownerId && next !== task && next._owner?.id !== ownerId)) return [];
-            return [next];
-        });
-        return [{ ...entry, caseItem, tasks }];
-    }
-    return rows?.map(row => ({
-        ...row,
-        contract: update(row.contract, "contract") ?? row.contract,
-        milestonesWithCases: (row.milestonesWithCases ?? []).flatMap(group => {
-            const milestone = update(group.milestone, "milestone");
-            if (!milestone) return [];
-            const casesWithTasks = (group.casesWithTasks ?? []).flatMap(updateCase).map(entry => ({
-                ...entry, subCasesWithTasks: (entry.subCasesWithTasks ?? []).flatMap(updateCase),
-            }));
-            return [{ milestone, casesWithTasks }];
-        }),
-    }));
-}
-
-export function useScrumTreeData(query: object[] | undefined, fullTree = false, ownerId?: number) {
+export function useScrumTreeData(query: object[] | undefined, fullTree = false) {
     const [state, setState] = useState<State>({});
     // Kolejny zapis może skończyć się jeszcze przed renderem poprzedniego.
     const latest = useRef<State>({});
@@ -100,39 +67,21 @@ export function useScrumTreeData(query: object[] | undefined, fullTree = false, 
         if (fullTree && rows?.length && !full && !refreshing && !error) void read({ fullOnly: true });
     }, [fullTree]);
 
-    function invalidateScope(change?: TreeChange, inline = false) {
-        const previous = latest.current;
-        if (!query || previous.query !== query) return Promise.resolve(false);
-        if (change && "added" in change) {
-            const { added } = change;
-            const addedSubCaseId = "parentCaseId" in added && added.parentCaseId ? added.id : undefined;
-            return read({ saved: true, addedSubCaseId });
-        }
-        if (change) {
-            publish({
-                ...previous,
-                rows: applyChange(previous.rows, change, inline ? undefined : ownerId),
-                full: applyChange(previous.full, change),
-            });
-            // Godziny i status zadania nie zmieniają zakresu zapytania. Starszy odczyt trzeba jednak zastąpić.
-            if (inline && previous.rows && !previous.refreshing) return Promise.resolve(true);
-        }
-        return read({ saved: true });
+    function invalidateScope(change?: TreeChange) {
+        const added = change && "added" in change ? change.added : undefined;
+        const addedSubCaseId = added && "parentCaseId" in added && added.parentCaseId ? added.id : undefined;
+        return read({ saved: true, addedSubCaseId });
     }
 
     // PUT może zakończyć się po zmianie filtrów. Tylko odczyt jest związany ze starym zapytaniem.
     const activeInvalidate = useRef(invalidateScope);
     useLayoutEffect(() => { activeInvalidate.current = invalidateScope; });
-    const invalidate = useCallback((change?: TreeChange, inline = false) =>
-        activeInvalidate.current(change, inline), []);
-    useLayoutEffect(() => subscribeTaskChanges((id, patch) =>
-        invalidate({ id, item: { ...patch, id } }, true)), [invalidate]);
+    const invalidate = useCallback((change?: TreeChange) => activeInvalidate.current(change), []);
 
     return {
         ...data,
         currentData: fullTree && data.rows?.length ? data.full : data.rows,
         invalidate,
-        updateTask: publishTaskChange,
         retry: () => void read({ saved: data.saved, addedSubCaseId: data.addedSubCaseId }),
     };
 }

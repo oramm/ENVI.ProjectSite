@@ -95,7 +95,7 @@ export default function ContractTreePanel({ contract }: Props) {
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} onChanged={tree.updateTask} />
+                        <ScrumTaskRow task={task} isActive={isActive} onChanged={() => void invalidate()} />
                     ),
                     colLg: 11,
                 },

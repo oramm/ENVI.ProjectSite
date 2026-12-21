@@ -4,7 +4,6 @@ import { Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { TaskStatusBadge } from "../../View/Resultsets/CommonComponents";
 import ScrumboardApi from "../ScrumboardApi";
-import { saveTaskField } from "./saveTaskField";
 
 interface Props {
     task: Task;
@@ -22,7 +21,8 @@ export default function InlineStatusDropdown({ task, onSaved }: Props) {
             setSaving(true);
             // backend deleguje do TasksController.edit — wymaga payloadu z _case
             const payload = { ...task, status: newStatus, _case: task._parent };
-            await saveTaskField(task.id, "status", () => ScrumboardApi.updateTaskStatus(payload), () => onSaved(newStatus));
+            await ScrumboardApi.updateTaskStatus(payload);
+            onSaved(newStatus);
         } catch (err) {
             console.error("Błąd zmiany statusu:", err);
         } finally {

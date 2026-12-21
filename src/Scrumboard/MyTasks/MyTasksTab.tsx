@@ -61,7 +61,7 @@ export default function MyTasksTab() {
         else condition.statusType = "active";
         return [condition];
     }, [selectedPerson, filter]);
-    const source = useScrumTreeData(ownerQuery, fullTree, selectedPerson?.id);
+    const source = useScrumTreeData(ownerQuery, fullTree);
     const { rows: ownerData, currentData, invalidate } = source;
     const sections: SectionNode<Task>[] = useMemo(() => {
         const data = (currentData ?? []).filter(c => c.contract.status !== MainSetup.ContractStatuses.FINISHED);
@@ -89,7 +89,7 @@ export default function MyTasksTab() {
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} onChanged={source.updateTask} />
+                        <ScrumTaskRow task={task} isActive={isActive} onChanged={() => void invalidate()} />
                     ),
                     colLg: 11,
                 },

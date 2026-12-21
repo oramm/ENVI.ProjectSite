@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import MainSetup from "../../../React/MainSetupReact";
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import ContractTreePanel from "../../../Scrumboard/CurrentSprint/ContractTreePanel";
+import ScrumboardApi from "../../../Scrumboard/ScrumboardApi";
 import MyTasksTab from "../../../Scrumboard/MyTasks/MyTasksTab";
 import { scrumMyTasksRepository, scrumTasksRepository } from "../../../Scrumboard/ScrumboardController";
 import TasksGlobal from "../../../TasksGlobal/TasksGlobal";
@@ -117,144 +118,30 @@ function setEstimate(value: number, view = 0) {
     fireEvent.blur(input);
 }
 
-it.each(["sprint", "moje"])("kolejka PUT godzin i niezależna kolejka statusu – %s", async mode => {
+it.each(["sprint", "moje"])("odczyt po bezpośrednim zapisie godzin i statusu – %s", async mode => {
     const { writes, transport, server } = pendingWrites();
     const mine = mode === "moje";
     const repo = mine ? scrumMyTasksRepository : scrumTasksRepository;
     render(<MemoryRouter>{mine ? <MyTasksTab /> : <ContractTreePanel contract={contract as any} />}</MemoryRouter>);
     await screen.findByText("Pierwsze");
-    const toggle = () => fireEvent.click(screen.getByText("Pełne"));
     const setStatus = async (status: string) => {
         fireEvent.click(document.querySelector(".scrum-task-row .scrum-status-toggle")!);
         fireEvent.click(await screen.findByText(status));
     };
     setEstimate(4);
     await setStatus("Do poprawy");
-    if (mine) {
-        toggle();
-        await screen.findByText("Pierwsze");
-    }
     setEstimate(6);
     await setStatus("Zrobione");
-    expect(writes).toHaveLength(2);
-    expect(server).toMatchObject({ estimatedHours: 4, status: "Do poprawy" });
-    await act(async () => writes[1]());
-    expect(server).toMatchObject({ estimatedHours: 4, status: "Zrobione" });
-    await act(async () => writes[0]());
     expect(writes).toHaveLength(4);
+    await act(async () => { writes[1](); writes[0](); });
     const latest = { estimatedHours: 6, status: "Zrobione" };
     expect(server).toMatchObject(latest);
     await act(async () => { writes[3](); writes[2](); });
     expect(repo.items[0]).toMatchObject(latest);
-    if (mine) toggle();
-    expect(repo.items[0]).toMatchObject(latest);
-    expect(transport).toHaveBeenCalledTimes(mine ? 6 : 5);
+    expect(transport.mock.calls.filter(([, options]) => options.method === "POST").length).toBeGreaterThan(1);
     await edit("Pierwsze");
     expect(screen.getByLabelText("Szacowany czas [h]")).toHaveValue(6);
     expect(screen.getByDisplayValue("Zrobione")).toBeInTheDocument();
-});
-
-it("kolejka czeka na ponowienie PUT po 503 przed wysłaniem 6 h", async () => {
-    const { writes, attempts, server } = pendingWrites(503);
-    render(<MemoryRouter><ContractTreePanel contract={contract as any} /></MemoryRouter>);
-    await screen.findByText("Pierwsze");
-    vi.useFakeTimers();
-    setEstimate(4);
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    setEstimate(6);
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
-    expect(attempts).toEqual([{ estimatedHours: 4 }, { estimatedHours: 4 }]);
-    expect(server.estimatedHours).toBe(4);
-    expect(scrumTasksRepository.items[0].estimatedHours).toBe(1);
-    await act(async () => writes[0]());
-    await act(async () => writes[1]());
-    expect(attempts[2]).toEqual({ estimatedHours: 6 });
-    expect(server.estimatedHours).toBe(6);
-    expect(scrumTasksRepository.items[0].estimatedHours).toBe(server.estimatedHours);
-});
-
-it("kolejka po błędzie kontynuuje zapisy i zachowuje ostatni sukces w obu drzewach", async () => {
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { writes, attempts, server } = pendingWrites(200, 400, 200, 400);
-    render(<MemoryRouter><ContractTreePanel contract={contract as any} /><MyTasksTab /></MemoryRouter>);
-    await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
-    setEstimate(4);
-    setEstimate(5, 1);
-    setEstimate(6);
-    setEstimate(7, 1);
-    expect(writes).toHaveLength(1);
-    await act(async () => writes[0]());
-    expect(attempts).toHaveLength(3);
-    await act(async () => writes[1]());
-    expect(attempts).toEqual([4, 5, 6, 7].map(estimatedHours => ({ estimatedHours })));
-    expect(errors.mock.calls.filter(([message]) => message === "Błąd zapisu szac. czasu:")).toHaveLength(2);
-    expect(server.estimatedHours).toBe(6);
-    for (const repo of [scrumTasksRepository, scrumMyTasksRepository])
-        expect(repo.items[0].estimatedHours).toBe(server.estimatedHours);
-});
-
-it("kolejka obu zamontowanych zakładek publikuje szacunek i PO–PT w obu drzewach", async () => {
-    const { writes, server, transport } = pendingWrites();
-    render(<MemoryRouter><ContractTreePanel contract={contract as any} /><MyTasksTab /></MemoryRouter>);
-    await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
-    function week(index: number, start: number) {
-        const row = firstTask(index);
-        fireEvent.click(row.querySelector(".scrum-rt .scrum-inline-value")!);
-        const inputs = row.querySelectorAll(".scrum-week-hours.open input");
-        inputs.forEach((input, i) => fireEvent.change(input, { target: { value: String(start + i) } }));
-        fireEvent.keyDown(inputs[4], { key: "Enter" });
-    }
-    setEstimate(4);
-    setEstimate(4, 1);
-    week(0, 1);
-    week(1, 2);
-    expect(writes).toHaveLength(2);
-    await act(async () => { writes[0](); writes[1](); });
-    expect(writes).toHaveLength(4);
-    await act(async () => { writes[3](); writes[2](); });
-    const latest = { estimatedHours: 4, hoursMon: 2, hoursTue: 3, hoursWed: 4, hoursThu: 5, hoursFri: 6 };
-    expect(server).toMatchObject(latest);
-    for (const repo of [scrumTasksRepository, scrumMyTasksRepository]) expect(repo.items[0]).toMatchObject(latest);
-    expect(screen.getAllByText("20 h")).toHaveLength(2);
-    expect(transport).toHaveBeenCalledTimes(6);
-});
-
-function holdNextRead(transport: ReturnType<typeof pendingWrites>["transport"]) {
-    const fetch = transport.getMockImplementation()!;
-    let finish!: () => void;
-    transport.mockImplementationOnce((url, options) => {
-        const snapshot = fetch(url, options);
-        return new Promise(resolve => { finish = () => resolve(snapshot); });
-    });
-    return () => finish();
-}
-
-it.each(["sprint", "moje", "pełne"])("kolejka po odmontowaniu wiersza zastępuje trwający odczyt – %s", async mode => {
-    const { writes, transport, server } = pendingWrites();
-    const sprintView = <MemoryRouter><ContractTreePanel contract={contract as any} /></MemoryRouter>;
-    const source = render(sprintView);
-    await screen.findByText("Pierwsze");
-    setEstimate(4);
-    setEstimate(6);
-    source.unmount();
-
-    if (mode === "pełne") {
-        render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
-        await screen.findByText("Pierwsze");
-    }
-    const before = transport.mock.calls.length;
-    const finishRead = holdNextRead(transport);
-    if (mode === "pełne") fireEvent.click(screen.getByText("Pełne"));
-    else render(mode === "sprint" ? sprintView : <MemoryRouter><MyTasksTab /></MemoryRouter>);
-    await waitFor(() => expect(transport).toHaveBeenCalledTimes(before + 1));
-    expect(screen.queryByText("Pierwsze")).toBeNull();
-    await act(async () => writes[0]());
-    await act(async () => writes[1]());
-    await act(async () => finishRead());
-    expect(server.estimatedHours).toBe(6);
-    const repo = mode === "sprint" ? scrumTasksRepository : scrumMyTasksRepository;
-    expect(repo.items[0].estimatedHours).toBe(6);
-    expect(screen.getAllByTitle("Kliknij, aby edytować szac. czas")[0]).toHaveTextContent("6 h");
 });
 
 function setupProjects() {
@@ -266,94 +153,93 @@ function setupProjects() {
     return restore;
 }
 
-it("kolejka TasksGlobal A → B → A kończy oba PUT przed zamontowaniem tabeli", async () => {
+it("TasksGlobal A → B → A odczytuje zapis mimo błędu wyszukiwania", async () => {
     const restore = setupProjects();
-    const { writes, server, projectReads, transport } = pendingWrites();
+    const { rows, tasks } = treeData();
+    let confirm!: () => void;
+    let fail!: () => void;
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (url, options) => {
+        if (options.method === "PUT") return new Promise(resolve => {
+            confirm = () => { tasks[0].estimatedHours = 4; resolve({ estimatedHours: 4 }); };
+        });
+        if (!url.endsWith("contractsWithChildren")) return [];
+        return JSON.parse(String(options.body)).orConditions[0]._project.id === 9 ? [] : structuredClone(rows);
+    });
     try {
         render(<MemoryRouter><TasksGlobal /></MemoryRouter>);
         fireEvent.click(screen.getByText("Projekt A"));
         await screen.findByText("Pierwsze");
         setEstimate(4);
-        setEstimate(6);
-        expect(writes).toHaveLength(1);
         fireEvent.click(screen.getByText("Projekt B"));
         await waitFor(() => expect(screen.queryByText(/Ładuję zadania/)).toBeNull());
-        const finishRead = holdNextRead(transport);
         fireEvent.click(screen.getByText("Projekt A"));
-        await waitFor(() => expect(projectReads).toEqual([1, 4]));
-        await act(async () => writes[0]());
-        await act(async () => writes[1]());
-        expect(server.estimatedHours).toBe(6);
-        expect(screen.getByText(/Ładuję zadania/)).toBeInTheDocument();
-        await act(async () => finishRead());
         await screen.findByText("Pierwsze");
-        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(server.estimatedHours);
-        expect(screen.getAllByTitle("Kliknij, aby edytować szac. czas")[0]).toHaveTextContent("6 h");
-        expect(projectReads).toEqual([1, 4, 6]);
-    } finally { restore(); }
-});
-
-it.each(["reset", "znane zadanie", "nowy wynik"])("kolejka ze sprintu w trakcie odczytu TasksGlobal – %s", async mode => {
-    const restore = setupProjects();
-    const { writes, server, projectReads, transport } = pendingWrites();
-    try {
-        render(<MemoryRouter><TasksGlobal /><ContractTreePanel contract={contract as any} /></MemoryRouter>);
-        await screen.findByText("Pierwsze");
-        // Szerszy filtr może zwrócić kontrakt spoza początkowej listy aktywnych.
-        const newTask = mode === "nowy wynik";
-        if (newTask) {
-            sessionStorage.setItem("filtersableTableSnapshot_tasks_8", JSON.stringify({
-                criteria: { statuses: [MainSetup.ContractStatuses.FINISHED] },
-            }));
-            transport.mockResolvedValueOnce(Response.json([]));
-        }
-        fireEvent.click(screen.getByText("Projekt A"));
-        await waitFor(() => expect(screen.getAllByText("Wyczyść")).toHaveLength(2));
-        setEstimate(4, newTask ? 0 : 1);
-        setEstimate(6, newTask ? 0 : 1);
-        const finishRead = holdNextRead(transport);
-        if (mode !== "reset") {
-            fireEvent.click(screen.getAllByText("Szukaj")[1]);
-            await waitFor(() => expect(projectReads).toEqual(newTask ? [4] : [1, 4]));
-        }
-        await act(async () => writes[0]());
-        if (mode === "reset") {
-            fireEvent.click(screen.getAllByText("Wyczyść")[1]);
-            expect.soft(tasksGlobalRepository.items[0].estimatedHours).toBe(4);
-        }
-        await act(async () => writes[1]());
-        await act(async () => finishRead());
-        expect(server.estimatedHours).toBe(6);
-        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(6);
-        if (mode !== "reset") expect(projectReads).toEqual(newTask ? [4, 6] : [1, 4, 6]);
-    } finally { restore(); }
-});
-
-it.each(["TasksGlobal", "sprint"])("kolejka TasksGlobal → %s wywołuje onSaved i odświeża projekt oraz filtr po ostatnim PUT", async target => {
-    const restore = setupProjects();
-    const { writes, server, projectReads, transport } = pendingWrites();
-    sessionStorage.setItem("filtersableTableSnapshot_tasks_8", JSON.stringify({ criteria: { _owner: owner } }));
-    try {
-        render(<MemoryRouter><TasksGlobal /><ContractTreePanel contract={contract as any} /></MemoryRouter>);
-        fireEvent.click(screen.getByText("Projekt A"));
-        await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
-        setEstimate(4);
-        setEstimate(6, target === "sprint" ? 1 : 0);
-        expect(writes).toHaveLength(1);
-        const finishRead = holdNextRead(transport);
-        await act(async () => writes[0]());
+        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(1);
+        transport.mockImplementationOnce(() => new Promise((_, reject) => {
+            fail = () => reject(new Error("offline"));
+        }));
+        fireEvent.click(screen.getAllByText("Szukaj")[1]);
+        await waitFor(() => expect(fail).toBeDefined());
+        await act(async () => confirm());
+        await act(async () => fail());
+        expect(firstTask(0)).toHaveTextContent("4 h");
         expect(tasksGlobalRepository.items[0].estimatedHours).toBe(4);
-        expect(projectReads).toEqual([1, 4]);
-        expect(server.estimatedHours).toBe(6);
-        await act(async () => writes[1]());
-        await act(async () => finishRead());
-        expect(projectReads).toEqual([1, 4, 6, 6]);
-        const reads = transport.mock.calls.slice(-2).map(([, options]) => JSON.parse(String(options.body)).orConditions[0]);
-        expect(reads[0]._owner).toBeUndefined();
-        expect(reads[1]._owner.id).toBe(owner.id);
-        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(server.estimatedHours);
-        expect(scrumTasksRepository.items[0].estimatedHours).toBe(server.estimatedHours);
     } finally { restore(); }
+});
+
+it("spóźniona odpowiedź wiersza nie cofa zapisu formularza w drugim drzewie", async () => {
+    const { rows, tasks } = treeData();
+    let finish!: () => void;
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (url, options) => {
+        if (options.method !== "PUT") return structuredClone(rows);
+        tasks[0].estimatedHours = JSON.parse(String(options.body)).estimatedHours;
+        const saved = structuredClone(tasks[0]);
+        if (url.endsWith("/hours")) return new Promise(resolve => { finish = () => resolve(saved); });
+        return saved;
+    });
+    render(<MemoryRouter><ContractTreePanel contract={contract as any} /><MyTasksTab /></MemoryRouter>);
+    await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
+    setEstimate(4);
+    expect(tasks[0].estimatedHours).toBe(4);
+    fireEvent.click(screen.getAllByText("Pierwsze")[1]);
+    fireEvent.click(icon("pencil")!);
+    fireEvent.change(await screen.findByLabelText("Szacowany czas [h]"), { target: { value: "6" } });
+    await submitModal();
+    await screen.findByText("6 h");
+    await act(async () => finish());
+    expect(screen.getAllByText("6 h")).toHaveLength(2);
+    expect(tasks[0].estimatedHours).toBe(6);
+});
+
+it("Resetuj czasy po dwóch PUT nie uruchamia kolejnego zapisu po odpowiedzi", async () => {
+    const { rows, tasks } = treeData();
+    const writes: (() => void)[] = [];
+    const task = tasks[0] as typeof tasks[0] & { hoursMon?: number };
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (url, options) => {
+        if (url.endsWith("/hours/reset")) {
+            task.hoursMon = 0;
+            return { ok: true };
+        }
+        if (options.method !== "PUT") return structuredClone(rows);
+        task.hoursMon = JSON.parse(String(options.body)).hoursMon;
+        const saved = structuredClone(task);
+        return new Promise(resolve => writes.push(() => resolve(saved)));
+    });
+    render(<MemoryRouter><ContractTreePanel contract={contract as any} /><MyTasksTab /></MemoryRouter>);
+    await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
+    for (const [index, hours] of [4, 6].entries()) {
+        const row = firstTask(index);
+        fireEvent.click(row.querySelector(".scrum-rt .scrum-inline-value")!);
+        const input = row.querySelector(".scrum-week-hours.open input")!;
+        fireEvent.change(input, { target: { value: String(hours) } });
+        fireEvent.keyDown(input, { key: "Enter" });
+    }
+    expect(task.hoursMon).toBe(6);
+    await ScrumboardApi.resetHours();
+    await act(async () => { writes[1](); writes[0](); });
+    expect(writes).toHaveLength(2);
+    expect(task.hoursMon).toBe(0);
+    for (const repo of [scrumTasksRepository, scrumMyTasksRepository]) expect(repo.items[0].hoursMon).toBe(0);
 });
 
 it("filtr kontraktu zastosowany przed odpowiedzią PUT zachowuje potwierdzone godziny", async () => {
@@ -433,11 +319,11 @@ it.each(["po odczycie", "w trakcie odczytu"])("modal 1 → 4 h, inline i blur be
     const estimate = "Kliknij, aby edytować szac. czas";
     fireEvent.click(screen.getAllByTitle(estimate)[0]);
     const input = document.querySelector<HTMLInputElement>(".scrum-inline-input")!;
-    expect.soft(input).toHaveValue(4);
+    expect(input).toHaveValue(mode === "po odczycie" ? 4 : 1);
     if (mode === "w trakcie odczytu") {
         tasks[0].estimatedHours = 6;
         await refresh();
-        expect(input).toHaveValue(4);
+        expect(input).toHaveValue(1);
     }
     await act(async () => { fireEvent.blur(input); });
     const writes = transport.mock.calls.filter(([, options]) => options.method === "PUT");

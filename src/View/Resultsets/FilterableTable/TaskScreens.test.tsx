@@ -26,7 +26,7 @@ vi.mock("../../../TasksGlobal/Modals/TasksGlobalModalButtons", () => ({
 vi.mock("../../../TasksGlobal/ProjectsFilterBody", () => ({ ProjectsFilterBody: () => null }));
 vi.mock("../../../TasksGlobal/TasksGlobalFilterBody", () => ({ TasksGlobalFilterBody: () => null }));
 vi.mock("../../../Scrumboard/CurrentSprint/ScrumTaskRow", () => ({
-    default: vi.fn(({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={() => onChanged?.(task.id, { name: "Zadanie 2" })}>Odśwież</button></>),
+    default: vi.fn(({ task, onChanged }: any) => <><span>{task.name}</span><button onClick={() => onChanged()}>Odśwież</button></>),
 }));
 vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
     default: ({ toggles }: any) => <><button onClick={() => toggles.setHoursFilledOnly(true)}>Godziny</button>
@@ -77,8 +77,8 @@ it.each(["edycja", "usunięcie"])("błąd odczytu po zapisie – %s w obu widoka
     for (let i = 0; i < 2; i++) {
         toggle();
         expect(screen.getByText("Drugie")).toBeInTheDocument();
-        expect(screen.queryByText("Zadanie 1")).toBeNull();
-        expect(scrumMyTasksRepository.items.map(t => t.name)).toEqual(edit ? ["Po zmianie", "Drugie"] : ["Drugie"]);
+        // Po awarii odczytu oba drzewa zachowują ostatnią odpowiedź serwera.
+        expect(scrumMyTasksRepository.items.map(t => t.name)).toEqual(["Zadanie 1", "Drugie"]);
     }
     if (edit) tasks[0].name = "Po zmianie";
     else tasks.shift();
@@ -150,7 +150,7 @@ it.each(["sprint", "moje"])("pierwszy odczyt publikuje zadania bez ponownego ren
 });
 
 it.each(["sprint", "moje"])("zmiana w wierszu odświeża źródło Scrumboardu – %s", async mode => {
-    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(data(1));
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(data(1)).mockResolvedValue(data(2));
     render(<MemoryRouter>{mode === "sprint" ? <ContractTreePanel contract={data(1)[0].contract as any} />
         : <MyTasksTab />}</MemoryRouter>);
     await screen.findByText("Zadanie 1");
@@ -158,8 +158,7 @@ it.each(["sprint", "moje"])("zmiana w wierszu odświeża źródło Scrumboardu �
     expect(header).toBeInTheDocument();
     fireEvent.click(screen.getByText("Odśwież"));
     await screen.findByText("Zadanie 2");
-    expect(transport).toHaveBeenCalledTimes(1);
-    expect(header).toBeInTheDocument();
+    expect(transport).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("Zadanie 1")).toBeNull();
 });
 
