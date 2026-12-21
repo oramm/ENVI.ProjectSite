@@ -1,8 +1,9 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Card, Col, Container, Row } from "react-bootstrap";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Alert, Card, Col, Container, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
-import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
+import { FilterableTableProps, FilterableTableSnapShot, TreeChange } from "./FilterableTableTypes";
+import { useDataScope, loadSnapshot, writeSnapshot, STORAGE_WARNING } from "./tableSnapshot";
 import { FilterPanel } from "./FilterPanel";
 import { ResultSetTable, ResultSetTableProps } from "./ResultSetTable";
 import { Section, SectionNode } from "./Section";
@@ -19,12 +20,28 @@ import { ExpandTrigger, ToggleExpandButton } from "./ToggleExpandButton";
  * @param FilterBodyComponent komponent zawartości filtra
  * @param selectedObjectRoute ścieżka do wyświetlenia szczegółów obiektu
  */
-export default function FilterableTable<LeafDataItemType extends RepositoryDataItem>({
+export default function FilterableTable<LeafDataItemType extends RepositoryDataItem>(props: FilterableTableProps<LeafDataItemType>) {
+    const scope = useDataScope(props);
+    const [instance, setInstance] = useState({ repository: props.repository, version: 0 });
+    if (instance.repository !== props.repository) {
+        setInstance({ repository: props.repository, version: instance.version + 1 });
+        return null;
+    }
+    const key = `${instance.version}:${props.id}:${scope}`;
+    return <TableInstance key={key} {...props} scope={scope} />;
+}
+
+function TableInstance<LeafDataItemType extends RepositoryDataItem>({
+    scope,
+    snapshotScope,
+    appearance = "legacy",
     id,
     title,
     showTableHeader = true,
     repository,
-    initialSections = [],
+    initialSections,
+    onInvalidateSections,
+    emptyTreeContent,
     tableStructure,
     AddNewButtonComponents = [],
     EditButtonComponent,
@@ -36,25 +53,54 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
     initialObjects = undefined,
     onRowClick,
     externalUpdate = 0,
+    rowKey,
+    paginated,
+    refreshToken,
+    onRowsChange,
+    incrementalRows,
     shouldRetrieveDataBeforeEdit = false,
     specialRetrieveActionRoute,
     fixedCriteria,
     resetCriteria,
     autoSearchOnReset = false,
     searchOnMount = false,
-    snapshotMode = "criteria+objects",
+    // Dane przekazane przez rodzica mają przy montażu pierwszeństwo przed zapisanym wynikiem.
+    snapshotMode = initialObjects === undefined ? "criteria+objects" : "criteria-only",
     sectionsFilterHandlers,
-}: FilterableTableProps<LeafDataItemType>) {
+}: FilterableTableProps<LeafDataItemType> & { scope: string }) {
     const snapshotName = `filtersableTableSnapshot_${id}`;
 
-    const [isReady, setIsReady] = useState(true);
-    // Ze snapshotu, a nie z repository.currentItems: powrót do listy zwykle przeładowuje
-    // ją z serwera, a loadItemsFromServerPOST czyści currentItems.
-    const [activeRowId, setActiveRowId] = useState(getActiveRowIdFromStorage);
-    const [sections, setSections] = useState(initialSections as SectionNode<LeafDataItemType>[]);
-    const [activeSectionId, setActiveSectionId] = useState(() => getActiveRowSectionIdFromStorage());
+    type Snapshot = FilterableTableSnapShot<LeafDataItemType>;
+    const [storageWarning, setStorageWarning] = useState(false);
+    const [searchPending, setSearchPending] = useState(false);
+    const [resultNumber, setResultNumber] = useState(0);
+    const [initial] = useState(() => loadSnapshot<LeafDataItemType>(
+        snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
+    ));
+    const snapshot = useRef(initial);
+    const appliedCriteria = useRef(initial.criteria);
+    const isTree = initialSections !== undefined || !!sectionsFilterHandlers;
+    const [{ objects, sections, dataRevision }, setData] = useState(() => ({
+        objects: isTree ? [] : initialObjects ?? (snapshotMode === "criteria-only" ? [] : initial.storedObjects ?? []),
+        sections: initialSections ?? [],
+        dataRevision: 0,
+    }));
+    useLayoutEffect(() => { onRowsChange?.(objects); }, [objects, dataRevision, onRowsChange]);
+    // Nawet ta sama tablica może zawierać rekord zmieniony w miejscu.
+    const publish = React.useCallback((change: { objects: React.SetStateAction<LeafDataItemType[]> }
+        | { sections: SectionNode<LeafDataItemType>[] }) => {
+        setData(previous => {
+            const next = "objects" in change
+                ? { objects: typeof change.objects === "function" ? change.objects(previous.objects) : change.objects }
+                : change;
+            return { ...previous, ...next, dataRevision: previous.dataRevision + 1 };
+        });
+    }, []);
+    const setObjects = React.useCallback((objects: React.SetStateAction<LeafDataItemType[]>) => publish({ objects }), [publish]);
+    const setSections = (sections: SectionNode<LeafDataItemType>[]) => publish({ sections });
+    const [activeRowId, setActiveRowId] = useState(initial.activeRowId ?? 0);
+    const [activeSectionId, setActiveSectionId] = useState(initial.activeRowSectionId ?? "");
     const [editingSectionId, setEditingSectionId] = useState("");
-    const [objects, setObjects] = useState(initObjects());
     const [globalExpandTrigger, setGlobalExpandTrigger] = useState<ExpandTrigger>(null);
     const pendingScrollRef = useRef<{ id: string; top: number; scrollY: number } | null>(null);
 
@@ -92,134 +138,162 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
         return new Set(path || []);
     }, [activeSectionId, sections]);
 
-    function initObjects() {
-        if (initialObjects) return initialObjects;
-        const objectsFromStorage = getObjectsFromStorage();
-        if (objectsFromStorage) {
-            initialObjects = objectsFromStorage;
-            repository.items = objectsFromStorage;
-            return objectsFromStorage;
+    function save(next: Snapshot) {
+        const entry = { ...next, scope };
+        if (snapshotMode === "criteria-only") delete entry.storedObjects;
+        // Tylko wybór wyprzedza zapis. Kryteria i wyniki pozostają ostatnią zapisaną parą.
+        const { activeRowId, activeRowSectionId } = entry;
+        snapshot.current = { ...snapshot.current, activeRowId, activeRowSectionId };
+        snapshot.current = writeSnapshot(snapshotName, entry);
+        return snapshot.current;
+    }
+
+    const updateSnapshot = React.useCallback((changes: Partial<Snapshot> = { storedObjects: repository.items }) => {
+        try {
+            const entry = { ...snapshot.current, ...changes };
+            if (changes.storedObjects) entry.criteria = appliedCriteria.current;
+            const saved = save(entry);
+            if (snapshotMode !== "criteria-only" && entry.storedObjects && !saved.storedObjects)
+                setStorageWarning(true);
+        } catch (error) {
+            if (error instanceof DOMException && error.name === "QuotaExceededError") setStorageWarning(true);
+            console.warn(`Nie udało się zapisać snapshotu tabeli ${snapshotName}.`, error);
         }
-        return [];
-    }
+    }, [repository, snapshotMode, snapshotName, scope]);
 
-    function getObjectsFromStorage() {
-        // Tryb "tylko kryteria": obiekty zapisane wcześniej (np. starszą wersją ekranu) nie są odczytywane.
-        if (snapshotMode === "criteria-only") return;
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        if (!storedSnapshot) return;
-
-        const { storedObjects } = JSON.parse(storedSnapshot) as FilterableTableSnapShot<LeafDataItemType>;
-        return storedObjects;
-    }
-
-    function getActiveRowIdFromStorage() {
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        if (!storedSnapshot) return 0;
-
-        const { activeRowId } = JSON.parse(storedSnapshot) as FilterableTableSnapShot<LeafDataItemType>;
-        return activeRowId ?? 0;
-    }
-
-    function getActiveRowSectionIdFromStorage() {
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        if (!storedSnapshot) return "";
-        const { activeRowSectionId } = JSON.parse(storedSnapshot) as FilterableTableSnapShot<LeafDataItemType>;
-        return activeRowSectionId ?? "";
-    }
-
-    /** 0 = nic nie zaznaczone (kliknięcie w nagłówek sekcji odznacza wiersz). */
-    function storeActiveRowId(id: number, sectionId = "") {
+    function storeActiveRowId(id: number | string, sectionId = "") {
         setActiveRowId(id);
-        try {
-            const storedSnapshot = sessionStorage.getItem(snapshotName);
-            const parsedSnapshot = storedSnapshot ? JSON.parse(storedSnapshot) : { criteria: {} };
-            sessionStorage.setItem(snapshotName, JSON.stringify({ ...parsedSnapshot, activeRowId: id, activeRowSectionId: sectionId }));
-        } catch (error) {
-            console.warn(`Nie udało się zapamiętać zaznaczonego wiersza tabeli ${snapshotName}.`, error);
+        updateSnapshot({ activeRowId: id, activeRowSectionId: sectionId });
+    }
+
+    function synchronize(rows: LeafDataItemType[], candidate: number | string) {
+        const selected = candidate ? rows.find(item => (rowKey?.(item) ?? item.id) === candidate) : undefined;
+        repository.items = [...rows];
+        repository.currentItems = selected ? [selected] : [];
+        const key = selected ? rowKey?.(selected) ?? selected.id : 0;
+        setActiveRowId(key);
+        return key;
+    }
+
+    function saveSearch(next: Snapshot, result?: LeafDataItemType[], cache?: boolean) {
+        setStorageWarning(false);
+        const { activeRowId: candidate = 0, activeRowSectionId } = snapshot.current;
+        const id = result ? synchronize(result, candidate) : candidate;
+        if (result && incrementalRows) setResultNumber(previous => previous + 1);
+        if (result || isTree) appliedCriteria.current = next.criteria;
+        if (cache) repository.saveToSessionStorage();
+        return save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
+    }
+
+    const [requests] = useState(() => ({ sequence: 0, dataVersion: 0, mounted: false, stopSpinner: () => {} }));
+    useLayoutEffect(() => {
+        requests.mounted = true;
+        return () => { requests.mounted = false; };
+    }, [requests]);
+
+    // Tylko zatwierdzone drzewo dostarcza liści. Wspólne wystąpienia mają jeden wpis po ID.
+    function synchronizeLeaves(next: SectionNode<LeafDataItemType>[]) {
+        const leaves = new Map<number, LeafDataItemType>();
+        function collect(node: SectionNode<LeafDataItemType>) {
+            node.leaves?.forEach(item => leaves.set(item.id, item));
+            node.children.forEach(collect);
+        }
+        next.forEach(collect);
+        repository.items = [...leaves.values()];
+        const { activeRowId: candidate, activeRowSectionId: parent } = snapshot.current;
+        const selected = typeof candidate === "number" && candidate && (!parent || findNodeById(next, parent)?.leaves?.some(item => item.id === candidate))
+            ? leaves.get(candidate) : undefined;
+        repository.currentItems = selected ? [selected] : [];
+        if (candidate && !selected) storeActiveRowId(0);
+        if (!next.length) {
+            setActiveSectionId("");
+            setEditingSectionId("");
         }
     }
 
-    function updateSnapshot() {
-        const currentSnapshot = sessionStorage.getItem(snapshotName);
-        if (!currentSnapshot) return;
-
-        if (snapshotMode === "criteria-only") return;
-
-        const parsedSnapshot = JSON.parse(currentSnapshot) as FilterableTableSnapShot<LeafDataItemType>;
-        const updatedFilterableTableSnapshot: FilterableTableSnapShot<LeafDataItemType> = {
-            ...parsedSnapshot,
-            storedObjects: repository.items,
-        };
-        try {
-            sessionStorage.setItem(snapshotName, JSON.stringify(updatedFilterableTableSnapshot));
-        } catch (error) {
-            console.warn(
-                `Nie udało się zapisać pełnego snapshotu tabeli ${snapshotName} w sessionStorage. Pamiętane zostaną tylko bieżące wyniki.`,
-                error
-            );
-        }
+    function applySections(next: SectionNode<LeafDataItemType>[]) {
+        synchronizeLeaves(next);
+        setSections(next);
     }
 
-    useEffect(() => {
-        if (initialObjects) {
-            setObjects(initialObjects);
+    const previousUpdate = useRef(externalUpdate);
+    useLayoutEffect(() => {
+        const changed = previousUpdate.current !== externalUpdate;
+        previousUpdate.current = externalUpdate;
+        if (changed && !isTree && !initialObjects) return;
+        if (changed) {
+            ++requests.sequence;
+            requests.stopSpinner();
         }
-        if (initialSections.length > 0) {
-            setSections(initialSections);
-        }
-    }, [externalUpdate]);
-
-    useEffect(() => {
-        if (!sectionsFilterHandlers && sections.length === 0 && initialSections.length > 0) {
-            setSections(initialSections as SectionNode<LeafDataItemType>[]);
-        }
-    }, [initialSections]);
-
-    function handleAddObject(object: LeafDataItemType) {
-        setObjects([...repository.items]);
-        updateSnapshot();
-    }
-
-    function handleEditObject(object: LeafDataItemType) {
-        if (sectionsFilterHandlers?.onRefreshSections) {
-            void refreshSectionsFromHandlers();
+        if (isTree) {
+            // Przy montażu drzewa Scrumboardu useState już wyświetla te sekcje.
+            // Jawne odświeżenie nadal publikuje nawet tablicę zmienioną w miejscu.
+            if (onInvalidateSections && !changed && initialSections === sections) synchronizeLeaves(sections);
+            else applySections(initialSections ?? []);
             return;
         }
-        if (!sections.length) {
-            setObjects([...repository.items]);
-            updateSnapshot();
-        } else setSections(editNode(sections, activeSectionId, object as RepositoryDataItem));
-    }
-    function handleCopyObject(object: LeafDataItemType) {
+        const rows = initialObjects ?? objects;
+        const selected = synchronize(rows, changed ? activeRowId : initial.activeRowId ?? 0);
+        if (changed) {
+            setObjects([...rows]);
+            updateSnapshot({ activeRowId: selected, storedObjects: rows });
+        }
+    }, [externalUpdate, onInvalidateSections && initialSections]);
+
+    // Zapis może zakończyć się po zmianie wyboru lub odmontowaniu tabeli.
+    const publishFlat = React.useCallback(() => {
+        if (!requests.mounted) return;
+        ++requests.dataVersion;
+        const selected = repository.items.find(item => (rowKey?.(item) ?? item.id) === snapshot.current.activeRowId);
+        repository.currentItems = selected ? [selected] : [];
+        const activeRowId = selected ? rowKey?.(selected) ?? selected.id : 0;
+        setActiveRowId(activeRowId);
         setObjects([...repository.items]);
-        updateSnapshot();
+        updateSnapshot({ activeRowId, storedObjects: repository.items });
+    }, [repository, requests, updateSnapshot, setObjects, rowKey]);
+
+    const latestTree = useRef({ sections, activeSectionId });
+    useLayoutEffect(() => {
+        latestTree.current = { sections, activeSectionId };
+    }, [sections, activeSectionId]);
+
+    const refreshTree = onInvalidateSections || sectionsFilterHandlers?.onRefreshSections;
+    React.useImperativeHandle(sectionsFilterHandlers?.refreshRef, () => refreshSectionsFromHandlers);
+
+    function handleEditObject(object: LeafDataItemType) {
+        if (refreshTree) {
+            void refreshSectionsFromHandlers({ id: object.id, item: object });
+            return;
+        }
+        if (requests.mounted) applySections(editLeaves(latestTree.current.sections, object));
     }
 
     function handleDeleteObject(objectId: number) {
-        if (sectionsFilterHandlers?.onRefreshSections) {
-            void refreshSectionsFromHandlers();
+        if (refreshTree) {
+            void refreshSectionsFromHandlers({ id: objectId });
             return;
         }
-        if (!sections.length) setObjects([...repository.items]);
-        else setSections(removeLeafFromSections(sections, objectId));
+        if (!requests.mounted) return;
+        applySections(removeLeafFromSections(latestTree.current.sections, objectId));
         updateSnapshot();
     }
 
-    async function refreshSectionsFromHandlers(): Promise<boolean> {
+    async function refreshSectionsFromHandlers(change?: TreeChange): Promise<boolean> {
+        if (onInvalidateSections) return onInvalidateSections(change);
         const refresh = sectionsFilterHandlers?.onRefreshSections;
-        if (!refresh) {
+        if (!refresh || !requests.mounted) {
             return false;
         }
 
-        const storedSnapshot = sessionStorage.getItem(snapshotName);
-        const parsedSnapshot = storedSnapshot
-            ? (JSON.parse(storedSnapshot) as FilterableTableSnapShot<LeafDataItemType>)
-            : undefined;
-        const criteria = parsedSnapshot?.criteria || {};
+        const sequence = ++requests.sequence;
+        requests.stopSpinner();
+        const current = () => requests.mounted && sequence === requests.sequence;
+        const criteria = appliedCriteria.current;
 
         try {
-            const refreshedSections = await refresh(criteria);
+            const refreshedSections = await refresh(criteria, current);
+            if (!current()) return false;
+            const { activeSectionId, sections } = latestTree.current;
             const anchor = document.getElementById(activeSectionId);
             pendingScrollRef.current = {
                 id: activeSectionId,
@@ -232,22 +306,13 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
                 setActiveSectionId(nearestAncestor);
                 setEditingSectionId(nearestAncestor);
             }
-            const activeRowSection = activeSectionId ? findNodeById(refreshedSections, activeSectionId) : undefined;
-            if (activeRowId && (activeSectionId
-                ? !activeRowSection?.leaves?.some((leaf) => leaf.id === activeRowId)
-                : !refreshedSections.some((node) => containsLeaf(node, activeRowId)))) {
-                storeActiveRowId(0);
-            }
-            setSections(refreshedSections);
+            applySections(refreshedSections);
             return true;
         } catch (error) {
+            if (!current()) return false;
             console.error("Nie udało się odświeżyć sekcji po zmianie", error);
             return false;
         }
-    }
-
-    function containsLeaf(node: SectionNode<LeafDataItemType>, id: number): boolean {
-        return Boolean(node.leaves?.some((leaf) => leaf.id === id) || node.children.some((child) => containsLeaf(child, id)));
     }
 
     function removeLeafFromSections(
@@ -261,30 +326,14 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
         }));
     }
 
-    function handleAddSection() {
-        // Ten sam nagłówek dodaje podsprawę albo zadanie; rodzaj zna tylko źródło drzewa,
-        // więc nie wstawiamy wiersza lokalnie (podsprawa trafiała między zadania).
-        void refreshSectionsFromHandlers();
+    function handleEditSection(sectionDataObject: RepositoryDataItem, sectionType: string) {
+        if (refreshTree) void refreshSectionsFromHandlers({ sectionType, id: sectionDataObject.id, item: sectionDataObject });
+        else setSections(editNode(latestTree.current.sections, activeSectionId, sectionDataObject));
     }
 
-    function handleEditSection(sectionDataObject: RepositoryDataItem) {
-        void (async () => {
-            if (sectionsFilterHandlers?.onRefreshSections) {
-                await refreshSectionsFromHandlers();
-                return;
-            }
-            setSections(editNode(sections, activeSectionId, sectionDataObject));
-        })();
-    }
-
-    function handleDeleteSection(sectionDataObject: number) {
-        void (async () => {
-            if (sectionsFilterHandlers?.onRefreshSections) {
-                await refreshSectionsFromHandlers();
-                return;
-            }
-            setSections(deleteNode(sections, activeSectionId));
-        })();
+    function handleDeleteSection(id: number, sectionType: string) {
+        if (refreshTree) void refreshSectionsFromHandlers({ sectionType, id });
+        else setSections(deleteNode(latestTree.current.sections, activeSectionId));
     }
 
     function handleHeaderClick(sectionNode: SectionNode<LeafDataItemType>) {
@@ -299,16 +348,9 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
         if (!repository.items.some((item) => item.id === sectionNode.dataItem.id))
             repository.items.push(sectionNode.dataItem);
         repository.addToCurrentItems(sectionNode.dataItem.id);
-        console.log("handleHeaderClick", repository.currentItems);
     }
 
-    function showFilter() {
-        if (!FilterBodyComponent) return false;
-        if (sections.length > 0) return isReady;
-        return true;
-    }
-
-    const handleRowClick = (id: number, parentSectionId?: string) => {
+    const handleRowClick = React.useCallback((id: number | string, parentSectionId?: string) => {
         storeActiveRowId(id, parentSectionId);
         // Ukryj menu sekcji przy kliknięciu w liść (wiersz tabeli)
         setEditingSectionId("");
@@ -319,18 +361,24 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
             // W trybie bez sekcji (czysta tabela) wyczyść activeSectionId
             setActiveSectionId("");
         }
-        console.log("clickedRow:", id);
-        repository.addToCurrentItems(id);
-        console.log("currentItems:", repository.currentItems);
+        if (typeof id === "string") {
+            const item = repository.items.find(row => rowKey?.(row) === id);
+            if (!item) return;
+            repository.currentItems = [item];
+        } else repository.addToCurrentItems(id);
         if (onRowClick) {
             onRowClick(repository.currentItems[0]);
         }
-    };
+    }, [repository, onRowClick, updateSnapshot, rowKey]);
+
+    if (isTree && !sections.length && emptyTreeContent) return <>{emptyTreeContent}</>;
 
     return (
         <FilterableTableProvider<LeafDataItemType>
             id={id}
+            appearance={appearance}
             objects={objects}
+            dataRevision={dataRevision}
             activeRowId={activeRowId}
             activeSectionId={activeSectionId}
             editingSectionId={editingSectionId}
@@ -338,13 +386,12 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
             repository={repository}
             sections={sections}
             tableStructure={tableStructure}
-            handleAddObject={handleAddObject}
-            handleEditObject={handleEditObject}
-            handleCopyObject={handleCopyObject}
-            handleDeleteObject={handleDeleteObject}
+            handleAddObject={publishFlat}
+            handleEditObject={isTree ? handleEditObject : publishFlat}
+            handleCopyObject={publishFlat}
+            handleDeleteObject={isTree ? handleDeleteObject : publishFlat}
             setObjects={setObjects}
-            setSections={setSections}
-            handleAddSection={handleAddSection}
+            setSections={applySections}
             handleEditSection={handleEditSection}
             handleDeleteSection={handleDeleteSection}
             refreshSectionsAfterMutation={refreshSectionsFromHandlers}
@@ -361,13 +408,14 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
             sectionsFilterHandlers={sectionsFilterHandlers}
         >
             <Container>
+                {storageWarning && <Alert variant="danger" dismissible onClose={() => setStorageWarning(false)}>{STORAGE_WARNING}</Alert>}
                 <Row className="align-items-center">
                     <Col>{title && <TableTitle title={title} />}</Col>
                     {AddNewButtonComponents && (
                         <Col md="auto">
                             {AddNewButtonComponents.map((ButtonComponent, index) => (
                                 <React.Fragment key={index}>
-                                    <ButtonComponent modalProps={{ onAddNew: handleAddObject, repository }} />
+                                    <ButtonComponent modalProps={{ onAddNew: publishFlat, repository }} />
                                     {index < AddNewButtonComponents.length - 1 && " "}
                                 </React.Fragment>
                             ))}
@@ -383,9 +431,15 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
                         </Col>
                     )}
                 </Row>
-                {FilterBodyComponent && showFilter() && (
+                {FilterBodyComponent && (
                     <Row className="bg-light p-3 rounded-3 mb-3">
-                        <FilterPanel
+                        <FilterPanel<LeafDataItemType>
+                            requests={requests}
+                            onSearchPending={incrementalRows && setSearchPending}
+                            scope={scope}
+                            initialCriteria={initial.criteria}
+                            refresh={refreshToken === undefined ? undefined : { token: refreshToken, criteria: appliedCriteria.current }}
+                            saveSnapshot={saveSearch}
                             FilterBodyComponent={FilterBodyComponent}
                             repository={repository}
                             fixedCriteria={fixedCriteria}
@@ -395,14 +449,9 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
                         />
                     </Row>
                 )}
-                {!isReady && (
-                    <Row>
-                        <progress className="mt-1 mb-1" style={{ height: "5px" }} />
-                    </Row>
-                )}
                 <Row>
                     <Col>
-                        {sections.length > 0 ? (
+                        {isTree ? (
                             <Sections
                                 onClick={handleHeaderClick}
                                 resulsetTableProps={{
@@ -413,10 +462,12 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
                         ) : (
                             <>
                                 <p className="tekst-muted small">
-                                    {objects && `Znaleziono: ${objects.length} pozycji`}
+                                    {objects && (paginated ? `Pokazano ${objects.length}` : `Znaleziono: ${objects.length} pozycji`)}
                                 </p>
                                 <ResultSetTable<LeafDataItemType>
+                                    incremental={incrementalRows && { ...incrementalRows, searchPending, resultNumber }}
                                     showTableHeader={showTableHeader}
+                                    rowKey={rowKey}
                                     onRowClick={handleRowClick}
                                 />
                             </>
@@ -441,7 +492,7 @@ function Sections<DataItemType extends RepositoryDataItem>({
 
     return (
         <>
-            {sections.map((section, index) => {
+            {sections.map((section) => {
                 // Determine if this is a "Card Section" (like Contract) or regular list
                 // If it has a border color, Section.tsx will render its own Card style wrapper.
                 // We should avoid wrapping it in an extra Bootstrap Card to prevent double margins/padding.
@@ -478,68 +529,26 @@ export function TableTitle({ title }: { title: string }) {
     return <h1>{title}</h1>;
 }
 
-/** Funkcja do aktualizacji węzłów
- * jeśli edytujemy sekcję to zaczynamy od najwyższego poziomu drzewa i schodzimy do spodu szukając sekcji
- * jeśli edytujemy liść to zaczynamy od sekcji z najwyższego poziomu drzewa i schodzimy do spodu szukając liścia i go edytujemy
- * @param nodes tablica węzłów
- * @param sectionId id węzła sekcji do edycji - dla liscia jest to id sekcji głównej
- * @param newData nowe dane węzła lub liścia
- */
 function editNode<LeafDataItemType extends RepositoryDataItem>(
     nodes: SectionNode<LeafDataItemType>[],
     sectionId: string,
     newData: RepositoryDataItem
 ): SectionNode<LeafDataItemType>[] {
     return nodes.map((node) => {
-        const nodeTypeToEdit = nodeTypeToBeEdited(node, newData);
-        if (nodeTypeToEdit === "SECTION") {
-            if (node.id !== sectionId) {
-                // bieżący węzeł to nie ten szukany, przeszukujemy dzieci
-                return {
-                    ...node,
-                    children: editNode(node.children, sectionId, newData),
-                };
-            }
-            // Edytujemy sekcję Znaleziono węzeł do zaktualizowania
-            const newSectionNode = { ...node };
-            newSectionNode.dataItem = newData;
-            if (newSectionNode.editHandler) newSectionNode.editHandler(newSectionNode);
-            return newSectionNode;
-        } //jeśli edytujemy liść to zaczynamy od sekcji z najwyższego poziomu drzewa i schodzimy do spodu szukając liścia
-        else if (nodeTypeToEdit === "LEAF") {
-            //mamy sekcję nadrzędną dla szukanego liścia
-            if (node.editHandler) node.editHandler(node);
-            return {
-                ...node,
-                children: node.children && editNode(node.children, sectionId, newData),
-                leaves: node.leaves && editLeafDataItem(node.leaves, newData),
-            };
-        }
-        throw new Error(`Zły typ węzła}`);
+        if (node.id !== sectionId)
+            return { ...node, children: editNode(node.children, sectionId, newData) };
+        const edited = { ...node, dataItem: newData };
+        edited.editHandler?.(edited);
+        return edited;
     });
 }
 
-function nodeTypeToBeEdited<LeafDataItemType extends RepositoryDataItem>(
-    node: SectionNode<LeafDataItemType>,
-    newData: RepositoryDataItem
-) {
-    if (newData.id === node.dataItem.id) return "SECTION";
-    return "LEAF";
-}
-
-/**Funkcja do aktualizacji liści */
-function editLeafDataItem<LeafDataItemType extends RepositoryDataItem>(
-    leaves: LeafDataItemType[],
-    newData: RepositoryDataItem
-): LeafDataItemType[] {
-    return leaves.map((leaf) =>
-        leaf.id === newData.id
-            ? {
-                  ...leaf,
-                  ...newData,
-              }
-            : leaf
-    );
+function editLeaves<Item extends RepositoryDataItem>(nodes: SectionNode<Item>[], edited: Item): SectionNode<Item>[] {
+    return nodes.map(node => ({
+        ...node,
+        children: editLeaves(node.children, edited),
+        leaves: node.leaves?.map(leaf => leaf.id === edited.id ? { ...leaf, ...edited } : leaf),
+    }));
 }
 
 function findNodeById<LeafDataItemType extends RepositoryDataItem>(

@@ -1,14 +1,46 @@
-import React, { useEffect, useState } from "react";
-import { Col, Row, Table } from "react-bootstrap";
+import React from "react";
+import { Col, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
-import { useFilterableTableContext } from "./FilterableTableContext";
+import { RowProviders, useFilterableTableContext } from "./FilterableTableContext";
 import { RowStructure } from "./FilterableTableTypes";
-import { FilterableTableRow } from "./FilterableTableRow";
+import { TableRowContent } from "./FilterableTableRow";
 import ErrorBoundary from "../../Modals/ErrorBoundary";
+import { IncrementalRows, IncrementalOptions } from "./IncrementalRows";
+
+const FlatRow = React.memo(TableRowContent) as typeof TableRowContent;
+
+// Jeden zegar dla całej płaskiej listy. Lokalna północ uwzględnia zmianę czasu.
+function useLocalDay(enabled: boolean) {
+    const [day, setDay] = React.useState(() => new Date().toDateString());
+    React.useEffect(() => {
+        if (!enabled) return;
+        let timer: number;
+        function refresh() {
+            const now = new Date();
+            setDay(now.toDateString());
+            const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
+        }
+        function onVisibilityChange() {
+            if (document.hidden) return;
+            window.clearTimeout(timer);
+            refresh();
+        }
+        refresh();
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        return () => {
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+            window.clearTimeout(timer);
+        };
+    }, [enabled]);
+    return day;
+}
 
 export type ResultSetTableProps<DataItemType extends RepositoryDataItem> = {
+    incremental?: IncrementalOptions<DataItemType>;
     showTableHeader: boolean;
-    onRowClick: (id: number, parentSectionId?: string) => void;
+    rowKey?: (item: DataItemType) => string;
+    onRowClick: (id: number | string, parentSectionId?: string) => void;
     filteredObjects?: DataItemType[];
     isStriped?: boolean;
     /** ID sekcji rodzica dla liści (używane do podświetlenia ścieżki przy kliknięciu) */
@@ -18,20 +50,45 @@ export type ResultSetTableProps<DataItemType extends RepositoryDataItem> = {
 export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     showTableHeader,
     onRowClick,
+    rowKey,
     filteredObjects,
     isStriped = true,
+    incremental,
     parentSectionId,
 }: ResultSetTableProps<DataItemType>) {
-    const { objects, activeRowId, activeSectionId, tableStructure } = useFilterableTableContext<DataItemType>();
-    const [objectsToShow, setObjectsToShow] = useState<DataItemType[]>([]);
+    const { id, objects, dataRevision, activeRowId, activeSectionId, tableStructure } = useFilterableTableContext<DataItemType>();
+    const objectsToShow = filteredObjects ?? objects;
+    // Drzewa i dawny Provider bez rewizji zachowują pełne renderowanie.
+    const memoized = dataRevision !== undefined && !parentSectionId && !filteredObjects;
+    const TableRow = memoized ? FlatRow : TableRowContent;
+    const localDay = useLocalDay(memoized);
+    const select = React.useCallback((id: number | string) => onRowClick(id, parentSectionId), [onRowClick, parentSectionId]);
 
-    useEffect(() => {
-        const objectsToShow = filteredObjects || objects;
-        setObjectsToShow(objectsToShow);
-    }, [objects, filteredObjects]);
+    const listClass = "d-flex flex-column gap-2";
+    const renderRow = (dataObject: DataItemType, index: number) => {
+        const key = rowKey?.(dataObject) ?? dataObject.id;
+        const isActive = key === activeRowId && (!parentSectionId || parentSectionId === activeSectionId);
+        const isStripedRow = isStriped && objectsToShow.length > 5 && index % 2 === 1;
+
+        return (
+            <ErrorBoundary key={key}>
+                <div>
+                    <TableRow<DataItemType>
+                        dataRevision={dataRevision}
+                        localDay={localDay}
+                        dataObject={dataObject}
+                        recordKey={key}
+                        isActive={isActive}
+                        isStriped={isStripedRow}
+                        onRowClick={select}
+                    />
+                </div>
+            </ErrorBoundary>
+        );
+    };
 
     return (
-        <>
+        <RowProviders>
             <div>
                 {showTableHeader && (
                     <div className="d-none d-md-block">
@@ -44,28 +101,12 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                         </Row>
                     </div>
                 )}
-                <div className="d-flex flex-column gap-2">
-                    {objectsToShow.map((dataObject, index) => {
-                        const isActive = dataObject.id === activeRowId && (!parentSectionId || parentSectionId === activeSectionId);
-                        const isStripedRow = isStriped && objectsToShow.length > 5 && index % 2 === 1;
-
-                        return (
-                            <ErrorBoundary key={dataObject.id}>
-                                <div>
-                                    <FilterableTableRow<DataItemType>
-                                        //key={dataObject.id}
-                                        dataObject={dataObject}
-                                        isActive={isActive}
-                                        isStriped={isStripedRow}
-                                        onRowClick={(id) => onRowClick(id, parentSectionId)}
-                                    />
-                                </div>
-                            </ErrorBoundary>
-                        );
-                    })}
-                </div>
+                {incremental ? (
+                    <IncrementalRows {...incremental} rows={objectsToShow} id={id} renderRow={renderRow}
+                        rowKey={rowKey} activeRowId={activeRowId} className={listClass} />
+                ) : <div className={listClass}>{objectsToShow.map(renderRow)}</div>}
             </div>
-        </>
+        </RowProviders>
     );
 }
 

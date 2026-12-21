@@ -56,7 +56,7 @@ export function Section<DataItemType extends RepositoryDataItem>({
     onClick,
     childrenExpandTrigger,
 }: SectionProps<DataItemType>) {
-    const { activePathSet, editingSectionId, sections, globalExpandTrigger } =
+    const { activePathSet, editingSectionId, globalExpandTrigger } =
         useFilterableTableContext<DataItemType>();
     // Tło: czy sekcja jest na ścieżce od korzenia do aktywnej
     const isOnActivePath = activePathSet.has(sectionNode.id);
@@ -155,7 +155,7 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
     setLocalExpandTrigger,
 }: SectionHeaderProps<DataItemType>) {
     const navigate = useNavigate();
-    const { handleDeleteSection, handleEditSection, handleAddSection } = useFilterableTableContext<DataItemType>();
+    const { handleDeleteSection, handleEditSection, refreshSectionsAfterMutation } = useFilterableTableContext<DataItemType>();
     const { selectedObjectRoute, dataItem } = sectionNode;
 
     function makeTitleStyle() {
@@ -169,7 +169,6 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
     }
 
     const hasCustomBorder = !!sectionNode.borderColor;
-    const isAccordionChild = !!sectionNode.isInAccordion;
 
     // Base classes
     let computedClassName = `
@@ -259,8 +258,8 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
                         EditButtonComponent={sectionNode.EditButtonComponent}
                         rowActionMenuComponents={sectionNode.rowActionMenuComponents}
                         submenuActionMenuComponents={sectionNode.submenuActionMenuComponents}
-                        handleEditObject={handleEditSection}
-                        handleDeleteObject={handleDeleteSection}
+                        handleEditObject={item => handleEditSection(item, sectionNode.type)}
+                        handleDeleteObject={id => handleDeleteSection(id, sectionNode.type)}
                         shouldRetrieveDataBeforeEdit={sectionNode.shouldRetrieveDataBeforeEdit}
                         specialRetrieveActionRoute={sectionNode.specialRetrieveActionRoute}
                         layout="horizontal"
@@ -270,7 +269,8 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
                     {sectionNode.AddNewButtonComponent && (
                         <sectionNode.AddNewButtonComponent
                             modalProps={{
-                                onAddNew: handleAddSection,
+                                // Ten sam nagłówek może dodać węzeł lub liść. Strukturę zna źródło drzewa.
+                                onAddNew: added => { void refreshSectionsAfterMutation({ added }); },
                                 contextData: sectionNode.dataItem,
                             }}
                         />
@@ -318,7 +318,7 @@ function SectionBody<DataItemType extends RepositoryDataItem>({
             )}
             {sectionNode.children.length > 0 && (
                 <div style={indentationStyle}>
-                    {sectionNode.children.map((childNode, index) => (
+                    {sectionNode.children.map((childNode) => (
                         <Section<DataItemType>
                             key={childNode.id}
                             sectionNode={childNode}

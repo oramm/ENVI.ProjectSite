@@ -1,14 +1,17 @@
+import type { PsAppearance } from "../../psAppearance";
 import React, { createContext } from "react";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpecificEditModalButtonProps } from "../../Modals/ModalsTypes";
 import { RowActionMenuItemProps, RowStructure } from "./FilterableTableTypes";
-import { SectionsFilterHandlers, SnapshotMode } from "./FilterableTableTypes";
+import { SectionsFilterHandlers, SnapshotMode, TreeChange } from "./FilterableTableTypes";
 import { SectionNode } from "./Section";
 
 type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
+    appearance?: PsAppearance;
     id: string;
     objects: DataItemType[];
+    dataRevision?: number;
     repository: RepositoryReact<DataItemType>;
     sections: SectionNode<DataItemType>[];
     tableStructure: RowStructure<DataItemType>[];
@@ -17,13 +20,12 @@ type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
     handleCopyObject: (object: DataItemType) => void;
     handleDeleteObject: (objectId: number) => void;
     setObjects: React.Dispatch<React.SetStateAction<DataItemType[]>>;
-    handleAddSection: (sectionObject: RepositoryDataItem) => void;
-    handleEditSection: (sectionObject: RepositoryDataItem) => void;
-    handleDeleteSection: (sectionObjectId: number) => void;
-    refreshSectionsAfterMutation: () => Promise<boolean>;
-    setSections: React.Dispatch<React.SetStateAction<SectionNode<DataItemType>[]>>;
+    handleEditSection: (sectionObject: RepositoryDataItem, type: string) => void;
+    handleDeleteSection: (sectionObjectId: number, type: string) => void;
+    refreshSectionsAfterMutation: (change?: TreeChange) => Promise<boolean>;
+    setSections: (sections: SectionNode<DataItemType>[]) => void;
     selectedObjectRoute: string;
-    activeRowId: number;
+    activeRowId: number | string;
     activeSectionId: string;
     /** ID sekcji z widocznym Action Menu (tylko jedna naraz) */
     editingSectionId: string;
@@ -53,7 +55,6 @@ export const FilterableTableContext = createContext<FilterableTableContextProps<
     handleCopyObject: () => {},
     handleDeleteObject: () => {},
     setObjects: () => {},
-    handleAddSection: () => {},
     handleEditSection: () => {},
     handleDeleteSection: () => {},
     refreshSectionsAfterMutation: async () => false,
@@ -79,6 +80,7 @@ export const FilterableTableContext = createContext<FilterableTableContextProps<
 export function FilterableTableProvider<Item extends RepositoryDataItem>({
     id,
     objects,
+    dataRevision,
     setObjects,
     repository,
     handleAddObject,
@@ -86,7 +88,6 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
     handleDeleteObject,
     sections,
     setSections,
-    handleAddSection,
     handleEditSection,
     handleCopyObject,
     handleDeleteSection,
@@ -100,6 +101,7 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
     EditButtonComponent,
     RowActionMenuComponents,
     isDeletable = true,
+    appearance,
     isCopyable = false,
     externalUpdate,
     shouldRetrieveDataBeforeEdit = false,
@@ -118,11 +120,11 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
             value={{
                 id,
                 objects,
+                dataRevision,
                 setObjects: setObjects as React.Dispatch<React.SetStateAction<Item[]>>,
                 repository,
                 sections,
-                setSections: setSections as React.Dispatch<React.SetStateAction<SectionNode<Item>[]>>,
-                handleAddSection,
+                setSections,
                 handleEditSection,
                 handleDeleteSection,
                 refreshSectionsAfterMutation,
@@ -139,6 +141,7 @@ export function FilterableTableProvider<Item extends RepositoryDataItem>({
                 EditButtonComponent,
                 RowActionMenuComponents,
                 isDeletable,
+                appearance,
                 isCopyable,
                 externalUpdate,
                 shouldRetrieveDataBeforeEdit,
@@ -161,4 +164,39 @@ export function useFilterableTableContext<Item extends RepositoryDataItem>() {
         throw new Error("useMyContext must be used under MyContextProvider");
     }
     return context;
+}
+
+type RowConfig<Item extends RepositoryDataItem> = Pick<FilterableTableContextProps<Item>,
+    "repository" | "tableStructure" | "selectedObjectRoute" | "EditButtonComponent" |
+    "appearance" | "RowActionMenuComponents" | "isDeletable" | "isCopyable" | "shouldRetrieveDataBeforeEdit" |
+    "specialRetrieveActionRoute">;
+type RowActions<Item extends RepositoryDataItem> = Pick<FilterableTableContextProps<Item>,
+    "handleEditObject" | "handleCopyObject" | "handleDeleteObject">;
+
+const Config = createContext<RowConfig<RepositoryDataItem> | null>(null);
+const Actions = createContext<RowActions<RepositoryDataItem> | null>(null);
+
+// Granica zgodności także dla bezpośredniego FilterableTableContext.Provider.
+// Tylko adapter i kontener wyników śledzą wybór, komórki dostają operacje.
+export function RowProviders({ children }: React.PropsWithChildren) {
+    const { repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
+        appearance, isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute,
+        handleEditObject, handleCopyObject, handleDeleteObject } = useFilterableTableContext();
+    const config = React.useMemo(() => ({
+        repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
+        appearance, isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute,
+    }), [repository, tableStructure, selectedObjectRoute, EditButtonComponent, RowActionMenuComponents,
+        appearance, isDeletable, isCopyable, shouldRetrieveDataBeforeEdit, specialRetrieveActionRoute]);
+    const actions = React.useMemo(() => ({
+        handleEditObject, handleCopyObject, handleDeleteObject,
+    }), [handleEditObject, handleCopyObject, handleDeleteObject]);
+    return <Config.Provider value={config}><Actions.Provider value={actions}>{children}</Actions.Provider></Config.Provider>;
+}
+
+export function useRowConfig<Item extends RepositoryDataItem>() {
+    return React.useContext(Config) as unknown as RowConfig<Item>;
+}
+
+export function useRowActions<Item extends RepositoryDataItem>() {
+    return React.useContext(Actions) as RowActions<Item>;
 }

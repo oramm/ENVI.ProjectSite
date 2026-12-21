@@ -19,6 +19,7 @@ export default function ContractsSearch({ title }: { title: string }) {
     return (
         <FilterableTable<OurContract | OtherContract>
             id="contracts"
+            snapshotScope="register"
             title={title}
             FilterBodyComponent={ContractsFilterBody}
             tableStructure={[

@@ -5,12 +5,16 @@ import { Alert, Container } from "react-bootstrap";
 import ReactDOM from "react-dom/client";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
+// Kolejnosc arkuszy: Bootstrap -> toastify -> zmienne PS (same zmienne, miejsce bez znaczenia) -> reszta jak przed etapem (styles.css wchodzi posrednio z komponentow) -> Tailwind (ostatni, na dole pliku).
+import "../../Css/ps-tokens.css";
 import ContractsSearch from "../../Contracts/ContractsList/ContractsSearch";
 import InvoiceDetails from "../../Erp/InvoicesList/InvoiceDetails/InvoiceDetails";
 import InvoicePdfPreview from "../../Erp/InvoicesList/InvoiceDetails/InvoicePdfPreview";
 import InvoicesSearch from "../../Erp/InvoicesList/InvoicesSearch";
-import LettersSearch from "../../Letters/LettersList/LettersSearch";
-import CorrespondencePage from "../../Correspondence/CorrespondencePage";
+import { MailAccessProvider } from "../../Correspondence/MailAccess";
+import { FeedScreen } from "../../Correspondence/FeedScreen";
+import { mailRoles } from "../../Correspondence/feed";
+
 import DispatchEditor from "../../Correspondence/DispatchEditor";
 import EnviPodpisPage from "../../Signing/EnviPodpisPage";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
@@ -56,6 +60,8 @@ import Dashboard from "./Content/Dashboard/Dashboard";
 import SbAccessManagePage from "../../SecondBrain/SbAccessManagePage";
 import SbInstallerPage from "../../SecondBrain/SbInstallerPage";
 import { GoodTipToast } from "./Content/Dashboard/GoodTipToast";
+// Tailwind (przedrostek tw-) musi byc importowany jako ostatni: kolejnosc arkuszy Bootstrap -> wspolne style PS -> Tailwind.
+import "../../Css/tailwind.css";
 
 const rootPath = "/";
 console.log("rootPath", rootPath);
@@ -206,6 +212,7 @@ function AppRoutes() {
 
     return (
         <HashRouter basename={rootPath}>
+            <MailAccessProvider key={MainSetup.currentUserOrNull?.systemEmail}>
             <MainMenu />
             {/* Dobre rady zasłaniają za dużo ekranu na telefonie/w aplikacji - tylko desktop */}
             {!isMobileOrAppView() && <GoodTipToast />}
@@ -218,10 +225,10 @@ function AppRoutes() {
                         o dostępie rozstrzyga bramka roli przy oknie docelowym, nie ta linia. */}
                     <Route path="/admin/systemUsers" element={<Navigate to="/admin/staffMembers" replace />} />
                     <Route path="/public/experience-update/:token" element={<PublicProfileSubmissionPage />} />
-                    <Route path="/letters" element={<LettersSearch title={"Rejestr pism"} />} />
+                    <Route path="/letters" element={<FeedScreen register />} />
                     {/* Poczta projektów: role zakresowe bez poczty (pracownik kontraktowy, klient) jej nie mają. */}
-                    <Route element={<ProtectedRoute allowedRoles={MainSetup.CONTRACT_SCOPED_ROLES.filter(role => !MainSetup.NO_PROJECT_MAIL_ROLES.includes(role))} />}>
-                        <Route path="/correspondence" element={<CorrespondencePage />} />
+                    <Route element={<ProtectedRoute allowedRoles={mailRoles} />}>
+                        <Route path="/correspondence" element={<FeedScreen />} />
                         <Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} />
                     </Route>
                     {/* Widoki kontraktowe - także dla ról zakresowych (pracownik kontraktowy, klient).
@@ -317,6 +324,7 @@ function AppRoutes() {
                     {/* Dodaj tutaj inne ścieżki, jeśli są potrzebne */}
                 </Routes>
             </div>
+            </MailAccessProvider>
         </HashRouter>
     );
 }

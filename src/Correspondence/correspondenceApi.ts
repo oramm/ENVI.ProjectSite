@@ -52,10 +52,14 @@ export class CorrespondenceRepository extends RepositoryReact<MailMessageData> {
     constructor() {
         super({ name: "correspondenceMessages_temp", actionRoutes: { getRoute: "correspondenceMessages", addNewRoute: "", editRoute: "", deleteRoute: "" } });
     }
-    async loadItemsFromServerPOST(orConditions: any[] = [], specialActionRoute?: string) {
+    override async fetchItemsFromServerPOST(orConditions: any[] = [], specialActionRoute?: string,
+        options?: Parameters<RepositoryReact["fetchItemsFromServerPOST"]>[2]) {
         const normalized = orConditions.map(normalizeCriteria);
         this.lastCriteria = normalized.length === 1 ? normalized[0] : {};
-        return super.loadItemsFromServerPOST(normalized, specialActionRoute, { skipCache: true });
+        return super.fetchItemsFromServerPOST(normalized, specialActionRoute, options);
+    }
+    override saveToSessionStorage() {
+        // Treści wiadomości nie zapisujemy nawet przy bezpośrednim odczycie repozytorium.
     }
 }
 
@@ -111,3 +115,6 @@ export function saveBlob(blob: Blob, filename: string) {
 }
 
 export const isPreviewable = (contentType: string) => /^(application\/pdf|image\/(png|jpeg|gif|webp))$/i.test(contentType);
+
+export const setMessageHidden = (id: number, hidden: boolean) =>
+    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/${hidden ? "hide" : "restore"}`, json("POST"));

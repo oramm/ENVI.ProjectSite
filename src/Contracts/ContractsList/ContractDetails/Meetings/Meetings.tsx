@@ -21,7 +21,7 @@ export default function Meetings() {
         async function fetchMeetings() {
             if (!contract?.id) return;
             try {
-                await meetingsRepository.loadItemsFromServerPOST([{ contractId: contract.id }]);
+                await meetingsRepository.loadItemsFromServerPOST([{ contractId: contract.id }], undefined, { current: () => isMounted });
                 if (!isMounted) return;
                 setMeetings([...meetingsRepository.items]);
             } catch (error) {

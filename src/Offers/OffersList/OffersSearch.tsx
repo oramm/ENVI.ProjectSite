@@ -22,7 +22,7 @@ import Tools from "../../React/Tools/Tools";
 import { PartialEditTrigger } from "../../View/Modals/GeneralModalButtons";
 import { OfferModalBodyStatus } from "./Modals/OfferModalBodiesPartial";
 import { makeOfferStatusValidationSchema } from "./Modals/OfferValidationSchema";
-import { useFilterableTableContext } from "../../View/Resultsets/FilterableTable/FilterableTableContext";
+import { useRowActions } from "../../View/Resultsets/FilterableTable/FilterableTableContext";
 import ToolsDate from "../../React/Tools/ToolsDate";
 import MainSetup from "../../React/MainSetupReact";
 import { SendAnotherOfferModalButton, SendOfferModalButton } from "./Modals/SendOffer/SendOfferModalButtons";
@@ -59,7 +59,7 @@ export default function OffersSearch({ title }: { title?: string }) {
                     {renderIcons(offer)}
                     <h5 className="mb-0">
                         {offer._type.name} {offer._city.name} | <OfferTenderLink offer={offer} />{" "}
-                        <small>{renderStatus(offer)}</small>
+                        <small>{<StatusCell offer={offer} />}</small>
                     </h5>
                 </div>
                 {renderEntityData(offer)}
@@ -90,29 +90,6 @@ export default function OffersSearch({ title }: { title?: string }) {
         return <SendOfferModalButton modalProps={{ onEdit: () => {}, initialData: offer }} />;
     }
 
-    function ExportToPDFButtonWithError({ offer, isActive }: { offer: OurOffer; isActive: boolean }) {
-        const [error, setError] = useState<Error | null>(null);
-
-        useEffect(() => {
-            if (error) {
-                console.log("Error zaktualizowany:", error.message);
-            }
-        }, [error]);
-
-        if (!offer.isOur || !isActive) return null;
-
-        return (
-            <>
-                <ExportOurOfferToPDFButton onError={(error) => setError(error)} ourOffer={offer} />
-                {error && (
-                    <Alert dismissible variant="danger" className="mt-2" onClose={() => setError(null)}>
-                        {error.message}
-                    </Alert>
-                )}
-            </>
-        );
-    }
-
     function renderLastEvent(offer: OurOffer | ExternalOffer) {
         if (!offer._lastEvent) return null;
         const _recipients = offer._lastEvent._recipients?.map((r) => r._nameSurnameEmail).join(", ") || "";
@@ -140,27 +117,6 @@ export default function OffersSearch({ title }: { title?: string }) {
         if (![MainSetup.OfferStatus.DECISION_PENDING, MainSetup.OfferStatus.TO_DO].includes(offer.status)) return null;
         const daysLeft = ToolsDate.countDaysLeftTo(offer.submissionDeadline);
         return <DaysLeftBadge daysLeft={daysLeft} />;
-    }
-
-    function renderStatus(offer: OurOffer | ExternalOffer) {
-        if (!offer.status) return <Alert variant="danger">Brak statusu</Alert>;
-        const { handleEditObject } = useFilterableTableContext<OurOffer | ExternalOffer>();
-
-        return (
-            <PartialEditTrigger
-                modalProps={{
-                    initialData: offer,
-                    modalTitle: "Edycja statusu",
-                    repository: offersRepository,
-                    ModalBodyComponent: OfferModalBodyStatus,
-                    onEdit: handleEditObject,
-                    fieldsToUpdate: ["status"],
-                    makeValidationSchema: makeOfferStatusValidationSchema,
-                }}
-            >
-                <OfferStatusBadge status={offer.status} />
-            </PartialEditTrigger>
-        );
     }
 
     function renderOfferBond(offer: ExternalOffer, isActive: boolean) {
@@ -237,5 +193,49 @@ export default function OffersSearch({ title }: { title?: string }) {
             repository={offersRepository}
             selectedObjectRoute={"/offer/"}
         />
+    );
+}
+
+function StatusCell({ offer }: { offer: OurOffer | ExternalOffer }) {
+    const { handleEditObject } = useRowActions<OurOffer | ExternalOffer>();
+    if (!offer.status) return <Alert variant="danger">Brak statusu</Alert>;
+
+    return (
+        <PartialEditTrigger
+            modalProps={{
+                initialData: offer,
+                modalTitle: "Edycja statusu",
+                repository: offersRepository,
+                ModalBodyComponent: OfferModalBodyStatus,
+                onEdit: handleEditObject,
+                fieldsToUpdate: ["status"],
+                makeValidationSchema: makeOfferStatusValidationSchema,
+            }}
+        >
+            <OfferStatusBadge status={offer.status} />
+        </PartialEditTrigger>
+    );
+}
+
+function ExportToPDFButtonWithError({ offer, isActive }: { offer: OurOffer; isActive: boolean }) {
+    const [error, setError] = useState<Error | null>(null);
+
+    useEffect(() => {
+        if (error) {
+            console.log("Error zaktualizowany:", error.message);
+        }
+    }, [error]);
+
+    if (!offer.isOur || !isActive) return null;
+
+    return (
+        <>
+            <ExportOurOfferToPDFButton onError={(error) => setError(error)} ourOffer={offer} />
+            {error && (
+                <Alert dismissible variant="danger" className="mt-2" onClose={() => setError(null)}>
+                    {error.message}
+                </Alert>
+            )}
+        </>
     );
 }

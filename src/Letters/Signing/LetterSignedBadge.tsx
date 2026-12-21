@@ -11,7 +11,7 @@ import { useLetterSignatures } from "./letterSignaturesStore";
  */
 export function LetterSignedBadge({ letterId }: { letterId: number }) {
     const entry = useLetterSignatures(letterId);
-    if (!entry || entry.count === 0) return null;
+    if (!entry) return null;
 
     const popover = (
         <Popover id={`letter-signed-${letterId}`} style={{ maxWidth: "460px" }}>

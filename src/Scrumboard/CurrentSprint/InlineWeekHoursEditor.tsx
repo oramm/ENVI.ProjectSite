@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Task } from "../../../Typings/bussinesTypes";
 import ScrumboardApi, { ScrumboardTaskHours } from "../ScrumboardApi";
+import { saveTaskField } from "./saveTaskField";
 
 interface Props {
     task: Task;
@@ -58,8 +59,7 @@ export default function InlineWeekHoursEditor({ task, onSaved }: Props) {
         }
         try {
             setSaving(true);
-            const result = await ScrumboardApi.updateTaskHours(task.id, payload);
-            onSaved(result);
+            await saveTaskField(task.id, "week", () => ScrumboardApi.updateTaskHours(task.id, payload), onSaved);
         } catch (err) {
             console.error("Błąd zapisu godzin dziennych:", err);
         } finally {

@@ -180,6 +180,7 @@ export default function SecuritiesSearch({ title }: { title: string }) {
     return (
         <FilterableTable<Security>
             id="securities"
+            snapshotScope="register"
             title={title}
             FilterBodyComponent={SecuritiesFilterBody}
             tableStructure={[

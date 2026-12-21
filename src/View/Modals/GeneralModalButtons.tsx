@@ -11,6 +11,16 @@ import {
     GeneralModalButtonButtonProps,
 } from "./ModalsTypes";
 import { DeleteIconButton, EditIconButton, CopyIconButton } from "../Resultsets/CommonComponents";
+import { psButtonClass } from "../psAppearance";
+
+type SetEditModal = React.Dispatch<React.SetStateAction<React.ReactElement | undefined>>;
+const EditHost = React.createContext<SetEditModal | undefined>(undefined);
+
+/** Formularze z editVersion pozostają otwarte także po usunięciu wiersza z wyniku. */
+export function EditModalHost({ children }: React.PropsWithChildren) {
+    const [modal, setModal] = useState<React.ReactElement>();
+    return <EditHost.Provider value={setModal}>{children}{modal}</EditHost.Provider>;
+}
 
 /**
  *
@@ -34,6 +44,7 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
     modalProps: {
         onEdit,
         beforeSubmit,
+        editVersion,
         specialActionRoute,
         specialRetrieveActionRoute,
         ModalBodyComponent,
@@ -52,35 +63,55 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
     },
 }: GeneralEditModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
+    type Opening = { item: DataItemType; version: string };
+    const [opening, setOpening] = useState<Opening>();
+    const host = React.useContext(EditHost);
+    const hosted = editVersion && show === undefined && host;
+    const current = React.useRef<DataItemType>();
+    React.useLayoutEffect(() => {
+        if (!hosted) return;
+        current.current = initialData;
+        return () => { current.current = undefined; };
+    }, [hosted, initialData]);
 
-    async function handleOpen() {
+    function handleOpen() {
+        const start = editVersion && { item: initialData, version: editVersion(initialData) };
+        if (hosted) return hosted(renderModal(true, start));
+        if (start) setOpening(start);
         setShowForm(true);
     }
-    function handleClose() {
-        setShowForm(false);
-        onClose?.();
-    }
 
-    return (
-        <>
-            {show === undefined && <GeneraEditButton {...buttonProps} onClick={handleOpen} />}
+    function renderModal(visible: boolean, opening?: Opening) {
+        function handleClose() {
+            // Spóźniony zapis po anulowaniu może zamknąć tylko własne okno.
+            if (hosted) hosted(active => active === modal ? undefined : active);
+            else setShowForm(false);
+            onClose?.();
+        }
+        const modal = (
             <GeneralModal<DataItemType>
                 onClose={handleClose}
-                show={show ?? showForm}
+                show={visible}
                 isEditing={true}
                 title={modalTitle}
                 subtitle={modalSubtitle}
                 headerBadge={headerBadge}
                 repository={repository}
                 onEdit={onEdit}
-                beforeSubmit={beforeSubmit}
+                beforeSubmit={opening && editVersion ? data => {
+                    const item = hosted ? current.current : initialData;
+                    if (!item || repository.currentItems[0]?.id !== opening.item.id || item.id !== opening.item.id ||
+                        editVersion(item) !== opening.version)
+                        throw new Error("Dane zmieniły się podczas edycji. Skopiuj swoje zmiany i otwórz formularz ponownie.");
+                    return beforeSubmit ? beforeSubmit(data) : true;
+                } : beforeSubmit}
                 specialActionRoute={specialActionRoute}
                 specialRetrieveActionRoute={specialRetrieveActionRoute}
                 ModalBodyComponent={ModalBodyComponent}
                 makeValidationSchema={makeValidationSchema}
                 modalBodyProps={{
                     isEditing: true,
-                    initialData: initialData,
+                    initialData: opening?.item ?? initialData,
                     additionalProps: additionalModalBodyProps,
                     contextData: contextData,
                 }}
@@ -89,6 +120,14 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
                 size={size}
                 enforceFocus={enforceFocus}
             />
+        );
+        return modal;
+    }
+
+    return (
+        <>
+            {show === undefined && <GeneraEditButton {...buttonProps} onClick={handleOpen} />}
+            {!hosted && renderModal(show ?? showForm, opening)}
         </>
     );
 }
@@ -103,12 +142,21 @@ function GeneraEditButton(buttonProps: GeneralModalButtonButtonProps & { onClick
         buttonVariant = "outline-success",
         onClick,
         layout = "vertical",
+        appearance = "legacy",
     } = {
         ...buttonProps,
     };
     if (!buttonCaption) {
-        return <EditIconButton layout={layout} onClick={onClick} />;
-    } else
+        return <EditIconButton layout={layout} onClick={onClick} appearance={appearance} disabled={buttonIsDisabled} />;
+    }
+    const psClass = appearance === "ps" ? psButtonClass(buttonVariant, { active: buttonIsActive }) : undefined;
+    if (psClass)
+        return (
+            <button key={buttonCaption} type="button" className={psClass} disabled={buttonIsDisabled} onClick={onClick}>
+                {buttonCaption}
+            </button>
+        );
+    else
         return (
             <Button
                 key={buttonCaption}
@@ -152,6 +200,7 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
         buttonIsActive = false,
         buttonIsDisabled = false,
         "data-pomoc": pomocMarker,
+        appearance = "legacy",
     },
 }: GeneralAddNewModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
@@ -162,19 +211,33 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
     function handleClose() {
         setShowForm(false);
     }
+    const psClass = appearance === "ps" ? psButtonClass(buttonVariant, { active: buttonIsActive }) : undefined;
     return (
         <>
-            <Button
-                data-pomoc={pomocMarker}
-                key={buttonCaption}
-                variant={buttonVariant}
-                size={buttonSize}
-                active={buttonIsActive}
-                disabled={buttonIsDisabled}
-                onClick={handleOpen}
-            >
-                {buttonCaption}
-            </Button>
+            {psClass ? (
+                <button
+                    data-pomoc={pomocMarker}
+                    key={buttonCaption}
+                    type="button"
+                    className={psClass}
+                    disabled={buttonIsDisabled}
+                    onClick={handleOpen}
+                >
+                    {buttonCaption}
+                </button>
+            ) : (
+                <Button
+                    data-pomoc={pomocMarker}
+                    key={buttonCaption}
+                    variant={buttonVariant}
+                    size={buttonSize}
+                    active={buttonIsActive}
+                    disabled={buttonIsDisabled}
+                    onClick={handleOpen}
+                >
+                    {buttonCaption}
+                </Button>
+            )}
             <GeneralModal<DataItemType>
                 onClose={handleClose}
                 show={showForm}
@@ -204,7 +267,7 @@ export function GeneralDeleteModalButton<DataItemType extends RepositoryDataItem
     buttonProps,
 }: GeneralDeleteModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
-    const { layout = "vertical" } = { ...buttonProps };
+    const { layout = "vertical", appearance = "legacy" } = { ...buttonProps };
     const className = layout === "vertical" ? "icon icon-vertical" : "icon icon-horizontal";
     function handleOpen() {
         setShowForm(true);
@@ -219,7 +282,7 @@ export function GeneralDeleteModalButton<DataItemType extends RepositoryDataItem
     }
     return (
         <>
-            <DeleteIconButton layout={layout} onClick={handleOpen} />
+            <DeleteIconButton layout={layout} onClick={handleOpen} appearance={appearance} />
 
             <ConfirmModal
                 onClose={handleClose}
@@ -239,7 +302,7 @@ export function GeneralCopyModalButton<DataItemType extends RepositoryDataItem>(
     buttonProps,
 }: GeneralCopyModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
-    const { layout = "vertical" } = { ...buttonProps };
+    const { layout = "vertical", appearance = "legacy" } = { ...buttonProps };
 
     function handleOpen() {
         setShowForm(true);
@@ -259,7 +322,7 @@ export function GeneralCopyModalButton<DataItemType extends RepositoryDataItem>(
 
     return (
         <>
-            <CopyIconButton layout={layout} onClick={handleOpen} />
+            <CopyIconButton layout={layout} onClick={handleOpen} appearance={appearance} />
 
             <ConfirmModal
                 onClose={handleClose}
@@ -290,8 +353,9 @@ export function PartialEditTrigger<DataItemType extends RepositoryDataItem = Rep
         size,
     },
     children,
-}: GeneralEditModalButtonProps<DataItemType> & { children: JSX.Element }) {
-    const [showForm, setShowForm] = useState(false);
+    lazy = false,
+}: GeneralEditModalButtonProps<DataItemType> & { children: JSX.Element; lazy?: boolean }) {
+    const [showForm, setShowForm] = useState<boolean | undefined>(lazy ? undefined : false);
 
     function handleOpen() {
         setShowForm(true);
@@ -305,27 +369,29 @@ export function PartialEditTrigger<DataItemType extends RepositoryDataItem = Rep
             <span onClick={handleOpen} style={{ cursor: "pointer" }}>
                 {children}
             </span>
-            <GeneralModal<DataItemType>
-                onClose={handleClose}
-                show={showForm}
-                isEditing={true}
-                title={modalTitle}
-                subtitle={modalSubtitle}
-                repository={repository}
-                onEdit={onEdit}
-                beforeSubmit={beforeSubmit}
-                specialActionRoute={specialActionRoute}
-                ModalBodyComponent={ModalBodyComponent}
-                makeValidationSchema={makeValidationSchema}
-                modalBodyProps={{
-                    isEditing: true,
-                    initialData: initialData,
-                    additionalProps: additionalModalBodyProps,
-                    contextData: contextData,
-                }}
-                fieldsToUpdate={fieldsToUpdate}
-                size={size}
-            />
+            {showForm !== undefined && (
+                <GeneralModal<DataItemType>
+                    onClose={handleClose}
+                    show={showForm}
+                    isEditing={true}
+                    title={modalTitle}
+                    subtitle={modalSubtitle}
+                    repository={repository}
+                    onEdit={onEdit}
+                    beforeSubmit={beforeSubmit}
+                    specialActionRoute={specialActionRoute}
+                    ModalBodyComponent={ModalBodyComponent}
+                    makeValidationSchema={makeValidationSchema}
+                    modalBodyProps={{
+                        isEditing: true,
+                        initialData: initialData,
+                        additionalProps: additionalModalBodyProps,
+                        contextData: contextData,
+                    }}
+                    fieldsToUpdate={fieldsToUpdate}
+                    size={size}
+                />
+            )}
         </>
     );
 }

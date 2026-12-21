@@ -90,11 +90,11 @@ describe("CorrespondencePage", () => {
     });
 
     it("r3 pkt 9: projekt wybrany w formularzu wyszukiwania zawęża „Odśwież”", async () => {
-        vi.spyOn(RepositoryReact.prototype, "loadItemsFromServerPOST").mockResolvedValue([]);
+        vi.spyOn(RepositoryReact.prototype, "fetchItemsFromServerPOST").mockResolvedValue([]);
         mocks.sync.mockResolvedValue({ remaining: 0, mailboxes: [] });
         open("/correspondence");
         const repository = mocks.table.mock.calls[mocks.table.mock.calls.length - 1][0].repository;
-        await repository.loadItemsFromServerPOST([{ folder: "INBOX", _project: { ourId: "XYZ.01" } }]); // jak FilterPanel po „Szukaj”
+        await repository.fetchItemsFromServerPOST([{ folder: "INBOX", _project: { ourId: "XYZ.01" } }]); // jak FilterPanel po „Szukaj”
         fireEvent.click(screen.getByText("Odśwież"));
         await waitFor(() => expect(mocks.sync).toHaveBeenCalledWith({ mailboxId: undefined, projectOurId: "XYZ.01", contractId: undefined }));
     });

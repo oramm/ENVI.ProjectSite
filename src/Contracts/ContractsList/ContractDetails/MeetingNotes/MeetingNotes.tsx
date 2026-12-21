@@ -20,7 +20,7 @@ export default function MeetingNotes() {
         async function fetchNotes() {
             if (!contract?.id) return;
             try {
-                await meetingNotesRepository.loadItemsFromServerPOST([{ contractId: contract.id }]);
+                await meetingNotesRepository.loadItemsFromServerPOST([{ contractId: contract.id }], undefined, { current: () => isMounted });
                 if (!isMounted) return;
 
                 const notesWithActionLinks = meetingNotesRepository.items.map((note) => ({

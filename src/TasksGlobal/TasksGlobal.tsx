@@ -1,9 +1,10 @@
 import {readOnlyHistory,historyMessage} from './ConsolidationHistory';
+import { CaseMailLink } from "../Correspondence/MailAccess";
 import MainSetup from '../React/MainSetupReact';
 import MilestoneConsolidationAction from "./MilestoneConsolidationAction";
 import { faCalendarAlt, faFolderOpen, faSitemap, faUser } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import React, { ComponentType, useEffect, useMemo, useRef, useState } from "react";
+import React, { ComponentType, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Col, Container, Row } from "react-bootstrap";
 import { FieldValues } from "react-hook-form";
 import { ToastContainer } from "react-toastify";
@@ -21,13 +22,12 @@ import {
 import { ContractProvider } from "../Contracts/ContractsList/ContractContext";
 import { caseTypesRepository, milestoneTypesRepository } from "../Contracts/ContractsList/ContractsController";
 import ToolsDate from "../React/Tools/ToolsDate";
-import RepositoryReact from "../React/RepositoryReact";
 import ScrumTaskRow from "../Scrumboard/CurrentSprint/ScrumTaskRow";
+import { publishTaskChange, subscribeTaskChanges } from "../Scrumboard/CurrentSprint/saveTaskField";
 import { SpecificAddNewModalButtonProps, SpecificEditModalButtonProps } from "../View/Modals/ModalsTypes";
 import { ContractStatusBadge, SpinnerBootstrap } from "../View/Resultsets/CommonComponents";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../View/Resultsets/FilterableTable/Section";
-import { useFilterableTableContext } from "../View/Resultsets/FilterableTable/FilterableTableContext";
 import { UniquenessIcon } from "../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import { DEFAULT_CASE_STATUS_FILTER } from "../View/Modals/CommonFormComponents/CaseStatusFilter";
 import {
@@ -61,41 +61,82 @@ import { ContractsWithChildren } from "./TasksGlobalTypes";
 
 export default function TasksGlobal() {
     //const [tasks, setTasks] = useState([] as Task[] | undefined); //undefined żeby pasowało do typu danych w ContractProvider
-    const [contractsWithChildren, setContractsWithCildren] = useState([] as ContractsWithChildren[]);
+    const [contractsWithChildren, setContractsWithChildren] = useState([] as ContractsWithChildren[]);
     const [historyNotice,setHistoryNotice]=useState('');
-    const [externalUpdate, setExternalUpdate] = useState(0);
     const [dataLoaded, setDataLoaded] = useState(true);
     const [selectedProject, setSelectedProject] = useState<ProjectData | undefined>(undefined);
     const [scrollTrigger, setScrollTrigger] = useState(0);
     const pendingScrollIdRef = useRef<string | null>(null);
     const filterVersionRef = useRef(0);
+    const refreshTable = useRef<() => Promise<boolean>>(null);
+    const projectRows = useRef<ContractsWithChildren[]>([]);
+    const filteredRows = useRef<ContractsWithChildren[]>([]);
+    const reading = useRef<{ changed: Set<number>; search?: boolean }>();
 
     useEffect(() => {
         document.title = "Projekty i Zadania";
     }, []);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!selectedProject) return;
+        let active = true;
+        projectRows.current = [];
+        filteredRows.current = [];
+        const changed = new Set<number>();
+        reading.current = { changed };
+        const unsubscribe = subscribeTaskChanges((id, patch) => {
+            reading.current?.changed.add(id);
+            // Wyczyść może anulować odświeżenie i od razu przywrócić pełne drzewo.
+            let found = false;
+            for (const task of projectTasks([...projectRows.current, ...filteredRows.current])) {
+                if (task.id !== id) continue;
+                Object.assign(task, patch);
+                found = true;
+            }
+            // Trwające wyszukanie powtórzy własne kryteria zamiast wracać do poprzednich.
+            if (found && !reading.current?.search) void refreshTable.current?.();
+        });
+        setHistoryNotice("");
+        pendingScrollIdRef.current = null;
         async function fetchData() {
-            setDataLoaded(false);
-            const [contractsWithChildren] = await Promise.all([
-                contractsWithChildrenRepository.loadItemsFromServerPOST([
-                    {
-                        _project: selectedProject,
-                        statusType: "active",
-                    },
-                ]),
-                caseTypesRepository.loadItemsFromServerPOST(),
-                milestoneTypesRepository.loadItemsFromServerPOST(),
+            let [contracts, caseTypes, milestoneTypes] = await Promise.all([
+                readProject(),
+                caseTypesRepository.fetchItemsFromServerPOST(),
+                milestoneTypesRepository.fetchItemsFromServerPOST(),
             ]);
 
-            setContractsWithCildren(contractsWithChildren);
-            setExternalUpdate((prevState) => prevState + 1);
+            if (!active) return;
+            while (hasChangedTask(contracts, changed)) {
+                changed.clear();
+                contracts = await readProject();
+                if (!active) return;
+            }
+            changed.clear();
+            projectRows.current = contracts;
+            contractsWithChildrenRepository.publishItems(contracts);
+            caseTypesRepository.publishItems(caseTypes);
+            milestoneTypesRepository.publishItems(milestoneTypes);
+            setContractsWithChildren(contracts);
             setDataLoaded(true);
         }
 
-        fetchData();
+        void fetchData();
+        return () => { active = false; unsubscribe(); };
     }, [selectedProject]);
+
+    // Potwierdzenie może przyjść po setDataLoaded, zanim tabela udostępni odświeżanie.
+    useLayoutEffect(() => {
+        if (!selectedProject || !dataLoaded || !reading.current) return;
+        const { changed } = reading.current;
+        reading.current = undefined;
+        if (hasChangedTask(projectRows.current, changed)) void refreshTable.current?.();
+    }, [selectedProject, dataLoaded]);
+
+    function readProject() {
+        return contractsWithChildrenRepository.fetchItemsFromServerPOST([
+            { _project: selectedProject, statusType: "active" },
+        ]);
+    }
 
     // Osoby do okna „Spis spraw" projektu — z pełnego (nieprzefiltrowanego) drzewa
     // wybranego projektu, więc filtr „osoba = X" nie okroi listy do jednej osoby.
@@ -139,46 +180,49 @@ export default function TasksGlobal() {
         return () => clearTimeout(timeoutId);
     }, [scrollTrigger]);
 
-    async function handleSubmitTasksSections(criteria: FieldValues): Promise<SectionNode<Task>[]> {
-        if (!selectedProject) return buildTree(contractsWithChildren, undefined, undefined, { caseStatuses: DEFAULT_CASE_STATUS_FILTER });
+    async function loadSections(criteria: FieldValues, current: () => boolean, refresh = false): Promise<SectionNode<Task>[]> {
+        if (!selectedProject || !current()) return [];
+        const changed = new Set<number>();
+        const { _case, caseStatuses, taskStatuses, ...backendCriteria } = criteria;
+        const targetCaseId = (_case as Case | undefined)?.id;
+        let fullTree = projectRows.current;
+        let filtered: ContractsWithChildren[];
+        reading.current = { changed, search: !refresh };
+        try {
+            if (refresh) {
+                fullTree = await readProject();
+                if (!current()) return [];
+            }
+            setHistoryNotice("");
+            if (targetCaseId) {
+                const history = await readOnlyHistory("case", targetCaseId, MainSetup.serverUrl);
+                if (!current()) return [];
+                if (history.retired) setHistoryNotice(historyMessage(history));
+            }
+            filtered = await contractsWithChildrenRepository.fetchItemsFromServerPOST([{
+                ...backendCriteria,
+                _project: selectedProject,
+                statusType: backendCriteria.statuses?.length ? undefined : "active",
+            }]);
+            if (!current()) return [];
+        } finally {
+            if (reading.current?.changed === changed) reading.current = undefined;
+        }
+        if (hasChangedTask(filtered, changed) || (refresh && hasChangedTask(fullTree, changed)))
+            return loadSections(criteria, current, refresh);
+        projectRows.current = fullTree;
+        filteredRows.current = filtered;
+        contractsWithChildrenRepository.publishItems(filtered);
+        if (refresh) setContractsWithChildren(fullTree);
 
-        const targetCaseId = (criteria._case as Case | undefined)?.id;
-        setHistoryNotice('');
-        if(targetCaseId){const history=await readOnlyHistory('case',targetCaseId,MainSetup.serverUrl);if(history.retired)setHistoryNotice(historyMessage(history));}
-        // _case, caseStatuses i taskStatuses są obsługiwane wyłącznie frontendowo
-        // (collapse/scroll, filtr drzewa) — nie trafiają do backendu
-        const { _case: _unused, caseStatuses: caseStatusesRaw, taskStatuses: taskStatusesRaw, ...backendCriteria } =
-            criteria;
-        // Pusty wybór ⇒ powrót do domyślnego filtra (Na zaś + W trakcie), a nie "pokaż wszystko"
-        const caseStatuses = (caseStatusesRaw as string[] | undefined)?.length
-            ? (caseStatusesRaw as string[])
-            : DEFAULT_CASE_STATUS_FILTER;
-        // Domyślnie wszystkie statusy zadań — pusty/pełny wybór ⇒ brak filtrowania zadań
-        const taskStatuses = (taskStatusesRaw as string[] | undefined)?.length
-            ? (taskStatusesRaw as string[])
-            : undefined;
-
-        const [filteredContractsWithChildren] = await Promise.all([
-            contractsWithChildrenRepository.loadItemsFromServerPOST([
-                {
-                    ...backendCriteria,
-                    _project: selectedProject,
-                    statusType: backendCriteria.statuses?.length ? undefined : "active",
-                },
-            ]),
-        ]);
-
-        let version: number | undefined;
-        if (targetCaseId) version = ++filterVersionRef.current;
-
-        const tree = buildTree(filteredContractsWithChildren as ContractsWithChildren[], targetCaseId, version, {
-            caseStatuses,
-            taskStatuses,
-            // Lista osób w oknie "Spis spraw" musi pochodzić z pełnego drzewa projektu:
-            // po filtrze "osoba = X" przefiltrowane drzewo zna już tylko tę jedną osobę.
-            taskOwnersSource: contractsWithChildren,
+        if (targetCaseId && !refresh) ++filterVersionRef.current;
+        const tree = buildTree(filtered, targetCaseId, targetCaseId ? filterVersionRef.current : undefined, {
+            caseStatuses: caseStatuses?.length ? caseStatuses : DEFAULT_CASE_STATUS_FILTER,
+            taskStatuses: taskStatuses?.length ? taskStatuses : undefined,
+            // Spis spraw korzysta ze wszystkich osób, również po zastosowaniu filtra.
+            taskOwnersSource: fullTree,
         });
-        if (targetCaseId) {
+        if (targetCaseId && !refresh) {
             const matchingCase = tree.flatMap((contract) => contract.children)
                 .flatMap((milestone) => milestone.children)
                 .flatMap((node) => node.type === "casetype" ? node.children : [node])
@@ -190,33 +234,10 @@ export default function TasksGlobal() {
         return tree;
     }
 
-    async function handleRefreshTasksSections(criteria: FieldValues): Promise<SectionNode<Task>[]> {
-        if (!selectedProject) return [];
-        const fullTree = await contractsWithChildrenRepository.loadItemsFromServerPOST([{
-            _project: selectedProject,
-            statusType: "active",
-        }]);
-        setContractsWithCildren(fullTree);
-
-        const targetCaseId = (criteria._case as Case | undefined)?.id;
-        setHistoryNotice('');
-        if(targetCaseId){const history=await readOnlyHistory('case',targetCaseId,MainSetup.serverUrl);if(history.retired)setHistoryNotice(historyMessage(history));}
-        const { _case: _unused, caseStatuses, taskStatuses, ...backendCriteria } = criteria;
-        const filteredTree = await contractsWithChildrenRepository.loadItemsFromServerPOST([{
-            ...backendCriteria,
-            _project: selectedProject,
-            statusType: backendCriteria.statuses?.length ? undefined : "active",
-        }]);
-        return buildTree(filteredTree, targetCaseId, targetCaseId ? filterVersionRef.current : undefined, {
-            caseStatuses: (caseStatuses as string[] | undefined)?.length
-                ? caseStatuses as string[] : DEFAULT_CASE_STATUS_FILTER,
-            taskStatuses: (taskStatuses as string[] | undefined)?.length ? taskStatuses as string[] : undefined,
-            taskOwnersSource: fullTree,
-        });
-    }
-
     function handleResetTasksSections(): SectionNode<Task>[] {
-        return buildTree(contractsWithChildren, undefined, undefined, { caseStatuses: DEFAULT_CASE_STATUS_FILTER });
+        reading.current = undefined;
+        filteredRows.current = [];
+        return buildTree(projectRows.current, undefined, undefined, { caseStatuses: DEFAULT_CASE_STATUS_FILTER });
     }
 
     return (
@@ -244,7 +265,10 @@ export default function TasksGlobal() {
                                         colLg: 11,
                                     },
                                 ]}
-                                onRowClick={setSelectedProject}
+                                onRowClick={project => {
+                                    if (project !== selectedProject) setDataLoaded(false);
+                                    setSelectedProject(project);
+                                }}
                             />
                         </ProjectTaskOwnersContext.Provider>
                     </Col>
@@ -268,20 +292,20 @@ export default function TasksGlobal() {
                                 })}
                                 snapshotMode="criteria-only"
                                 sectionsFilterHandlers={{
-                                    onSubmitSections: handleSubmitTasksSections,
+                                    refreshRef: refreshTable,
+                                    onSubmitSections: loadSections,
                                     onResetSections: handleResetTasksSections,
-                                    onRefreshSections: handleRefreshTasksSections,
+                                    onRefreshSections: (criteria, current) => loadSections(criteria, current, true),
                                 }}
                                 tableStructure={[
                                     {
                                         header: "Zadania",
                                         renderTdBody: (task: Task, isActive?: boolean) => (
-                                            <TasksGlobalTaskRow task={task} isActive={isActive} />
+                                            <ScrumTaskRow task={task} isActive={isActive} onChanged={publishTaskChange} />
                                         ),
                                         colLg: 11,
                                     },
                                 ]}
-                                externalUpdate={externalUpdate}
                             />
                         )}
                         </MilestoneSharingContractsContext.Provider>
@@ -290,11 +314,6 @@ export default function TasksGlobal() {
             </Container>
         </ContractProvider>
     );
-}
-
-function TasksGlobalTaskRow({ task, isActive }: { task: Task; isActive?: boolean }) {
-    const { refreshSectionsAfterMutation } = useFilterableTableContext<Task>();
-    return <ScrumTaskRow task={task} isActive={isActive} onChanged={() => void refreshSectionsAfterMutation()} />;
 }
 
 function NoProjectSelectedMessage() {
@@ -510,11 +529,7 @@ function makeCaseTitleLabel(caseItem: Case, isInTypeFolder = false) {
                         title="Sprawa może mieć podsprawy"
                     />
                 )}
-                {!MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES) && (
-                    <a href={`#/correspondence?caseId=${caseItem.id}`} className="ms-2 small" title="Poczta przypisana do tej sprawy">
-                        Korespondencja
-                    </a>
-                )}
+                <CaseMailLink caseId={caseItem.id} />
             </span>
             <div>{caseItem.status && <CaseInlineStatusDropdown caseItem={caseItem} />}</div>
         </div>
@@ -569,22 +584,34 @@ function taskMatchesStatusFilter(task: Task, taskStatuses?: string[]): boolean {
 const contractRowActionMenuComponents = [CaseListSheetButton];
 const projectRowActionMenuComponents = [ProjectCaseListSheetButton];
 
+function* taskGroups(milestones: ContractsWithChildren["milestonesWithCases"]) {
+    for (const milestone of milestones || [])
+        for (const entry of milestone.casesWithTasks || []) {
+            yield entry.tasks || [];
+            for (const sub of entry.subCasesWithTasks || []) yield sub.tasks || [];
+        }
+}
+
+function* projectTasks(rows: ContractsWithChildren[]) {
+    for (const contract of rows)
+        for (const tasks of taskGroups(contract.milestonesWithCases)) yield* tasks;
+}
+
+function hasChangedTask(rows: ContractsWithChildren[], changed: Set<number>) {
+    if (!changed.size) return false;
+    for (const task of projectTasks(rows)) if (changed.has(task.id)) return true;
+    return false;
+}
+
 /**
  * Właściciele zadań w kontrakcie — lista osób w oknie "Spis spraw". Liczona z drzewa,
  * żeby nie dało się wybrać osoby, dla której spis i tak byłby pusty.
  */
 function collectTaskOwners(milestonesWithCases: ContractsWithChildren["milestonesWithCases"]) {
     const ownersById = new Map<number, PersonData>();
-    for (const { casesWithTasks } of milestonesWithCases || [])
-        for (const caseWithTasks of casesWithTasks || []) {
-            const taskGroups = [
-                caseWithTasks.tasks,
-                ...(caseWithTasks.subCasesWithTasks || []).map((s) => s.tasks),
-            ];
-            for (const tasks of taskGroups)
-                for (const task of tasks || [])
-                    if (task._owner?.id) ownersById.set(task._owner.id, task._owner);
-        }
+    for (const tasks of taskGroups(milestonesWithCases))
+        for (const task of tasks)
+            if (task._owner?.id) ownersById.set(task._owner.id, task._owner);
     return [...ownersById.values()].sort((a, b) =>
         `${a.surname} ${a.name}`.localeCompare(`${b.surname} ${b.name}`, "pl")
     );
@@ -596,7 +623,6 @@ export function buildTree(
     version?: number,
     options?: {
         collapseEmpty?: boolean;
-        leavesRepository?: RepositoryReact<Task>;
         caseStatuses?: string[];
         taskStatuses?: string[];
         /** Pełne (nieprzefiltrowane) drzewo — źródło listy osób dla okna "Spis spraw".
@@ -608,7 +634,6 @@ export function buildTree(
     const taskStatuses = options?.taskStatuses;
     const sfx = version !== undefined ? `_v${version}` : "";
     const contractNodes: SectionNode<Task>[] = [];
-    const allTasks: Task[] = [];
 
     for (const { contract, milestonesWithCases } of contractsWithChildrenInput) {
         const isOurContract = "ourId" in contract;
@@ -713,7 +738,6 @@ export function buildTree(
                     },
                 };
                 parentNode.children.push(caseNode);
-                allTasks.push(...caseTasks);
 
                 if (canHaveSubCases) {
                     for (const { caseItem: subCase, tasks: subTasks } of subCasesWithTasks || []) {
@@ -741,7 +765,6 @@ export function buildTree(
                             },
                         };
                         caseNode.children.push(subCaseNode);
-                        allTasks.push(...subCaseTasks);
                     }
                 }
             };
@@ -792,7 +815,6 @@ export function buildTree(
             }
         }
     }
-    (options?.leavesRepository ?? tasksGlobalRepository).items = [...new Map(allTasks.map(task => [task.id, task])).values()];
     if (options?.collapseEmpty) contractNodes.forEach(collapseEmptyBranches);
     return contractNodes;
 }

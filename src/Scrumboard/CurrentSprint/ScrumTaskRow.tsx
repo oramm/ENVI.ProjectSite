@@ -8,7 +8,7 @@ interface Props {
     task: Task;
     /** Wiersz zaznaczony w tabeli — pokazuje pełną nazwę (zawijaną) i uwagi zadania. */
     isActive?: boolean;
-    onChanged?: () => void;
+    onChanged?: (id: number, patch: Partial<Task>) => void;
 }
 
 const toYmd = (d: Task["deadline"]) => (d ? String(d).slice(0, 10) : "");
@@ -29,7 +29,7 @@ export default function ScrumTaskRow({ task, isActive = false, onChanged }: Prop
     function applyChange(patch: Partial<Task>) {
         Object.assign(task, patch);
         forceRender((n) => n + 1);
-        onChanged?.();
+        onChanged?.(task.id, patch);
     }
 
     return (

@@ -39,6 +39,7 @@ export default function Tasks() {
                 {tasks ? (
                     <FilterableTable<Task>
                         id="tasks"
+                        snapshotScope={String(contract.id)}
                         title="Zadania"
                         initialObjects={tasks}
                         repository={tasksRepository}

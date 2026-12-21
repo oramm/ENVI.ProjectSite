@@ -20,6 +20,8 @@ export function TaskEditModalButton({
                 // repo z FilterableTable (scrum ma własne) — tam ustawiane są currentItems z id
                 repository: repository ?? tasksGlobalRepository,
                 initialData: initialData,
+                editVersion: t => JSON.stringify([t.name, t.description, t.deadline, t.status, t._owner?.id,
+                    t._parent?.id, t.estimatedHours, t.hoursMon, t.hoursTue, t.hoursWed, t.hoursThu, t.hoursFri]),
                 makeValidationSchema: makeTaskGlobalValidationSchema,
             }}
             buttonProps={{

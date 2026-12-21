@@ -118,6 +118,10 @@ export function renderPersonProfileSkillNameCell(skill: PersonProfileSkillV2Reco
 export default function PersonProfilePage() {
     const { id } = useParams();
     const personId = parseInt(id || "0");
+    return <PersonProfile key={personId} personId={personId} />;
+}
+
+function PersonProfile({ personId }: { personId: number }) {
 
     const [profile, setProfile] = useState<PersonProfileV2Record | null>(null);
     const [profileLoading, setProfileLoading] = useState(true);
@@ -248,6 +252,18 @@ export default function PersonProfilePage() {
         }
     }, [linkRecipientEmail, linkSendNow, loadSubmissions, personId]);
 
+    const refreshTables = useCallback(async () => {
+        await Promise.all([
+            skillsRepo.loadItemsFromServerPOST([]),
+            educationsRepo.loadItemsFromServerPOST([]),
+            experienceRepo.loadItemsFromServerPOST([]),
+        ]);
+        setSkills([...skillsRepo.items]);
+        setEducations([...educationsRepo.items]);
+        setExperiences([...experienceRepo.items]);
+        setTableExternalUpdate(prev => prev + 1);
+    }, [skillsRepo, educationsRepo, experienceRepo]);
+
     const handleReviewItem = useCallback(async (itemId: number, decision: "ACCEPT" | "REJECT") => {
         if (!activeSubmission) return;
         const rejectComment =
@@ -272,17 +288,7 @@ export default function PersonProfilePage() {
             }
 
             // On ACCEPT the item was saved to the person's profile — refresh tables
-            if (decision === "ACCEPT") {
-                await Promise.all([
-                    skillsRepo.loadItemsFromServerPOST([]),
-                    educationsRepo.loadItemsFromServerPOST([]),
-                    experienceRepo.loadItemsFromServerPOST([]),
-                ]);
-                setSkills([...skillsRepo.items]);
-                setEducations([...educationsRepo.items]);
-                setExperiences([...experienceRepo.items]);
-                setTableExternalUpdate(prev => prev + 1);
-            }
+            if (decision === "ACCEPT") await refreshTables();
         } catch (error) {
             if (isPersonPublicProfileSubmissionOfficeApiError(error)) {
                 if (error.domainCode === "ITEM_ALREADY_RESOLVED") {
@@ -298,18 +304,7 @@ export default function PersonProfilePage() {
         } finally {
             setReviewingItemId(null);
         }
-    }, [activeSubmission, personId, loadSubmissions, skillsRepo, educationsRepo, experienceRepo]);
-
-    const handleImportDone = useCallback(async () => {
-        await Promise.all([
-            skillsRepo.loadItemsFromServerPOST([]),
-            educationsRepo.loadItemsFromServerPOST([]),
-            experienceRepo.loadItemsFromServerPOST([]),
-        ]);
-        setSkills([...skillsRepo.items]);
-        setEducations([...educationsRepo.items]);
-        setExperiences([...experienceRepo.items]);
-    }, [skillsRepo, educationsRepo, experienceRepo]);
+    }, [activeSubmission, personId, loadSubmissions, refreshTables]);
 
     const EducationAddButton = useMemo(() => createEducationAddNewModalButton(educationsRepo), [educationsRepo]);
     const EducationEditButton = useMemo(() => createEducationEditModalButton(educationsRepo), [educationsRepo]);
@@ -338,7 +333,7 @@ export default function PersonProfilePage() {
                 personId={personId}
                 show={showImportModal}
                 onHide={() => setShowImportModal(false)}
-                onImportDone={handleImportDone}
+                onImportDone={refreshTables}
             />
 
             <Card className="mb-4">

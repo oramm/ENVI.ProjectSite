@@ -371,6 +371,7 @@ export const DEFAULT_CONTRACT_STATUS_FILTER = [
 ];
 
 export type ContractSelectorProps = {
+    labelledBy?: string;
     name?: string;
     showValidationInfo?: boolean;
     multiple?: boolean;
@@ -388,6 +389,7 @@ export type ContractSelectorProps = {
  * Używa lokalnego repository aby nie kolidować z innymi komponentami
  */
 export function ContractSelector({
+    labelledBy,
     name = "_contract",
     showValidationInfo = true,
     multiple = false,
@@ -479,6 +481,7 @@ export function ContractSelector({
     return (
         <>
             <MyAsyncTypeahead
+                labelledBy={labelledBy}
                 name={name}
                 labelKey="_ourIdOrNumber_Name"
                 searchKey="searchText"
@@ -1345,6 +1348,7 @@ function CaseEditableToken({
 }
 
 interface CaseSelectMenuElementProps {
+    labelledBy?: string;
     name?: string;
     repository: RepositoryReact<Case>;
     _project?: ProjectData;
@@ -1384,6 +1388,7 @@ interface CaseSelectMenuElementProps {
  */
 
 export function CaseSelectMenuElement({
+    labelledBy,
     name = "_case",
     readonly = false,
     _contract,
@@ -1458,6 +1463,7 @@ export function CaseSelectMenuElement({
             control={control}
             render={({ field }) => (
                 <Typeahead
+                    inputProps={labelledBy ? { "aria-labelledby": labelledBy } : undefined}
                     id={`${name}-typeahead`}
                     labelKey={labelKey}
                     multiple={multiple}

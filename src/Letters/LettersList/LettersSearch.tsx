@@ -3,7 +3,7 @@ import { EntityData, IncomingLetterContract, OurLetterContract } from "../../../
 import { PartialEditTrigger } from "../../View/Modals/GeneralModalButtons";
 import { LetterStatusBadge } from "../../View/Resultsets/CommonComponents";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
-import { useFilterableTableContext } from "../../View/Resultsets/FilterableTable/FilterableTableContext";
+import { useRowActions } from "../../View/Resultsets/FilterableTable/FilterableTableContext";
 import { LettersFilterBody } from "./LetterFilterBody";
 import { lettersRepository } from "./LettersController";
 import { LetterRowContent, LetterRowMarkers } from "./LetterRowContent";
@@ -18,8 +18,31 @@ import {
 import { SignOurLetterPdfButton, UploadSignedLetterButton } from "../Signing/SigningRowActions";
 import MainSetup from "../../React/MainSetupReact";
 import { SendLetterButton, SendLetterProvider } from "./SendLetterButton";
+import { prepareLetterSignatures } from "../Signing/letterSignaturesStore";
+import { PsAppearance } from "../../View/psAppearance";
+import { useMailAccess } from "../../Correspondence/MailAccess";
+import { dispatchApi } from "../../Correspondence/dispatchApi";
+import { LetterMail } from "../../Correspondence/LetterMail";
 
-export default function LettersSearch({ title }: { title: string }) {
+function CompactFilters() { return <LettersFilterBody compact />; }
+
+export default function LettersSearch({ title, appearance }: { title: string; appearance?: PsAppearance }) {
+    const { access, revision } = useMailAccess();
+    const [rows, setRows] = React.useState<(OurLetterContract | IncomingLetterContract)[]>([]);
+    const [counts, setCounts] = React.useState<Map<number, number>>();
+    React.useLayoutEffect(() => {
+        setCounts(undefined);
+        if (appearance !== "ps" || typeof access !== "number" || !rows.length) return;
+        let active = true;
+        const ids = [...new Set(rows.map(row => Number(row.id)).filter(id => Number.isSafeInteger(id) && id > 0))];
+        const requests = [];
+        for (let start = 0; start < ids.length; start += 1000)
+            requests.push(dispatchApi.draftCounts(ids.slice(start, start + 1000)));
+        void Promise.all(requests).then(results => {
+            if (active) setCounts(new Map(results.flat().map(row => [row.id, row.draftCount ?? 0])));
+        }).catch(() => { if (active) setCounts(undefined); });
+        return () => { active = false; };
+    }, [appearance, access, revision, rows]);
     useEffect(() => {
         document.title = title;
     }, [title]);
@@ -55,35 +78,20 @@ export default function LettersSearch({ title }: { title: string }) {
         return <LetterRowMarkers letter={letter} />;
     }
 
-    function renderStatus(letter: OurLetterContract | IncomingLetterContract) {
-        const { handleEditObject } = useFilterableTableContext<OurLetterContract | IncomingLetterContract>();
-        if (readOnly) return <LetterStatusBadge status={letter.status || ""} />;
+    function renderRowContent(letter: OurLetterContract | IncomingLetterContract, active?: boolean) {
         return (
-            <PartialEditTrigger
-                modalProps={{
-                    initialData: letter,
-                    modalTitle: `Edycja statusu pisma ${letter.number}`,
-                    modalSubtitle: `Dotyczy: ${letter.description}`,
-                    repository: lettersRepository,
-                    ModalBodyComponent: LetterModalBodyStatus,
-                    onEdit: (editedFields) => {
-                        handleEditObject({ ...letter, ...editedFields });
-                    },
-                    fieldsToUpdate: ["status"],
-                }}
-            >
-                <LetterStatusBadge status={letter.status || ""} />
-            </PartialEditTrigger>
-        );
-    }
-
-    function renderRowContent(letter: OurLetterContract | IncomingLetterContract) {
-        return (
-            <LetterRowContent
-                letter={letter}
-                context="contract"
-                renderStatus={(rowLetter) => renderStatus(rowLetter as OurLetterContract | IncomingLetterContract)}
-            />
+            <>
+                <LetterRowContent
+                    letter={letter}
+                    context="contract"
+                    renderStatus={(rowLetter) => <StatusCell appearance={appearance} letter={rowLetter as OurLetterContract | IncomingLetterContract} readOnly={readOnly} />}
+                />
+                {appearance === "ps" && typeof access === "number" && !!counts?.get(Number(letter.id)) &&
+                    <span className="badge text-bg-secondary">Szkice ({counts.get(Number(letter.id))})</span>}
+                {active && !readOnly && appearance === "ps" &&
+                    <SendLetterButton dataObject={letter} layout="horizontal" appearance="ps" />}
+                {active && typeof access === "number" && appearance === "ps" && <LetterMail letter={letter} />}
+            </>
         );
     }
 
@@ -91,14 +99,17 @@ export default function LettersSearch({ title }: { title: string }) {
         <SendLetterProvider>
         <FilterableTable<OurLetterContract | IncomingLetterContract>
             id="contractsLetters"
-            title={title}
-            FilterBodyComponent={LettersFilterBody}
+            onRowsChange={setRows}
+            appearance={appearance}
+            incrementalRows={{ prepare: prepareLetterSignatures }}
+            title={appearance === "ps" && typeof access === "number" ? undefined : title}
+            FilterBodyComponent={appearance === "ps" ? CompactFilters : LettersFilterBody}
             tableStructure={[
                 // Kolumny „Utworzono” i „Wysłano” zeszły do paska meta w bloku pisma
                 // (decyzja właściciela 2026-07-31) — odzyskane miejsce idzie na treść.
                 // Suma colLg musi zostawić 1 kolumnę na RowActionMenu aktywnego wiersza,
                 // czyli maks. 11 — przy 12 menu zawija się na nowy wiersz i ląduje po lewej.
-                { renderThBody: () => <i className="fa fa-inbox fa-lg"></i>, renderTdBody: renderIconTdBody, colLg: 1 },
+                { selectionIcon: true, renderThBody: () => <i className="fa fa-inbox fa-lg"></i>, renderTdBody: renderIconTdBody, colLg: 1 },
                 { header: "Pismo", renderTdBody: renderRowContent, colLg: 7 },
                 { header: "Odbiorcy", renderTdBody: makeEntitiesLabel, colLg: 3 },
             ]}
@@ -107,7 +118,7 @@ export default function LettersSearch({ title }: { title: string }) {
             EditButtonComponent={readOnly ? undefined : LetterEditModalButton}
             RowActionMenuComponents={readOnly ? [] : [
                 RespondToLetterButton,
-                SendLetterButton,
+                ...(appearance === "ps" ? [] : [SendLetterButton]),
                 ExportOurLetterContractToPDFButton,
                 SignOurLetterPdfButton,
                 UploadSignedLetterButton,
@@ -117,5 +128,28 @@ export default function LettersSearch({ title }: { title: string }) {
             selectedObjectRoute={"/letter/"}
         />
         </SendLetterProvider>
+    );
+}
+
+function StatusCell({ letter, readOnly, appearance }: { appearance?: PsAppearance; letter: OurLetterContract | IncomingLetterContract; readOnly: boolean }) {
+    const { handleEditObject } = useRowActions<OurLetterContract | IncomingLetterContract>();
+    if (readOnly) return <LetterStatusBadge appearance={appearance} status={letter.status || ""} />;
+    return (
+        <PartialEditTrigger
+            lazy
+            modalProps={{
+                initialData: letter,
+                modalTitle: `Edycja statusu pisma ${letter.number}`,
+                modalSubtitle: `Dotyczy: ${letter.description}`,
+                repository: lettersRepository,
+                ModalBodyComponent: LetterModalBodyStatus,
+                onEdit: (editedFields) => {
+                    handleEditObject({ ...letter, ...editedFields });
+                },
+                fieldsToUpdate: ["status"],
+            }}
+        >
+            <LetterStatusBadge appearance={appearance} status={letter.status || ""} />
+        </PartialEditTrigger>
     );
 }

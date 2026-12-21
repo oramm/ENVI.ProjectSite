@@ -1,5 +1,7 @@
+import { useLatestRequest } from "../../../../React/useLatestRequest";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card } from "react-bootstrap";
+import RepositoryReact from "../../../../React/RepositoryReact";
 import MainSetup from "../../../../React/MainSetupReact";
 import { ContractMeetingNoteData, MeetingArrangementData, MeetingArrangementStatus, MeetingData } from "../../../../../Typings/bussinesTypes";
 import { SpinnerBootstrap } from "../../../../View/Resultsets/CommonComponents";
@@ -38,6 +40,18 @@ interface MeetingAgendaPanelProps {
 }
 
 export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps) {
+    return <MeetingAgenda key={meeting.id} meeting={meeting} />;
+}
+
+// Notatka należy do jednej otwartej agendy. Nie nadpisuj pamięci rejestru notatek.
+class AgendaNotes extends RepositoryReact<ContractMeetingNoteData> {
+    override saveToSessionStorage() {}
+}
+
+function MeetingAgenda({ meeting }: MeetingAgendaPanelProps) {
+    const begin = useLatestRequest();
+    const beginGeneration = useLatestRequest();
+    const [notes] = useState(() => new AgendaNotes(meetingNotesRepository));
     const { contract } = useContractDetails();
     const [arrangements, setArrangements] = useState<MeetingArrangementData[] | undefined>(undefined);
     const [arrangementsRefreshToken, setArrangementsRefreshToken] = useState(0);
@@ -53,10 +67,13 @@ export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps)
 
     const loadArrangements = useCallback(async () => {
         if (!meeting?.id) return;
+        const current = begin();
+        if (!current()) return;
         try {
             const loadedItems: MeetingArrangementData[] = await meetingArrangementsRepository.loadItemsFromServerPOST([
                 { meetingId: meeting.id },
-            ]);
+            ], undefined, { current });
+            if (!current()) return;
 
             // Defensive guard: keep only rows that belong to the currently opened meeting.
             const filteredItems = loadedItems.filter((item: MeetingArrangementData) => item.meetingId === meeting.id);
@@ -72,10 +89,11 @@ export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps)
             setArrangements([...filteredItems]);
             setArrangementsRefreshToken((prev) => prev + 1);
         } catch (error) {
+            if (!current()) return;
             console.error("MeetingAgendaPanel: unable to load arrangements", error);
             setArrangements([]);
         }
-    }, [meeting?.id]);
+    }, [meeting?.id, begin]);
 
     useEffect(() => {
         loadArrangements();
@@ -106,29 +124,33 @@ export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps)
 
     async function handleGenerateNote() {
         if (!contract?.id || !meeting?.id || !arrangements?.length) return;
+        const current = beginGeneration();
         setIsGenerating(true);
         try {
-            const existingNotes = await meetingNotesRepository.loadItemsFromServerPOST([
+            const existingNotes = await notes.fetchItemsFromServerPOST([
                 { meetingId: meeting.id },
             ]);
+            if (!current()) return;
             if (existingNotes.length > 0) {
                 setNoteExists(true);
                 alert("Notatka dla tego spotkania już istnieje");
                 return;
             }
-            await meetingNotesRepository.addNewItem({
+            await notes.addNewItem({
                 contractId: contract.id,
                 meetingId: meeting.id,
                 title: meeting.name,
                 meetingDate: meeting.date,
             });
+            if (!current()) return;
             setNoteExists(true);
             setNoteRefreshToken((prev) => prev + 1);
         } catch (error) {
+            if (!current()) return;
             console.error("MeetingAgendaPanel: note generation failed", error);
             alert("Nie udało się wygenerować notatki");
         } finally {
-            setIsGenerating(false);
+            if (current()) setIsGenerating(false);
         }
     }
 
@@ -161,6 +183,7 @@ export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps)
             <Card.Body className="p-4">
                 <FilterableTable<MeetingArrangementData>
                     id="meetingArrangements"
+                    snapshotScope={String(meeting.id)}
                     title="Agenda spotkania"
                     initialObjects={arrangements}
                     repository={meetingArrangementsRepository}
@@ -228,6 +251,7 @@ export default function MeetingAgendaPanel({ meeting }: MeetingAgendaPanelProps)
                 {contract?.id && meeting?.id && (
                     <MeetingNoteSection
                         meetingId={meeting.id}
+                        repository={notes}
                         refreshToken={noteRefreshToken}
                         onNoteStateChange={handleNoteStateChange}
                     />

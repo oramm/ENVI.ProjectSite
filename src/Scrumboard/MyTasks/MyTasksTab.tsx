@@ -2,15 +2,16 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Col, ListGroup, Row } from "react-bootstrap";
 import { Case, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
-import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
+import { EditModalHost } from "../../View/Modals/GeneralModalButtons";
+import ScrumTreeStatus from "../ScrumTreeStatus";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
 import { TaskEditModalButton } from "../../TasksGlobal/Modals/TasksGlobalModalButtons";
-import { ContractsWithChildren } from "../../TasksGlobal/TasksGlobalTypes";
+import { useScrumTreeData } from "../useScrumTreeData";
 import { buildScrumTree } from "../CurrentSprint/buildScrumTree";
 import ScrumTaskRow from "../CurrentSprint/ScrumTaskRow";
 import ScrumboardApi from "../ScrumboardApi";
-import { scrumContractsWithChildrenRepository, scrumMyTasksRepository } from "../ScrumboardController";
+import { scrumMyTasksRepository } from "../ScrumboardController";
 import MyTasksFilterPanel, { MyTasksFilter } from "./MyTasksFilterPanel";
 
 /** Zakładka "Moje zadania": zadania zalogowanego użytkownika (lub wybranej osoby dla ADMIN/MANAGER). */
@@ -18,19 +19,16 @@ export default function MyTasksTab() {
     const isManager = MainSetup.isRoleAllowed(["ADMIN", "ENVI_MANAGER"]);
     const [persons, setPersons] = useState<PersonData[]>([]);
     const [selectedPerson, setSelectedPerson] = useState<PersonData | undefined>(undefined);
-    const [ownerData, setOwnerData] = useState<ContractsWithChildren[]>([]);
-    const [fullData, setFullData] = useState<ContractsWithChildren[]>([]);
     const [fullTree, setFullTree] = useState(false);
     const [onlyMine, setOnlyMine] = useState(false);
     const [hoursFilledOnly, setHoursFilledOnly] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [externalUpdate, setExternalUpdate] = useState(0);
     const [filter, setFilter] = useState<MyTasksFilter>({});
     const selfId = MainSetup.getCurrentUserAsPerson()?.id;
     const filterCaseId = (filter._case as Case | undefined)?.id;
 
     // Inicjalizacja: lista osób + domyślnie zalogowany na górze
     useEffect(() => {
+        let active = true;
         async function init() {
             const self = MainSetup.getCurrentUserAsPerson();
             if (!isManager) {
@@ -42,6 +40,7 @@ export default function MyTasksTab() {
             }
             // pracownicy ENVI + manager z configu (id 386) — te same osoby co w Podsumowaniu/Planowaniu
             const scrumboardPersons = await ScrumboardApi.getPersons();
+            if (!active) return;
             const ordered = self
                 ? [self, ...scrumboardPersons.filter((p) => p.id !== self.id)]
                 : scrumboardPersons;
@@ -49,114 +48,48 @@ export default function MyTasksTab() {
             setSelectedPerson(self ?? ordered[0]);
         }
         init();
+        return () => { active = false; };
     }, [isManager]);
 
     // Drzewo zadań osoby (tylko gałęzie z jej zadaniami — filtr po stronie serwera).
     // Kontrakt i statusy z panelu filtrów doładowywane z serwera (jak w „Projekty i zadania").
-    async function fetchOwnerData() {
+    const ownerQuery = useMemo(() => {
+        if (!selectedPerson) return;
         const condition: Record<string, unknown> = { _owner: selectedPerson };
         if (filter._contract) condition._contract = filter._contract;
-        if (filter.statuses && filter.statuses.length)
-            condition.statuses = filter.statuses;
+        if (filter.statuses?.length) condition.statuses = filter.statuses;
         else condition.statusType = "active";
-        return (await scrumContractsWithChildrenRepository.loadItemsFromServerPOST(
-            [condition],
-            undefined,
-            { skipCache: true }
-        )) as ContractsWithChildren[];
-    }
-
-    async function fetchFullData() {
-        const orConditions = ownerData.map((c) => ({ contractId: c.contract.id, statusType: "active" }));
-        return (await scrumContractsWithChildrenRepository.loadItemsFromServerPOST(
-            orConditions,
-            undefined,
-            { skipCache: true }
-        )) as ContractsWithChildren[];
-    }
-
-    useEffect(() => {
-        if (!selectedPerson) return;
-        async function load() {
-            setLoading(true);
-            const result = await fetchOwnerData();
-            setOwnerData(result);
-            setFullData([]); // unieważnij pełne drzewo poprzedniej osoby / filtra
-            setExternalUpdate((n) => n + 1);
-            setLoading(false);
-        }
-        load();
+        return [condition];
     }, [selectedPerson, filter]);
-
-    // Pełne drzewo (wszystkie zadania w kontraktach osoby) — ładowane leniwie po włączeniu przełącznika
-    useEffect(() => {
-        if (!fullTree || fullData.length > 0 || ownerData.length === 0) return;
-        async function loadFull() {
-            setLoading(true);
-            const result = await fetchFullData();
-            setFullData(result);
-            setExternalUpdate((n) => n + 1);
-            setLoading(false);
-        }
-        loadFull();
-    }, [fullTree, ownerData, fullData.length]);
-
-    const showsFullData = fullTree && fullData.length > 0;
-    // nie pokazuj kontraktów zakończonych
-    const visible = (source: ContractsWithChildren[]) =>
-        source.filter((c) => c.contract.status !== MainSetup.ContractStatuses.FINISHED);
-    const data = visible(showsFullData ? fullData : ownerData);
-
-    // Zmiana filtrów musi wymusić odświeżenie sekcji w FilterableTable
-    useEffect(() => {
-        setExternalUpdate((n) => n + 1);
-    }, [fullTree, onlyMine, hoursFilledOnly]);
-
-    function buildSections(source: ContractsWithChildren[]) {
-        return buildScrumTree(source, {
-            leavesRepository: scrumMyTasksRepository,
+    const source = useScrumTreeData(ownerQuery, fullTree, selectedPerson?.id);
+    const { rows: ownerData, currentData, invalidate } = source;
+    const sections: SectionNode<Task>[] = useMemo(() => {
+        const data = (currentData ?? []).filter(c => c.contract.status !== MainSetup.ContractStatuses.FINISHED);
+        return buildScrumTree(data, {
             ownerId: onlyMine ? selfId : undefined,
             hoursFilledOnly,
             caseId: filterCaseId,
         });
-    }
+    }, [currentData, onlyMine, hoursFilledOnly, selfId, filterCaseId]);
 
-    const sections: SectionNode<Task>[] = useMemo(
-        () => buildSections(data),
-        [data, onlyMine, hoursFilledOnly, selfId, filterCaseId]
-    );
-
-    // Po dodaniu, edycji lub usunięciu w drzewie struktura pochodzi z serwera (jak w „Projekty i zadania").
-    const sectionsFilterHandlers = {
-        onSubmitSections: async () => sections,
-        onResetSections: () => sections,
-        onRefreshSections: async () => {
-            const result = showsFullData ? await fetchFullData() : await fetchOwnerData();
-            (showsFullData ? setFullData : setOwnerData)(result);
-            return buildSections(visible(result));
-        },
-    };
-
-    const tree = loading ? (
-        <SpinnerBootstrap />
-    ) : ownerData.length === 0 ? (
-        <div className="text-muted p-3">Brak zadań przypisanych do tej osoby.</div>
-    ) : (
+    const tree = currentData && (
         <FilterableTable<Task>
             id={`scrumMyTasks_${selectedPerson?.id ?? "none"}_${fullTree ? "full" : "own"}`}
             title="Moje zadania"
+            emptyTreeContent={!ownerData?.length && (
+                <div className="text-muted p-3">Brak zadań przypisanych do tej osoby.</div>
+            )}
             showTableHeader={false}
             repository={scrumMyTasksRepository}
             EditButtonComponent={TaskEditModalButton}
             initialSections={sections}
-            sectionsFilterHandlers={sectionsFilterHandlers}
+            onInvalidateSections={invalidate}
             snapshotMode="criteria-only"
-            externalUpdate={externalUpdate}
             tableStructure={[
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} />
+                        <ScrumTaskRow task={task} isActive={isActive} onChanged={source.updateTask} />
                     ),
                     colLg: 11,
                 },
@@ -193,7 +126,10 @@ export default function MyTasksTab() {
                     </ListGroup>
                 )}
             </Col>
-            <Col md="9">{tree}</Col>
+            <Col md="9">
+                <ScrumTreeStatus tree={source} sections={sections} ownerView={!fullTree} />
+                <EditModalHost>{tree}</EditModalHost>
+            </Col>
         </Row>
     );
 }

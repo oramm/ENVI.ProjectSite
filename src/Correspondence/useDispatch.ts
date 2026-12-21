@@ -1,9 +1,29 @@
-import { useEffect, useState } from "react";
+import { UNSAFE_NavigationContext } from "react-router-dom";
+import { useContext, useEffect, useLayoutEffect, useState } from "react";
 import { Dispatch, dispatchApi, dispatchError, DraftChanges, Resolution, TextChanges } from "./dispatchApi";
+
+// Bufor żyje tylko w pamięci bieżącego routera, także po Wstecz i zmianie trasy.
+const buffers = new WeakMap<object, Map<number, TextChanges[]>>();
 
 export function useDispatch(initial: Dispatch) {
     const [draft, setDraft] = useState(initial);
-    const [changes, setChanges] = useState<TextChanges>({});
+    const { navigator } = useContext(UNSAFE_NavigationContext);
+    const [buffersById] = useState(() => buffers.get(navigator) ?? new Map<number, TextChanges[]>());
+    const [filesRevision, refreshFiles] = useState(0);
+    const [detached, setDetached] = useState<string[]>([]);
+    const [{ changes, recovery }, setText] = useState<{ changes: TextChanges; recovery?: TextChanges[] }>({ changes: {}, recovery: buffersById.get(initial.id) });
+    useLayoutEffect(() => {
+        buffers.set(navigator, buffersById);
+        if (Object.keys(changes).length) buffersById.set(initial.id, [...(recovery ?? []), changes]);
+        else if (recovery) buffersById.set(initial.id, recovery);
+        else buffersById.delete(initial.id);
+    }, [navigator, buffersById, initial.id, changes, recovery]);
+    function preserveChanges() {
+        setText(state => Object.keys(state.changes).length ? { changes: {}, recovery: [...(state.recovery ?? []), state.changes] } : state);
+    }
+    function setChanges(update: (current: TextChanges) => TextChanges) {
+        setText(state => ({ ...state, changes: update(state.changes) }));
+    }
     const [busy, setBusy] = useState<"save" | "action" | null>(null);
     const [savedAt, setSavedAt] = useState("");
     const [error, setError] = useState("");
@@ -14,11 +34,23 @@ export function useDispatch(initial: Dispatch) {
     const editable = draft.state === "DRAFT";
 
     useEffect(() => {
-        if (!dirty) return;
+        if (!dirty && !recovery) return;
         function warn(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = ""; }
+        function guard(e: MouseEvent) {
+            const link = e.target instanceof Element && e.target.closest("a[href]");
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey || link.getAttribute("target") === "_blank") return;
+            if (!window.confirm("Masz niezapisany tekst. Opuścić edytor? Kopię znajdziesz po powrocie do tej wiadomości w tej karcie.")) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }
+        document.addEventListener("click", guard, true);
         window.addEventListener("beforeunload", warn);
-        return () => window.removeEventListener("beforeunload", warn);
-    }, [dirty]);
+        return () => {
+            document.removeEventListener("click", guard, true);
+            window.removeEventListener("beforeunload", warn);
+        };
+    }, [dirty, recovery]);
 
     function edit(delta: TextChanges) {
         setChanges(current => ({ ...current, ...delta }));
@@ -37,13 +69,38 @@ export function useDispatch(initial: Dispatch) {
             const status = (e as { status?: number }).status;
             setConflict(status === 409 || status === 404 || !status || status >= 500);
             setError(dispatchError(e));
+            if (status === 409) {
+                if (saving) preserveChanges();
+                try {
+                    const current = await dispatchApi.get(draft.id);
+                    setDraft(current);
+                    if (current.state !== "DRAFT") {
+                        setConflict(false);
+                        setError("Stan wysyłki zmienił się. Poniżej widzisz aktualną wiadomość.");
+                    }
+                } catch (readError) {
+                    const reason = dispatchError(e);
+                    const readReason = dispatchError(readError);
+                    setError(reason === readReason ? reason : reason + " " + readReason);
+                }
+            }
         } finally { setBusy(null); }
+    }
+
+    async function saveDraft(delta: DraftChanges) {
+        const updated = await dispatchApi.save(draft, delta);
+        if (updated.id !== draft.id || updated.version !== draft.version + 1 || updated.state !== "DRAFT")
+            throw Object.assign(new Error("Szkic zmienił się. Sprawdź aktualną wersję."), { status: 409 });
+        setDetached(draft.attachments.flatMap(pin =>
+            pin.kind === "DRIVE" && (!delta.selection || delta.selection.some(item => item.key === "DRIVE:" + pin.gdFileId)) &&
+            !updated.attachments.some(p => p.kind === "DRIVE" && p.gdFileId === pin.gdFileId) ? [pin.name] : []));
+        return updated;
     }
 
     // Jeden PUT naraz. Zmiany wpisane w czasie zapisu czekają na wersję z jego odpowiedzi.
     function saveText() {
         return run(async () => {
-            const updated = await dispatchApi.save(draft, changes);
+            const updated = await saveDraft(changes);
             setChanges(current => {
                 const remaining = { ...current };
                 for (const key of Object.keys(changes) as (keyof TextChanges)[]) {
@@ -75,13 +132,21 @@ export function useDispatch(initial: Dispatch) {
         return () => { cancelled = true; clearTimeout(timer); };
     }, [draft, busy, conflict, pollError]);
 
-    const canSend = editable && !locked && draft.to.length > 0 && !!draft.subject.trim() && !draft.needsReplyChoice &&
+    const canSend = editable && !locked && !draft.attachments.some(p => p.kind === "DRIVE" && p.unavailable) && draft.to.length > 0 && !!draft.subject.trim() && !draft.needsReplyChoice &&
         (!draft.pdfOlderToken || draft.pdfOlderToken === draft.pdfOlderAck) &&
-        (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE"));
+        (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE" && (!p.source || p.source === "LETTER")));
     return {
-        draft, changes, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+        filesRevision, detached, discard: () => setText({ changes: {} }),
+        draft, changes, recovery, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+        refreshState: () => !busy && (!dirty || conflict) && run(async () => {
+            if (dirty) preserveChanges();
+            const current = await dispatchApi.get(draft.id);
+            setConflict(false);
+            refreshFiles(n => n + 1);
+            return current;
+        }),
         pollError, resume: () => setPollError(""),
-        save: (delta: DraftChanges) => !locked && editable && run(() => dispatchApi.save(draft, delta), true),
+        save: (delta: DraftChanges) => !locked && editable && run(() => saveDraft(delta), true),
         send: () => canSend && run(async () => ({ ...draft, ...await dispatchApi.send(draft), lastError: null })),
         resolve: (choice: Resolution) => !locked && run(() => dispatchApi.resolve(draft, choice)),
         copy: () => !locked && run(async () => ({ ...draft, ...await dispatchApi.copy(draft.id), copyError: null })),

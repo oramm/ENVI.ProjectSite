@@ -18,7 +18,7 @@
     align-items: center;
     padding: 0 15px;
     font-weight: bold;
-    color: #2f292959; /* Dostosuj kolor do swoich potrzeb */
+    color: var(--ps-legacy-nav-separator); /* Dostosuj kolor do swoich potrzeb */
 }
 
 .row-hover:hover {
@@ -28,7 +28,7 @@
 }
 
 .is-warning {
-    border-color: #ffc107 !important; /* yellow */
+    border-color: var(--ps-legacy-warning) !important; /* yellow */
 }
 
 /* EntitySelector: menu rozwijane może być szersze niż wąskie pole wpisu,

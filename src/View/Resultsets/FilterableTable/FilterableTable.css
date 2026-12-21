@@ -1,29 +1,29 @@
 /* ===== Design Tokens (łatwe przenoszenie z mockupów AI) ===== */
 :root {
-    /* Typography - rozmiary odpowiadające Tailwind */
-    --section-text-xs: 0.75rem;      /* 12px - dla ID kontraktu */
-    --section-text-10: 0.625rem;     /* 10px - dla badge statusu */
-    --section-text-sm: 0.875rem;     /* 14px - dla aliasu i metadanych */
-    --section-text-base: 1rem;       /* 16px - domyślny */
-    --section-text-lg: 1.125rem;     /* 18px - dla tytułu h6 */
-    --section-text-xl: 1.5rem;       /* 24px - dla głównych nagłówków */
+    /* Typography - rozmiary odpowiadajace Tailwind; wartosci we wspolnej tabeli src/Css/ps-tokens.css */
+    --section-text-xs: var(--ps-text-xs);          /* 12px - dla ID kontraktu */
+    --section-text-10: var(--ps-legacy-text-10);   /* 10px - dla badge statusu */
+    --section-text-sm: var(--ps-text-base);        /* 14px - dla aliasu i metadanych */
+    --section-text-base: var(--ps-text-lg);        /* 16px - domyślny */
+    --section-text-lg: var(--ps-text-xl);          /* 18px - dla tytułu h6 */
+    --section-text-xl: var(--ps-legacy-text-24);   /* 24px - dla głównych nagłówków */
 
     /* Spacing */
-    --section-padding-compact: 0.5rem 0.75rem;  /* py-2 px-3 */
-    --section-padding-comfortable: 1rem;        /* p-4 dla kontraktów */
-    --section-gap-sm: 0.5rem;        /* 8px */
-    --section-gap-md: 0.75rem;       /* 12px */
-    --section-gap-lg: 1rem;          /* 16px */
+    --section-padding-compact: var(--ps-space-8) var(--ps-space-12);  /* py-2 px-3 */
+    --section-padding-comfortable: var(--ps-space-16);                /* p-4 dla kontraktów */
+    --section-gap-sm: var(--ps-space-8);   /* 8px */
+    --section-gap-md: var(--ps-space-12);  /* 12px */
+    --section-gap-lg: var(--ps-space-16);  /* 16px */
 
     /* Colors */
-    --section-bg-default: aliceblue;
-    --section-bg-hover: #e3f2fd;
-    --section-bg-active: #e3f2fd;
+    --section-bg-default: var(--ps-legacy-section-bg);
+    --section-bg-hover: var(--ps-legacy-section-hover);
+    --section-bg-active: var(--ps-legacy-section-hover);
 
-    --section-text-primary: #212529;
-    --section-text-secondary: #6c757d;
-    --section-text-success: rgb(50, 130, 50);
-    --section-text-muted: #6c757d;
+    --section-text-primary: var(--ps-text);
+    --section-text-secondary: var(--ps-legacy-text-secondary);
+    --section-text-success: var(--ps-legacy-text-success);
+    --section-text-muted: var(--ps-legacy-text-secondary);
 }
 
 /* ===== Section Action Menu ===== */
@@ -65,7 +65,7 @@
 /* ===== Accordion Border for Nested Items ===== */
 /* Add border to items that are NOT cards (nested sections) */
 .section-accordion:not(.section-card) {
-    border-bottom: 1px solid #dee2e6; /* Subtle separator */
+    border-bottom: 1px solid var(--ps-border); /* Subtle separator */
 }
 .section-accordion:not(.section-card):last-child {
     border-bottom: none;

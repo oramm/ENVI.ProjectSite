@@ -20,7 +20,7 @@ import ToolsDate from "../../../../Tools/ToolsDate";
 import { contractsRepository } from "../../../MainWindowController";
 import { SectionNode } from "../../../../../View/Resultsets/FilterableTable/Section";
 import { RowStructure } from "../../../../../View/Resultsets/FilterableTable/FilterableTableTypes";
-import { useFilterableTableContext } from "../../../../../View/Resultsets/FilterableTable/FilterableTableContext";
+import { useRowActions } from "../../../../../View/Resultsets/FilterableTable/FilterableTableContext";
 
 export default function ContractsList() {
     const [contracts, setContracts] = useState<(OurContract | OtherContract)[]>([]);
@@ -31,6 +31,7 @@ export default function ContractsList() {
     const [dataLoaded, setDataLoaded] = useState(false);
 
     useEffect(() => {
+        let active = true;
         async function fetchData() {
             setDataLoaded(false);
             const endDateTo = ToolsDate.addDays(new Date(), 30);
@@ -41,7 +42,8 @@ export default function ContractsList() {
                     getRemainingValue: true,
                     _admin: filterByCurrentUser() ? MainSetup.getCurrentUserAsPerson() : undefined,
                 },
-            ])) as (OurContract | OtherContract)[];
+            ], undefined, { current: () => active })) as (OurContract | OtherContract)[];
+            if (!active) return;
             setContracts(contracts);
             setOurContracts(contracts.filter((c) => c._type.isOur) as OurContract[]);
             setOtherContracts(contracts.filter((c) => !c._type.isOur) as OtherContract[]);
@@ -50,6 +52,7 @@ export default function ContractsList() {
         }
 
         fetchData();
+        return () => { active = false; };
     }, []);
     /**
      * Filtrowanie będzie tylko dla użytkowników z uprawnieniami poniżej ENVI_MANAGER i ADMIN
@@ -57,70 +60,6 @@ export default function ContractsList() {
     function filterByCurrentUser() {
         const privilegedRoles = [MainSetup.SystemRoles.ADMIN.systemName, MainSetup.SystemRoles.ENVI_MANAGER.systemName];
         return !privilegedRoles.includes(MainSetup.currentUser.systemRoleName);
-    }
-
-    function renderName(contract: OurContract | OtherContract) {
-        const { handleEditObject } = useFilterableTableContext<OurContract | OtherContract>();
-
-        return (
-            <>
-                <PartialEditTrigger
-                    modalProps={{
-                        initialData: contract,
-                        modalTitle: "Edycja nazwy",
-                        repository: contractsRepository,
-                        ModalBodyComponent: ContractModalBodyName,
-                        onEdit: handleEditObject,
-                        fieldsToUpdate: ["name"],
-                        makeValidationSchema: contractNameValidationSchema,
-                    }}
-                >
-                    <>{contract.name}</>
-                </PartialEditTrigger>{" "}
-                <PartialEditTrigger
-                    modalProps={{
-                        initialData: contract,
-                        modalTitle: "Edycja statusu",
-                        repository: contractsRepository,
-                        ModalBodyComponent: ContractModalBodyStatus,
-                        onEdit: handleEditObject,
-                        fieldsToUpdate: ["status"],
-                        makeValidationSchema: contractStatusValidationSchema,
-                    }}
-                >
-                    <ContractStatusBadge status={contract.status} />
-                </PartialEditTrigger>
-            </>
-        );
-    }
-
-    function renderEndDate(contract: OurContract | OtherContract) {
-        const { handleEditObject } = useFilterableTableContext<OurContract | OtherContract>();
-        const { endDate } = contract;
-        if (!endDate) return <Alert variant="danger">Brak daty zakończenia</Alert>;
-        const daysLeft = ToolsDate.countDaysLeftTo(endDate);
-
-        return (
-            <>
-                <div>
-                    <DateEditTrigger contract={contract} date={endDate} onEdit={handleEditObject} />
-                </div>
-                <div>
-                    <DaysLeftBadge daysLeft={daysLeft} />
-                </div>
-            </>
-        );
-    }
-
-    function renderStartDate(contract: OurContract | OtherContract) {
-        const { handleEditObject } = useFilterableTableContext<OurContract | OtherContract>();
-        const { startDate } = contract;
-        if (!startDate) return <Alert variant="danger">Brak daty rozpoczęcia</Alert>;
-        return (
-            <div>
-                <DateEditTrigger contract={contract} date={startDate} onEdit={handleEditObject} />
-            </div>
-        );
     }
 
     function renderRemainingValue(contract: OurContract | OtherContract) {
@@ -150,7 +89,7 @@ export default function ContractsList() {
                     {contract._project.ourId} | <strong>{"ourId" in contract ? `${contract.ourId} | ` : ""}</strong>
                     {contract.number}
                 </div>
-                <div>{renderName(contract)}</div>
+                <div>{<NameCell contract={contract} />}</div>
             </>
         );
     }
@@ -163,12 +102,12 @@ export default function ContractsList() {
             },
             {
                 header: "Rozpoczęcie",
-                renderTdBody: (contract: OurContract | OtherContract) => renderStartDate(contract),
+                renderTdBody: (contract: OurContract | OtherContract) => <StartDateCell contract={contract} />,
                 colMd: 2,
             },
             {
                 header: "Zakończenie",
-                renderTdBody: (contract: OurContract | OtherContract) => renderEndDate(contract),
+                renderTdBody: (contract: OurContract | OtherContract) => <EndDateCell contract={contract} />,
                 colMd: 2,
             },
         ];
@@ -189,8 +128,9 @@ export default function ContractsList() {
         <Card>
             <Card.Body>
                 <Card.Title>Kończące się Kontrakty</Card.Title>
-                <FilterableTable<OurContract | OtherContract>
+                {dataLoaded && <FilterableTable<OurContract | OtherContract>
                     id="contracts"
+                    snapshotScope="dashboard"
                     title={""}
                     initialSections={buildTree(ourContracts, otherContracts)}
                     tableStructure={makeTablestructure()}
@@ -198,7 +138,7 @@ export default function ContractsList() {
                     repository={contractsRepository}
                     selectedObjectRoute={"/contract/"}
                     externalUpdate={externalUpdate}
-                />
+                />}
             </Card.Body>
         </Card>
     );
@@ -262,4 +202,68 @@ function buildTree(
     ];
 
     return contractGroupNodes;
+}
+
+function NameCell({ contract }: { contract: OurContract | OtherContract }) {
+    const { handleEditObject } = useRowActions<OurContract | OtherContract>();
+
+    return (
+        <>
+            <PartialEditTrigger
+                modalProps={{
+                    initialData: contract,
+                    modalTitle: "Edycja nazwy",
+                    repository: contractsRepository,
+                    ModalBodyComponent: ContractModalBodyName,
+                    onEdit: handleEditObject,
+                    fieldsToUpdate: ["name"],
+                    makeValidationSchema: contractNameValidationSchema,
+                }}
+            >
+                <>{contract.name}</>
+            </PartialEditTrigger>{" "}
+            <PartialEditTrigger
+                modalProps={{
+                    initialData: contract,
+                    modalTitle: "Edycja statusu",
+                    repository: contractsRepository,
+                    ModalBodyComponent: ContractModalBodyStatus,
+                    onEdit: handleEditObject,
+                    fieldsToUpdate: ["status"],
+                    makeValidationSchema: contractStatusValidationSchema,
+                }}
+            >
+                <ContractStatusBadge status={contract.status} />
+            </PartialEditTrigger>
+        </>
+    );
+}
+
+function StartDateCell({ contract }: { contract: OurContract | OtherContract }) {
+    const { handleEditObject } = useRowActions<OurContract | OtherContract>();
+    const { startDate } = contract;
+    if (!startDate) return <Alert variant="danger">Brak daty rozpoczęcia</Alert>;
+    return (
+        <div>
+            <DateEditTrigger contract={contract} date={startDate} onEdit={handleEditObject} />
+        </div>
+    );
+}
+
+function EndDateCell({ contract }: { contract: OurContract | OtherContract }) {
+    const { handleEditObject } = useRowActions<OurContract | OtherContract>();
+    const { endDate } = contract;
+    if (!endDate) return <Alert variant="danger">Brak daty zakończenia</Alert>;
+    const daysLeft = ToolsDate.countDaysLeftTo(endDate);
+
+    return (
+        <>
+            <div>
+                <DateEditTrigger contract={contract} date={endDate} onEdit={handleEditObject} />
+            </div>
+            <div>
+                <DaysLeftBadge daysLeft={daysLeft} />
+            </div>
+        </>
+    );
 }

@@ -20,12 +20,9 @@ export async function licenseRequest(path: string, method: string, body?: unknow
 }
 
 class SoftwareLicensesRepository extends RepositoryReact<SoftwareLicenseData> {
-    async loadItemsFromServerPOST(orConditions: unknown[] = []) {
+    async fetchItemsFromServerPOST(orConditions: unknown[] = []) {
         const items: SoftwareLicenseData[] = await licenseRequest("admin/softwareLicenses", "POST", { orConditions });
-        this.items = items.map(publicLicense);
-        this.currentItems = [];
-        this.saveToSessionStorage();
-        return this.items;
+        return items.map(publicLicense);
     }
 
     async saveLicense(data: Record<string, unknown>, id?: number): Promise<SoftwareLicenseData> {

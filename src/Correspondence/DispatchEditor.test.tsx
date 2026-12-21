@@ -2,8 +2,9 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import RepositoryReact from "../React/RepositoryReact";
 import DispatchEditor from "./DispatchEditor";
-import { Dispatch, dispatchError, DispatchFiles, Pin } from "./dispatchApi";
+import { Dispatch, dispatchApi, dispatchError, DispatchFiles, Pin } from "./dispatchApi";
 
 const file: Pin = { kind: "DRIVE", gdFileId: "pdf", version: "3", name: "Pismo.pdf", size: 54000,
     mimeType: "application/pdf", md5Checksum: "abc", modifiedTime: "2026-01-15T12:00:00Z" };
@@ -42,6 +43,102 @@ describe("DispatchEditor", () => {
     });
     afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+    it.each(["SENT", "SENDING", "TO_CLARIFY"] as const)("link %s nie montuje formularza szkicu", async state => {
+        await open({ ...draft, state, resolutionNote: "Decyzja", repliesToLetter: { number: "R-123" } });
+        expect(screen.getByText("Odpowiedź na pismo R-123")).toBeVisible();
+        expect(screen.getByText("Decyzja")).toBeVisible();
+        expect(screen.queryByLabelText("Temat")).toBeNull();
+        expect(screen.queryByText("Wyślij")).toBeNull();
+        expect(http).toHaveBeenCalledTimes(1);
+    });
+
+    it("409 odświeża stan i zachowuje niezapisany tekst poza edytorem", async () => {
+        await open();
+        answer({ errorMessage: "Konflikt" }, 409);
+        answer({ ...draft, state: "SENT" });
+        change("Temat", "Do odzyskania");
+        await tick(1100);
+        expect(screen.getByText("Do odzyskania")).toBeInTheDocument();
+        expect(screen.getByText("Wysyłka: wysłana")).toBeVisible();
+        expect(screen.queryByLabelText("Temat")).toBeNull();
+    });
+
+    it("409 z PARTIAL zachowuje bufor po odświeżeniu i pozwala wrócić bez PUT", async () => {
+        await open();
+        const current = { ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "OK", version: 8, attempt: 1,
+            attempts: [{ attempt: 1, outcome: "PARTIAL", acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] }] };
+        answer({}, 409);
+        answer(current);
+        change("Temat", "Odzyskaj");
+        await tick(1100);
+        answer(current);
+        await click("Odśwież widok");
+        await click("Wróć do szkicu");
+        fireEvent.click(screen.getByLabelText(/dwa razy/));
+        fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+        await tick(500);
+        await click("Wróć do szkicu");
+        expect(screen.getByLabelText(/dwa razy/)).not.toBeChecked();
+        fireEvent.click(screen.getByLabelText(/dwa razy/));
+        answer({ ...draft, version: 9 });
+        answer(catalog);
+        await click("Potwierdzam powrót do szkicu");
+        await tick(2000);
+        expect(payload(5)).toEqual({ version: 8, action: "BACK_TO_DRAFT", confirmPossibleDuplicate: true });
+        expect(http.mock.calls.filter(([, init]) => init.method === "PUT")).toHaveLength(1);
+        expect(screen.getByText("Odzyskaj")).toBeInTheDocument();
+        expect(screen.getByLabelText("Temat")).toHaveValue("Pismo");
+    });
+
+    it.each(["Odpowiedz", "Odpowiedz wszystkim"])("SENT bez aktywnej kopii — %s pozostawia szczegóły i prosi o odświeżenie", async action => {
+        answer({ ...draft, state: "SENT", incomingMailId: 31 });
+        answer({ mailboxes: [{ id: 7, canDispatch: true }] });
+        await act(async () => { render(<MemoryRouter initialEntries={["/correspondence/dispatch/8"]}>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+        </MemoryRouter>); });
+        answer({ errorMessage: "Wiadomość zmieniła się. Odśwież widok." }, 409);
+        const origin = window.location.hash;
+        await click(action);
+        expect(payload(2)).toEqual({ kind: action === "Odpowiedz" ? "REPLY" : "REPLY_ALL",
+            mailboxId: 7, sourceMailId: 31 });
+        expect(screen.getByText(/Odśwież widok/)).toBeVisible();
+        expect(window.location.hash).toBe(origin);
+    });
+
+    it("odpowiedź na własną kopię otwiera szkic z adresatem w polu Do", async () => {
+        const reply = { ...draft, id: 9, kind: "REPLY", sourceMailId: 31, letterId: null, to: [{ name: "", address: "anna@example.org" }] };
+        answer({ ...draft, state: "SENT", incomingMailId: 31 });
+        answer({ mailboxes: [{ id: 7, canDispatch: true }] });
+        await act(async () => { render(<MemoryRouter initialEntries={["/correspondence/dispatch/8"]}>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+        </MemoryRouter>); });
+        answer(reply);
+        await click("Odpowiedz");
+        expect(payload(2)).toEqual({ kind: "REPLY", mailboxId: 7, sourceMailId: 31 });
+        expect(window.location.hash).toBe("#/correspondence/dispatch/9");
+        answer(reply);
+        answer(catalog);
+        await act(async () => { render(<MemoryRouter initialEntries={[window.location.hash.slice(1)]}>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+        </MemoryRouter>); });
+        expect(screen.getByLabelText("Do")).toHaveValue("anna@example.org");
+        window.location.hash = "";
+    });
+
+    it.each(["UNKNOWN", "PARTIAL"] as const)("SENT po decyzji %s rozdziela czas próby i decyzji", async outcome => {
+        await open({ ...draft, state: "SENT", attempt: 2, sentAt: "2026-12-19T13:05Z",
+            attempts: [{ attempt: 2, outcome, resolution: "CONFIRM_SENT", resolvedByName: "Jan Test",
+                claimedAt: "2026-12-19T09:21Z", finishedAt: "2026-12-19T09:22Z", resolvedAt: "2026-12-19T15:11Z",
+                acceptedRecipients: ["a@example.org"], rejectedRecipients: [], smtpResponse: "550 no", resolutionNote: "Telefon" }] });
+        expect(screen.getByRole("status")).toHaveTextContent(outcome === "PARTIAL" ? "10:22" : "14:05");
+        expect(screen.getByText(/Jan Test.*16:11/)).toBeVisible();
+        expect(screen.getByText("550 no")).not.toBeVisible();
+        if (outcome === "UNKNOWN") {
+            expect(screen.getByText(/Brak dowodu/)).toBeVisible();
+            expect(screen.queryByText(/Przyjęte adresy/)).toBeNull();
+        }
+    });
+
     it("pokazuje komunikat skrzynki i ukrywa inne błędy infrastruktury", () => {
         const message = "Nie udało się połączyć ze skrzynką test@example.org. Spróbuj za chwilę.";
         const error = (text: string) => Object.assign(new Error(text), { status: 503 });
@@ -76,7 +173,7 @@ describe("DispatchEditor", () => {
         await click("Wyślij");
         expect(http.mock.calls[4][0]).toMatch(/mailDispatches\/8\/send$/);
         expect(payload(4)).toEqual({ version: 6 });
-        expect(screen.getByText("Wysyłka: wysyłanie")).toBeInTheDocument();
+        expect(screen.getByText("Wysyłka: wysyła się")).toBeInTheDocument();
         await tick(1999);
         expect(http).toHaveBeenCalledTimes(5);
         answer({ ...first, state: "SENDING", version: 7 });
@@ -84,7 +181,7 @@ describe("DispatchEditor", () => {
         expect(http.mock.calls[5][1].method).toBe("GET");
         answer({ ...first, state: "SENT", copyState: "OK" });
         await tick(2000);
-        expect(screen.getByText("Wysyłka: wysłano z PS")).toBeInTheDocument();
+        expect(screen.getByText("Wysyłka: wysłana")).toBeInTheDocument();
         await tick(4000);
         expect(http).toHaveBeenCalledTimes(7);
     });
@@ -92,12 +189,14 @@ describe("DispatchEditor", () => {
     it("po konflikcie zachowuje tekst do skopiowania i nie ponawia zapisu", async () => {
         await open();
         answer({ errorMessage: "Stan lub wersja zlecenia uległy zmianie. Odśwież widok." }, 409);
+        answer({ ...draft, version: 5 });
         change("Temat", "Mój tekst");
         await tick(4000);
         expect(screen.getByText(/wersja zlecenia/)).toBeInTheDocument();
-        expect(screen.getByLabelText("Temat")).toHaveValue("Mój tekst");
+        expect(screen.getByLabelText("Temat")).toHaveValue(draft.subject);
+        expect(screen.getByText("Mój tekst")).toBeInTheDocument();
         expect(button("Wyślij")).toBeDisabled();
-        expect(http).toHaveBeenCalledTimes(3);
+        expect(http).toHaveBeenCalledTimes(4);
     });
 
     it("wymaga podstawy i rzeczywistej daty potwierdzenia", async () => {
@@ -116,12 +215,13 @@ describe("DispatchEditor", () => {
     it("przywraca szkic po zgodzie na ryzyko duplikatu bez wysyłania", async () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "UNKNOWN" });
         const label = "Przywróć szkic do ponownej wysyłki";
-        expect(button(label)).toBeDisabled();
+        await click(label);
+        expect(button("Potwierdzam powrót do szkicu")).toBeDisabled();
         fireEvent.click(screen.getByLabelText(/dwa razy/));
         answer({ ...draft, attempt: 2 });
         answer(catalog);
-        await click(label);
-        expect(payload(1)).toEqual({ version: 4, action: "RESEND", acceptDuplicateRisk: true });
+        await click("Potwierdzam powrót do szkicu");
+        expect(payload(1)).toEqual({ version: 4, action: "RESEND", confirmPossibleDuplicate: true });
         expect(button("Wyślij")).toBeEnabled();
         expect(http.mock.calls.some(([url]) => url.endsWith("/send"))).toBe(false);
     });
@@ -152,6 +252,7 @@ describe("DispatchEditor", () => {
     it("podgląd podaje wersję szkicu, a dopiero jawne odświeżenie zmienia przypięcie", async () => {
         const newer = { ...file, version: "8" };
         await open(draft, { ...catalog, files: [{ ...newer, key: "DRIVE:pdf" }] });
+        expect(button("Wyślij")).toBeDisabled();
         answer({ errorMessage: "Załącznik uległ zmianie." }, 409);
         await click("Podgląd");
         expect(http.mock.calls[2][0]).toMatch(/attachments\/0\/content\?version=4&preview=1$/);
@@ -178,7 +279,7 @@ describe("DispatchEditor", () => {
         await tick(2000);
         expect(screen.getByText(/po złożeniu przekracza/)).toBeInTheDocument();
         expect(screen.getByLabelText("Temat")).not.toHaveAttribute("readonly");
-        expect(screen.queryByText("Usuń szkic")).toBeNull();
+        expect(button("Usuń szkic")).toBeEnabled();
         await tick(4000);
         expect(http).toHaveBeenCalledTimes(3);
     });
@@ -186,7 +287,7 @@ describe("DispatchEditor", () => {
     it("po odrzuceniu wraca do szkicu, bez ponowienia wysyłki", async () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "REJECTED", attempt: 1 });
         answer({ ...draft, attempt: 2, version: 5 });
-        answer(catalog);
+        answer({ ...catalog, version: 5 });
         await click("Wróć do szkicu");
         expect(payload(1)).toEqual({ version: 4, action: "BACK_TO_DRAFT" });
         expect(button("Wyślij")).toBeEnabled();
@@ -213,19 +314,22 @@ describe("DispatchEditor", () => {
 
     it("po częściowym przyjęciu wymaga podstawy i daty, także przy błędzie kopii", async () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "FAILED",
-            acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"] });
+            attempts: [{ attempt: 0, claimedAt: "2024-06-10T11:30Z", finishedAt: null, outcome: "PARTIAL",
+                acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"], resolutionNote: null }] });
         expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
-        expect(screen.getByText(/Część adresatów już dostała/)).toBeInTheDocument();
+        expect(screen.getByText(/Serwer pocztowy przyjął tylko część/)).toBeInTheDocument();
         expect(screen.queryByText("Ponów kopię")).toBeNull();
         expect(button("Wróć do szkicu")).toBeEnabled();
         expect(screen.queryByText("Wyślij")).toBeNull();
-        expect(button("Uznaj za wysłane")).toBeDisabled();
+        expect(screen.queryByLabelText("Podstawa potwierdzenia wysyłki")).toBeNull();
+        await click("Uznaj za wysłane");
+        expect(screen.getByText(/Nikomu nie wyśle/)).toBeVisible();
         change("Podstawa potwierdzenia wysyłki", "Telefon");
-        expect(button("Uznaj za wysłane")).toBeDisabled();
+        expect(button("Potwierdź wysłanie")).toBeDisabled();
         const date = "2024-06-10T11:30";
         change("Rzeczywista data i godzina wysyłki", date);
         answer({ ...draft, state: "SENT" });
-        await click("Uznaj za wysłane");
+        await click("Potwierdź wysłanie");
         expect(payload(1)).toEqual({ version: 4, action: "CONFIRM_SENT", basis: "Telefon", sentAt: new Date(date).toISOString() });
     });
 
@@ -233,14 +337,18 @@ describe("DispatchEditor", () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "UNKNOWN", attempt: 1,
             attempts: [{ attempt: 1, claimedAt: "2024-06-10T11:30Z", finishedAt: null, outcome: "PARTIAL",
                 acceptedRecipients: ["a@example.org"], rejectedRecipients: ["b@example.org"], resolutionNote: null }] });
-        expect(screen.getByText(/Część adresatów już dostała/)).toBeInTheDocument();
+        expect(screen.getByText(/Serwer pocztowy przyjął tylko część/)).toBeInTheDocument();
         expect(screen.getByText(/Odrzucone adresy: b@example.org/)).toBeInTheDocument();
         expect(screen.queryByText("Przywróć szkic do ponownej wysyłki")).toBeNull();
-        expect(button("Uznaj za wysłane")).toBeDisabled();
+        expect(button("Uznaj za wysłane")).toBeEnabled();
         answer({ ...draft, attempt: 2 });
         answer(catalog);
         await click("Wróć do szkicu");
-        expect(payload(1)).toEqual({ version: 4, action: "BACK_TO_DRAFT" });
+        expect(button("Potwierdzam powrót do szkicu")).toBeDisabled();
+        expect(http).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByLabelText(/dwa razy/));
+        await click("Potwierdzam powrót do szkicu");
+        expect(payload(1)).toEqual({ version: 4, action: "BACK_TO_DRAFT", confirmPossibleDuplicate: true });
         expect(button("Wyślij")).toBeEnabled();
         expect(http.mock.calls.some(([url]) => url.endsWith("/send"))).toBe(false);
     });
@@ -256,5 +364,243 @@ describe("DispatchEditor", () => {
         answer({ ...draft, version: 6, attachments: [file, next] });
         await click("Dołącz");
         expect(payload(3)).toEqual({ version: 5, selection: [{ key: "DRIVE:pdf" }, { key: "DRIVE:drugi", version: "9" }] });
+    });
+
+    it("po 409 i 503 przechowuje obie wersje bez ponowienia zapisu", async () => {
+        await open();
+        answer({}, 409);
+        answer(draft);
+        change("Temat", "Pierwsza");
+        await tick(1100);
+        answer(draft);
+        await click("Odśwież widok");
+        answer({}, 503);
+        change("Temat", "Druga");
+        await tick(1100);
+        answer(draft);
+        await click("Zachowaj tekst i odśwież widok");
+        await tick(2000);
+        expect(screen.getByText("Pierwsza")).toBeInTheDocument();
+        expect(screen.getByText("Druga")).toBeInTheDocument();
+        expect(screen.getByLabelText("Temat")).not.toHaveAttribute("readonly");
+        expect(http.mock.calls.filter(([, init]) => init.method === "PUT")).toHaveLength(2);
+    });
+    it("mail roboczy z plikiem pisma do zewnętrznego adresata zachowuje wersję i nie wymaga formalnej wysyłki", async () => {
+        const boxes = vi.spyOn(dispatchApi, "boxes").mockResolvedValue([]);
+        const working: Dispatch = { ...draft, kind: "NEW", letterId: null, letter: null, regardingLetterId: 6,
+            regardingLetter: draft.letter, attachments: [], to: [{ name: "", address: "firma@example.org" }] };
+        await open(working, { ...catalog, files: [{ ...file, source: "LETTER", key: "DRIVE:pdf" }] });
+        answer({ ...working, version: 5, attachments: [file] });
+        await click("Dołącz");
+        expect(payload(2)).toEqual({ version: 4, selection: [{ key: "DRIVE:pdf", version: "3" }] });
+        answer({ version: 6, state: "SENDING", attempt: 1 }, 202);
+        await click("Wyślij");
+        expect(payload(3)).toEqual({ version: 5 });
+        expect(http.mock.calls[3][0]).toMatch(/\/send$/);
+        boxes.mockRestore();
+    });
+
+    it("po próbie przenosi do kosza tylko po potwierdzeniu i z bieżącą wersją", async () => {
+        await open({ ...draft, attempt: 2 });
+        const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+        await click("Usuń szkic");
+        expect(http).toHaveBeenCalledTimes(2);
+        answer({ deleted: true });
+        await click("Usuń szkic");
+        expect(http.mock.calls[2][0]).toMatch(/mailDispatches\/8\?version=4$/);
+        expect(http.mock.calls[2][1].method).toBe("DELETE");
+        confirm.mockRestore();
+    });
+
+    it("409 kosza zachowuje powód i tekst mimo nieudanego odczytu, bez ponowienia", async () => {
+        await open();
+        answer({ errorMessage: "Szkic przeniesiono do kosza" }, 409);
+        answer({}, 404);
+        change("Temat", "Moja wersja");
+        await tick(3100);
+        expect(screen.getByText(/Szkic przeniesiono do kosza/)).toBeVisible();
+        expect(screen.getByText("Moja wersja")).toBeInTheDocument();
+        expect(http.mock.calls.filter(([, init]) => init.method === "PUT")).toHaveLength(1);
+    });
+
+    it("P1.1 odzyskuje wpis podczas odłączania i odblokowuje decyzje PARTIAL", async () => {
+        await open();
+        let finish!: () => void;
+        http.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(response({}, 409)); }));
+        await click("Odłącz");
+        change("Temat", "Jeszcze piszę");
+        answer({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "OK" });
+        await act(async () => finish());
+        expect(screen.getByText("Jeszcze piszę")).toBeInTheDocument();
+        expect(button("Wróć do szkicu")).toBeEnabled();
+        expect(button("Uznaj za wysłane")).toBeEnabled();
+    });
+
+    it.each(["DRAFT", "TO_CLARIFY"] as const)("N1 obce 200 %s zachowuje późny tekst bez PUT", async state => {
+        await open();
+        const current = { ...draft, state, version: 7, clarifyReason: "PARTIAL", copyState: "OK" };
+        let finish!: () => void;
+        http.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(response(current)); }));
+        await click("Odłącz");
+        change("Temat", "Jeszcze piszę");
+        answer(current);
+        await act(async () => finish());
+        await tick(1500);
+        expect(screen.getByText("Jeszcze piszę")).toBeInTheDocument();
+        expect(http.mock.calls.filter(call => call[1].method === "PUT")).toHaveLength(1);
+        if (state === "TO_CLARIFY") expect(button("Wróć do szkicu")).toBeEnabled();
+    });
+    it("N2 N8 niedostępny plik wymaga odłączenia nawet przy zgodnym katalogu", async () => {
+        await open({ ...draft, attachments: [{ ...file, unavailable: true } as Pin] });
+        expect(button("Wyślij")).toBeDisabled();
+        expect(screen.queryByText("Podgląd")).toBeNull();
+        expect(screen.queryByText("Pobierz")).toBeNull();
+        expect(button("Odłącz")).toBeEnabled();
+    });
+    it("N9 opóźniony podgląd starej wersji nie podmienia nowych bajtów", async () => {
+        await open();
+        URL.createObjectURL = vi.fn(() => "blob:fresh");
+        URL.revokeObjectURL = vi.fn();
+        const pdf = { ok: true, blob: async () => new Blob(["%PDF"], { type: "application/pdf" }) };
+        let finish!: () => void;
+        http.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(pdf); }));
+        await click("Podgląd");
+        answer({ ...draft, version: 5, subject: "Inny" });
+        http.mockResolvedValueOnce(pdf);
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(http.mock.calls[4][0]).toMatch(/version=5&preview=1$/);
+        await act(async () => finish());
+        expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    });
+    it("N9 autozapis zachowuje otwarty PDF", async () => {
+        await open();
+        URL.createObjectURL = vi.fn(() => "blob:first");
+        URL.revokeObjectURL = vi.fn();
+        http.mockResolvedValueOnce({ ok: true, blob: async () => new Blob(["%PDF"], { type: "application/pdf" }) });
+        await click("Podgląd");
+        const frame = screen.getByTitle("Pismo.pdf");
+        answer({ ...draft, version: 5, subject: "Inny" });
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(screen.getByTitle("Pismo.pdf")).toBe(frame);
+    });
+    it("P2.8 autozapis pokazuje nazwę utraconego przypięcia", async () => {
+        await open();
+        answer({ ...draft, version: 5, subject: "Inny", attachments: [] });
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(screen.getByText(/Odłączono.*Pismo.pdf/)).toBeVisible();
+    });
+
+    it("P1.2 zamyka podgląd po zmianie wersji pod tym samym kluczem", async () => {
+        await open();
+        URL.createObjectURL = vi.fn(() => "blob:first");
+        URL.revokeObjectURL = vi.fn();
+        http.mockResolvedValueOnce({ ok: true, blob: async () => new Blob(["%PDF"], { type: "application/pdf" }) });
+        await click("Podgląd");
+        expect(screen.getByTitle("Pismo.pdf")).toHaveAttribute("src", "blob:first");
+        answer({}, 409);
+        answer({ ...draft, version: 5, attachments: [{ ...file, name: "Nowy.pdf", md5Checksum: "x" }] });
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(screen.queryByText(/Podgląd ·/)).toBeNull();
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:first");
+    });
+
+    it("P3.1 przyciski plików mają opis pliku i folderu", async () => {
+        await open(draft, { ...catalog, files: [...catalog.files, { ...file, source: "CASE", name: "Akt.pdf",
+            gdFileId: "akt", key: "DRIVE:akt" }] });
+        expect(button("Dołącz")).toHaveAccessibleDescription(/Akt.pdf.*Sprawa/);
+        for (const action of ["Podgląd", "Pobierz", "Odłącz"]) expect(button(action)).toHaveAccessibleDescription(/Pismo.pdf.*Pismo/);
+    });
+
+    it("P1.3 i P3.1 decyzje o dwóch plikach z opisami trafiają do jednego PUT", async () => {
+        const second = { ...file, name: "Akt.pdf", source: "CASE" as const, gdFileId: "akt" };
+        await open({ ...draft, attachments: [file, second] }, { ...catalog, files: [file, second].map(p =>
+            ({ ...p, version: "6", key: "DRIVE:" + p.gdFileId })) });
+        const update = screen.getAllByRole("button", { name: "Użyj nowej wersji" });
+        expect(update[0]).toHaveAccessibleDescription(/Pismo.pdf.*Pismo/);
+        fireEvent.click(update[0]);
+        expect(http).toHaveBeenCalledTimes(2);
+        const remove = screen.getAllByRole("button", { name: "Odłącz" })[1];
+        expect(remove).toHaveAccessibleDescription(/Akt.pdf.*Sprawa/);
+        answer({ ...draft, version: 5 });
+        await act(async () => { fireEvent.click(remove); });
+        expect(payload(2)).toEqual({ version: 4, selection: [{ key: "DRIVE:pdf", version: "6", refresh: true }] });
+    });
+
+    it("P2.1 chroni kopię przy kliknięciu Szkice do jawnego odrzucenia", async () => {
+        await open();
+        answer({}, 409);
+        answer(draft);
+        change("Temat", "Zachowaj");
+        await tick(1100);
+        const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+        fireEvent.click(screen.getByText("Szkice"));
+        expect(screen.getByText("Zachowaj")).toBeInTheDocument();
+        await click("Odrzuć kopie");
+        expect(screen.queryByText("Zachowaj")).toBeNull();
+        confirm.mockRestore();
+    });
+
+    it("P2.2 zachowuje ostrzeżenie podczas odczytu i po błędzie, ponawia oba odczyty", async () => {
+        await open(draft, { ...catalog, files: [{ ...file, key: "DRIVE:pdf", version: "8" }] });
+        let finish!: () => void;
+        http.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(response({}, 503)); }));
+        await click("Odśwież listę plików");
+        expect(button("Wyślij")).toBeDisabled();
+        expect(screen.getByText(/Plik na Dysku/)).toBeVisible();
+        await act(async () => finish());
+        expect(button("Wyślij")).toBeDisabled();
+        answer(draft);
+        answer(catalog);
+        await click("Wczytaj szkic ponownie");
+        expect(button("Wyślij")).toBeEnabled();
+        expect(http.mock.calls[4][0]).toMatch(/files$/);
+    });
+
+    it("P2.2 po konflikcie odświeża katalog i zachowuje kopię tekstu", async () => {
+        await open();
+        answer({ errorMessage: "Pismo zmieniło się. Odśwież widok." }, 409);
+        answer({ ...draft, version: 5 });
+        change("Temat", "Moja kopia");
+        await tick(1100);
+        answer({ ...draft, version: 6, caseId: null, warnings: ["Usunięto sprawę. Sprawdź załączniki."] });
+        answer({ ...catalog, version: 6, files: [] });
+        await click("Odśwież widok");
+        expect(screen.getByText("Moja kopia")).toBeInTheDocument();
+        expect(screen.getByText(/Usunięto sprawę/)).toBeVisible();
+        expect(screen.getByText(/Brak pliku w tym folderze/)).toBeVisible();
+        expect(button("Wyślij")).toBeDisabled();
+    });
+
+    it("P2.5 dziedziczy umowę sprawy bez pokazywania kluczy w trakcie odczytu", async () => {
+        const boxes = vi.spyOn(dispatchApi, "boxes").mockResolvedValue([]);
+        const options = vi.spyOn(RepositoryReact, "request").mockResolvedValue([]);
+        await open({ ...draft, kind: "NEW", letterId: null, letter: null, caseId: 733, effectiveContractId: 81,
+            contractNumber: "U-1", contractName: "Budowa", caseNumber: 8, caseName: "Odbiór" });
+        expect(screen.getByText(/Kontrakt: U-1 — Budowa/)).toBeVisible();
+        expect(screen.getByText(/Sprawa: 8 — Odbiór/)).toBeVisible();
+        expect(screen.queryByText(/733/)).toBeNull();
+        expect(options).toHaveBeenCalledWith("cases", "POST", { orConditions: [{ contractId: 81, milestoneParentType: "CONTRACT" }] });
+        options.mockRestore();
+        boxes.mockRestore();
+    });
+
+    it("P2.8 informuje o nazwie pliku utraconego przy zmianie pisma", async () => {
+        await open({ ...draft, sourceMailId: 55 });
+        answer({ ...draft, letterId: null, letter: null, attachments: [], version: 5 });
+        answer({ ...catalog, version: 5 });
+        await click("Odłącz pismo i jego pliki");
+        expect(screen.getByText(/Odłączono pliki.*Pismo.pdf/)).toBeVisible();
+    });
+
+    it("PARTIAL bez historii ostrzega także w oknie zgody", async () => {
+        await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "OK", acceptedRecipients: ["a@example.org"] });
+        expect(screen.getByText(/Brakuje pełnej listy/)).toBeVisible();
+        expect(screen.queryByText(/Serwer pocztowy przyjął/)).toBeNull();
+        await click("Wróć do szkicu");
+        expect(screen.getAllByText(/Brakuje pełnej listy/)).toHaveLength(2);
     });
 });

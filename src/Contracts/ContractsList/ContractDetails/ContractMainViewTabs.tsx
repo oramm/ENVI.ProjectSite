@@ -1,11 +1,11 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
-import { Alert, Tab, Tabs } from "react-bootstrap";
+import { Alert, Button, Tab, Tabs } from "react-bootstrap";
 import { useParams } from "react-router-dom";
 import { OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpinnerBootstrap } from "../../../View/Resultsets/CommonComponents";
 import CorrespondencePage from "../../../Correspondence/CorrespondencePage";
-import MainSetup from "../../../React/MainSetupReact";
+import { useHasMailAccess } from "../../../Correspondence/MailAccess";
 import { ContractDetailsProvider } from "./ContractDetailsContext";
 import { ContractMainHeader } from "./ContractMainHeader";
 import ContractOtherDetails from "./ContractOtherDetails";
@@ -21,7 +21,6 @@ export function ContractMainViewTabs() {
 
 type Contract = OurContract | OtherContract;
 
-/** Repozytorium szczegółów jednej umowy: zapis przechodzi tylko dla ID z adresu. */
 class ContractDetailsRepository extends RepositoryReact<Contract> {
     constructor(private readonly contractId: number) {
         super({
@@ -45,10 +44,11 @@ class ContractDetailsRepository extends RepositoryReact<Contract> {
 }
 
 function ContractTabs({ id }: { id: string }) {
-    // Jedna instancja na czas życia szczegółów; nie przejmuje wyboru ze stanu nawigacji.
+    const hasMail = useHasMailAccess();
     const [contractsRepository] = useState(() => new ContractDetailsRepository(Number(id)));
     const [contract, setContract] = useState<Contract>();
-    const [missing, setMissing] = useState(false);
+    const [error, setError] = useState<"missing" | "network">();
+    const [attempt, setAttempt] = useState(0);
 
     useLayoutEffect(() => {
         if (!contract || contract.id !== Number(id)) return;
@@ -59,11 +59,11 @@ function ContractTabs({ id }: { id: string }) {
     useEffect(() => {
         let active = true;
         async function fetchData() {
-            const rows: Contract[] = await contractsRepository.loadItemsFromServerPOST([{ id }]);
+            const rows = await contractsRepository.fetchItemsFromServerPOST([{ id }], undefined, { current: () => active });
             if (!active) return;
-            const contractData = rows.find((row) => row.id === Number(id));
+            const contractData = rows.find(row => row.id === Number(id));
             if (!contractData) {
-                setMissing(true);
+                setError("missing");
                 return;
             }
             setContract(contractData);
@@ -71,11 +71,21 @@ function ContractTabs({ id }: { id: string }) {
             document.title = `Umowa ${label || id}`;
         }
 
-        fetchData();
+        fetchData().catch(() => {
+            if (active) setError("network");
+        });
         return () => { active = false; };
-    }, [id, contractsRepository]);
+    }, [id, contractsRepository, attempt]);
 
-    if (missing || (contract && contract.id !== Number(id)))
+    if (error === "network") return (
+        <Alert variant="danger">
+            Nie udało się pobrać danych umowy.{" "}
+            <Button size="sm" onClick={() => { setError(undefined); setAttempt(n => n + 1); }}>
+                Ponów odczyt
+            </Button>
+        </Alert>
+    );
+    if (error === "missing" || (contract && contract.id !== Number(id)))
         return <Alert variant="danger">Nie znaleziono umowy o podanym ID.</Alert>;
 
     if (!contract) {
@@ -103,7 +113,7 @@ function ContractTabs({ id }: { id: string }) {
                         <Tab eventKey="meetings" title="Spotkania">
                             <Meetings />
                         </Tab>
-                        {!MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES) && (
+                        {hasMail && (
                             <Tab eventKey="correspondence" title="Korespondencja" mountOnEnter>
                                 <CorrespondencePage embedded contractId={contract.id} />
                             </Tab>

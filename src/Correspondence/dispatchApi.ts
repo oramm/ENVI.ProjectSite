@@ -7,7 +7,20 @@ export type ReplyKind = "REPLY" | "REPLY_ALL" | "FORWARD";
 export interface DispatchSummary {
     id: number;
     version: number;
-    kind: "LETTER" | ReplyKind;
+    sentAt?: string | null;
+    kind: "LETTER" | "NEW" | ReplyKind;
+    caseId?: number | null;
+    effectiveContractId?: number;
+    caseName?: string | null;
+    caseNumber?: number | string | null;
+    contractNumber?: string | null;
+    contractName?: string | null;
+    fromAddress?: string;
+    letter?: LetterSummary | null;
+    contractId?: number | null;
+    regardingLetterId?: number | null;
+    regardingLetter?: LetterSummary | null;
+    isByAgent?: number;
     mailboxId: number;
     letterId: number | null;
     sourceMailId: number | null;
@@ -18,7 +31,7 @@ export interface DispatchSummary {
 }
 
 export type Pin = {
-    kind: "DRIVE"; gdFileId: string; name: string; mimeType: string; size: number;
+    kind: "DRIVE"; unavailable?: boolean; source?: "LETTER" | "CASE" | "CONTRACT"; gdFileId: string; name: string; mimeType: string; size: number;
     md5Checksum: string; version: string; modifiedTime: string;
 } | (MailAttachmentInfo & {
     kind: "MAIL"; sourceMailId: number; mailboxId: number; folder: string; uidValidity: string; uid: number;
@@ -39,7 +52,8 @@ export interface Dispatch extends DispatchSummary {
     letter: LetterSummary | null;
     repliesToLetter: LetterSummary | null;
     attempt: number;
-    attempts?: { attempt: number; claimedAt: string; finishedAt: string | null; outcome: AttemptOutcome | null;
+    attempts?: { resolvedByName?: string | null; resolvedAt?: string | null; resolution?: string | null; smtpResponse?: string | null;
+        attempt: number; claimedAt: string; finishedAt: string | null; outcome: AttemptOutcome | null;
         acceptedRecipients: string[]; rejectedRecipients: string[]; resolutionNote: string | null }[];
     repliesToLetterId: number | null;
     fromName: string;
@@ -55,6 +69,9 @@ export interface Dispatch extends DispatchSummary {
     pdfOlderAck: string | null;
     needsReplyChoice: boolean;
     sentAt: string | null;
+    incomingMailId?: number | null;
+    smtpResponse?: string | null;
+    resolutionNote?: string | null;
     lastError: string | null;
     acceptedRecipients: string[];
     rejectedRecipients: string[];
@@ -64,17 +81,18 @@ export interface Dispatch extends DispatchSummary {
 
 export type TextChanges = Partial<Record<"to" | "cc" | "subject" | "bodyText", string>>;
 export type Selection = { key: string; version?: string; refresh?: boolean }[];
-export type DraftChanges = TextChanges & {
+export type DraftChanges = TextChanges & Pick<DispatchSummary, "contractId" | "caseId" | "regardingLetterId"> & {
     letterId?: number | null;
     repliesToLetterId?: number | null;
     pdfOlderAck?: string | null;
     selection?: Selection;
 };
-export type Resolution = { action: "BACK_TO_DRAFT" } | { action: "RESEND"; acceptDuplicateRisk: true }
+export type Resolution = { action: "BACK_TO_DRAFT"; confirmPossibleDuplicate?: true } | { action: "RESEND"; confirmPossibleDuplicate: true }
     | { action: "CONFIRM_SENT"; basis: string; sentAt: string };
-type NewDispatch = { letterId: number } | { sourceMailId: number; mailboxId: number; kind: ReplyKind };
+export type DispatchBox = { id: number; address: string; projectId: number; project: string; contractId: number | null };
+type NewDispatch = { kind: "NEW"; mailboxId: number; regardingLetterId?: number; caseId?: number } | { letterId: number } | { sourceMailId: number; mailboxId: number; kind: ReplyKind };
 
-export const stateLabel = { DRAFT: "szkic", SENDING: "wysyłanie", SENT: "wysłano z PS", TO_CLARIFY: "do wyjaśnienia" };
+export const stateLabel = { DRAFT: "szkic", SENDING: "wysyła się", SENT: "wysłana", TO_CLARIFY: "wymaga wyjaśnienia" };
 export const dispatchPath = (id: number) => `/correspondence/dispatch/${id}`;
 export const attachmentPath = (d: Dispatch, index: number, mode: "preview" | "download") =>
     `${MainSetup.serverUrl}mailDispatches/${d.id}/attachments/${index}/content?version=${d.version}&${mode}=1`;
@@ -92,6 +110,10 @@ const request = <T>(path: string, method = "GET", data?: object): Promise<T> =>
     ToolsFetch.fetchJsonWithSafeError(MainSetup.serverUrl + path, { ...json(method, data), cache: "no-store" });
 
 export const dispatchApi = {
+    draftCounts: (draftCountIds: number[]) =>
+        request<{ id: number; draftCount?: number }[]>("contractsLetters", "POST", { draftCountIds }),
+    boxes: () => request<DispatchBox[]>("mailDispatchBoxes"),
+    restore: (id: number, version: number) => request<Dispatch>(`mailDispatches/${id}/restore`, "POST", { version }),
     list: (letterId?: number) => request<DispatchSummary[]>("mailDispatches", "POST", { letterId }),
     create: (input: NewDispatch) => request<Dispatch>("mailDispatch", "POST", input),
     get: (id: number) => request<Dispatch>(`mailDispatches/${id}`),

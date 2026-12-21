@@ -38,6 +38,7 @@ export function ErrorMessage({ errors, name }: ErrorMessageProps) {
 }
 
 type MyAsyncTypeaheadProps = {
+    labelledBy?: string;
     filterBy?: (option: any) => boolean;
     name: string;
     repository: RepositoryReact;
@@ -64,6 +65,7 @@ type MyAsyncTypeaheadProps = {
  * @param renderMenuItemChildren funkcja renderująca elementy listy wyboru (domyślnie wyświetla tylko labelKey)
  */
 export function MyAsyncTypeahead({
+    labelledBy,
     filterBy = () => true,
     name,
     repository,
@@ -190,6 +192,7 @@ export function MyAsyncTypeahead({
                     };
                     return (
                         <AsyncTypeahead
+                            inputProps={labelledBy ? { "aria-labelledby": labelledBy } : undefined}
                             // Własne renderMenu omija wbudowane komunikaty AsyncTypeahead,
                             // więc dokładamy do state `isLoading` - inaczej w trakcie
                             // doczytywania menu pokazywałoby "brak wyników".

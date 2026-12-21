@@ -12,20 +12,24 @@ export function AttachmentPreview({ url, filename, onClose }: { url: string; fil
     const [objectUrl, setObjectUrl] = useState("");
     const [error, setError] = useState("");
 
+    // Przy tym samym przypięciu gotowy PDF pozostaje w ramce. Nowszy URL zastępuje tylko odczyt w toku.
+    const requestUrl = objectUrl && !onClose ? "" : url;
     useEffect(() => {
+        if (!requestUrl) return;
+        setError("");
         let cancelled = false;
-        let created = "";
-        fetchAttachmentBlob(url)
+        fetchAttachmentBlob(requestUrl)
             .then(result => {
                 if (cancelled) return;
                 if (!isPreviewable(result.type)) { setError("Tego pliku nie można pokazać w przeglądarce - pobierz go."); return; }
-                created = URL.createObjectURL(result);
+                const created = URL.createObjectURL(result);
                 setBlob(result);
                 setObjectUrl(created);
             })
             .catch(e => { if (!cancelled) setError(e instanceof Error && !(e instanceof TypeError) ? e.message : "Nie udało się pobrać załącznika."); });
-        return () => { cancelled = true; if (created) URL.revokeObjectURL(created); };
-    }, [url]);
+        return () => { cancelled = true; };
+    }, [requestUrl]);
+    useEffect(() => () => { if (objectUrl) URL.revokeObjectURL(objectUrl); }, [objectUrl]);
 
     const preview = <>
         {error && <Alert variant="warning">{error}</Alert>}

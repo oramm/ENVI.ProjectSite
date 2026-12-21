@@ -17,6 +17,7 @@ export default function SecuritiesList() {
     const [dataLoaded, setDataLoaded] = useState(false);
 
     useEffect(() => {
+        let active = true;
         async function fetchData() {
             setDataLoaded(false);
             const expiryDateTo = ToolsDate.addDays(new Date(), 30);
@@ -40,14 +41,16 @@ export default function SecuritiesList() {
                     ],
                     secondPartExpiryDateTo: expiryDateTo.toISOString().slice(0, 10),
                 },
-            ]);
+            ], undefined, { current: () => active });
 
+            if (!active) return;
             setSecurities(securities);
             setExternalUpdate((prevState) => prevState + 1);
             setDataLoaded(true);
         }
 
         fetchData();
+        return () => { active = false; };
     }, []);
 
     function renderValue(value: number) {
@@ -129,8 +132,9 @@ export default function SecuritiesList() {
         <Card>
             <Card.Body>
                 <Card.Title>ZNWu do zwrotu</Card.Title>
-                <FilterableTable<Security>
+                {dataLoaded && <FilterableTable<Security>
                     id="securities"
+                    snapshotScope="dashboard"
                     title={""}
                     tableStructure={[
                         { header: "Typ", renderTdBody: (security: Security) => renderType(security.isCash), colMd: 1 },
@@ -175,7 +179,7 @@ export default function SecuritiesList() {
                     selectedObjectRoute={"/contract/"}
                     externalUpdate={externalUpdate}
                     initialObjects={securities}
-                />
+                />}
             </Card.Body>
         </Card>
     );

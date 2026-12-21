@@ -441,6 +441,7 @@ export interface GenericDocument extends RepositoryDataItem {
 }
 
 export interface Letter extends GenericDocument {
+    draftCount?: number;
     number?: string | number;
     registrationDate?: string;
     _editor: PersonData;
@@ -1263,6 +1264,7 @@ export interface MailMessageMailbox {
 }
 
 export interface MailSentMatch {
+    mailboxId: number;
     level: "HIGH" | "LOW" | "CONFLICT" | "NONE";
     letterId?: number;
     letterNumber?: string | number;
@@ -1291,7 +1293,8 @@ export interface MailMessageData extends RepositoryDataItem {
     messagesInThread?: number;
     hasAttachments?: boolean;
     _mailbox?: MailMessageMailbox;
-    _letters?: { id: number; number: string | number }[];
+    _regardingLetter?: { id: number; number?: string | number | null };
+    _letters?: { id: number; number: string | number; envelopeLocked?: boolean }[];
     /** `fromLetter`: sprawa wynika z powiązanego pisma - odpina się ją w piśmie, nie w mailu. */
     _case?: { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string; fromLetter?: boolean } | null;
     _sentMatch?: MailSentMatch;
@@ -1299,6 +1302,9 @@ export interface MailMessageData extends RepositoryDataItem {
 
 /** Wiadomość w wątku (`GET /correspondenceMessages/:id`). */
 export interface MailThreadMessage extends MailMessageData {
+    replyFrom?: { mailboxId: number; address: string } | null;
+    hidden?: boolean;
+    canHide?: boolean;
     body?: string | null;
     html?: string | null;
     attachments?: MailAttachmentInfo[];

@@ -14,6 +14,7 @@ export default function InvoicesSearch({ title }: { title: string }) {
     return (
         <FilterableTable<Invoice>
             id="invoices"
+            snapshotScope="register"
             title={title}
             FilterBodyComponent={InvoicesFilterBody}
             searchOnMount={true}

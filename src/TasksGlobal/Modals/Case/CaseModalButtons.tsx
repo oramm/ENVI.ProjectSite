@@ -25,6 +25,7 @@ export function CaseEditModalButton({
                 headerBadge,
                 repository: casesRepository,
                 initialData: initialData,
+                editVersion: c => JSON.stringify([c.name, c.description, c.status, c._type?.id, c._parent?.id, c.parentCaseId]),
                 makeValidationSchema: makeCaseValidationSchema,
             }}
             buttonProps={{
@@ -126,7 +127,7 @@ export function SubCaseAddNewModalButton({
 export function CaseAndSubCaseAddButtonGroup({
     modalProps: { onAddNew, contextData },
     buttonProps,
-}: SpecificAddNewModalButtonProps<Case>) {
+}: SpecificAddNewModalButtonProps) {
     return (
         <div className="d-flex gap-2">
             <SubCaseAddNewModalButton
@@ -134,7 +135,7 @@ export function CaseAndSubCaseAddButtonGroup({
                 buttonProps={buttonProps}
             />
             <TaskAddNewModalButton
-                modalProps={{ onAddNew: onAddNew as any, contextData }}
+                modalProps={{ onAddNew, contextData }}
                 buttonProps={buttonProps}
             />
         </div>

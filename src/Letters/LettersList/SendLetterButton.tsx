@@ -4,12 +4,14 @@ import { faCircleCheck, faEnvelope, faPaperPlane, faTriangleExclamation } from "
 import { Toast } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { IncomingLetterContract, OurLetterContract } from "../../../Typings/bussinesTypes";
+import { DeliveryState } from "../../Correspondence/DeliveryBadges";
 import { fetchSyncStatus } from "../../Correspondence/correspondenceApi";
 import { dispatchApi, dispatchError, dispatchPath, DispatchSummary, stateLabel } from "../../Correspondence/dispatchApi";
 import MainSetup from "../../React/MainSetupReact";
 import { RowActionMenuItemProps } from "../../View/Resultsets/FilterableTable/FilterableTableTypes";
+import { PsAppearance, psIconButton } from "../../View/psAppearance";
 
-type Props = RowActionMenuItemProps<OurLetterContract | IncomingLetterContract>;
+type Props = RowActionMenuItemProps<OurLetterContract | IncomingLetterContract> & { appearance?: PsAppearance };
 
 const DispatchProjects = React.createContext<() => Promise<Set<string>>>(async () => new Set());
 
@@ -21,12 +23,12 @@ export function SendLetterProvider({ children }: { children: React.ReactNode }) 
     return <DispatchProjects.Provider value={projects}>{children}</DispatchProjects.Provider>;
 }
 
-export function SendLetterButton({ dataObject, layout }: Props) {
+export function SendLetterButton({ dataObject, layout, appearance = "legacy" }: Props) {
     if (!dataObject.isOur || MainSetup.isRoleAllowed(MainSetup.NO_PROJECT_MAIL_ROLES)) return null;
-    return <LetterAction key={dataObject.id} letter={dataObject} layout={layout} />;
+    return <LetterAction key={dataObject.id} letter={dataObject} layout={layout} appearance={appearance} />;
 }
 
-function LetterAction({ letter, layout }: { letter: OurLetterContract; layout: Props["layout"] }) {
+function LetterAction({ letter, layout, appearance }: { letter: OurLetterContract; layout: Props["layout"]; appearance: PsAppearance }) {
     const projects = React.useContext(DispatchProjects);
     const [available, setAvailable] = useState(false);
     const [existing, setExisting] = useState<DispatchSummary>();
@@ -69,11 +71,15 @@ function LetterAction({ letter, layout }: { letter: OurLetterContract; layout: P
     const label = existing ? `Wysyłka: ${stateLabel[existing.state]}` : "Wyślij pismo";
     const icon = existing?.state === "SENT" ? faCircleCheck : existing?.state === "TO_CLARIFY" ? faTriangleExclamation
         : existing?.state === "DRAFT" ? faEnvelope : faPaperPlane;
-    return <span title={blocked || label} onClick={e => e.stopPropagation()}>
-        <button type="button" className={`border-0 p-0 bg-transparent icon icon-${layout} ${blocked || busy ? "text-muted" : "text-primary"}`}
+    return <span className={appearance === "ps" ? "tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8" : undefined} title={blocked || label} onClick={e => e.stopPropagation()}>
+        <button type="button" className={appearance === "ps" ? psIconButton : `border-0 p-0 bg-transparent icon icon-${layout} ${blocked || busy ? "text-muted" : "text-primary"}`}
             aria-label={label} aria-description={blocked || undefined} disabled={busy || !!blocked} onClick={open}>
-            <FontAwesomeIcon icon={icon} size="lg" />
+            <FontAwesomeIcon icon={icon} size="lg" aria-hidden="true" />
         </button>
+        {existing && appearance === "ps" && <>
+            <DeliveryState state={existing.state} />
+            {existing.sentAt && <time dateTime={existing.sentAt}>Wysyłka maila: {new Date(existing.sentAt).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Warsaw" })}</time>}
+        </>}
         <Toast show={!!error} onClose={() => setError("")} autohide delay={6000}
             className="position-fixed bottom-0 end-0 m-2" style={{ zIndex: 1080, maxWidth: "calc(100vw - 1rem)" }}>
             <Toast.Body>{error}</Toast.Body>

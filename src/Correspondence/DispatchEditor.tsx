@@ -3,22 +3,27 @@ import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchThread, LetterOption, mailboxLetters } from "./correspondenceApi";
 import { Dispatch, dispatchApi, dispatchError, DispatchFiles, LetterSummary, TextChanges } from "./dispatchApi";
-import { DispatchAttachments } from "./DispatchAttachments";
+import { DraftLinks } from "./DraftLinks";
+import { DispatchAttachments, hasChangedFiles } from "./DispatchAttachments";
+import { SentActions } from "./SentActions";
 import { DispatchStatus } from "./DispatchStatus";
 import { RecordPicker } from "./RecordPicker";
+import { useMailAccess } from "./MailAccess";
 import { useDispatch } from "./useDispatch";
 
 const letterLabel = (letter: LetterSummary) => [letter.number, letter.description].filter(Boolean).join(" - ") || "bez numeru";
 
 export default function DispatchEditor() {
     const { id } = useParams();
+    const [notice, setNotice] = useState("");
     const [revision, setRevision] = useState(0);
     return <div className="container-fluid py-3" style={{ overflowWrap: "anywhere" }}>
-        <LoadDispatch key={`${id}-${revision}`} id={Number(id)} reload={() => setRevision(n => n + 1)} />
+        {notice && <Alert variant="warning">{notice}</Alert>}
+        <LoadDispatch key={`${id}-${revision}`} id={Number(id)} reload={message => { setNotice(message ?? ""); setRevision(n => n + 1); }} />
     </div>;
 }
 
-function LoadDispatch({ id, reload }: { id: number; reload: () => void }) {
+function LoadDispatch({ id, reload }: { id: number; reload: (message?: string) => void }) {
     const [initial, setInitial] = useState<Dispatch>();
     const [error, setError] = useState("");
     useEffect(() => {
@@ -27,23 +32,31 @@ function LoadDispatch({ id, reload }: { id: number; reload: () => void }) {
             .catch(e => { if (!cancelled) setError(dispatchError(e)); });
         return () => { cancelled = true; };
     }, [id]);
-    if (error) return <Alert variant="warning">{error} <Button size="sm" onClick={reload}>Spróbuj ponownie</Button></Alert>;
-    return initial ? <Editor initial={initial} reload={reload} /> : <Spinner animation="border" size="sm" />;
+    if (error) return <Alert variant="warning">{error} <Button size="sm" onClick={() => reload()}>Spróbuj ponownie</Button></Alert>;
+    return initial ? <DispatchView initial={initial} reload={reload} /> : <Spinner animation="border" size="sm" />;
 }
 
 function addressList(items: Dispatch["to"]) {
     return items.map(a => a.name ? `${JSON.stringify(a.name)} <${a.address}>` : a.address).join(", ");
 }
 
-function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) {
-    const { draft, changes, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message?: string) => void }) {
+    const { filesRevision, detached, discard, draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         pollError, resume, save, send, resolve, copy } = useDispatch(initial);
+    const { refresh: refreshCount } = useMailAccess();
+    useEffect(() => { refreshCount(); }, [draft.id, editable, conflict, refreshCount]);
     const [catalog, setCatalog] = useState<DispatchFiles>();
+    const [checking, setChecking] = useState(true);
     const [filesError, setFilesError] = useState("");
     const [refresh, setRefresh] = useState(0);
     const [deleting, setDeleting] = useState(false);
     const [removeError, setRemoveError] = useState("");
     const navigate = useNavigate();
+    const mounted = React.useRef(false);
+    useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
     const { state } = useLocation();
     const params = new URLSearchParams({ folder: "DRAFTS" });
     for (const key of ["mailboxId", "contractId", "projectOurId"]) {
@@ -54,20 +67,34 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
     useEffect(() => {
         if (!editable) return;
         let cancelled = false;
-        setCatalog(undefined);
+        setChecking(true);
         setFilesError("");
-        dispatchApi.files(draft.id).then(result => { if (!cancelled) setCatalog(result); })
-            .catch(e => { if (!cancelled) setFilesError(dispatchError(e)); });
+        dispatchApi.files(draft.id).then(result => {
+            if (cancelled) return;
+            if (result.version !== draft.version) setFilesError("Szkic zmienił się. Odśwież widok przed wyborem plików.");
+            else {
+                setCatalog(result);
+            }
+        })
+            .catch(e => { if (!cancelled) setFilesError(dispatchError(e)); })
+            .finally(() => { if (!cancelled) setChecking(false); });
         return () => { cancelled = true; };
-    }, [draft.id, draft.letterId, editable, refresh]);
+    }, [draft.id, draft.letterId, draft.regardingLetterId, draft.caseId, draft.contractId, editable, refresh, filesRevision]);
 
     async function remove() {
-        if (!window.confirm("Usunąć ten szkic?")) return;
+        if (!window.confirm("Przenieść szkic do kosza? Możesz go przywrócić przez 30 dni.")) return;
         setDeleting(true);
         try {
             await dispatchApi.remove(draft);
-            navigate(draftsPath, { replace: true });
-        } catch (e) { setRemoveError(dispatchError(e)); setDeleting(false); }
+            refreshCount();
+            if (mounted.current) navigate(draftsPath, { replace: true });
+        } catch (e) {
+            setDeleting(false);
+            if ((e as { status?: number }).status === 409) {
+                refreshCount();
+                if (mounted.current) reload(dispatchError(e));
+            } else setRemoveError(dispatchError(e));
+        }
     }
 
     function field(name: keyof TextChanges, label: string, rows = 1) {
@@ -83,23 +110,46 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
     const disabled = locked || deleting;
     return <>
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-            <h2 className="h4 mb-0">Wysyłka wiadomości</h2>
+            <h2 className="h4 mb-0">{editable && draft.kind === "NEW" ? "Wiadomość robocza" : "Wysyłka wiadomości"}</h2>
             {!dirty && !busy && <Link to={draftsPath}>Szkice</Link>}
         </div>
-        <DispatchStatus key={draft.attempt} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />
+        {editable && draft.kind === "NEW" && <p className="tw-text-ps-text-secondary">
+            {!!draft.isByAgent && "Szkic przygotował agent. "}Szkic widzą osoby z dostępem do tej skrzynki.
+        </p>}
+        <DispatchStatus appearance="ps" key={draft.attempt + "-" + draft.version} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />
         {pollError && <Alert variant="warning">{pollError} <Button size="sm" onClick={resume}>Wznów sprawdzanie</Button></Alert>}
         {(error || removeError) && <Alert variant="danger">
             {error || removeError}{" "}
-            {conflict && <>
-                {dirty && <span>Skopiuj niezapisane zmiany przed odświeżeniem. </span>}
-                <Button size="sm" onClick={reload}>Odśwież widok</Button>
-            </>}
+            {conflict && !recovery && !dirty && <Button size="sm" onClick={() => reload()}>Odśwież widok</Button>}
+        </Alert>}
+        {conflict && dirty && <Button disabled={!!busy || deleting} onClick={refreshState}>Zachowaj tekst i odśwież widok</Button>}
+        {recovery && <Alert variant="warning">
+            <details><summary>Niezapisane zmiany do skopiowania</summary>
+                {recovery.map((snapshot, index) => <div key={index}>
+                    <strong>Wersja {index + 1}</strong>
+                    {Object.entries(snapshot).map(([field, value]) => <p key={field} className="tw-whitespace-pre-wrap">{value}</p>)}
+                </div>)}
+            </details>
+            <Button size="sm" variant="outline-danger" disabled={!!busy || dirty}
+                onClick={() => { if (window.confirm("Odrzucić wszystkie niezapisane kopie tekstu?")) discard(); }}>Odrzuć kopie</Button>{" "}
+            {!dirty && <Button size="sm" disabled={!!busy || deleting} onClick={refreshState}>Odśwież widok</Button>}
         </Alert>}
         {draft.warnings.length > 0 && <Alert variant="warning" className="py-2">
             {draft.warnings.map(w => <div key={w}>{w}</div>)}
         </Alert>}
         <Row className="g-3">
             <Col xs={12} lg={6}>
+                {!editable ? <article>
+                    <h3 className="tw-text-lg">{draft.subject || "(bez tematu)"}</h3>
+                    <div>Od: {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
+                    <div>Do: {addressList(draft.to)}</div>
+                    {!!draft.cc.length && <div>DW: {addressList(draft.cc)}</div>}
+                    {draft.regardingLetter && <div>Dotyczy pisma {letterLabel(draft.regardingLetter)}</div>}
+                    {draft.letter && <div>Pismo formalne {letterLabel(draft.letter)}</div>}
+                    {draft.repliesToLetter && <div>Odpowiedź na pismo {draft.repliesToLetter.number}</div>}
+                    <p className="tw-whitespace-pre-wrap tw-my-ps-16">{draft.bodyText}{draft.footer}</p>
+                    <SentActions item={draft} />
+                </article> : <>
                 <div className="mb-2"><strong>Od:</strong> {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
                 {field("to", "Do")}
                 {field("cc", "DW")}
@@ -111,7 +161,7 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
                     <div style={{ whiteSpace: "pre-wrap" }}>{draft.footer}</div>
                 </details>
                 {draft.letter && <p className="mb-1">Pismo {letterLabel(draft.letter)}</p>}
-                {editable && draft.sourceMailId && !draft.attempt &&
+                {editable && draft.sourceMailId && !draft.attempt && !draft.regardingLetterId &&
                     <AttachLetter draft={draft} disabled={disabled} onPick={letterId => save({ letterId })} />}
                 {editable && draft.letterId && catalog && <>
                     {catalog.singleReplyWarning && <Alert variant="warning" className="py-2">
@@ -129,10 +179,16 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
                         </Form.Select>
                     </Form.Group>
                 </>}
+                </>}
             </Col>
             <Col xs={12} lg={6}>
-                {filesError && <Alert variant="warning">{filesError}</Alert>}
-                <DispatchAttachments draft={draft} catalog={catalog} disabled={disabled}
+                {editable && draft.kind === "NEW" && <DraftLinks draft={draft} disabled={disabled} save={save} />}
+                {filesError && <Alert variant="warning">{filesError}{" "}
+                    <Button size="sm" disabled={!!busy || deleting || (dirty && !conflict)} onClick={refreshState}>Wczytaj szkic ponownie</Button>
+                </Alert>}
+                {!!detached.length && <Alert variant="warning" role="status">Odłączono pliki — {detached.join(", ")}</Alert>}
+                <DispatchAttachments key={draft.id}
+                    draft={draft} catalog={catalog} disabled={disabled || checking || !!filesError} allowDetach={!disabled && !checking && !!filesError}
                     reload={() => setRefresh(n => n + 1)} select={selection => save({ selection })} />
                 {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="mt-2" disabled={disabled}
                     checked={draft.pdfOlderToken === draft.pdfOlderAck} label="Chcę wysłać ten PDF mimo późniejszych zmian dokumentu."
@@ -140,12 +196,12 @@ function Editor({ initial, reload }: { initial: Dispatch; reload: () => void }) 
             </Col>
         </Row>
         {editable && <div className="border-top mt-3 pt-3 d-flex align-items-center gap-3 flex-wrap">
-            <Button disabled={!canSend || deleting} onClick={() => void send()}>Wyślij</Button>
+            <Button disabled={!canSend || deleting || !catalog || checking || !!filesError || hasChangedFiles(draft, catalog)} onClick={() => void send()}>Wyślij</Button>
             <span role="status">{busy === "save" ? "Zapisuję…" : dirty ? "Niezapisane zmiany" : savedAt && `Zapisano ${savedAt}`}</span>
             {dirty && error && <small className="text-danger">Nie zapisano zmian. Sprawdź komunikat u góry.</small>}
             {!draft.to.length && <small>Wpisz adres w polu Do.</small>}
             {!draft.subject.trim() && <small>Wpisz temat.</small>}
-            {!draft.attempt && <Button variant="outline-danger" size="sm" className="ms-auto" disabled={disabled} onClick={remove}>Usuń szkic</Button>}
+            <Button variant="outline-danger" size="sm" className="ms-auto" disabled={disabled || !!recovery} onClick={remove}>Usuń szkic</Button>
         </div>}
     </>;
 }

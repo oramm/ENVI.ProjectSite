@@ -103,17 +103,44 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
     }
     /**
      * Ładuje items z serwera i resetuje currentitems
-     * @param formData - klucze i wartości do wysłania w ciele żądania jako JSON (np. dla filtrowania)
+     * @param orConditions - warunki filtrowania
      * @param specialActionRoute - jeżeli chcemy użyć innej ścieżki niż getRoute
      */
-    async loadItemsFromServerPOST(orConditions: any[] = [], specialActionRoute?: string, options: {skipCache?: boolean} = { skipCache: false }) {
+    async loadItemsFromServerPOST(
+        orConditions: any[] = [], specialActionRoute?: string,
+        options: { skipCache?: boolean; current?: () => boolean } = {}
+    ) {
+        // Kolejne wejście w ten sam zakres nie może przejąć trwającego odczytu poprzednika.
+        const rows = await this.fetchItemsFromServerPOST(orConditions, specialActionRoute, {
+            pendingRequests: options.current ? undefined : this.pendingRequests,
+            current: options.current,
+        });
+        if (!options.current || options.current()) this.publishItems(rows, options.skipCache);
+        return rows;
+    }
+
+    publishItems(rows: DataItemType[], skipCache = false) {
+        this.items = rows;
+        this.currentItems = [];
+        if (!skipCache) this.saveToSessionStorage();
+    }
+
+    /** Sam odczyt. Niezależne wyszukania nie współdzielą trwających żądań. */
+    async fetchItemsFromServerPOST(
+        orConditions: any[] = [], specialActionRoute?: string,
+        { pendingRequests = new Map(), current }: {
+            pendingRequests?: Map<string, Promise<any>>;
+            current?: () => boolean;
+        } = {}
+    ): Promise<DataItemType[]> {
         const actionRoute = specialActionRoute ? specialActionRoute : this.actionRoutes.getRoute;
         const url = new URL(MainSetup.serverUrl + actionRoute);
         await warnRetiredRead(actionRoute,orConditions,MainSetup.serverUrl);
+        if (current && !current()) return [];
         const requestKey = JSON.stringify({ url: url.toString(), body: orConditions });
 
-        if (this.pendingRequests.has(requestKey)) {
-            return this.pendingRequests.get(requestKey);
+        if (pendingRequests.has(requestKey)) {
+            return pendingRequests.get(requestKey);
         }
 
         try {
@@ -126,15 +153,11 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
                 body: JSON.stringify({ orConditions }),
                 credentials: "include",
             }).finally(() => {
-                this.pendingRequests.delete(requestKey);
+                pendingRequests.delete(requestKey);
             });
-            this.pendingRequests.set(requestKey, fetchPromise);
+            pendingRequests.set(requestKey, fetchPromise);
 
-            this.items = (await fetchPromise) as DataItemType[];
-            this.currentItems = [];
-            if(!options.skipCache) this.saveToSessionStorage();
-            console.log(this.name + " NodeJS: %o", this.items);
-            return this.items;
+            return await fetchPromise;
         } catch (error) {
             ToolsFetch.sendClientErrorReport(error, {
                 repositoryName: this.name,

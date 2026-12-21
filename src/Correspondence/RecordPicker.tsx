@@ -9,6 +9,7 @@ export function RecordPicker<T extends { id: number }>({ options, label, placeho
     onPick: (item: T) => void;
     disabled?: boolean;
 }) {
-    return <Typeahead id={placeholder} size="sm" options={options} labelKey={option => label(option as T)} placeholder={placeholder}
+    const id = React.useId();
+    return <Typeahead id={id} inputProps={{ id: id + "-input", "aria-label": placeholder }} size="sm" options={options} labelKey={option => label(option as T)} placeholder={placeholder}
         disabled={disabled} selected={[]} emptyLabel="Brak wyników" onChange={selected => { if (selected[0]) onPick(selected[0] as T); }} />;
 }

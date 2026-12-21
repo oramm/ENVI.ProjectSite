@@ -3,12 +3,13 @@ import { Form } from "react-bootstrap";
 import { OtherContract, OurContract, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { SpecificAddNewModalButtonProps } from "../../View/Modals/ModalsTypes";
-import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
+import { EditModalHost } from "../../View/Modals/GeneralModalButtons";
+import ScrumTreeStatus from "../ScrumTreeStatus";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
 import { TaskEditModalButton } from "../../TasksGlobal/Modals/TasksGlobalModalButtons";
-import { ContractsWithChildren } from "../../TasksGlobal/TasksGlobalTypes";
-import { scrumContractsWithChildrenRepository, scrumTasksRepository } from "../ScrumboardController";
+import { useScrumTreeData } from "../useScrumTreeData";
+import { scrumTasksRepository } from "../ScrumboardController";
 import { buildScrumTree } from "./buildScrumTree";
 import ScrumTaskRow from "./ScrumTaskRow";
 
@@ -20,62 +21,29 @@ interface Props {
 
 /** Prawy panel: drzewo wybranej umowy ENVI + kontraktów powiązanych, z filtrem osoby. */
 export default function ContractTreePanel({ contract }: Props) {
-    const [data, setData] = useState<ContractsWithChildren[]>([]);
-    const [loading, setLoading] = useState(false);
+    const query = useMemo(() => {
+        if (!contract) return;
+        const conditions: object[] = [{ contractId: contract.id, statusType: "active" }];
+        if ("ourId" in contract) conditions.push({ ourIdRelated: contract.ourId, statusType: "active" });
+        return conditions;
+    }, [contract]);
+    const tree = useScrumTreeData(query);
+    const { rows: data, invalidate } = tree;
     const [ownerId, setOwnerId] = useState<number | undefined>(undefined);
-    const [externalUpdate, setExternalUpdate] = useState(0);
 
     const employees = useMemo<PersonData[]>(() => MainSetup.personsEnviRepository?.items ?? [], []);
 
-    async function fetchTree() {
-        const orConditions: any[] = [{ contractId: contract!.id, statusType: "active" }];
-        if ("ourId" in contract!) {
-            orConditions.push({ ourIdRelated: (contract as OurContract).ourId, statusType: "active" });
-        }
-        return (await scrumContractsWithChildrenRepository.loadItemsFromServerPOST(
-            orConditions,
-            undefined,
-            { skipCache: true }
-        )) as ContractsWithChildren[];
-    }
+    useEffect(() => setOwnerId(undefined), [contract]);
 
-    useEffect(() => {
-        if (!contract) {
-            setData([]);
-            return;
-        }
-        async function load() {
-            setLoading(true);
-            const result = await fetchTree();
-            setData(result);
-            setOwnerId(undefined);
-            setExternalUpdate((n) => n + 1);
-            setLoading(false);
-        }
-        load();
-    }, [contract]);
-
-    function buildSections(source: ContractsWithChildren[]) {
-        return buildScrumTree(source, {
-            ownerId,
-            onlyInProgress: true,
-            excludeBacklog: true,
-            leavesRepository: scrumTasksRepository,
-        });
-    }
-
-    const sections: SectionNode<Task>[] = useMemo(() => buildSections(data), [data, ownerId]);
-
-    // Po dodaniu, edycji lub usunięciu w drzewie struktura pochodzi z serwera (jak w „Projekty i zadania").
-    const sectionsFilterHandlers = {
-        onSubmitSections: async () => sections,
-        onResetSections: () => sections,
-        onRefreshSections: async () => {
-            const result = await fetchTree();
-            setData(result);
-            return buildSections(result);
-        },
-    };
+    const sections: SectionNode<Task>[] = useMemo(
+        () =>
+            buildScrumTree(data ?? [], {
+                ownerId,
+                onlyInProgress: true,
+                excludeBacklog: true,
+            }),
+        [data, ownerId]
+    );
 
     // Selektor osoby renderowany w wierszu nagłówka FilterableTable (obok "Zadania" i przycisku zwiń)
     const PersonFilterControl = useMemo(() => {
@@ -88,7 +56,6 @@ export default function ContractTreePanel({ contract }: Props) {
                     value={ownerId ?? ""}
                     onChange={(e) => {
                         setOwnerId(e.target.value ? Number(e.target.value) : undefined);
-                        setExternalUpdate((n) => n + 1);
                     }}
                 >
                     <option value="">Wszyscy</option>
@@ -112,10 +79,9 @@ export default function ContractTreePanel({ contract }: Props) {
         );
     }
 
-    if (loading) return <SpinnerBootstrap />;
-
-    return (
-        <FilterableTable<Task>
+    return (<EditModalHost>
+        <ScrumTreeStatus tree={tree} sections={sections} />
+        {data && <FilterableTable<Task>
             id={`scrumTasks_${contract.id}`}
             title="Zadania"
             showTableHeader={false}
@@ -123,18 +89,17 @@ export default function ContractTreePanel({ contract }: Props) {
             AddNewButtonComponents={[PersonFilterControl]}
             EditButtonComponent={TaskEditModalButton}
             initialSections={sections}
-            sectionsFilterHandlers={sectionsFilterHandlers}
+            onInvalidateSections={invalidate}
             snapshotMode="criteria-only"
-            externalUpdate={externalUpdate}
             tableStructure={[
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} />
+                        <ScrumTaskRow task={task} isActive={isActive} onChanged={tree.updateTask} />
                     ),
                     colLg: 11,
                 },
             ]}
-        />
-    );
+        />}
+    </EditModalHost>);
 }

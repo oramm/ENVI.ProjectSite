@@ -1,3 +1,4 @@
+import { NewMessage } from "./DraftActions";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Col, Nav, Row } from "react-bootstrap";
 import { Link, useSearchParams } from "react-router-dom";
@@ -50,7 +51,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     }), [params, contractId]);
     const hasProjectScope = !!(scope.projectOurId || scope.contractId || scope.mailboxId);
 
-    const repository = useMemo(() => new CorrespondenceRepository(), []);
+    const repository = useMemo(() => new CorrespondenceRepository(), [scope, folder]);
     const mailboxScope = useMemo(() => ({ mailboxId: scope.mailboxId, projectOurId: scope.projectOurId, contractId: scope.contractId }),
         [scope.mailboxId, scope.projectOurId, scope.contractId]);
 
@@ -91,6 +92,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     return (
         <div className={embedded ? "" : "container-fluid py-3"}>
             {!embedded && <h2 className="h4">Korespondencja</h2>}
+            {scope.caseId && <div className="tw-mb-ps-12"><NewMessage key={scope.caseId} caseId={scope.caseId} /></div>}
             {folder !== "DRAFTS" && <div className="d-flex align-items-center gap-2 mb-2 flex-wrap">
                 <Button size="sm" variant="outline-primary" disabled={syncing} onClick={() => void refresh()}>{syncing ? "Odświeżam…" : "Odśwież"}</Button>
                 <small className="text-muted">{syncedAt ? `Zsynchronizowano ${formatSyncTime(syncedAt)}` : "Brak informacji o ostatniej synchronizacji"}</small>
@@ -116,7 +118,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                 : <Row className="g-3">
                     <Col xs={12} lg={5}>
                         <FilterableTable<MailMessageData>
-                            key={`${folder}-${refreshKey}`}
+                            refreshToken={refreshKey}
                             id={`correspondence-${folder}-${JSON.stringify(scope)}`}
                             repository={repository}
                             fixedCriteria={fixedCriteria}
@@ -136,7 +138,8 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                                         {item._mailbox?.projectOurId ?? item._mailbox?.address}
                                         {item.hasAttachments && " · załącznik"}
                                         {!!item.messagesInThread && item.messagesInThread > 1 && ` · ${item.messagesInThread} wiadomości`}
-                                        {item._letters?.map(letter => ` · pismo ${letter.number}`)}
+                                        {item._regardingLetter && ` · Dotyczy pisma ${item._regardingLetter.number || "bez numeru"}`}
+                                        {item._letters?.map(letter => ` · Pismo formalne ${letter.number}`)}
                                         {item._case && " · sprawa"}
                                     </small>
                                 </div>,
@@ -145,7 +148,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                     </Col>
                     <Col xs={12} lg={7}>
                         {selected ? <MessageView messageId={selected.id} scope={selected._mailbox} viewedMailboxId={scope.mailboxId}
-                            mailboxes={boxes} onChanged={() => setRefreshKey(key => key + 1)} />
+                            onChanged={() => setRefreshKey(key => key + 1)} />
                             : <p className="text-muted">Wybierz wiadomość z listy.</p>}
                     </Col>
                 </Row>}
@@ -179,7 +182,10 @@ function Drafts({ boxes, scope, refreshStatus }: { boxes?: MailboxSyncStatus[]; 
                 {visible.map(d => <Link key={d.id} to={dispatchPath(d.id)} state={{ scope }}
                     className="list-group-item list-group-item-action d-flex flex-wrap gap-2 justify-content-between">
                     <span><strong>{d.subject || "(bez tematu)"}</strong><br />
-                        <small>{boxes?.find(b => b.id === d.mailboxId)?.address}</small></span>
+                        <small>{d.fromAddress || boxes?.find(b => b.id === d.mailboxId)?.address}</small>
+                        {d.regardingLetter && <small className="d-block">Dotyczy pisma {d.regardingLetter.number || d.regardingLetter.description || "bez numeru"}</small>}
+                        {d.letter && <small className="d-block">Pismo formalne {d.letter.number || d.letter.description || "bez numeru"}</small>}
+                        <small className="d-block">{[d.contractNumber, d.contractName, d.caseNumber, d.caseName].filter(Boolean).join(" · ")}</small></span>
                     <span>Wysyłka: {stateLabel[d.state]}{d.state === "SENT" && " · brak potwierdzonej kopii"}</span>
                 </Link>)}
             </div>}
