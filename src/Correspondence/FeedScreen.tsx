@@ -17,13 +17,14 @@ import { Criteria, Cursor, FeedFilter, FeedRow, fetchFeed, filters, rowDelivery,
 import { DeliveryBadges } from "./DeliveryBadges";
 import { fetchSyncStatus, MailboxSyncStatus, syncMailboxes } from "./correspondenceApi";
 import { FeedDrawer, formatTime } from "./FeedDrawer";
+import { NewMessage, DraftSummary } from "./DraftActions";
 import "./FeedScreen.css";
 
 const keyOf = (item: FeedRow) => item.key;
 function selectionAction(row: FeedRow) {
     if (row.kind === "letter") return {
         label: "Otwórz pocztę pisma " + (row.letter.number || row.letter.description || formatTime(row.date)),
-        content: <><FontAwesomeIcon icon={row.envelope || row.delivery || row.draft ? faEnvelope : faFileLines}
+        content: <><FontAwesomeIcon icon={row.envelope || row.delivery || row.draftCount || row.draft ? faEnvelope : faFileLines}
             aria-hidden="true" /> Pismo {row.letter.number ?? "bez numeru"}</>,
     };
     const mail = row.kind === "mail";
@@ -33,7 +34,7 @@ function selectionAction(row: FeedRow) {
     return {
         label: "Otwórz " + kind + " " + (subject?.trim() || [mail ? senderName(row.mail.from) : row.dispatch.author, formatTime(row.date)].filter(Boolean).join(" · ")),
         content: <><FontAwesomeIcon icon={draft ? faPen : faEnvelope} aria-hidden="true" />
-            {mail ? "Mail" : "Wysyłka"}</>,
+            {mail ? "Mail" : row.dispatch.deletedAt ? "Kosz" : draft ? "Szkic" : "Wysyłka"}</>,
     };
 }
 
@@ -58,14 +59,17 @@ function Summary({ row }: { row: FeedRow }) {
             <div className="tw-truncate tw-text-ps-text-secondary">
                 {mail && <>{letter && delivery?.state === "SENDING" && <>Wiadomość z {formatTime(letter.envelope?.date)} · </>}{senderName(mail.from)}{mail.snippet && " · " + mail.snippet}</>}
                 {row.kind === "mail" && row.messagesInThread > 1 && <> · Wątek ({row.messagesInThread})</>}
-                {dispatch && dispatch.author}
+                {dispatch && dispatch.state !== "DRAFT" && dispatch.author}
             </div>
+            {dispatch?.state === "DRAFT" && <DraftSummary item={dispatch} />}
+            {mail?.regardingLetterId && <div>Mail roboczy · Dotyczy pisma {mail.regardingLetterNumber ?? mail.regardingLetterId}</div>}
             {row.kind === "mail" && row.hiddenAt && <div>{row.hiddenByName && <>Ukrył(a): {row.hiddenByName}, </>}{formatTime(row.hiddenAt)}</div>}
-            {letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
+            {!letter?.draftCount && letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
         </div>
         <div className="tw-flex tw-flex-wrap tw-gap-ps-4">
+            {!!letter?.draftCount && <span className={psStatusBase + " " + psTone.draft}>Szkice ({letter.draftCount})</span>}
             {status && <span>{delivery && "Pismo: "}<LetterStatusBadge appearance="ps" status={status} /></span>}
-            {delivery ? <DeliveryBadges delivery={delivery} />
+            {dispatch?.deletedAt ? <span>Usunięto</span> : delivery ? <DeliveryBadges delivery={delivery} />
                 : !letter && mail && <span className={psStatusBase + " " + psTone[tone]}>{mail.direction === "IN" ? "Odebrano" : "Wychodząca"}</span>}
         </div>
         <time dateTime={timestamp?.startsWith("0001-01-01") ? undefined : timestamp}>{formatTime(timestamp, !!letter && !mail && !delivery)}</time>
@@ -74,10 +78,10 @@ function Summary({ row }: { row: FeedRow }) {
 
 export function FeedScreen({ register = false }: { register?: boolean }) {
     const [params] = useSearchParams();
-    const { access, refresh } = useMailAccess();
+    const { access, refresh, draftCount } = useMailAccess();
     const allowed = typeof access === "number";
     const folder = params.get("folder");
-    const filter = folder === "DRAFTS" || folder === "MAIL" || folder === "ATTENTION" || folder === "HIDDEN" ? folder : "ALL";
+    const filter = folder === "DRAFTS" || folder === "MAIL" || folder === "ATTENTION" || folder === "HIDDEN" || folder === "TRASH" ? folder : "ALL";
     if (!register && !allowed) return <main className="container">
         {access === "loading" ? <p role="status">Sprawdzam dostęp do poczty…</p>
             : access === "error" ? <p role="alert">Nie udało się sprawdzić dostępu do poczty. <button onClick={refresh}>Ponów</button></p>
@@ -92,7 +96,7 @@ export function FeedScreen({ register = false }: { register?: boolean }) {
             <nav aria-label="Rodzaj korespondencji" className="feed-tabs">
                 {Object.entries(filters).map(([key, label]) => <Link key={key}
                     aria-current={key === (register ? "LETTERS" : filter) ? "page" : undefined}
-                    to={key === "LETTERS" ? "/letters" : key === "ALL" ? "/correspondence" : "/correspondence?folder=" + key}>{label}</Link>)}
+                    to={key === "LETTERS" ? "/letters" : key === "ALL" ? "/correspondence" : "/correspondence?folder=" + key}><span>{label}</span>{key === "DRAFTS" && draftCount != null && ` (${draftCount}, moje ${access})`}</Link>)}
             </nav>
         </div>}
         {register ? <LettersSearch title="Rejestr pism" appearance="ps" /> : <Feed filter={filter} />}
@@ -116,6 +120,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
     const [page, setPage] = useState<{ rows: FeedRow[]; next: Cursor | null; revision: number }>({ rows: [], next: null, revision: 0 });
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
     const [syncError, setSyncError] = useState("");
     const [syncing, setSyncing] = useState(false);
     const [boxes, setBoxes] = useState<MailboxSyncStatus[]>([]);
@@ -154,6 +159,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
             previousFilter.current = filter;
             previousCriteria.current = criteria;
             select(undefined);
+            setNotice("");
             setPage(p => ({ rows: [], next: null, revision: p.revision + 1 }));
             if (cursor) { setCursor(undefined); return; }
         }
@@ -182,7 +188,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
             if (!cursor && key && results.current?.contains(focused) && !result.rows.some(row => row.key === key)) {
                 search.current?.focus();
             }
-            report(result.myDraftCount);
+            report(result.myDraftCount, result.draftCount);
             setPage(p => {
                 const rows = new Map((cursor ? p.rows : []).map(row => [row.key, row]));
                 result.rows.forEach(row => rows.set(row.key, row));
@@ -214,6 +220,8 @@ function Feed({ filter }: { filter: FeedFilter }) {
 
     return <>
         <div className="container">
+            <div className="tw-mb-ps-12"><NewMessage key={filter} onChanged={reload} /></div>
+            {filter === "TRASH" && <p>Szkic można przywrócić przez 30 dni od usunięcia.</p>}
             <form role="search" autoComplete="off" className="feed-search" onSubmit={event => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
@@ -242,6 +250,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
             </form>
             {!selected && refreshFailed && <p role="alert">Nie udało się odświeżyć licznika szkiców. <button className={psButtonClass("outline-primary")} onClick={retryAccess}>Ponów</button></p>}
             {statusError && <p role="alert">{statusError}</p>}
+            {notice && <p role="alert">{notice}</p>}
             {syncError && <p role="alert">{syncError}</p>}
             {error && <p role="alert">{error} <button className={psButtonClass("outline-primary")} onClick={() => setRefresh(n => n + 1)}>Ponów</button></p>}
             {busy && <p role="status">Ładuję korespondencję…</p>}
@@ -254,6 +263,6 @@ function Feed({ filter }: { filter: FeedFilter }) {
         {page.next && <div className="container tw-mt-ps-12"><button className={psButtonClass("outline-primary")}
             disabled={busy} onClick={() => { if (page.next === cursor) setRefresh(n => n + 1); else setCursor(page.next!); }}>Pokaż starsze</button></div>}
         {selected && <FeedDrawer key={selected.row.key} row={selected.row} boxes={boxes} needsAction={filter === "ATTENTION"}
-            close={() => select(undefined)} onChanged={() => { select(current => current === selected ? undefined : current); reload(); }} />}
+            close={() => select(undefined)} onChanged={message => { setNotice(message ?? ""); select(current => current === selected ? undefined : current); reload(); }} />}
     </>;
 }

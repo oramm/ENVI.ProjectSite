@@ -4,9 +4,9 @@ import { fetchAccess, mailRoles } from "./feed";
 
 type Access = "loading" | "error" | "denied" | number;
 const MailAccess = createContext<{
-    access: Access;
+    access: Access; draftCount?: number;
     refresh: () => void;
-    beginRead: () => { report: (count?: number) => void; stale: () => boolean };
+    beginRead: () => { report: (count?: number, total?: number) => void; stale: () => boolean };
     refreshFailed: boolean;
 }>({ access: "denied", refresh: () => {}, beginRead: () => ({ report: () => {}, stale: () => false }), refreshFailed: false });
 
@@ -24,6 +24,7 @@ export function CaseMailLink({ caseId }: { caseId: number }) {
 export function MailAccessProvider({ children }: React.PropsWithChildren) {
     const allowed = MainSetup.isRoleAllowed(mailRoles);
     const [access, setAccess] = useState<Access>("loading");
+    const [draftCount, setDraftCount] = useState<number>();
     const [revision, setRevision] = useState(0);
     const [refreshFailed, setRefreshFailed] = useState(false);
     const generation = useRef(0);
@@ -37,9 +38,10 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
         const stale = () => started < accepted.current;
         return {
             stale,
-            report(count?: number) {
+            report(count?: number, total?: number) {
                 if (stale()) return;
                 accepted.current = started;
+                setDraftCount(total);
                 setAccess(count ?? "denied");
                 setRefreshFailed(false);
             },
@@ -53,7 +55,7 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
         const started = generation.current;
         setAccess(previous => previous === "error" ? "loading" : previous);
         fetchAccess(controller.signal).then(page => {
-            if (!controller.signal.aborted) report(page.myDraftCount);
+            if (!controller.signal.aborted) report(page.myDraftCount, page.draftCount);
         }).catch(error => {
             if (controller.signal.aborted || stale()) return;
             accepted.current = started;
@@ -64,7 +66,7 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
         return () => controller.abort();
     }, [allowed, revision, beginRead]);
 
-    return <MailAccess.Provider value={{ access: allowed ? access : "denied", refresh, beginRead, refreshFailed }}>
+    return <MailAccess.Provider value={{ draftCount, access: allowed ? access : "denied", refresh, beginRead, refreshFailed }}>
         {children}
     </MailAccess.Provider>;
 }

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DispatchEditor from "./DispatchEditor";
-import { Dispatch, dispatchError, DispatchFiles, Pin } from "./dispatchApi";
+import { Dispatch, dispatchApi, dispatchError, DispatchFiles, Pin } from "./dispatchApi";
 
 const file: Pin = { kind: "DRIVE", gdFileId: "pdf", version: "3", name: "Pismo.pdf", size: 54000,
     mimeType: "application/pdf", md5Checksum: "abc", modifiedTime: "2026-01-15T12:00:00Z" };
@@ -251,6 +251,7 @@ describe("DispatchEditor", () => {
     it("podgląd podaje wersję szkicu, a dopiero jawne odświeżenie zmienia przypięcie", async () => {
         const newer = { ...file, version: "8" };
         await open(draft, { ...catalog, files: [{ ...newer, key: "DRIVE:pdf" }] });
+        expect(button("Wyślij")).toBeDisabled();
         answer({ errorMessage: "Załącznik uległ zmianie." }, 409);
         await click("Podgląd");
         expect(http.mock.calls[2][0]).toMatch(/attachments\/0\/content\?version=4&preview=1$/);
@@ -277,7 +278,7 @@ describe("DispatchEditor", () => {
         await tick(2000);
         expect(screen.getByText(/po złożeniu przekracza/)).toBeInTheDocument();
         expect(screen.getByLabelText("Temat")).not.toHaveAttribute("readonly");
-        expect(screen.queryByText("Usuń szkic")).toBeNull();
+        expect(button("Usuń szkic")).toBeEnabled();
         await tick(4000);
         expect(http).toHaveBeenCalledTimes(3);
     });
@@ -383,6 +384,44 @@ describe("DispatchEditor", () => {
         expect(screen.getByLabelText("Temat")).not.toHaveAttribute("readonly");
         expect(http.mock.calls.filter(([, init]) => init.method === "PUT")).toHaveLength(2);
     });
+    it("mail roboczy z plikiem pisma do zewnętrznego adresata zachowuje wersję i nie wymaga formalnej wysyłki", async () => {
+        const boxes = vi.spyOn(dispatchApi, "boxes").mockResolvedValue([]);
+        const working: Dispatch = { ...draft, kind: "NEW", letterId: null, letter: null, regardingLetterId: 6,
+            regardingLetter: draft.letter, attachments: [], to: [{ name: "", address: "firma@example.org" }] };
+        await open(working, { ...catalog, files: [{ ...file, source: "LETTER", key: "DRIVE:pdf" }] });
+        answer({ ...working, version: 5, attachments: [file] });
+        await click("Dołącz");
+        expect(payload(2)).toEqual({ version: 4, selection: [{ key: "DRIVE:pdf", version: "3" }] });
+        answer({ version: 6, state: "SENDING", attempt: 1 }, 202);
+        await click("Wyślij");
+        expect(payload(3)).toEqual({ version: 5 });
+        expect(http.mock.calls[3][0]).toMatch(/\/send$/);
+        boxes.mockRestore();
+    });
+
+    it("po próbie przenosi do kosza tylko po potwierdzeniu i z bieżącą wersją", async () => {
+        await open({ ...draft, attempt: 2 });
+        const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+        await click("Usuń szkic");
+        expect(http).toHaveBeenCalledTimes(2);
+        answer({ deleted: true });
+        await click("Usuń szkic");
+        expect(http.mock.calls[2][0]).toMatch(/mailDispatches\/8\?version=4$/);
+        expect(http.mock.calls[2][1].method).toBe("DELETE");
+        confirm.mockRestore();
+    });
+
+    it("409 kosza zachowuje powód i tekst mimo nieudanego odczytu, bez ponowienia", async () => {
+        await open();
+        answer({ errorMessage: "Szkic przeniesiono do kosza" }, 409);
+        answer({}, 404);
+        change("Temat", "Moja wersja");
+        await tick(3100);
+        expect(screen.getByText(/Szkic przeniesiono do kosza/)).toBeVisible();
+        expect(screen.getByText("Moja wersja")).toBeInTheDocument();
+        expect(http.mock.calls.filter(([, init]) => init.method === "PUT")).toHaveLength(1);
+    });
+
     it("PARTIAL bez historii ostrzega także w oknie zgody", async () => {
         await open({ ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "OK", acceptedRecipients: ["a@example.org"] });
         expect(screen.getByText(/Brakuje pełnej listy/)).toBeVisible();

@@ -437,7 +437,7 @@ it("spóźniona strona ALL nie cofa licznika po nowszym odczycie access", async 
     const pending = deferred();
     let count = 1;
     const fetch = vi.fn(async (url: string) => {
-        if (url.endsWith("/access")) return Response.json({ myDraftCount: count++ });
+        if (url.endsWith("/access")) return Response.json({ draftCount: count + 5, myDraftCount: count++ });
         if (url.endsWith("/status")) return Response.json({ mailboxes: [] });
         await pending.promise;
         return Response.json({ rows: [letter], myDraftCount: 1 });
@@ -450,6 +450,7 @@ it("spóźniona strona ALL nie cofa licznika po nowszym odczycie access", async 
     pending.finish();
     await screen.findByText("Protokół");
     expect(screen.getByText("Licznik 2")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Szkice.*7, moje 2/ })).toBeVisible();
 });
 
 it("503 po utworzeniu odpowiedzi i Ponów zachowują wybrane pismo przy tym samym ID maila", async () => {
@@ -676,4 +677,76 @@ it("filtry umowy i sprawy mają nazwy na polach wyboru", async () => {
     fireEvent.change(contract, { target: { value: "UM-51" } });
     fireEvent.click(await screen.findByRole("option", { name: /UM-51/ }));
     expect(await screen.findByRole("combobox", { name: "Sprawa" })).toBeVisible();
+});
+
+it("wybiera nadawcę przed utworzeniem niezależnego szkicu", async () => {
+    const create = vi.spyOn(dispatchApi, "create").mockRejectedValue({ status: 409 });
+    vi.spyOn(dispatchApi, "boxes").mockResolvedValue([{ id: 8, address: "projekt@example.org", projectId: 3, project: "Projekt", contractId: null }]);
+    showRows([], "DRAFTS");
+    fireEvent.click(await screen.findByText("Nowa wiadomość"));
+    const sender = await screen.findByLabelText("Od");
+    expect(screen.getByText("Utwórz szkic")).toBeDisabled();
+    expect(create).not.toHaveBeenCalled();
+    fireEvent.change(sender, { target: { value: "8" } });
+    fireEvent.click(screen.getByText("Utwórz szkic"));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ kind: "NEW", mailboxId: 8 }));
+    expect(create).toHaveBeenCalledTimes(1);
+});
+
+const working = { state: "DRAFT", version: 5, author: "Anna", editor: "Jan", to: [{ address: "adres@example.org" }],
+    subject: "Projekt uwag", regardingLetterId: 1201, regardingLetterNumber: "K-1", caseId: 73 };
+const draftRow = { id: 71, kind: "dispatch", key: "dispatch:71", date, dispatch: working };
+
+it("pokazuje kilka szkiców i rozróżnia ich powiązania", async () => {
+    showRows([draftRow, { ...draftRow, key: "dispatch:72", id: 72,
+        dispatch: { ...working, subject: "Protokół", regardingLetterId: null, letterId: 1201, letterNumber: "K-1" } }], "DRAFTS");
+    await screen.findByText("Projekt uwag");
+    expect(screen.getAllByText(/Do: adres@example.org/)).toHaveLength(2);
+    expect(screen.getByText(/Dotyczy pisma K-1/)).toBeVisible();
+    expect(screen.getByText(/Pismo formalne K-1/)).toBeVisible();
+});
+
+it("pobiera szkice i maile robocze dopiero w szufladzie", async () => {
+    const feed = await import("./feed");
+    const detail = vi.spyOn(feed, "fetchLetter").mockResolvedValue({
+        ...letter, envelope: undefined, kind: "letter", drafts: [{ ...working, state: "DRAFT", mailboxId: 5,
+            copyState: "NONE", letterId: null, id: 71, date }], regardingMails: [{ ...mail, direction: "IN", id: 81, snippet: "", date }],
+    });
+    showRows([{ ...letter, envelope: undefined, draftCount: 1 }], "ALL");
+    const badge = await screen.findByText("Szkice (1)");
+    expect(detail).not.toHaveBeenCalled();
+    fireEvent.click(badge);
+    expect(await screen.findByText("Projekt uwag")).toHaveAttribute("href", "/correspondence/dispatch/71");
+    expect(screen.getByText("Termin wizji")).toBeVisible();
+});
+
+it("konflikt przywracania odświeża kosz i zachowuje powód bez otwierania edytora", async () => {
+    const restore = vi.spyOn(dispatchApi, "restore").mockRejectedValue(Object.assign(Error("Pismo zajęte"), { status: 409 }));
+    const get = vi.spyOn(dispatchApi, "get");
+    showRows([{ ...draftRow, dispatch: { ...working, deletedAt: date, deletedByName: "Jan" } }], "TRASH");
+    fireEvent.click(await screen.findByText("Projekt uwag"));
+    fireEvent.click(await screen.findByText("Przywróć"));
+    expect(await screen.findByText("Pismo zajęte")).toBeVisible();
+    expect(restore).toHaveBeenCalledWith(71, 5);
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(get).not.toHaveBeenCalled();
+});
+
+it("po przywróceniu pobiera kosz ponownie i zamyka szczegóły", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/restore")) {
+            expect(JSON.parse(String(init?.body))).toEqual({ version: 5 });
+            return Response.json({ id: 71, version: 6 });
+        }
+        if (url.endsWith("/access")) return Response.json({ myDraftCount: 1 });
+        if (url.endsWith("/status")) return Response.json({ mailboxes: [] });
+        return Response.json({ myDraftCount: 1, rows: fetch.mock.calls.some(([path]) => path.endsWith("/restore"))
+            ? [] : [{ ...draftRow, dispatch: { ...working, deletedAt: date, deletedByName: "Jan" } }] });
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(<MemoryRouter initialEntries={["/correspondence?folder=TRASH"]}><MailAccessProvider><FeedScreen /></MailAccessProvider></MemoryRouter>);
+    fireEvent.click(await screen.findByText("Projekt uwag"));
+    fireEvent.click(await screen.findByText("Przywróć"));
+    await waitFor(() => expect(screen.queryByText("Projekt uwag")).toBeNull());
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith("/correspondenceFeed"))).toHaveLength(2);
 });

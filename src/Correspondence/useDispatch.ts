@@ -53,7 +53,9 @@ export function useDispatch(initial: Dispatch) {
                         setError("Stan wysyłki zmienił się. Poniżej widzisz aktualną wiadomość.");
                     }
                 } catch (readError) {
-                    setError(dispatchError(readError));
+                    const reason = dispatchError(e);
+                    const readReason = dispatchError(readError);
+                    setError(reason === readReason ? reason : reason + " " + readReason);
                 }
             }
         } finally { setBusy(null); }
@@ -96,7 +98,7 @@ export function useDispatch(initial: Dispatch) {
 
     const canSend = editable && !locked && draft.to.length > 0 && !!draft.subject.trim() && !draft.needsReplyChoice &&
         (!draft.pdfOlderToken || draft.pdfOlderToken === draft.pdfOlderAck) &&
-        (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE"));
+        (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE" && (!p.source || p.source === "LETTER")));
     return {
         draft, changes, recovery, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         refreshState: () => !busy && (!dirty || conflict) && run(async () => {

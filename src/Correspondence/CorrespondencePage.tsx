@@ -1,3 +1,4 @@
+import { NewMessage } from "./DraftActions";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Col, Nav, Row } from "react-bootstrap";
 import { Link, useSearchParams } from "react-router-dom";
@@ -91,6 +92,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     return (
         <div className={embedded ? "" : "container-fluid py-3"}>
             {!embedded && <h2 className="h4">Korespondencja</h2>}
+            {scope.caseId && <div className="tw-mb-ps-12"><NewMessage key={scope.caseId} caseId={scope.caseId} /></div>}
             {folder !== "DRAFTS" && <div className="d-flex align-items-center gap-2 mb-2 flex-wrap">
                 <Button size="sm" variant="outline-primary" disabled={syncing} onClick={() => void refresh()}>{syncing ? "Odświeżam…" : "Odśwież"}</Button>
                 <small className="text-muted">{syncedAt ? `Zsynchronizowano ${formatSyncTime(syncedAt)}` : "Brak informacji o ostatniej synchronizacji"}</small>
