@@ -18,7 +18,8 @@ const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFi
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; propozycja i potwierdzenie pisma liczą się z jej kopii w Wysłanych. */
-export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, deliveryAt, requireOutgoing }: {
+export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onChanged, appearance = "legacy", inMailDrawer, needsAction, onThreadBody, deliveryAt, threadMailboxId, requireOutgoing }: {
+    threadMailboxId?: number;
     requireOutgoing?: boolean;
     mailboxes?: MailboxSyncStatus[];
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
@@ -99,19 +100,26 @@ export function MessageView({ messageId, scope, viewedMailboxId, mailboxes, onCh
     const ordered = [...thread].sort((a, b) => b.date.localeCompare(a.date));
     return <div>
         {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
-        {ordered.map(message => <MessageCard key={`${messageId}:${message.id}`} message={message.id === messageId && deliveryAt ? { ...message, date: deliveryAt } : message} open={message.id === messageId}
+        {ordered.map(message => {
+            const outgoing = !!requireOutgoing && message.id === messageId;
+            const mailboxId = requireOutgoing && !outgoing
+                ? [threadMailboxId, message._mailbox?.id].find(id => message.locations?.some(l => !l.deletedAt && l.mailboxId === id))
+                    ?? message.locations?.find(l => !l.deletedAt)?.mailboxId ?? threadMailboxId
+                : viewedMailboxId;
+            return <MessageCard outgoing={outgoing} key={`${messageId}:${message.id}`} message={message.id === messageId && deliveryAt ? { ...message, date: deliveryAt } : message} open={message.id === messageId}
             visibility={message.hidden ? "restore" : message.canHide ? "hide" : undefined}
             single={inMailDrawer && ordered.length === 1 && message.id === messageId}
-            canDispatch={(!requireOutgoing || message.id !== messageId || !!message.locations?.some(l =>
-                l.mailboxId === viewedMailboxId && !l.deletedAt && l.direction === "OUT")) && !!mailboxes?.some(box => box.id === (viewedMailboxId ?? message._mailbox?.id) && box.canDispatch)}
-            letters={letters} cases={cases} viewedMailboxId={viewedMailboxId} onChanged={afterChange}
-            appearance={appearance} needsAction={needsAction && message.id === messageId} />)}
+            canDispatch={(!outgoing || !!message.locations?.some(l =>
+                l.mailboxId === mailboxId && !l.deletedAt && l.direction === "OUT")) && !!mailboxes?.some(box => box.id === (mailboxId ?? message._mailbox?.id) && box.canDispatch)}
+            letters={letters} cases={cases} viewedMailboxId={mailboxId} onChanged={afterChange}
+            appearance={appearance} needsAction={needsAction && message.id === messageId} />;
+        })}
     </div>;
 }
 
-function MessageCard({ message, single, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged, appearance, needsAction, visibility }: {
+function MessageCard({ outgoing, message, single, open: initiallyOpen, letters, cases, viewedMailboxId, canDispatch, onChanged, appearance, needsAction, visibility }: {
     visibility?: "hide" | "restore";
-    single?: boolean; canDispatch: boolean; appearance: PsAppearance; needsAction?: boolean;
+    outgoing: boolean; single?: boolean; canDispatch: boolean; appearance: PsAppearance; needsAction?: boolean;
     message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(initiallyOpen);
@@ -147,7 +155,8 @@ function MessageCard({ message, single, open: initiallyOpen, letters, cases, vie
         setBusy(true);
         setReplyError("");
         try {
-            const draft = await dispatchApi.create({ sourceMailId: message.id, mailboxId, kind });
+            const draft = await dispatchApi.create({ sourceMailId: message.id, mailboxId, kind,
+                expectedDirection: outgoing && kind !== "FORWARD" ? "OUT" : undefined });
             if (token && opening.current === token && window.location.hash === origin) window.location.hash = dispatchPath(draft.id);
             else refresh();
         } catch (e) { setReplyError(dispatchError(e)); }

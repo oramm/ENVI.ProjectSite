@@ -634,7 +634,35 @@ it.each([true, false])("kopie OUT w A i IN w B, widok wysyłki %s", async sent =
         { ...delivery, incomingMailId: message.id }, [5, 6].map(id => ({ id, canDispatch: true })));
     fireEvent.click(await screen.findByText("Mail"));
     fireEvent.click(await screen.findByRole("button", { name: "Odpowiedz" }));
-    expect(create).toHaveBeenCalledWith({ sourceMailId: message.id, mailboxId: sent ? 5 : 6, kind: "REPLY" });
+    expect(create).toHaveBeenCalledWith({ sourceMailId: message.id, mailboxId: sent ? 5 : 6, kind: "REPLY",
+        expectedDirection: sent ? "OUT" : undefined });
+});
+
+it.each([["Odpowiedz", "REPLY"], ["Odpowiedz wszystkim", "REPLY_ALL"], ["Przekaż", "FORWARD"]])(
+    "wysyłka w A i starsza karta w B — %s", async (action, kind) => {
+    const delivery = { id: 84, attempt: 1, mailboxId: 5, state: "SENT", copyState: "OK" };
+    vi.spyOn(api, "fetchThread").mockResolvedValue([
+        { ...mail, id: message.id, date, to: mail.from, body: "Tekst",
+            locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }, { mailboxId: 6, direction: "IN", folder: "Inbox" }] },
+        { ...mail, id: 55, subject: "Starsza karta", date, to: mail.from, body: "Wcześniej",
+            locations: [{ mailboxId: 6, direction: "IN", folder: "Inbox" }] },
+    ]);
+    const create = vi.spyOn(dispatchApi, "create").mockRejectedValue(Object.assign(new Error("Brak kopii w Wysłanych. Odśwież widok."), { status: 409 }));
+    showRows([{ ...message, mail: { ...mail, mailboxId: 6 }, delivery }], "ALL",
+        { ...delivery, incomingMailId: message.id }, [5, 6].map(id => ({ id, canDispatch: true })));
+    fireEvent.click(await screen.findByText("Mail"));
+    if (kind !== "FORWARD") {
+        fireEvent.click(await screen.findByRole("button", { name: action }));
+        expect(await screen.findByText(/Odśwież widok/)).toBeVisible();
+        expect(create).toHaveBeenCalledWith({ sourceMailId: message.id, mailboxId: 5, kind, expectedDirection: "OUT" });
+    }
+    const older = await screen.findByText("Starsza karta");
+    fireEvent.click(older);
+    const button = within(older.closest(".card") as HTMLElement).getByRole("button", { name: action });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(create).toHaveBeenLastCalledWith({ sourceMailId: 55, mailboxId: 6, kind });
+    await waitFor(() => expect(button).toBeEnabled());
 });
 
 it("filtry umowy i sprawy mają nazwy na polach wyboru", async () => {
