@@ -41,11 +41,13 @@ function addressList(items: Dispatch["to"]) {
 }
 
 function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message?: string) => void }) {
-    const { draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+    const { filesRevision, detached, discard, draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         pollError, resume, save, send, resolve, copy } = useDispatch(initial);
     const { refresh: refreshCount } = useMailAccess();
     useEffect(() => { refreshCount(); }, [draft.id, editable, conflict, refreshCount]);
     const [catalog, setCatalog] = useState<DispatchFiles>();
+    const [catalogRevision, setCatalogRevision] = useState(0);
+    const [checking, setChecking] = useState(true);
     const [filesError, setFilesError] = useState("");
     const [refresh, setRefresh] = useState(0);
     const [deleting, setDeleting] = useState(false);
@@ -66,16 +68,20 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
     useEffect(() => {
         if (!editable) return;
         let cancelled = false;
-        setCatalog(undefined);
+        setChecking(true);
         setFilesError("");
         dispatchApi.files(draft.id).then(result => {
             if (cancelled) return;
-            if (result.version > draft.version) setFilesError("Szkic zmienił się. Odśwież widok przed wyborem plików.");
-            else setCatalog(result);
+            if (result.version !== draft.version) setFilesError("Szkic zmienił się. Odśwież widok przed wyborem plików.");
+            else {
+                setCatalog(result);
+                setCatalogRevision(n => n + 1);
+            }
         })
-            .catch(e => { if (!cancelled) setFilesError(dispatchError(e)); });
+            .catch(e => { if (!cancelled) setFilesError(dispatchError(e)); })
+            .finally(() => { if (!cancelled) setChecking(false); });
         return () => { cancelled = true; };
-    }, [draft.id, draft.letterId, draft.regardingLetterId, draft.caseId, draft.contractId, editable, refresh]);
+    }, [draft.id, draft.letterId, draft.regardingLetterId, draft.caseId, draft.contractId, editable, refresh, filesRevision]);
 
     async function remove() {
         if (!window.confirm("Przenieść szkic do kosza? Możesz go przywrócić przez 30 dni.")) return;
@@ -126,7 +132,8 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
                     {Object.entries(snapshot).map(([field, value]) => <p key={field} className="tw-whitespace-pre-wrap">{value}</p>)}
                 </div>)}
             </details>
-            Skopiuj tekst przed opuszczeniem widoku.{" "}
+            <Button size="sm" variant="outline-danger" disabled={!!busy || dirty}
+                onClick={() => { if (window.confirm("Odrzucić wszystkie niezapisane kopie tekstu?")) discard(); }}>Odrzuć kopie</Button>{" "}
             {!dirty && <Button size="sm" disabled={!!busy || deleting} onClick={refreshState}>Odśwież widok</Button>}
         </Alert>}
         {draft.warnings.length > 0 && <Alert variant="warning" className="py-2">
@@ -139,7 +146,8 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
                     <div>Od: {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
                     <div>Do: {addressList(draft.to)}</div>
                     {!!draft.cc.length && <div>DW: {addressList(draft.cc)}</div>}
-                    {draft.letter && <div>Pismo {letterLabel(draft.letter)}</div>}
+                    {draft.regardingLetter && <div>Dotyczy pisma {letterLabel(draft.regardingLetter)}</div>}
+                    {draft.letter && <div>Pismo formalne {letterLabel(draft.letter)}</div>}
                     {draft.repliesToLetter && <div>Odpowiedź na pismo {draft.repliesToLetter.number}</div>}
                     <p className="tw-whitespace-pre-wrap tw-my-ps-16">{draft.bodyText}{draft.footer}</p>
                     <SentActions item={draft} />
@@ -178,9 +186,11 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
             <Col xs={12} lg={6}>
                 {editable && draft.kind === "NEW" && <DraftLinks draft={draft} disabled={disabled} save={save} />}
                 {filesError && <Alert variant="warning">{filesError}{" "}
-                    <Button size="sm" disabled={disabled || !!recovery} onClick={() => reload()}>Wczytaj szkic ponownie</Button>
+                    <Button size="sm" disabled={!!busy || deleting || (dirty && !conflict)} onClick={refreshState}>Wczytaj szkic ponownie</Button>
                 </Alert>}
-                <DispatchAttachments draft={draft} catalog={catalog} disabled={disabled}
+                {!!detached.length && <Alert variant="warning">Odłączono pliki po zmianie powiązań — {detached.join(", ")}</Alert>}
+                <DispatchAttachments key={JSON.stringify([draft.id, draft.version, draft.attachments, catalogRevision])}
+                    draft={draft} catalog={catalog} disabled={disabled || checking || !!filesError}
                     reload={() => setRefresh(n => n + 1)} select={selection => save({ selection })} />
                 {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="mt-2" disabled={disabled}
                     checked={draft.pdfOlderToken === draft.pdfOlderAck} label="Chcę wysłać ten PDF mimo późniejszych zmian dokumentu."
@@ -188,12 +198,12 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
             </Col>
         </Row>
         {editable && <div className="border-top mt-3 pt-3 d-flex align-items-center gap-3 flex-wrap">
-            <Button disabled={!canSend || deleting || hasChangedFiles(draft, catalog)} onClick={() => void send()}>Wyślij</Button>
+            <Button disabled={!canSend || deleting || !catalog || checking || !!filesError || hasChangedFiles(draft, catalog)} onClick={() => void send()}>Wyślij</Button>
             <span role="status">{busy === "save" ? "Zapisuję…" : dirty ? "Niezapisane zmiany" : savedAt && `Zapisano ${savedAt}`}</span>
             {dirty && error && <small className="text-danger">Nie zapisano zmian. Sprawdź komunikat u góry.</small>}
             {!draft.to.length && <small>Wpisz adres w polu Do.</small>}
             {!draft.subject.trim() && <small>Wpisz temat.</small>}
-            <Button variant="outline-danger" size="sm" className="ms-auto" disabled={disabled} onClick={remove}>Usuń szkic</Button>
+            <Button variant="outline-danger" size="sm" className="ms-auto" disabled={disabled || !!recovery} onClick={remove}>Usuń szkic</Button>
         </div>}
     </>;
 }

@@ -12,8 +12,7 @@ const previewable = (p: Pin) => isPreviewable(p.kind === "DRIVE" ? p.mimeType : 
 const size = (n: number) => (n / 1048576).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " MiB";
 
 export function fileChanged(pin: Pin, current?: Pin) {
-    return pin.kind === "DRIVE" && current?.kind === "DRIVE" &&
-        (current.version !== pin.version || current.md5Checksum !== pin.md5Checksum);
+    return pin.kind === "DRIVE" && (current?.kind !== "DRIVE" || current.version !== pin.version || current.md5Checksum !== pin.md5Checksum);
 }
 
 export function hasChangedFiles(draft: Dispatch, catalog?: DispatchFiles) {
@@ -28,6 +27,18 @@ export function DispatchAttachments({ draft, catalog, disabled, select, reload }
     const editable = draft.state === "DRAFT";
     const pins = draft.attachments;
     const selection = pins.map(p => ({ key: pinKey(p) }));
+    const [choices, setChoices] = useState<Record<string, "refresh" | "remove">>({});
+    const changedKeys = pins.filter(pin => fileChanged(pin, catalog?.files.find(file => file.key === pinKey(pin)))).map(pinKey);
+    function decide(key: string, choice: "refresh" | "remove") {
+        const next = { ...choices, [key]: choice };
+        setChoices(next);
+        if (changedKeys.some(id => !next[id])) return;
+        select(selection.filter(item => next[item.key] !== "remove").map(item => {
+            const file = catalog?.files.find(f => f.key === item.key);
+            return next[item.key] === "refresh" && file?.kind === "DRIVE"
+                ? { ...item, version: file.version, refresh: true } : item;
+        }));
+    }
     const remaining = catalog?.files.filter(file => !selection.some(p => p.key === file.key));
     const percent = draft.estimatedSize / 52428800 * 100;
     const active = pins.find(p => pinKey(p) === preview?.key);
@@ -45,34 +56,36 @@ export function DispatchAttachments({ draft, catalog, disabled, select, reload }
         {percent >= 100 && <Alert className="mt-2" variant="warning">Wiadomość może przekraczać limit. PS sprawdzi rozmiar przy wysyłce.</Alert>}
         {pins.map((pin, index) => {
             const key = pinKey(pin);
+            const description = "pin-" + index;
             const current = catalog?.files.find(file => file.key === key);
-            const changed = current?.kind === "DRIVE" && fileChanged(pin, current);
+            const changed = !!catalog && fileChanged(pin, current);
             return <div key={key} className="py-2 border-bottom">
-                <strong>{filename(pin)}</strong> <small className="text-muted">{source(pin)} · {size(pin.size)}</small>
+                <span id={description}><strong>{filename(pin)}</strong> <small className="text-muted">{source(pin)} · {size(pin.size)}</small></span>
                 <div className="d-flex gap-2 flex-wrap mt-1">
                     {previewable(pin) && <Button size="sm" variant="outline-primary"
-                        onClick={() => setPreview({ key, url: attachmentPath(draft, index, "preview") })}>Podgląd</Button>}
-                    <Button size="sm" variant="outline-secondary" onClick={() => void download(pin, index)}>Pobierz</Button>
-                    {editable && <Button size="sm" variant="outline-danger" disabled={disabled}
-                        onClick={() => select(selection.filter(item => item.key !== key))}>Odłącz</Button>}
+                        aria-describedby={description} onClick={() => setPreview({ key, url: attachmentPath(draft, index, "preview") })}>Podgląd</Button>}
+                    <Button size="sm" variant="outline-secondary" aria-describedby={description} onClick={() => void download(pin, index)}>Pobierz</Button>
+                    {editable && <Button size="sm" variant="outline-danger" aria-describedby={description}
+                        disabled={disabled || (!changed && changedKeys.length > 0)}
+                        onClick={() => decide(key, "remove")}>Odłącz</Button>}
                 </div>
                 {editable && changed && <Alert variant="warning" className="mt-1 mb-0">
-                    Plik na Dysku zmienił się po dołączeniu.{" "}
-                    <Button size="sm" disabled={disabled} onClick={() => {
-                        setPreview(undefined);
-                        select(selection.map(item => item.key === key ? { key, version: current.version, refresh: true } : item));
-                    }}>Użyj nowej wersji</Button>
+                    {current ? "Plik na Dysku zmienił się po dołączeniu." : "Brak pliku w tym folderze. Odłącz go lub odśwież listę."}{" "}
+                    {changedKeys.length > 1 && <span role="status">{choices[key]
+                        ? choices[key] === "remove" ? "Wybrano odłączenie. " : "Wybrano nową wersję. "
+                        : "Wybierz dla każdego pliku. Ostatni wybór zapisze wszystkie zmiany. "}</span>}
+                    {current && <Button size="sm" aria-describedby={description} disabled={disabled} onClick={() => decide(key, "refresh")}>Użyj nowej wersji</Button>}
                 </Alert>}
             </div>;
         })}
         {editable && <div className="my-2">
             <Button size="sm" variant="link" className="px-0" disabled={disabled} onClick={reload}>Odśwież listę plików</Button>
-            {remaining?.map(file => <div key={file.key} className="mb-1">
-                <Button size="sm" variant="outline-primary" disabled={disabled} className="me-2"
+            {remaining?.map((file, index) => <div key={file.key} className="mb-1">
+                <Button size="sm" variant="outline-primary" disabled={disabled || !!changedKeys.length} aria-describedby={"available-" + index} className="me-2"
                     onClick={() => select([...selection, { key: file.key, version: file.kind === "DRIVE" ? file.version : undefined }])}>
                     Dołącz
                 </Button>
-                {filename(file)} <small>({source(file)}, {size(file.size)})</small>
+                <span id={"available-" + index}>{filename(file)} <small>({source(file)}, {size(file.size)})</small></span>
             </div>)}
             {catalog?.hint && <small className="d-block mt-1 text-muted">{catalog?.hint}</small>}
         </div>}

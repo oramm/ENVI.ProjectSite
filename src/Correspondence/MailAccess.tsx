@@ -4,11 +4,11 @@ import { fetchAccess, mailRoles } from "./feed";
 
 type Access = "loading" | "error" | "denied" | number;
 const MailAccess = createContext<{
-    access: Access; draftCount?: number;
+    revision: number; access: Access; draftCount?: number;
     refresh: () => void;
     beginRead: () => { report: (count?: number, total?: number) => void; stale: () => boolean };
     refreshFailed: boolean;
-}>({ access: "denied", refresh: () => {}, beginRead: () => ({ report: () => {}, stale: () => false }), refreshFailed: false });
+}>({ revision: 0, access: "denied", refresh: () => {}, beginRead: () => ({ report: () => {}, stale: () => false }), refreshFailed: false });
 
 export const useMailAccess = () => useContext(MailAccess);
 
@@ -43,7 +43,6 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
                 accepted.current = started;
                 setDraftCount(total);
                 setAccess(count ?? "denied");
-                setRefreshFailed(false);
             },
         };
     }, []);
@@ -55,7 +54,10 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
         const started = generation.current;
         setAccess(previous => previous === "error" ? "loading" : previous);
         fetchAccess(controller.signal).then(page => {
-            if (!controller.signal.aborted) report(page.myDraftCount, page.draftCount);
+            if (!controller.signal.aborted) {
+                setRefreshFailed(false);
+                report(page.myDraftCount, page.draftCount);
+            }
         }).catch(error => {
             if (controller.signal.aborted || stale()) return;
             accepted.current = started;
@@ -66,7 +68,7 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
         return () => controller.abort();
     }, [allowed, revision, beginRead]);
 
-    return <MailAccess.Provider value={{ draftCount, access: allowed ? access : "denied", refresh, beginRead, refreshFailed }}>
+    return <MailAccess.Provider value={{ revision, draftCount, access: allowed ? access : "denied", refresh, beginRead, refreshFailed }}>
         {children}
     </MailAccess.Provider>;
 }

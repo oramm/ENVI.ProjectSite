@@ -11,6 +11,9 @@ export type FeedFilter = Exclude<keyof typeof filters, "LETTERS">;
 export type Criteria = { filter: FeedFilter; searchText?: string; projectOurId?: string; contractId?: number; caseId?: number };
 type Mail = { regardingLetterNumber?: string | null; regardingLetterId?: number | null; subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
 export type DispatchInfo = Pick<DispatchSummary, "state" | "copyState" | "mailboxId" | "letterId" | "subject"> & {
+    fromAddress?: string; caseName?: string | null; caseNumber?: number | string | null;
+    contractNumber?: string | null; contractName?: string | null;
+    letterDescription?: string | null; regardingLetterDescription?: string | null;
     author?: string | null; editor?: string | null; createdBy?: number; updatedBy?: number; isByAgent?: number;
     to?: { address: string }[]; cc?: { address: string }[]; version?: number;
     caseId?: number | null; regardingLetterId?: number | null; regardingLetterNumber?: string | null; letterNumber?: string | null;

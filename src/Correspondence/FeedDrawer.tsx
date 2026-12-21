@@ -44,7 +44,8 @@ function DispatchDetails({ id, inThread, boxes, expected, copyId, proofOnly }: {
             {time && <><dt>{item.state === "SENT" ? "Wysłano" : "Próba"}</dt><dd><time dateTime={time}>{formatTime(time)}</time></dd></>}
         </dl>
         <DeliveryProof item={item} />
-        {item.letter && <div>Pismo {item.letter.number} · {item.letter.description}</div>}
+        {item.regardingLetter && <div>Dotyczy pisma {item.regardingLetter.number} {item.regardingLetter.description}</div>}
+        {item.letter && <div>Pismo formalne {item.letter.number} · {item.letter.description}</div>}
         {item.repliesToLetter && <div>Odpowiedź na pismo {item.repliesToLetter.number}</div>}
         {boxes && <SentActions item={item} allowed={boxes.some(box => box.id === item.mailboxId && box.canDispatch)} />}
         {(!sameCopy || !inThread || item.state === "DRAFT" || item.state === "SENDING") && <p className="delivery-body tw-whitespace-pre-wrap">{item.bodyText}{item.footer}</p>}
@@ -58,16 +59,18 @@ function LetterDetails({ row, threadBody }: { row: LetterRow; threadBody?: numbe
     // Przy SENDING serwer może zestawić nową próbę ze starszą kopertą.
     const inThread = threadBody !== undefined && threadBody === row.envelope?.id && delivery?.state !== "SENDING"
         ? delivery?.id : undefined;
+    const { revision, refresh } = useMailAccess();
+    const initialRevision = React.useRef(revision);
     const [detail, setDetail] = useState<LetterRow>(row);
     const [opened, setOpened] = useState<number>();
     useEffect(() => {
-        if (row.drafts) return;
+        if (row.drafts && initialRevision.current === revision) return;
         const controller = new AbortController();
         fetchLetter(row.id, controller.signal).then(result => {
             if (!controller.signal.aborted && result.id === row.id) setDetail(result);
         }).catch(e => { if (!controller.signal.aborted) setError(dispatchError(e)); });
         return () => controller.abort();
-    }, [row]);
+    }, [row, revision]);
     const [ids, setIds] = useState<number[]>();
     const [error, setError] = useState("");
     useEffect(() => {
@@ -95,7 +98,7 @@ function LetterDetails({ row, threadBody }: { row: LetterRow; threadBody?: numbe
                     onClick={() => setOpened(opened === mail.id ? undefined : mail.id)}>{mail.subject || "(bez tematu)"}</button>
                 {" · "}{formatTime(mail.date)}
                 {opened === mail.id && <MessageView messageId={mail.id} viewedMailboxId={mail.mailboxId}
-                    appearance="ps" onChanged={() => setOpened(undefined)} />}
+                    appearance="ps" onChanged={() => { setOpened(id => id === mail.id ? undefined : id); refresh(); }} />}
             </div>)}
         </>}
         <h3 className="tw-text-base tw-mt-ps-16">Wysyłki formalne</h3>
@@ -122,7 +125,7 @@ export function FeedDrawer({ row, boxes, needsAction, close, onChanged }: {
         </Offcanvas.Header>
         <Offcanvas.Body>
             {refreshFailed && <p role="alert">Nie udało się odświeżyć licznika szkiców. <button className={psButtonClass("outline-primary")} onClick={refresh}>Ponów</button></p>}
-            {row.kind !== "mail" && !delivery?.sentAt && <p>{delivery?.state === "SENDING" && "Przejęto do wysyłki · "}{formatTime(row.date, row.kind === "letter" && !mail && !delivery)}</p>}
+            {row.kind !== "mail" && !(row.kind === "dispatch" && row.dispatch.deletedAt) && !delivery?.sentAt && <p>{delivery?.state === "SENDING" && "Przejęto do wysyłki · "}{formatTime(row.date, row.kind === "letter" && !mail && !delivery)}</p>}
             {row.kind === "letter" && <LetterDetails row={row} threadBody={threadBody} />}
             {row.kind === "dispatch" && row.dispatch.deletedAt && <RestoreDraft id={row.id} item={row.dispatch} onChanged={onChanged} />}
             {row.kind === "dispatch" && !row.dispatch.deletedAt && delivery && <DispatchDetails id={delivery.id} boxes={boxes} expected={delivery} />}

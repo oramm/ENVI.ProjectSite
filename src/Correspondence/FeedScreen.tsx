@@ -62,7 +62,7 @@ function Summary({ row }: { row: FeedRow }) {
                 {dispatch && dispatch.state !== "DRAFT" && dispatch.author}
             </div>
             {dispatch?.state === "DRAFT" && <DraftSummary item={dispatch} />}
-            {mail?.regardingLetterId && <div>Mail roboczy · Dotyczy pisma {mail.regardingLetterNumber ?? mail.regardingLetterId}</div>}
+            {mail?.regardingLetterId && <div>Mail roboczy · Dotyczy pisma {mail.regardingLetterNumber || "bez numeru"}</div>}
             {row.kind === "mail" && row.hiddenAt && <div>{row.hiddenByName && <>Ukrył(a): {row.hiddenByName}, </>}{formatTime(row.hiddenAt)}</div>}
             {!letter?.draftCount && letter?.draft && <span className={psStatusBase + " " + psTone.draft}>Szkic · {letter.draft.author} · {formatTime(letter.draft.date)}</span>}
         </div>
@@ -72,7 +72,7 @@ function Summary({ row }: { row: FeedRow }) {
             {dispatch?.deletedAt ? <span>Usunięto</span> : delivery ? <DeliveryBadges delivery={delivery} />
                 : !letter && mail && <span className={psStatusBase + " " + psTone[tone]}>{mail.direction === "IN" ? "Odebrano" : "Wychodząca"}</span>}
         </div>
-        <time dateTime={timestamp?.startsWith("0001-01-01") ? undefined : timestamp}>{formatTime(timestamp, !!letter && !mail && !delivery)}</time>
+        {!dispatch?.deletedAt && <time dateTime={timestamp?.startsWith("0001-01-01") ? undefined : timestamp}>{formatTime(timestamp, !!letter && !mail && !delivery)}</time>}
     </div>;
 }
 
@@ -104,7 +104,7 @@ export function FeedScreen({ register = false }: { register?: boolean }) {
 }
 
 function Feed({ filter }: { filter: FeedFilter }) {
-    const { beginRead, refreshFailed, refresh: retryAccess } = useMailAccess();
+    const { revision, beginRead, refreshFailed, refresh: retryAccess } = useMailAccess();
     const repository = useMemo(() => new RepositoryReact<FeedRow>({ name: "correspondenceFeed_temp",
         actionRoutes: { getRoute: "correspondenceFeed", editRoute: "", addNewRoute: "", deleteRoute: "" } }), []);
     const form = useForm();
@@ -142,6 +142,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
     const [statusError, setStatusError] = useState("");
     const [refresh, setRefresh] = useState(0);
     const reload = () => { setCursor(undefined); setRefresh(n => n + 1); };
+    const previousRevision = useRef(revision);
     const previousFilter = useRef(filter);
     const previousCriteria = useRef(criteria);
     useEffect(() => {
@@ -154,6 +155,10 @@ function Feed({ filter }: { filter: FeedFilter }) {
         return () => { current = false; };
     }, [statusRevision]);
     useEffect(() => {
+        if (previousRevision.current !== revision) {
+            previousRevision.current = revision;
+            if (cursor) { setCursor(undefined); return; }
+        }
         if (previousFilter.current !== filter || previousCriteria.current !== criteria) {
             loadedPages.current = 1;
             previousFilter.current = filter;
@@ -202,7 +207,7 @@ function Feed({ filter }: { filter: FeedFilter }) {
         })
             .finally(() => { if (!signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [filter, criteria, cursor, refresh, beginRead]);
+    }, [filter, criteria, cursor, refresh, beginRead, revision]);
 
     async function synchronize() {
         setSyncing(true);

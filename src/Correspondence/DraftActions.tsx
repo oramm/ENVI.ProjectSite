@@ -10,14 +10,16 @@ import { useMailAccess } from "./MailAccess";
 export function DraftSummary({ item }: { item: DispatchInfo }) {
     const { deletedAt, letterId, regardingLetterId } = item;
     return <div className="tw-text-ps-text-secondary tw-break-words">
-        <div>Autor: {item.author || item.createdBy || "—"}{item.isByAgent ? " · Przygotował agent" : ""}
-            {(item.editor || item.updatedBy) && <> · Edycja: {item.editor || item.updatedBy}</>}</div>
+        {item.fromAddress && <div>Od: {item.fromAddress}</div>}
+        <div>Autor: {item.author || "—"}{item.isByAgent ? " · Przygotował agent" : ""}
+            {(item.editor || item.updatedBy) && <> · Edycja: {item.editor || "—"}</>}</div>
         <div>Do: {item.to?.map(a => a.address).join(", ") || "Brak adresatów"}
             {!!item.cc?.length && <> · DW: {item.cc.map(a => a.address).join(", ")}</>}</div>
-        <div>{[letterId && "Pismo formalne " + (item.letterNumber ?? letterId),
-            regardingLetterId && "Dotyczy pisma " + (item.regardingLetterNumber ?? regardingLetterId),
-            item.caseId && "Sprawa " + item.caseId].filter(Boolean).join(" · ")}</div>
-        {deletedAt && <div>Usunął(a): {item.deletedByName || item.deletedBy || "—"} · {formatTime(deletedAt)}
+        <div>{[letterId && "Pismo formalne " + (item.letterNumber || item.letterDescription || "bez numeru"),
+            regardingLetterId && "Dotyczy pisma " + (item.regardingLetterNumber || item.regardingLetterDescription || "bez numeru"),
+            (item.contractNumber || item.contractName) && "Kontrakt " + [item.contractNumber, item.contractName].filter(Boolean).join(" — "),
+            item.caseId && "Sprawa " + ([item.caseNumber, item.caseName].filter(Boolean).join(" — ") || "bez nazwy")].filter(Boolean).join(" · ")}</div>
+        {deletedAt && <div>Usunął(a): {item.deletedByName || "—"} · {formatTime(deletedAt)}
             {" · "}Przywróć do {formatTime(new Date(Date.parse(deletedAt) + 30 * 86400000).toISOString())}</div>}
     </div>;
 }

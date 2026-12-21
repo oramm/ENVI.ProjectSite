@@ -245,7 +245,8 @@ function MessageCard({ message, single, open: initiallyOpen, letters, cases, vie
                         </Alert>}
                     {match?.level === "CONFLICT" && <Alert variant="warning" className="mt-2 mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
                     <div className="my-2">
-                        Pisma: {message._letters?.length ? message._letters.map(letter => <Badge key={letter.id} bg="secondary" className="me-1">
+                        {message._regardingLetter && <div>Dotyczy pisma {message._regardingLetter.number || "bez numeru"}</div>}
+                        Pismo formalne: {message._letters?.length ? message._letters.map(letter => <Badge key={letter.id} bg="secondary" className="me-1">
                             {letter.number} <button type="button" className="border-0 bg-transparent text-reset" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
                                 onClick={() => void run(() => setMessageLetter(message.id, letter.id, true))}>×</button>
                         </Badge>) : <span className="text-muted">brak</span>}

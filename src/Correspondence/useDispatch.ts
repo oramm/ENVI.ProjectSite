@@ -1,11 +1,25 @@
-import { useEffect, useState } from "react";
+import { UNSAFE_NavigationContext } from "react-router-dom";
+import { useContext, useEffect, useLayoutEffect, useState } from "react";
 import { Dispatch, dispatchApi, dispatchError, DraftChanges, Resolution, TextChanges } from "./dispatchApi";
+
+// Bufor żyje tylko w pamięci bieżącego routera, także po Wstecz i zmianie trasy.
+const buffers = new WeakMap<object, Map<number, TextChanges[]>>();
 
 export function useDispatch(initial: Dispatch) {
     const [draft, setDraft] = useState(initial);
-    const [{ changes, recovery }, setText] = useState<{ changes: TextChanges; recovery?: TextChanges[] }>({ changes: {} });
+    const { navigator } = useContext(UNSAFE_NavigationContext);
+    const [buffersById] = useState(() => buffers.get(navigator) ?? new Map<number, TextChanges[]>());
+    const [filesRevision, refreshFiles] = useState(0);
+    const [detached, setDetached] = useState<string[]>([]);
+    const [{ changes, recovery }, setText] = useState<{ changes: TextChanges; recovery?: TextChanges[] }>({ changes: {}, recovery: buffersById.get(initial.id) });
+    useLayoutEffect(() => {
+        buffers.set(navigator, buffersById);
+        if (Object.keys(changes).length) buffersById.set(initial.id, [...(recovery ?? []), changes]);
+        else if (recovery) buffersById.set(initial.id, recovery);
+        else buffersById.delete(initial.id);
+    }, [navigator, buffersById, initial.id, changes, recovery]);
     function preserveChanges() {
-        setText(state => ({ changes: {}, recovery: [...(state.recovery ?? []), state.changes] }));
+        setText(state => Object.keys(state.changes).length ? { changes: {}, recovery: [...(state.recovery ?? []), state.changes] } : state);
     }
     function setChanges(update: (current: TextChanges) => TextChanges) {
         setText(state => ({ ...state, changes: update(state.changes) }));
@@ -22,8 +36,20 @@ export function useDispatch(initial: Dispatch) {
     useEffect(() => {
         if (!dirty && !recovery) return;
         function warn(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = ""; }
+        function guard(e: MouseEvent) {
+            const link = e.target instanceof Element && e.target.closest("a[href]");
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey || link.getAttribute("target") === "_blank") return;
+            if (!window.confirm("Masz niezapisany tekst. Opuścić edytor? Kopię znajdziesz po powrocie do tej wiadomości w tej karcie.")) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }
+        document.addEventListener("click", guard, true);
         window.addEventListener("beforeunload", warn);
-        return () => window.removeEventListener("beforeunload", warn);
+        return () => {
+            document.removeEventListener("click", guard, true);
+            window.removeEventListener("beforeunload", warn);
+        };
     }, [dirty, recovery]);
 
     function edit(delta: TextChanges) {
@@ -44,7 +70,7 @@ export function useDispatch(initial: Dispatch) {
             setConflict(status === 409 || status === 404 || !status || status >= 500);
             setError(dispatchError(e));
             if (status === 409) {
-                if (saving && dirty) preserveChanges();
+                if (saving) preserveChanges();
                 try {
                     const current = await dispatchApi.get(draft.id);
                     setDraft(current);
@@ -100,15 +126,23 @@ export function useDispatch(initial: Dispatch) {
         (!draft.pdfOlderToken || draft.pdfOlderToken === draft.pdfOlderAck) &&
         (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE" && (!p.source || p.source === "LETTER")));
     return {
+        filesRevision, detached, discard: () => setText({ changes: {} }),
         draft, changes, recovery, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         refreshState: () => !busy && (!dirty || conflict) && run(async () => {
             if (dirty) preserveChanges();
             const current = await dispatchApi.get(draft.id);
             setConflict(false);
+            refreshFiles(n => n + 1);
             return current;
         }),
         pollError, resume: () => setPollError(""),
-        save: (delta: DraftChanges) => !locked && editable && run(() => dispatchApi.save(draft, delta), true),
+        save: (delta: DraftChanges) => !locked && editable && run(async () => {
+            const result = await dispatchApi.save(draft, delta);
+            if (!delta.selection) setDetached(draft.attachments.flatMap(pin =>
+                pin.kind === "DRIVE" && !result.attachments.some(p => p.kind === "DRIVE" && p.gdFileId === pin.gdFileId)
+                    ? [pin.name] : []));
+            return result;
+        }, true),
         send: () => canSend && run(async () => ({ ...draft, ...await dispatchApi.send(draft), lastError: null })),
         resolve: (choice: Resolution) => !locked && run(() => dispatchApi.resolve(draft, choice)),
         copy: () => !locked && run(async () => ({ ...draft, ...await dispatchApi.copy(draft.id), copyError: null })),

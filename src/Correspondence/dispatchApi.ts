@@ -10,6 +10,13 @@ export interface DispatchSummary {
     sentAt?: string | null;
     kind: "LETTER" | "NEW" | ReplyKind;
     caseId?: number | null;
+    effectiveContractId?: number;
+    caseName?: string | null;
+    caseNumber?: number | string | null;
+    contractNumber?: string | null;
+    contractName?: string | null;
+    fromAddress?: string;
+    letter?: LetterSummary | null;
     contractId?: number | null;
     regardingLetterId?: number | null;
     regardingLetter?: LetterSummary | null;

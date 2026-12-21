@@ -69,7 +69,7 @@ it.each(["error", "denied", "zero"])("dostęp %s po opóźnieniu na trasie i w r
         return Response.json({ rows: [], nextCursor: null, myDraftCount: mode === "zero" ? 0 : undefined });
     }));
     sessionStorage.setItem("filtersableTableSnapshot_contractsLetters", JSON.stringify({ criteria: {}, storedObjects: [{
-        ...letter.letter, id: 1201, _project: { ourId: "PR" }, _cases: [{ id: 1, name: "Sprawa" }],
+        ...letter.letter, draftCount: 2, id: 1201, _project: { ourId: "PR" }, _cases: [{ id: 1, name: "Sprawa" }],
     }] }));
     const app = (register: boolean) => <MemoryRouter initialEntries={["/correspondence"]}><MailAccessProvider>
         <LettersMenu /><FeedScreen register={register} />
@@ -92,6 +92,7 @@ it.each(["error", "denied", "zero"])("dostęp %s po opóźnieniu na trasie i w r
     view.rerender(app(true));
     expect(screen.getByText("Rejestruj wychodzące")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Wybierz wiersz 1201" }));
+    expect(!!screen.queryByText("Szkice (2)")).toBe(mode === "zero");
     for (const label of ["Maile", "Szkice", "Wymagające reakcji", "Poczta pisma"]) {
         expect(!!screen.queryByText(label)).toBe(mode === "zero");
     }
@@ -254,7 +255,7 @@ function renderMail(options: { page?: Promise<void>; save?: Promise<void>; draft
         if (url.endsWith("/letter")) { await options.save; return Response.json({}); }
         if (url.includes("/correspondenceMessages/1201?")) return Response.json([{ ...mail, from, date, id: 1201,
             locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }],
-            replyFrom: { mailboxId: 5, address: "a@test.pl" }, body: "Pierwsza treść", _letters: [{ id: 7, number: "P7" }],
+            replyFrom: { mailboxId: 5, address: "a@test.pl" }, body: "Pierwsza treść", _regardingLetter: { id: 4, number: "R-4" }, _letters: [{ id: 7, number: "P7" }],
             attachments: ["a", "b"].map(part => ({ filename: part, part, size: 12, contentType: "text/plain" })) }]);
         if (url.endsWith("/mailDispatches/8")) return Response.json({ id: 8, attempt: 1, incomingMailId: 1201, state: "SENT", bodyText: "Pierwsza treść", to: [], cc: [] });
         return Response.json([]);
@@ -749,4 +750,62 @@ it("po przywróceniu pobiera kosz ponownie i zamyka szczegóły", async () => {
     fireEvent.click(await screen.findByText("Przywróć"));
     await waitFor(() => expect(screen.queryByText("Projekt uwag")).toBeNull());
     expect(fetch.mock.calls.filter(([url]) => url.endsWith("/correspondenceFeed"))).toHaveLength(2);
+});
+
+it("P2.3 opóźniona odpowiedź unieważnia nawet rozpoczętą listę szkiców", async () => {
+    const pending = deferred(), old = deferred();
+    renderMail({ draft: pending.promise });
+    fireEvent.click(await screen.findByText("Mail"));
+    fireEvent.click(await screen.findByText("Odpowiedz"));
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    const feed = await import("./feed");
+    const read = vi.spyOn(feed, "fetchFeed").mockImplementationOnce(async () => {
+        await old.promise;
+        return { rows: [], myDraftCount: 0, nextCursor: null };
+    }).mockResolvedValue({ rows: [draftRow] as any, myDraftCount: 1, draftCount: 1, nextCursor: null });
+    fireEvent.click(screen.getByText("Szkice"));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    await act(async () => pending.finish());
+    await act(async () => old.finish());
+    expect(await screen.findByText("Projekt uwag")).toBeVisible();
+});
+
+it("P2.5 i P3.2 Kosz pokazuje opis i tylko jeden czas usunięcia na widok", async () => {
+    showRows([{ ...draftRow, dispatch: { ...working, deletedAt: date, deletedByName: "Jan",
+        caseNumber: 8, caseName: "Odbiór", contractNumber: "U-3", contractName: "Budowa",
+        fromAddress: "projekt@example.org", regardingLetterNumber: null, regardingLetterDescription: "Wniosek" } }], "TRASH");
+    fireEvent.click(await screen.findByText("Projekt uwag"));
+    await screen.findByText("Przywróć");
+    expect(screen.getAllByText(/Od: projekt@example.org/)).toHaveLength(2);
+    expect(screen.getAllByText(/Dotyczy pisma Wniosek.*U-3.*Budowa.*8.*Odbiór/)).toHaveLength(2);
+    expect(screen.getAllByText(/14:05/)).toHaveLength(2);
+});
+
+it("P2.6 wątek odróżnia robocze i formalne powiązanie", async () => {
+    renderMail();
+    fireEvent.click(await screen.findByText("Mail"));
+    expect(await screen.findByText("Dotyczy pisma R-4")).toBeVisible();
+    expect(screen.getByText(/Pismo formalne:/)).toHaveTextContent("P7");
+});
+
+it("P2.7 ukrycie starszej karty odświeża pismo i listę", async () => {
+    const feed = await import("./feed");
+    const read = vi.spyOn(feed, "fetchFeed");
+    const detail = vi.spyOn(feed, "fetchLetter").mockResolvedValue({ ...letter, kind: "letter", envelope: undefined,
+        regardingMails: [{ ...mail, direction: "IN", id: 81, snippet: "", date }] });
+    vi.spyOn(api, "fetchThread").mockResolvedValue([81, 55].map(id => ({ ...mail, id, date, subject: "Karta " + id,
+        locations: [{ mailboxId: 5, direction: "IN" as const, folder: "Inbox" }], to: mail.from, canHide: id === 55, body: "Tekst" })));
+    showRows([{ ...letter, envelope: undefined }], "ALL");
+    fireEvent.click(await screen.findByText("Protokół"));
+    fireEvent.click(await screen.findByText("Termin wizji"));
+    fireEvent.click(await screen.findByText("Karta 55"));
+    fireEvent.click(screen.getByText("Ukryj"));
+    await waitFor(() => expect(detail).toHaveBeenCalledTimes(2));
+    expect(read).toHaveBeenCalledTimes(2);
+});
+
+it("P3.2 Kosz nie powtarza daty w niepodpisanym polu", async () => {
+    showRows([{ ...draftRow, dispatch: { ...working, deletedAt: date, deletedByName: "Jan" } }], "TRASH");
+    await screen.findByText(/Usunął.*Jan.*Przywróć do/);
+    expect(screen.getAllByText(/14:05/)).toHaveLength(1);
 });

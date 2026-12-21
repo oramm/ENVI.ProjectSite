@@ -441,6 +441,7 @@ export interface GenericDocument extends RepositoryDataItem {
 }
 
 export interface Letter extends GenericDocument {
+    draftCount?: number;
     number?: string | number;
     registrationDate?: string;
     _editor: PersonData;
@@ -1342,6 +1343,7 @@ export interface MailMessageData extends RepositoryDataItem {
     messagesInThread?: number;
     hasAttachments?: boolean;
     _mailbox?: MailMessageMailbox;
+    _regardingLetter?: { id: number; number?: string | number | null };
     _letters?: { id: number; number: string | number }[];
     /** `fromLetter`: sprawa wynika z powiązanego pisma - odpina się ją w piśmie, nie w mailu. */
     _case?: { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string; fromLetter?: boolean } | null;

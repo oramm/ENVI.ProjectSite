@@ -35,6 +35,16 @@ describe("MessageView", () => {
         });
     beforeEach(() => { vi.clearAllMocks(); vi.spyOn(RepositoryReact, "request").mockResolvedValue([]); });
 
+    it("409 potwierdzenia kopii PS wyświetla powód i nie ponawia akcji", async () => {
+        mocks.fetchThread.mockResolvedValue([{ ...base, _sentMatch: { level: "HIGH", letterId: 9, mailboxId: 3, locationId: 31 } }]);
+        const reason = "Ta wiadomość wyszła z PS. Status pisma zmienia tylko wysyłka pisma z PS, nie mail roboczy.";
+        mocks.confirmSent.mockRejectedValueOnce(Object.assign(Error(reason), { status: 409 }));
+        render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);
+        (await screen.findByText("Potwierdź")).click();
+        expect(await screen.findByText(reason)).toBeVisible();
+        expect(mocks.confirmSent).toHaveBeenCalledTimes(1);
+    });
+
     it("HTML maila w iframe z sandbox allow-popups, bez skryptów i bez same-origin, z CSP w srcDoc", async () => {
         mocks.fetchThread.mockResolvedValue([{ ...base, html: "<p onclick='x()'>Treść</p><script>alert(1)</script>" }]);
         render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);

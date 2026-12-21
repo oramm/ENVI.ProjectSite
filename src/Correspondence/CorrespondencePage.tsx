@@ -138,7 +138,8 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                                         {item._mailbox?.projectOurId ?? item._mailbox?.address}
                                         {item.hasAttachments && " · załącznik"}
                                         {!!item.messagesInThread && item.messagesInThread > 1 && ` · ${item.messagesInThread} wiadomości`}
-                                        {item._letters?.map(letter => ` · pismo ${letter.number}`)}
+                                        {item._regardingLetter && ` · Dotyczy pisma ${item._regardingLetter.number || "bez numeru"}`}
+                                        {item._letters?.map(letter => ` · Pismo formalne ${letter.number}`)}
                                         {item._case && " · sprawa"}
                                     </small>
                                 </div>,
@@ -181,7 +182,10 @@ function Drafts({ boxes, scope, refreshStatus }: { boxes?: MailboxSyncStatus[]; 
                 {visible.map(d => <Link key={d.id} to={dispatchPath(d.id)} state={{ scope }}
                     className="list-group-item list-group-item-action d-flex flex-wrap gap-2 justify-content-between">
                     <span><strong>{d.subject || "(bez tematu)"}</strong><br />
-                        <small>{boxes?.find(b => b.id === d.mailboxId)?.address}</small></span>
+                        <small>{d.fromAddress || boxes?.find(b => b.id === d.mailboxId)?.address}</small>
+                        {d.regardingLetter && <small className="d-block">Dotyczy pisma {d.regardingLetter.number || d.regardingLetter.description || "bez numeru"}</small>}
+                        {d.letter && <small className="d-block">Pismo formalne {d.letter.number || d.letter.description || "bez numeru"}</small>}
+                        <small className="d-block">{[d.contractNumber, d.contractName, d.caseNumber, d.caseName].filter(Boolean).join(" · ")}</small></span>
                     <span>Wysyłka: {stateLabel[d.state]}{d.state === "SENT" && " · brak potwierdzonej kopii"}</span>
                 </Link>)}
             </div>}

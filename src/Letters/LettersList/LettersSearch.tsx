@@ -70,6 +70,8 @@ export default function LettersSearch({ title, appearance }: { title: string; ap
                     context="contract"
                     renderStatus={(rowLetter) => <StatusCell appearance={appearance} letter={rowLetter as OurLetterContract | IncomingLetterContract} readOnly={readOnly} />}
                 />
+                {appearance === "ps" && typeof access === "number" && !!letter.draftCount &&
+                    <span className="badge text-bg-secondary">Szkice ({letter.draftCount})</span>}
                 {active && !readOnly && appearance === "ps" &&
                     <SendLetterButton dataObject={letter} layout="horizontal" appearance="ps" />}
                 {active && typeof access === "number" && appearance === "ps" && <LetterMail letter={letter} />}

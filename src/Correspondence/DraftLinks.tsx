@@ -6,7 +6,7 @@ import { Dispatch, dispatchApi, DispatchBox, DraftChanges } from "./dispatchApi"
 import { RecordPicker } from "./RecordPicker";
 
 type Option = { id: number; name?: string; _ourIdOrNumber_Name?: string; _typeFolderNumber_TypeName_Number_Name?: string };
-const label = (item: Option) => item._ourIdOrNumber_Name || item._typeFolderNumber_TypeName_Number_Name || item.name || String(item.id);
+const label = (item: Option) => item._ourIdOrNumber_Name || item._typeFolderNumber_TypeName_Number_Name || item.name || "Bez nazwy";
 const options = (route: string, scope: object) => RepositoryReact.request<Option[]>(route, "POST", { orConditions: [scope] });
 
 export function DraftLinks({ draft, disabled, save }: {
@@ -18,7 +18,7 @@ export function DraftLinks({ draft, disabled, save }: {
     const [letters, setLetters] = useState<LetterOption[]>([]);
     const [error, setError] = useState("");
     const [revision, retry] = useState(0);
-    const contractId = box?.contractId ?? draft.contractId;
+    const contractId = box?.contractId ?? draft.contractId ?? draft.effectiveContractId;
     useEffect(() => {
         let current = true;
         setError("");
@@ -49,7 +49,9 @@ export function DraftLinks({ draft, disabled, save }: {
     }, [contractId, revision]);
 
     function link(title: string, id: number, items: Option[], remove?: () => void) {
-        return <div>{title}: {label(items.find(i => i.id === id) ?? { id })}
+        const inherited = title === "Sprawa" ? [draft.caseNumber, draft.caseName] : [draft.contractNumber, draft.contractName];
+        const item = items.find(i => i.id === id);
+        return <div>{title}: {item ? label(item) : inherited.filter(Boolean).join(" — ") || "Bez nazwy"}
             {remove && <Button variant="link" size="sm" disabled={disabled} onClick={remove}>Odłącz {title === "Sprawa" ? "sprawę" : "kontrakt"}</Button>}
         </div>;
     }
@@ -63,10 +65,10 @@ export function DraftLinks({ draft, disabled, save }: {
         {draft.caseId ? link("Sprawa", draft.caseId, cases, () => save({ caseId: null })) :
             <RecordPicker options={cases} label={label} placeholder={contractId ? "Wybierz sprawę…" : "Sprawa po wyborze kontraktu"}
                 disabled={disabled || !contractId} onPick={item => save({ caseId: item.id })} />}
-        {draft.regardingLetterId ? <div>Dotyczy pisma {draft.regardingLetter?.number ?? draft.regardingLetterId} {draft.regardingLetter?.description}
+        {draft.regardingLetterId ? <div>Dotyczy pisma {draft.regardingLetter?.number || (draft.regardingLetter?.description ? "" : "bez numeru")} {draft.regardingLetter?.description}
             <Button variant="link" size="sm" disabled={disabled} onClick={() => save({ regardingLetterId: null })}>Odłącz pismo</Button>
         </div> : <RecordPicker options={letters} placeholder="Dotyczy pisma…" disabled={disabled}
-            label={l => [l.number, l.description].filter(Boolean).join(" · ") || String(l.id)}
+            label={l => [l.number, l.description].filter(Boolean).join(" · ") || "Bez numeru"}
             onPick={l => save({ regardingLetterId: l.id })} />}
         <small className="tw-text-ps-text-secondary">Mail roboczy nie zmienia statusu pisma. Zmiana powiązań odłącza pliki z poprzednich folderów.</small>
     </section>;
