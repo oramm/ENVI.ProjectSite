@@ -6,7 +6,7 @@ import { IncomingLetterAddNewModalButton, OurLetterAddNewModalButton } from "../
 import { formatDate } from "../Letters/LettersList/LetterRowContent";
 import MainSetup from "../React/MainSetupReact";
 import { psButtonClass } from "../View/psAppearance";
-import { fetchSyncStatus, MailboxSyncStatus, setMessageHidden, syncMailboxes } from "./correspondenceApi";
+import { fetchSyncStatus, formatSyncTime, MailboxSyncStatus, setMessageHidden, syncLabel, syncMailboxes } from "./correspondenceApi";
 import CorrespondencePage from "./CorrespondencePage";
 import { Dispatch, dispatchApi, dispatchError, ReplyKind } from "./dispatchApi";
 import { DispatchEditor, LeaveDraft } from "./DispatchEditor";
@@ -79,6 +79,23 @@ function Resizer({ width, setWidth }: { width: number; setWidth: (width: number)
             const step = { ArrowLeft: 2, ArrowRight: -2 }[event.key];
             if (step) { event.preventDefault(); apply(width + step); }
         }}><i /></div>;
+}
+
+/** Które skrzynki serwer pobiera sam i kiedy ostatnio. */
+function MailboxesMenu({ boxes, onOpen }: { boxes: MailboxSyncStatus[]; onOpen: () => void }) {
+    const auto = boxes.filter(box => box.autoSync);
+    const runs = auto.map(box => box.lastSuccessAt).filter((run): run is string => !!run).sort();
+    return <Dropdown align="end" onToggle={open => { if (open) onOpen(); }}>
+        <Dropdown.Toggle as="button" type="button" bsPrefix="feed-link feed-boxes">
+            Pobierane automatycznie: {auto.length} z {boxes.length}{runs.length > 0 && ` · ${formatSyncTime(new Date(runs[0]))}`}
+        </Dropdown.Toggle>
+        <Dropdown.Menu className="feed-menu" as="ul" aria-label="Pobieranie poczty">
+            {[...boxes].sort((a, b) => Number(!!b.autoSync) - Number(!!a.autoSync)).map(box => <li key={box.id}>
+                <b>{box.address}</b><div className="feed-muted">{syncLabel(box)}</div>
+                {box.error && <div className="feed-due">Błąd: {box.error}</div>}
+            </li>)}
+        </Dropdown.Menu>
+    </Dropdown>;
 }
 
 function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatchId?: number }) {
@@ -423,6 +440,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
                 <div className="feed-line">
                     <h1>Pisma</h1>
                     <span className="push" />
+                    {mail && !!boxes?.length && <MailboxesMenu boxes={boxes} onOpen={() => void readBoxes()} />}
                     {mail && <button type="button" className="feed-button" disabled={syncing} onClick={() => void synchronize()}>{syncing ? "Odświeżam…" : "Odśwież pocztę"}</button>}
                     {!readOnly && <Dropdown align="end">
                         <Dropdown.Toggle as="button" type="button" bsPrefix="feed-button primary" data-pomoc="letter-add">+ Dodaj</Dropdown.Toggle>

@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { dispatchApi, dispatchError, dispatchPath, DispatchSummary, stateLabel } from "./dispatchApi";
 import { MailMessageData } from "../../Typings/bussinesTypes";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
-import { CorrespondenceRepository, fetchSyncStatus, MailboxScope, MailboxSyncStatus, MailFolder, syncMailboxes } from "./correspondenceApi";
+import { CorrespondenceRepository, fetchSyncStatus, formatSyncTime, MailboxScope, MailboxSyncStatus, MailFolder, syncMailboxes } from "./correspondenceApi";
 import { makeCorrespondenceFilterBody } from "./CorrespondenceFilterBody";
 import { MessageView } from "./MessageView";
 
@@ -16,11 +16,6 @@ const FOLDERS: { key: MailFolder | "DRAFTS"; label: string }[] = [
     { key: "ATTENTION", label: "Wymagające reakcji" },
 ];
 
-/** Godzina, a gdy synchronizacja była innego dnia niż dziś - data i godzina. */
-export function formatSyncTime(date: Date, now = new Date()): string {
-    const time = date.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-    return date.toDateString() === now.toDateString() ? time : `${date.toLocaleDateString("pl-PL")} ${time}`;
-}
 const toNumber = (value: string | number | null | undefined) => (value !== null && value !== undefined && value !== "" && !Number.isNaN(Number(value)) ? Number(value) : undefined);
 
 /** Najstarsza zakończona synchronizacja z podanych skrzynek (null = którejś jeszcze nie doczytano do końca). */

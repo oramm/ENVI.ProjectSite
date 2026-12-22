@@ -978,3 +978,13 @@ it("„Odśwież pocztę” po błędzie stanu skrzynek przywraca odpowiadanie",
     await waitFor(() => expect(screen.queryByText(/Nie udało się odczytać stanu/)).toBeNull());
     expect((await menu("mail:1201")).names).toContain("Odpowiedz");
 });
+
+it("pokazuje, które skrzynki serwer pobiera sam, a które tylko na kliknięcie", async () => {
+    showRows([], { "/correspondence/status": () => ({ mailboxes: [
+        { id: 2, address: "reczna@example.org", autoSync: false, lastSuccessAt: null },
+        { id: 6, address: "sama@example.org", autoSync: true, lastSuccessAt: new Date(2026, 0, 5, 21, 7).toISOString(), error: "Logowanie odrzucone" }] }) });
+    fireEvent.click(await screen.findByText("Pobierane automatycznie: 1 z 2 · 5.01.2026 21:07"));
+    const items = within(screen.getByLabelText("Pobieranie poczty")).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("sama@example.orgPoczta pobierana automatycznie, ostatnio 5.01.2026 21:07Błąd: Logowanie odrzucone");
+    expect(items[1]).toHaveTextContent("reczna@example.orgPoczta pobierana tylko po kliknięciu „Odśwież pocztę”, jeszcze nie pobrana w całości");
+});

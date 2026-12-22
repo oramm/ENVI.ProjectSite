@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { fetchSyncStatus, MailboxSyncStatus, syncLabel } from "../Correspondence/correspondenceApi";
 import { useMailAccess } from "../Correspondence/MailAccess";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { RepositoryDataItem } from "../../Typings/bussinesTypes";
@@ -6,8 +7,9 @@ import ConfirmModal from "../View/Modals/ConfirmModal";
 import { ModalSaveCallback } from "../View/Modals/ModalsTypes";
 import { fetchMailboxes, mailboxAction, MailboxCreationResult, MailboxRecord } from "./mailboxesService";
 
-export function MailboxStatus({ initialMailbox, showInitialPassword = false }: {
+export function MailboxStatus({ initialMailbox, showInitialPassword = false, sync }: {
     initialMailbox: MailboxRecord;
+    sync?: MailboxSyncStatus;
     showInitialPassword?: boolean;
 }) {
     const { access } = useMailAccess();
@@ -65,6 +67,7 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false }: {
                 {mailbox.agentCopyStatus !== "SET" && <> <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={() => void act("agentCopy")}>Ponów kopię</Button></>}
             </div>}
+            {sync && <div>{syncLabel(sync)}{sync.error && <span className="text-danger">. Błąd: {sync.error}</span>}</div>}
             {mailbox.statusCode === "ACTIVE" && typeof access === "number" && <div><a href={`#/correspondence?mailboxId=${mailbox.id}`}>Korespondencja</a></div>}
             <div className="d-flex gap-2 flex-wrap mt-1">
                 {mailbox.statusCode === "PENDING" && <Button size="sm" variant="outline-primary" disabled={busy}
@@ -93,6 +96,15 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false }: {
 export function MailboxesSection({ projectId, contractId }: { projectId?: number; contractId?: number }) {
     const [mailboxes, setMailboxes] = useState<MailboxRecord[]>([]);
     const [error, setError] = useState("");
+    const [syncs, setSyncs] = useState<MailboxSyncStatus[]>([]);
+    const mail = typeof useMailAccess().access === "number";
+    useEffect(() => {
+        if (!mail) return;
+        let cancelled = false;
+        fetchSyncStatus().then(result => { if (!cancelled) setSyncs(result.mailboxes); })
+            .catch(() => { if (!cancelled) setError("Nie udało się odczytać, kiedy pobrano pocztę."); });
+        return () => { cancelled = true; };
+    }, [mail]);
     useEffect(() => {
         let cancelled = false;
         setMailboxes([]);
@@ -105,7 +117,8 @@ export function MailboxesSection({ projectId, contractId }: { projectId?: number
     }, [projectId, contractId]);
     return <section className="my-3" aria-label="Skrzynka e-mail">
         <strong>Skrzynka e-mail</strong>
-        {mailboxes.map(mailbox => <MailboxStatus key={`${projectId ?? contractId}-${mailbox.id}`} initialMailbox={mailbox} />)}
+        {mailboxes.map(mailbox => <MailboxStatus key={`${projectId ?? contractId}-${mailbox.id}`} initialMailbox={mailbox}
+            sync={syncs.find(sync => sync.id === mailbox.id)} />)}
         {error && <div className="text-warning">{error}</div>}
     </section>;
 }

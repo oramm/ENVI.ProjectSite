@@ -7,8 +7,21 @@ export type MailFolder = "INBOX" | "SENT" | "ATTENTION";
 
 export interface MailboxSyncStatus {
     id: number; address: string; projectOurId?: string; canDispatch?: boolean;
+    /** Skrzynka jest w harmonogramie serwera; pozostałe pobiera dopiero „Odśwież pocztę”. */
+    autoSync?: boolean;
     lastAttemptAt: string | null; lastSuccessAt: string | null; error?: string | null; busy?: boolean;
 }
+
+/** Godzina, a gdy synchronizacja była innego dnia niż dziś - data i godzina. */
+export function formatSyncTime(date: Date, now = new Date()): string {
+    const time = date.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    return date.toDateString() === now.toDateString() ? time : `${date.toLocaleDateString("pl-PL")} ${time}`;
+}
+
+/** Jedno zdanie o pobieraniu poczty: to samo przy skrzynce i na ekranie „Pisma”. */
+export const syncLabel = ({ autoSync, lastSuccessAt }: MailboxSyncStatus) =>
+    (autoSync ? "Poczta pobierana automatycznie" : "Poczta pobierana tylko po kliknięciu „Odśwież pocztę”")
+    + (lastSuccessAt ? `, ostatnio ${formatSyncTime(new Date(lastSuccessAt))}` : ", jeszcze nie pobrana w całości");
 
 export interface SyncResult {
     mailboxes: MailboxSyncStatus[];
