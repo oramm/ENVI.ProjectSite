@@ -15,7 +15,6 @@ import { MailAccessProvider } from "../../Correspondence/MailAccess";
 import { FeedScreen } from "../../Correspondence/FeedScreen";
 import { mailRoles } from "../../Correspondence/feed";
 
-import DispatchEditor from "../../Correspondence/DispatchEditor";
 import EnviPodpisPage from "../../Signing/EnviPodpisPage";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
 import GoogleButton from "../GoogleLoginButton";
@@ -225,11 +224,11 @@ function AppRoutes() {
                         o dostępie rozstrzyga bramka roli przy oknie docelowym, nie ta linia. */}
                     <Route path="/admin/systemUsers" element={<Navigate to="/admin/staffMembers" replace />} />
                     <Route path="/public/experience-update/:token" element={<PublicProfileSubmissionPage />} />
-                    <Route path="/letters" element={<FeedScreen register />} />
+                    <Route path="/letters" element={<FeedScreen />} />
                     {/* Poczta projektów: role zakresowe bez poczty (pracownik kontraktowy, klient) jej nie mają. */}
                     <Route element={<ProtectedRoute allowedRoles={mailRoles} />}>
                         <Route path="/correspondence" element={<FeedScreen />} />
-                        <Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} />
+                        <Route path="/correspondence/dispatch/:id" element={<FeedScreen />} />
                     </Route>
                     {/* Widoki kontraktowe - także dla ról zakresowych (pracownik kontraktowy, klient).
                         Backend zawęża im dane do przypisanych projektów, więc widzą te same ekrany, ale

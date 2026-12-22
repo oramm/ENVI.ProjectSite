@@ -60,6 +60,14 @@ describe("akcje wiersza — pismo (podpisujemy nasze)", () => {
         expect(screen.getByTitle(UPLOAD_TITLE)).toBeInTheDocument();
     });
 
+    it("w nowym wyglądzie oba przyciski mają rozmiar pozostałych akcji wiersza", () => {
+        render(<SignOurLetterPdfButton dataObject={letter(true)} layout="vertical" appearance="ps" />);
+        render(<UploadSignedLetterButton dataObject={letter(true)} layout="vertical" appearance="ps" />);
+
+        for (const title of [SIGN_TITLE, UPLOAD_TITLE])
+            expect(screen.getByRole("button", { name: title })).toHaveClass("tw-min-h-ps-compact", "tw-min-w-ps-compact");
+    });
+
     it("pismo przychodzące nie ma żadnego z tych przycisków", () => {
         const { container } = render(
             <>

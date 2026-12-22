@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { psButtonClass } from "../View/psAppearance";
 import { fetchSyncStatus } from "./correspondenceApi";
-import { Dispatch, dispatchApi, dispatchError, dispatchPath, ReplyKind } from "./dispatchApi";
+import { Dispatch, dispatchApi, dispatchError, ReplyKind } from "./dispatchApi";
 import { useMailAccess } from "./MailAccess";
+import { useOpenDispatch } from "./PanelFrame";
 
 export function SentActions({ item, allowed }: { item: Dispatch; allowed?: boolean }) {
     const [canSend, setCanSend] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const { refresh } = useMailAccess();
+    const openDispatch = useOpenDispatch();
     const active = useRef(false);
     const { incomingMailId, mailboxId, state } = item;
     useEffect(() => {
@@ -29,7 +31,7 @@ export function SentActions({ item, allowed }: { item: Dispatch; allowed?: boole
         setError("");
         try {
             const result = await dispatchApi.create({ sourceMailId: incomingMailId, mailboxId, kind });
-            if (active.current && origin === window.location.hash) window.location.hash = dispatchPath(result.id);
+            if (active.current && origin === window.location.hash) openDispatch(result.id);
             else refresh();
         } catch (e) { setError(dispatchError(e)); }
         finally { setBusy(false); }

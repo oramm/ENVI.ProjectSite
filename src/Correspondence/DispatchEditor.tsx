@@ -1,29 +1,45 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Alert, Button, Form, Spinner } from "react-bootstrap";
 import { fetchThread, LetterOption, mailboxLetters } from "./correspondenceApi";
 import { Dispatch, dispatchApi, dispatchError, DispatchFiles, LetterSummary, TextChanges } from "./dispatchApi";
 import { DraftLinks } from "./DraftLinks";
 import { DispatchAttachments, hasChangedFiles } from "./DispatchAttachments";
 import { SentActions } from "./SentActions";
 import { DispatchStatus } from "./DispatchStatus";
+import { Icon, PanelFrame } from "./PanelFrame";
 import { RecordPicker } from "./RecordPicker";
 import { useMailAccess } from "./MailAccess";
 import { useDispatch } from "./useDispatch";
+import { psButtonClass } from "../View/psAppearance";
 
 const letterLabel = (letter: LetterSummary) => [letter.number, letter.description].filter(Boolean).join(" - ") || "bez numeru";
 
-export default function DispatchEditor() {
-    const { id } = useParams();
+/** Zapis przed opuszczeniem szkicu; `save` zwraca `false`, gdy tekst został tylko w edytorze. */
+export type LeaveDraft = { save: (retry?: boolean) => Promise<boolean>; discard: () => void; kept: boolean };
+
+type Props = {
+    id: number;
+    full?: boolean;
+    /** Brak = panel i tak zajmuje cały ekran. */
+    onFull?: (full: boolean) => void;
+    onClose: () => void;
+    onDiscarded?: () => void;
+    leave?: React.MutableRefObject<LeaveDraft | undefined>;
+    onLoaded?: (dispatch: Dispatch) => void;
+    context?: React.ReactNode;
+};
+
+export function DispatchEditor(props: Props) {
     const [notice, setNotice] = useState("");
     const [revision, setRevision] = useState(0);
-    return <div className="container-fluid py-3" style={{ overflowWrap: "anywhere" }}>
-        {notice && <Alert variant="warning">{notice}</Alert>}
-        <LoadDispatch key={`${id}-${revision}`} id={Number(id)} reload={message => { setNotice(message ?? ""); setRevision(n => n + 1); }} />
-    </div>;
+    return <LoadDispatch key={`${props.id}-${revision}`} {...props} notice={notice}
+        reload={message => { setNotice(message ?? ""); setRevision(n => n + 1); }} />;
 }
 
-function LoadDispatch({ id, reload }: { id: number; reload: (message?: string) => void }) {
+type LoadedProps = Props & { notice: string; reload: (message?: string) => void };
+
+function LoadDispatch(props: LoadedProps) {
+    const { id, reload, onClose, notice } = props;
     const [initial, setInitial] = useState<Dispatch>();
     const [error, setError] = useState("");
     useEffect(() => {
@@ -32,37 +48,53 @@ function LoadDispatch({ id, reload }: { id: number; reload: (message?: string) =
             .catch(e => { if (!cancelled) setError(dispatchError(e)); });
         return () => { cancelled = true; };
     }, [id]);
-    if (error) return <Alert variant="warning">{error} <Button size="sm" onClick={() => reload()}>Spróbuj ponownie</Button></Alert>;
-    return initial ? <DispatchView initial={initial} reload={reload} /> : <Spinner animation="border" size="sm" />;
+    if (initial) return <DispatchView {...props} initial={initial} />;
+    return <PanelFrame title="Mail" onClose={onClose}>
+        {notice && <Alert variant="warning">{notice}</Alert>}
+        {error ? <Alert variant="warning">{error} <Button size="sm" onClick={() => reload()}>Spróbuj ponownie</Button></Alert>
+            : <Spinner animation="border" size="sm" />}
+    </PanelFrame>;
 }
 
 function addressList(items: Dispatch["to"]) {
     return items.map(a => a.name ? `${JSON.stringify(a.name)} <${a.address}>` : a.address).join(", ");
 }
 
-function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message?: string) => void }) {
-    const { filesRevision, detached, discard, draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+function panelTitle({ kind, letter, regardingLetter }: Dispatch) {
+    if (letter) return "Wysyłka pisma " + (letter.number || "bez numeru");
+    if (regardingLetter) return "Mail o piśmie " + (regardingLetter.number || "bez numeru");
+    return { LETTER: "Wysyłka pisma", NEW: "Nowy mail", REPLY: "Odpowiedź na mail", REPLY_ALL: "Odpowiedź na mail", FORWARD: "Przekazanie maila" }[kind];
+}
+
+/** Co wysłanie zrobi z pismem. Decyduje o tym serwer, tu tylko o tym uprzedzamy. */
+function sendEffect({ letterId, regardingLetterId }: Dispatch) {
+    return letterId ? "Po wysłaniu pismo dostanie status „Wysłany”." : regardingLetterId ? "Pismo zachowa swój status." : "";
+}
+
+function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscarded, leave, onLoaded, context }: LoadedProps & { initial: Dispatch }) {
+    const { flush, kept, filesRevision, detached, discard, draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         pollError, resume, save, send, resolve, copy } = useDispatch(initial);
     const { refresh: refreshCount } = useMailAccess();
     useEffect(() => { refreshCount(); }, [draft.id, editable, conflict, refreshCount]);
+    React.useLayoutEffect(() => {
+        if (!leave) return;
+        const handle = { save: flush, discard, kept };
+        leave.current = handle;
+        return () => { if (leave.current === handle) leave.current = undefined; };
+    });
+    useEffect(() => { onLoaded?.(draft); }, [draft]);
     const [catalog, setCatalog] = useState<DispatchFiles>();
     const [checking, setChecking] = useState(true);
     const [filesError, setFilesError] = useState("");
     const [refresh, setRefresh] = useState(0);
     const [deleting, setDeleting] = useState(false);
     const [removeError, setRemoveError] = useState("");
-    const navigate = useNavigate();
+    const [showCc, setShowCc] = useState(false);
     const mounted = React.useRef(false);
     useEffect(() => {
         mounted.current = true;
         return () => { mounted.current = false; };
     }, []);
-    const { state } = useLocation();
-    const params = new URLSearchParams({ folder: "DRAFTS" });
-    for (const key of ["mailboxId", "contractId", "projectOurId"]) {
-        if (state?.scope?.[key]) params.set(key, String(state.scope[key]));
-    }
-    const draftsPath = "/correspondence?" + params;
 
     useEffect(() => {
         if (!editable) return;
@@ -87,7 +119,7 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
         try {
             await dispatchApi.remove(draft);
             refreshCount();
-            if (mounted.current) navigate(draftsPath, { replace: true });
+            if (mounted.current) onClose();
         } catch (e) {
             setDeleting(false);
             if ((e as { status?: number }).status === 409) {
@@ -97,26 +129,29 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
         }
     }
 
-    function field(name: keyof TextChanges, label: string, rows = 1) {
-        const value = changes[name] ?? (name === "to" || name === "cc" ? addressList(draft[name]) : draft[name]);
-        return <Form.Group controlId={name} className="mb-2">
-            <Form.Label className="mb-1">{label}</Form.Label>
-            <Form.Control {...(rows > 1 ? { as: "textarea" as const, rows } : {})} value={value}
-                maxLength={name === "subject" ? 200 : undefined} readOnly={!editable || conflict || busy === "action" || deleting}
-                onChange={e => edit({ [name]: e.target.value })} />
-        </Form.Group>;
-    }
-
+    const readOnly = !editable || conflict || busy === "action" || deleting;
+    const text = (name: keyof TextChanges) => changes[name] ?? (name === "to" || name === "cc" ? addressList(draft[name]) : draft[name]);
+    const input = (name: keyof TextChanges) => ({ id: name, value: text(name), readOnly,
+        onChange: (e: { target: { value: string } }) => edit({ [name]: e.target.value }) });
+    const ccVisible = showCc || !!text("cc");
     const disabled = locked || deleting;
-    return <>
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-            <h2 className="h4 mb-0">{editable && draft.kind === "NEW" ? "Wiadomość robocza" : "Wysyłka wiadomości"}</h2>
-            {!dirty && !busy && <Link to={draftsPath}>Szkice</Link>}
-        </div>
-        {editable && draft.kind === "NEW" && <p className="tw-text-ps-text-secondary">
-            {!!draft.isByAgent && "Szkic przygotował agent. "}Szkic widzą osoby z dostępem do tej skrzynki.
-        </p>}
-        <DispatchStatus appearance="ps" key={draft.attempt + "-" + draft.version} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />
+    const status = busy === "save" ? "Zapisuję…" : dirty ? "Niezapisane zmiany" : savedAt ? `Zapisano ${savedAt}` : "Szkic";
+
+    return <PanelFrame title={panelTitle(draft)} context={context} onClose={onClose}
+        tools={onFull && <button type="button" className="panel-ghost" onClick={() => onFull(!full)}><Icon name="full" />{full ? "Zmniejsz do panelu" : "Pełny ekran"}</button>}
+        footer={editable && <>
+            <button type="button" className={psButtonClass("primary") + " panel-send"}
+                disabled={!canSend || deleting || !catalog || checking || !!filesError || hasChangedFiles(draft, catalog)} onClick={() => void send()}><Icon name="send" />Wyślij</button>
+            <div className="feed-muted tw-min-w-0 tw-flex-1">
+                <b role="status" className="tw-block">{status}</b>
+                {dirty && error ? <span className="text-danger">Nie zapisano zmian. Sprawdź komunikat u góry.</span>
+                    : !draft.to.length ? "Wpisz adres w polu Do." : !draft.subject.trim() ? "Wpisz temat." : sendEffect(draft)}
+            </div>
+            <button type="button" className="panel-ghost danger" aria-label="Usuń szkic" disabled={disabled || !!recovery} onClick={remove}><Icon name="trash" />Usuń</button>
+        </>}>
+        {notice && <Alert variant="warning">{notice}</Alert>}
+        {(!editable || draft.lastError || !!draft.attempts?.length || draft.resolutionNote) &&
+            <DispatchStatus appearance="ps" key={draft.attempt + "-" + draft.version} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />}
         {pollError && <Alert variant="warning">{pollError} <Button size="sm" onClick={resume}>Wznów sprawdzanie</Button></Alert>}
         {(error || removeError) && <Alert variant="danger">
             {error || removeError}{" "}
@@ -124,45 +159,55 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
         </Alert>}
         {conflict && dirty && <Button disabled={!!busy || deleting} onClick={refreshState}>Zachowaj tekst i odśwież widok</Button>}
         {recovery && <Alert variant="warning">
-            <details><summary>Niezapisane zmiany do skopiowania</summary>
+            <details open><summary>Niezapisane zmiany do skopiowania</summary>
                 {recovery.map((snapshot, index) => <div key={index}>
                     <strong>Wersja {index + 1}</strong>
                     {Object.entries(snapshot).map(([field, value]) => <p key={field} className="tw-whitespace-pre-wrap">{value}</p>)}
                 </div>)}
             </details>
             <Button size="sm" variant="outline-danger" disabled={!!busy || dirty}
-                onClick={() => { if (window.confirm("Odrzucić wszystkie niezapisane kopie tekstu?")) discard(); }}>Odrzuć kopie</Button>{" "}
+                onClick={() => { if (window.confirm("Odrzucić wszystkie niezapisane kopie tekstu?")) { discard(); onDiscarded?.(); } }}>Odrzuć kopie</Button>{" "}
             {!dirty && <Button size="sm" disabled={!!busy || deleting} onClick={refreshState}>Odśwież widok</Button>}
         </Alert>}
         {draft.warnings.length > 0 && <Alert variant="warning" className="py-2">
             {draft.warnings.map(w => <div key={w}>{w}</div>)}
         </Alert>}
-        <Row className="g-3">
-            <Col xs={12} lg={6}>
-                {!editable ? <article>
-                    <h3 className="tw-text-lg">{draft.subject || "(bez tematu)"}</h3>
-                    <div>Od: {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
-                    <div>Do: {addressList(draft.to)}</div>
-                    {!!draft.cc.length && <div>DW: {addressList(draft.cc)}</div>}
-                    {draft.regardingLetter && <div>Dotyczy pisma {letterLabel(draft.regardingLetter)}</div>}
-                    {draft.letter && <div>Pismo formalne {letterLabel(draft.letter)}</div>}
-                    {draft.repliesToLetter && <div>Odpowiedź na pismo {draft.repliesToLetter.number}</div>}
-                    <p className="tw-whitespace-pre-wrap tw-my-ps-16">{draft.bodyText}{draft.footer}</p>
-                    <SentActions item={draft} />
-                </article> : <>
-                <div className="mb-2"><strong>Od:</strong> {draft.fromName} &lt;{draft.fromAddress}&gt;</div>
-                {field("to", "Do")}
-                {field("cc", "DW")}
-                {editable && <div className="small text-muted mb-2">Adresy oddziel przecinkami. Łącznie do 150 adresatów.</div>}
-                {field("subject", "Temat")}
-                {field("bodyText", "Treść wiadomości", 9)}
-                <details className="small text-muted mb-2">
-                    <summary>Stopka wiadomości</summary>
-                    <div style={{ whiteSpace: "pre-wrap" }}>{draft.footer}</div>
-                </details>
-                {draft.letter && <p className="mb-1">Pismo {letterLabel(draft.letter)}</p>}
-                {editable && draft.sourceMailId && !draft.attempt && !draft.regardingLetterId &&
-                    <AttachLetter draft={draft} disabled={disabled} onPick={letterId => save({ letterId })} />}
+        <div className="mail-editor">
+            {!editable ? <article className="mail-sheet">
+                <dl className="panel-fields">
+                    <dt>Od</dt><dd>{draft.fromName} &lt;{draft.fromAddress}&gt;</dd>
+                    <dt>Do</dt><dd>{addressList(draft.to)}</dd>
+                    {!!draft.cc.length && <><dt>DW</dt><dd>{addressList(draft.cc)}</dd></>}
+                </dl>
+                <h3 className="panel-subject">{draft.subject || "(bez tematu)"}</h3>
+                {draft.regardingLetter && <div>Dotyczy pisma {letterLabel(draft.regardingLetter)}</div>}
+                {draft.letter && <div>Pismo formalne {letterLabel(draft.letter)}</div>}
+                {draft.repliesToLetter && <div>Odpowiedź na pismo {draft.repliesToLetter.number}</div>}
+                <p className="mail-body">{draft.bodyText.trimEnd()}{"\n\n"}{draft.footer.trim()}</p>
+                <SentActions item={draft} />
+            </article> : <div className="mail-sheet">
+                <div className="mail-line"><span>Od</span><span>{draft.fromName} &lt;{draft.fromAddress}&gt;</span></div>
+                <div className="mail-line"><label htmlFor="to">Do</label>
+                    <input {...input("to")} title="Adresy oddziel przecinkami. Łącznie do 150 adresatów." />
+                    {!ccVisible && <button type="button" className="panel-ghost link" onClick={() => setShowCc(true)}>+ DW</button>}
+                </div>
+                {ccVisible && <div className="mail-line"><label htmlFor="cc">DW</label><input {...input("cc")} autoFocus={showCc} /></div>}
+                <textarea {...input("subject")} aria-label="Temat" placeholder="Temat" rows={1} maxLength={200} className="panel-subject"
+                    onChange={e => edit({ subject: e.target.value.replace(/[\r\n]+/g, " ") })} />
+                <textarea {...input("bodyText")} aria-label="Treść wiadomości" placeholder="Treść wiadomości" rows={6} className="mail-body" />
+                <div className="mail-footer" aria-label="Stopka dodawana automatycznie">{draft.footer.trim()}</div>
+            </div>}
+            <div className="mail-side">
+                {filesError && <Alert variant="warning">{filesError}{" "}
+                    <Button size="sm" disabled={!!busy || deleting || (dirty && !conflict)} onClick={refreshState}>Wczytaj szkic ponownie</Button>
+                </Alert>}
+                {!!detached.length && <Alert variant="warning" role="status">Odłączono pliki: {detached.join(", ")}</Alert>}
+                <DispatchAttachments key={draft.id}
+                    draft={draft} catalog={catalog} disabled={disabled || checking || !!filesError} allowDetach={!disabled && !checking && !!filesError}
+                    reload={() => setRefresh(n => n + 1)} select={selection => save({ selection })} />
+                {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="mt-2" disabled={disabled}
+                    checked={draft.pdfOlderToken === draft.pdfOlderAck} label="Chcę wysłać ten PDF mimo późniejszych zmian dokumentu."
+                    onChange={e => save({ pdfOlderAck: e.target.checked ? draft.pdfOlderToken : null })} />}
                 {editable && draft.letterId && catalog && <>
                     {catalog.singleReplyWarning && <Alert variant="warning" className="py-2">
                         Pasuje kilka pism. PS oznaczy jako zamknięte tylko wybrane pismo.
@@ -179,31 +224,16 @@ function DispatchView({ initial, reload }: { initial: Dispatch; reload: (message
                         </Form.Select>
                     </Form.Group>
                 </>}
-                </>}
-            </Col>
-            <Col xs={12} lg={6}>
-                {editable && draft.kind === "NEW" && <DraftLinks draft={draft} disabled={disabled} save={save} />}
-                {filesError && <Alert variant="warning">{filesError}{" "}
-                    <Button size="sm" disabled={!!busy || deleting || (dirty && !conflict)} onClick={refreshState}>Wczytaj szkic ponownie</Button>
-                </Alert>}
-                {!!detached.length && <Alert variant="warning" role="status">Odłączono pliki — {detached.join(", ")}</Alert>}
-                <DispatchAttachments key={draft.id}
-                    draft={draft} catalog={catalog} disabled={disabled || checking || !!filesError} allowDetach={!disabled && !checking && !!filesError}
-                    reload={() => setRefresh(n => n + 1)} select={selection => save({ selection })} />
-                {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="mt-2" disabled={disabled}
-                    checked={draft.pdfOlderToken === draft.pdfOlderAck} label="Chcę wysłać ten PDF mimo późniejszych zmian dokumentu."
-                    onChange={e => save({ pdfOlderAck: e.target.checked ? draft.pdfOlderToken : null })} />}
-            </Col>
-        </Row>
-        {editable && <div className="border-top mt-3 pt-3 d-flex align-items-center gap-3 flex-wrap">
-            <Button disabled={!canSend || deleting || !catalog || checking || !!filesError || hasChangedFiles(draft, catalog)} onClick={() => void send()}>Wyślij</Button>
-            <span role="status">{busy === "save" ? "Zapisuję…" : dirty ? "Niezapisane zmiany" : savedAt && `Zapisano ${savedAt}`}</span>
-            {dirty && error && <small className="text-danger">Nie zapisano zmian. Sprawdź komunikat u góry.</small>}
-            {!draft.to.length && <small>Wpisz adres w polu Do.</small>}
-            {!draft.subject.trim() && <small>Wpisz temat.</small>}
-            <Button variant="outline-danger" size="sm" className="ms-auto" disabled={disabled || !!recovery} onClick={remove}>Usuń szkic</Button>
-        </div>}
-    </>;
+                {editable && draft.sourceMailId && !draft.attempt && !draft.regardingLetterId &&
+                    <AttachLetter draft={draft} disabled={disabled} onPick={letterId => save({ letterId })} />}
+                {editable && draft.kind === "NEW" && <details className="tw-mt-ps-16" open={!draft.regardingLetterId && !draft.caseId}>
+                    <summary>Kontrakt, sprawa i pismo</summary>
+                    <DraftLinks draft={draft} disabled={disabled} save={save} />
+                    <p className="feed-muted">{!!draft.isByAgent && "Szkic przygotował agent. "}Szkic widzą osoby z dostępem do tej skrzynki.</p>
+                </details>}
+            </div>
+        </div>
+    </PanelFrame>;
 }
 
 function AttachLetter({ draft, disabled, onPick }: { draft: Dispatch; disabled: boolean; onPick: (id: number | null) => void }) {

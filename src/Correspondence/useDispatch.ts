@@ -1,5 +1,5 @@
 import { UNSAFE_NavigationContext } from "react-router-dom";
-import { useContext, useEffect, useLayoutEffect, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Dispatch, dispatchApi, dispatchError, DraftChanges, Resolution, TextChanges } from "./dispatchApi";
 
 // Bufor żyje tylko w pamięci bieżącego routera, także po Wstecz i zmianie trasy.
@@ -64,6 +64,7 @@ export function useDispatch(initial: Dispatch) {
         try {
             const result = await action();
             setDraft(result);
+            setConflict(false);
             if (saving) setSavedAt(new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }));
         } catch (e) {
             const status = (e as { status?: number }).status;
@@ -135,13 +136,40 @@ export function useDispatch(initial: Dispatch) {
     const canSend = editable && !locked && !draft.attachments.some(p => p.kind === "DRIVE" && p.unavailable) && draft.to.length > 0 && !!draft.subject.trim() && !draft.needsReplyChoice &&
         (!draft.pdfOlderToken || draft.pdfOlderToken === draft.pdfOlderAck) &&
         (!draft.letterId || draft.attachments.some(p => p.kind === "DRIVE" && (!p.source || p.source === "LETTER")));
+    const latest = useRef({ busy, dirty, recovery, conflict, editable, saveText });
+    const mounted = useRef(false);
+    useLayoutEffect(() => { latest.current = { busy, dirty, recovery, conflict, editable, saveText }; });
+    useLayoutEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
+    /** Zapisuje tekst przed opuszczeniem szkicu. `false` = zostajemy, bo zmian nie udało się zapisać.
+     * `retry`: osoba prosi o ponowienie po błędzie; numer wersji nie pozwoli nadpisać cudzej zmiany. */
+    async function flush(retry = false) {
+        for (let tried = false; mounted.current;) {
+            const now = latest.current;
+            if (now.busy) await new Promise(resolve => setTimeout(resolve, 50));
+            else if (!now.dirty) return !now.recovery;
+            else if (tried || now.conflict && !retry || !now.editable) return false;
+            else {
+                tried = true;
+                await now.saveText();
+                // Stan po zapisie jest widoczny dopiero po następnym renderze.
+                await new Promise(resolve => setTimeout(resolve));
+            }
+        }
+        return true;
+    }
     return {
-        filesRevision, detached, discard: () => setText({ changes: {} }),
+        flush, filesRevision, detached,
+        /** Po konflikcie tekst jest już tylko w kopii do ręcznego przeniesienia, ponowienie zapisu nic nie da. */
+        kept: !!recovery && !dirty,
+        // Bufor czyścimy wprost: przy zamykaniu panelu efekt już się nie wykona.
+        discard: () => { buffersById.delete(initial.id); setText({ changes: {} }); },
         draft, changes, recovery, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         refreshState: () => !busy && (!dirty || conflict) && run(async () => {
             if (dirty) preserveChanges();
             const current = await dispatchApi.get(draft.id);
-            setConflict(false);
             refreshFiles(n => n + 1);
             return current;
         }),

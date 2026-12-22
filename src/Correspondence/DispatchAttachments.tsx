@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Button, ProgressBar } from "react-bootstrap";
+import { Alert, Button } from "react-bootstrap";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { fetchAttachmentBlob, isPreviewable, saveBlob } from "./correspondenceApi";
 import { attachmentPath, Dispatch, DispatchFiles, Pin, Selection } from "./dispatchApi";
@@ -10,6 +10,11 @@ const source = (p: Pin) => p.kind === "MAIL" ? "Wiadomość" :
 const filename = (p: Pin) => p.kind === "DRIVE" ? p.name : p.filename;
 const previewable = (p: Pin) => isPreviewable(p.kind === "DRIVE" ? p.mimeType : p.contentType);
 const size = (n: number) => (n / 1048576).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " MiB";
+
+export function FileKind({ name }: { name: string }) {
+    const kind = /\.([a-z0-9]{1,4})$/i.exec(name)?.[1].toUpperCase() ?? "PLIK";
+    return <span className={"panel-kind" + (kind === "PDF" ? " pdf" : "")} aria-hidden="true">{kind}</span>;
+}
 
 export function fileChanged(pin: Pin, current?: Pin) {
     return pin.kind === "DRIVE" && (pin.unavailable || current?.kind !== "DRIVE" || current.version !== pin.version || current.md5Checksum !== pin.md5Checksum);
@@ -23,6 +28,7 @@ export function DispatchAttachments({ draft, catalog, disabled, allowDetach, sel
     draft: Dispatch; catalog?: DispatchFiles; disabled: boolean; allowDetach?: boolean; select: (selection: Selection) => void; reload: () => void;
 }) {
     const [error, setError] = useState("");
+    const [adding, setAdding] = useState(false);
     const [preview, setPreview] = useState<{ index: number; identity: string }>();
     const editable = draft.state === "DRAFT";
     const pins = draft.attachments;
@@ -56,9 +62,10 @@ export function DispatchAttachments({ draft, catalog, disabled, allowDetach, sel
     }
 
     return <section aria-label="Załączniki">
-        <h3 className="h6">Załączniki ({pins.length})</h3>
-        <div className="small mb-1">Szacowany rozmiar wiadomości: {size(draft.estimatedSize)} z 50 MiB</div>
-        <ProgressBar aria-label="Rozmiar wiadomości" now={Math.min(100, percent)} variant={percent >= 100 ? "danger" : "primary"} />
+        <div className="panel-section">
+            <h3>Załączniki{pins.length > 0 && <span> {pins.length}</span>}</h3>
+            {editable && <button type="button" className="panel-ghost link" aria-expanded={adding} onClick={() => setAdding(!adding)}>+ Dodaj z Dysku</button>}
+        </div>
         {percent >= 100 && <Alert className="mt-2" variant="warning">Wiadomość może przekraczać limit. PS sprawdzi rozmiar przy wysyłce.</Alert>}
         {pins.map((pin, index) => {
             const key = pinKey(pin);
@@ -66,15 +73,16 @@ export function DispatchAttachments({ draft, catalog, disabled, allowDetach, sel
             const current = catalog?.files.find(file => file.key === key);
             const missing = pin.kind === "DRIVE" && (pin.unavailable || (!!catalog && !current));
             const changed = missing || (!!catalog && fileChanged(pin, current));
-            return <div key={key} className="py-2 border-bottom text-break">
-                <span id={description}><strong>{filename(pin)}</strong> <small className="text-muted">{source(pin)} · {size(pin.size)}</small></span>
-                <div className="d-flex gap-2 flex-wrap mt-1">
-                    {!missing && previewable(pin) && <Button size="sm" variant="outline-primary"
-                        aria-describedby={description} onClick={() => setPreview({ index, identity: JSON.stringify(pin) })}>Podgląd</Button>}
-                    {!missing && <Button size="sm" variant="outline-secondary" aria-describedby={description} onClick={() => void download(pin, index)}>Pobierz</Button>}
-                    {editable && <Button size="sm" variant="outline-danger" aria-describedby={description}
+            return <div key={key}>
+                <div className="panel-file">
+                    <FileKind name={filename(pin)} />
+                    <span id={description} className="tw-min-w-0 tw-flex-1"><strong>{filename(pin)}</strong><span className="feed-muted tw-block">{source(pin)} · {size(pin.size)}</span></span>
+                    {!missing && previewable(pin) && <button type="button" className="panel-ghost link"
+                        aria-describedby={description} onClick={() => setPreview({ index, identity: JSON.stringify(pin) })}>Podgląd</button>}
+                    {!missing && <button type="button" className="panel-ghost link" aria-describedby={description} onClick={() => void download(pin, index)}>Pobierz</button>}
+                    {editable && <button type="button" className="panel-ghost" aria-label="Odłącz" title="Odłącz" aria-describedby={description}
                         disabled={(disabled && !allowDetach) || (!changed && changedKeys.length > 0)}
-                        onClick={() => decide(key, "remove")}>Odłącz</Button>}
+                        onClick={() => decide(key, "remove")}>×</button>}
                 </div>
                 {editable && changed && <Alert variant="warning" className="mt-1 mb-0">
                     {!missing && current ? "Plik na Dysku zmienił się po dołączeniu." : "Brak pliku w tym folderze. Odłącz go lub odśwież listę."}{" "}
@@ -85,16 +93,19 @@ export function DispatchAttachments({ draft, catalog, disabled, allowDetach, sel
                 </Alert>}
             </div>;
         })}
-        {editable && <div className="my-2">
-            <Button size="sm" variant="link" className="px-0" disabled={disabled} onClick={reload}>Odśwież listę plików</Button>
-            {remaining?.map((file, index) => <div key={file.key} className="mb-1">
-                <Button size="sm" variant="outline-primary" disabled={disabled || !!changedKeys.length} aria-describedby={"available-" + index} className="me-2"
-                    onClick={() => select([...selection, { key: file.key, version: file.kind === "DRIVE" ? file.version : undefined }])}>
-                    Dołącz
-                </Button>
-                <span id={"available-" + index}>{filename(file)} <small>({source(file)}, {size(file.size)})</small></span>
+        {pins.length > 0 && <div className="feed-muted tw-mt-ps-8">Razem {size(draft.estimatedSize)} z 50 MiB</div>}
+        {editable && changedKeys.length > 0 && !adding && <button type="button" className="panel-ghost link" disabled={disabled} onClick={reload}>Odśwież listę plików</button>}
+        {editable && adding && <div className="panel-box">
+            {!catalog && !disabled && <p role="status">Ładuję pliki…</p>}
+            {remaining?.length === 0 && <p>Nie ma więcej plików w folderach pisma, sprawy i kontraktu.</p>}
+            {remaining?.map((file, index) => <div key={file.key} className="panel-file">
+                <FileKind name={filename(file)} />
+                <span id={"available-" + index} className="tw-min-w-0 tw-flex-1">{filename(file)}<span className="feed-muted tw-block">{source(file)} · {size(file.size)}</span></span>
+                <button type="button" className="panel-ghost link" disabled={disabled || !!changedKeys.length} aria-describedby={"available-" + index}
+                    onClick={() => select([...selection, { key: file.key, version: file.kind === "DRIVE" ? file.version : undefined }])}>Dołącz</button>
             </div>)}
-            {catalog?.hint && <small className="d-block mt-1 text-muted">{catalog?.hint}</small>}
+            {catalog?.hint && <p className="feed-muted">{catalog.hint}</p>}
+            <button type="button" className="panel-ghost link" disabled={disabled} onClick={reload}>Odśwież listę plików</button>
         </div>}
         {error && <Alert variant="warning">{error}</Alert>}
         {active && preview && <div className="mt-3">

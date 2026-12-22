@@ -77,7 +77,6 @@ export default function OffersLettersSearch({ title }: { title: string }) {
             RowActionMenuComponents={[ExportOurLetterOfferToPDFButton, SignOurLetterPdfButton, UploadSignedLetterButton]}
             isDeletable={true}
             repository={lettersRepository}
-            selectedObjectRoute={"/letter/"}
         />
     );
 }

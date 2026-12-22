@@ -10,6 +10,9 @@ import { yupResolver } from "@hookform/resolvers/yup";
 
 const EMPTY_FIXED_CRITERIA: FieldValues = {};
 
+/** Kryteria, według których powstała widoczna lista. Kontekst, żeby wynik nie renderował pól filtrów, które go nie czytają. */
+export const AppliedCriteria = React.createContext<FieldValues | undefined>(undefined);
+
 const FilterFields = React.memo(function FilterFields({ Body }: { Body: React.ComponentType<FilterBodyProps> }) {
     const { control } = useFormContext();
     const values = useWatch({ control });
@@ -36,6 +39,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
 }: FilterPanelProps<DataItemType>) {
     const [error, setError] = useState<string | null>(null);
     const [isReady, setReady] = useState(true);
+    const [applied, setApplied] = useState<FieldValues>();
     function setIsReady(ready: boolean) {
         setReady(ready);
         onSearchPending?.(!ready);
@@ -81,6 +85,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     useEffect(() => {
         const criteria = initialCriteria ?? loadSnapshot(snapshotName).criteria;
         applyCriteriaToForm(mergeFixedCriteria(criteria));
+        setApplied(Object.keys(criteria).length ? criteria : undefined);
     }, [snapshotName, scopeKey]);
 
     function saveSnapshotToStorage(criteria: FieldValues = formMethods.getValues(), result?: DataItemType[], cache?: boolean) {
@@ -132,6 +137,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
                 } while (version !== requests.dataVersion);
                 if (!saveSnapshot) repository.publishItems(rows);
                 setObjects(rows);
+                setApplied(criteria);
                 saveSnapshotToStorage(criteria, rows, true);
             }
         } catch (err) {
@@ -194,7 +200,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
     return (
         <FormProvider value={formMethods}>
             <Form onSubmit={submit}>
-                <FilterFields Body={FilterBodyComponent} />
+                <AppliedCriteria.Provider value={applied}><FilterFields Body={FilterBodyComponent} /></AppliedCriteria.Provider>
                 {error && (
                     <Alert variant="danger" onClose={() => setError(null)} dismissible>
                         {error}

@@ -8,7 +8,7 @@ import { SigningSource } from "./SigningSource";
 import { pluralFiles } from "./signingTexts";
 import { UploadSignedPanel } from "./UploadSignedPanel";
 
-type RowLayout = RowActionMenuItemProps["layout"];
+type RowActionProps = { source: SigningSource } & Pick<RowActionMenuItemProps, "layout" | "appearance">;
 
 /** Podpisują tylko pracownicy ENVI; pozostałym rolom serwer odmawia, więc przycisku nie pokazujemy. */
 const canSign = () => MainSetup.isRoleAllowed(MainSetup.STAFF_ROLES);
@@ -17,7 +17,7 @@ const canSign = () => MainSetup.isRoleAllowed(MainSetup.STAFF_ROLES);
  * Akcja wiersza „PDF z podpisem” — niezależna od tego, co podpisujemy: o pliku mówi tylko `source`.
  * Pismo i oferta dostają tu ten sam przycisk i to samo okno; różnią się wyłącznie teksty źródła.
  */
-export function SignPdfRowAction({ source, layout }: { source: SigningSource; layout: RowLayout }) {
+export function SignPdfRowAction({ source, layout, appearance }: RowActionProps) {
     const [show, setShow] = useState(false);
     const [toast, setToast] = useState<{ header: string; message: string } | null>(null);
 
@@ -25,7 +25,7 @@ export function SignPdfRowAction({ source, layout }: { source: SigningSource; la
 
     return (
         <>
-            <SignedPdfIconButton layout={layout} onClick={() => setShow(true)} />
+            <SignedPdfIconButton appearance={appearance} layout={layout} onClick={() => setShow(true)} />
             <SignDocumentsModal
                 show={show}
                 source={source}
@@ -54,7 +54,7 @@ export function SignPdfRowAction({ source, layout }: { source: SigningSource; la
 }
 
 /** Akcja wiersza „Wgraj podpisany” — własne okno, bez przechodzenia przez program ENVI Podpis. */
-export function UploadSignedRowAction({ source, layout }: { source: SigningSource; layout: RowLayout }) {
+export function UploadSignedRowAction({ source, layout, appearance }: RowActionProps) {
     const [show, setShow] = useState(false);
     const [toast, setToast] = useState<string | null>(null);
 
@@ -62,7 +62,7 @@ export function UploadSignedRowAction({ source, layout }: { source: SigningSourc
 
     return (
         <>
-            <UploadSignedPdfIconButton layout={layout} onClick={() => setShow(true)} />
+            <UploadSignedPdfIconButton appearance={appearance} layout={layout} onClick={() => setShow(true)} />
             {show && (
                 <Modal size="lg" show onHide={() => setShow(false)} enforceFocus={false}>
                     <Modal.Header closeButton>
