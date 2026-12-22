@@ -7,6 +7,9 @@ import { makeTaskGlobalValidationSchema } from "./TaskGlobalValidationSchema";
 import { tasksGlobalRepository } from "../TasksGlobalController";
 
 export const dirtyTaskEdit: DirtyEdit<Task> = (item, data, dirty, pending = []) => {
+    // Serwer pomija pustego właściciela, więc po nieudanej próbie nie potwierdzaj jego usunięcia.
+    if (pending.includes("_owner") && !data._owner?.id)
+        throw new Error("Poprzednia próba mogła już zapisać właściciela. Wskaż właściciela zadania i zatwierdź ponownie.");
     const columns: Record<string, string> = { _owner: "ownerId", _case: "caseId" };
     const changed = dirty.filter(key => {
         if (key === "_owner") return data._owner?.id !== item._owner?.id;

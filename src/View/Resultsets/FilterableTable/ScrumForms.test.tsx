@@ -904,3 +904,34 @@ it("wydanie: cofnięcie terminu po błędzie wysyła jawne null", async () => {
         _fieldsToUpdate: ["deadline"], deadline: null,
     });
 });
+
+it.each([false, true])("wydanie: usunięcie właściciela po utracie odpowiedzi nie udaje zapisu, komentarz %s", async comment => {
+    const { rows, tasks } = treeData();
+    Object.assign(tasks[0], { _owner: { name: "", surname: "", email: "" } });
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(rows)
+        .mockRejectedValueOnce(new Error("Utracona odpowiedź")).mockResolvedValueOnce(tasks[0]).mockResolvedValue([]);
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    const notes = await edit("Pierwsze");
+    const person = screen.getByPlaceholderText("-- Wybierz osobę --");
+    const pick = async () => {
+        fireEvent.focus(person);
+        fireEvent.change(person, { target: { value: "Jan" } });
+        fireEvent.click(await screen.findByRole("option", { name: /Jan/ }));
+    };
+    const submit = screen.getByRole("button", { name: "Zatwierdź" });
+    const puts = () => transport.mock.calls.filter(([, o]) => o.method === "PUT");
+    await pick();
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    await screen.findByText(/Utracona odpowiedź/);
+    fireEvent.change(person, { target: { value: "" } });
+    if (comment) fireEvent.change(notes, { target: { value: "Korekta" } });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    await screen.findByText(/Wskaż właściciela zadania/);
+    expect(puts()).toHaveLength(1);
+    await pick();
+    await submitModal();
+    expect(puts()).toHaveLength(2);
+    expect(JSON.parse(String(puts()[1][1].body))._fieldsToUpdate.sort()).toEqual(comment ? ["description", "ownerId"] : ["ownerId"]);
+});
