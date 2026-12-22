@@ -91,6 +91,20 @@ export const fetchSbCandidates = () => request<SbCandidate[]>("candidates");
 export type SbMailbox = MailboxRecord;
 export const fetchSbMailboxes = () => request<SbMailbox[]>("mailboxes");
 const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export interface EagAccess {
+    personId: number;
+    label: string;
+    mode: "inherit" | "grant" | "deny";
+    allowed: boolean;
+    defaultAllowed: boolean;
+    revision: number;
+    reason: string | null;
+    updatedAt: string | null;
+    updatedBy: string | null;
+}
+export const fetchEagAccess = () => request<EagAccess[]>("eag");
+export const setEagAccess = (personId: number, mode: EagAccess["mode"], revision: number, reason: string) =>
+    request<unknown>(`eag/${personId}`, { ...json({ mode, revision, reason: reason.trim() }), method: "PUT" });
 /** Skrzynki firmy (SKO): trasy /mailboxes, ta sama obsługa błędów co Dostępy SB. */
 export const addSbGeneralMailbox = (address: string) => request<SbMailbox>("general", json({ address }), "mailboxes/");
 export const setSbMailboxAllEmployees = (id: number, allEmployees: boolean) =>

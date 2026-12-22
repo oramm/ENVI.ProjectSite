@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Col, Container, Form, Modal, Row, Spinner, ToggleButton, ToggleButtonGroup } from "react-bootstrap";
 import ConfirmModal from "../View/Modals/ConfirmModal";
 import SbConflictQueue from "./SbConflictQueue";
+import EagAccessModal from "./EagAccessModal";
 import { fetchSbAccess } from "./sbAccessApi";
 import { addSbGeneralMailbox, fetchSbAgentAccess, fetchSbCandidates, fetchSbEntries, fetchSbMailboxes, fetchSbEvents, fetchSbHealthReport, fetchSbUnlinkedMembers, giveSbSecret, performSbAction, requestSbHealth,
     rotateSbMailboxPasswords, setSbLevels, setSbMailboxAllEmployees, takeOverSbMailbox, takeSbSecret, SbAction, SbAgentAccess, SbCandidate, SbEntry, SbEvent, SbFetchResult, SbLevels, SbMailbox, SbRotationBatch, SbUnlinkedMember } from "./sbManageApi";
@@ -32,6 +33,7 @@ type Rotation = { total: number | null; rotated: number; afterId: number; failed
 
 export default function SbAccessManagePage({ title }: { title: string }) {
     const [showConflicts, setShowConflicts] = useState(false);
+    const [showEag, setShowEag] = useState(false);
     const [access, setAccess] = useState<"loading" | "error" | "denied" | "granted">("loading");
     const [entries, setEntries] = useState<SbFetchResult<SbEntry[]> | null>(null);
     const [candidates, setCandidates] = useState<SbFetchResult<SbCandidate[]> | null>(null);
@@ -291,6 +293,8 @@ export default function SbAccessManagePage({ title }: { title: string }) {
         {message && <Alert variant={message.variant} dismissible onClose={() => setMessage(null)}>{message.message}</Alert>}
         <Button className="mb-3" onClick={() => { setCandidateId(""); setInviting(true); }} disabled={!!busy}>Zaproś osobę</Button>
         <Button className="mb-3 ms-2" variant="outline-primary" onClick={() => openShare()} disabled={!!busy || !sharedSecretNames(rows, managed).length}>Hasła wspólne</Button>
+        <Button className="mb-3 ms-2" variant="outline-primary" onClick={() => setShowEag(true)} disabled={!!busy}>Dostęp do EAG</Button>
+        {showEag && <EagAccessModal onHide={() => setShowEag(false)} />}
 
         <Button className="mb-3 ms-2" variant="outline-primary" onClick={() => setShowConflicts(true)}>Konflikty synchronizacji</Button>
         {showConflicts && <SbConflictQueue entries={rows} onHide={() => setShowConflicts(false)} />}

@@ -46,6 +46,7 @@ describe("Panel SB", () => {
     it("bez uprawnienia nie pyta tras zarządzania", async () => {
         manage = false; renderPage();
         await screen.findByText(/Znacznik nadaje się/);
+        expect(screen.queryByRole("button", {name: "Dostęp do EAG"})).toBeNull();
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("button")).toBeNull();
     });
