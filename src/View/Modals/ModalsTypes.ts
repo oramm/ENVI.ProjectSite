@@ -92,6 +92,13 @@ export type GeneralAddNewModalButtonProps<DataItemType extends RepositoryDataIte
     buttonProps: GeneralAddNewModalButtonButtonProps;
 };
 
+/** Edycja JSON w drzewie odświeżanym po zapisie. Odpowiedź może powtarzać nieaktualny kontekst. */
+export type DirtyEdit<T> = (item: T, data: FieldValues, dirty: string[]) => {
+    payload: T;
+    fields: string[];
+    changes: (response: T) => Partial<T>;
+};
+
 type GeneralEditModalButtonModalProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> =
     GeneralModalButtonModalProps<DataItemType> & {
         onEdit: ModalSaveCallback<DataItemType>;
@@ -102,6 +109,7 @@ type GeneralEditModalButtonModalProps<DataItemType extends RepositoryDataItem = 
         specialRetrieveActionRoute?: string;
         initialData: DataItemType;
         fieldsToUpdate?: string[];
+        dirtyEdit?: DirtyEdit<DataItemType>;
         shouldRetrieveDataBeforeEdit?: boolean;
     };
 

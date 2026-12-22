@@ -28,12 +28,12 @@ export function TaskGlobalModalBody({ isEditing, initialData, contextData: conte
             deadline: initialData?.deadline || new Date().toISOString().slice(0, 10),
             status: initialData?.status || MainSetup.TaskStatus.BACKLOG,
             _owner: initialData?._owner || MainSetup.getCurrentUserAsPerson(),
-            estimatedHours: initialData?.estimatedHours ?? "",
-            hoursMon: initialData?.hoursMon ?? "",
-            hoursTue: initialData?.hoursTue ?? "",
-            hoursWed: initialData?.hoursWed ?? "",
-            hoursThu: initialData?.hoursThu ?? "",
-            hoursFri: initialData?.hoursFri ?? "",
+            estimatedHours: initialData?.estimatedHours ?? (isEditing ? null : ""),
+            hoursMon: initialData?.hoursMon ?? (isEditing ? null : ""),
+            hoursTue: initialData?.hoursTue ?? (isEditing ? null : ""),
+            hoursWed: initialData?.hoursWed ?? (isEditing ? null : ""),
+            hoursThu: initialData?.hoursThu ?? (isEditing ? null : ""),
+            hoursFri: initialData?.hoursFri ?? (isEditing ? null : ""),
         };
         reset(resetData);
         trigger();

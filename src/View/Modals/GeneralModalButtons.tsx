@@ -56,6 +56,7 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
         repository,
         makeValidationSchema,
         fieldsToUpdate,
+        dirtyEdit,
         shouldRetrieveDataBeforeEdit,
         contextData,
         size,
@@ -116,6 +117,7 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
                     contextData: contextData,
                 }}
                 fieldsToUpdate={fieldsToUpdate}
+                dirtyEdit={dirtyEdit}
                 shouldRetrieveDataBeforeEdit={shouldRetrieveDataBeforeEdit}
                 size={size}
                 enforceFocus={enforceFocus}

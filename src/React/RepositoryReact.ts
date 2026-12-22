@@ -317,12 +317,13 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
         item: DataItemType | FormData,
         specialActionRoute?: string,
         _fieldsToUpdate?: string[],
-        onProgress?: (task: SessionTask) => void
+        onProgress?: (task: SessionTask) => void,
+        { cacheResponse = true }: { cacheResponse?: boolean } = {}
     ) {
         const actionRoute = specialActionRoute || this.actionRoutes.editRoute;
         const itemId = item instanceof FormData ? item.get("id") : item.id;
         const urlPath = `${MainSetup.serverUrl}${actionRoute}/${itemId}`;
-        const requestKey = JSON.stringify({ url: urlPath, body: item });
+        const requestKey = JSON.stringify({ url: urlPath, body: item, ...(!cacheResponse && { _fieldsToUpdate }) });
         if (this.pendingRequests.has(requestKey)) {
             return this.pendingRequests.get(requestKey);
         }
@@ -364,6 +365,7 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
                 }
 
                 const editedItemFromServer: DataItemType = statusResponse.result;
+                if (!cacheResponse) return editedItemFromServer;
                 this.replaceCurrentItemById(editedItemFromServer.id, editedItemFromServer);
                 this.items = this.items.map((x) => (x.id === editedItemFromServer.id ? editedItemFromServer : x));
                 this.saveToSessionStorage();
@@ -377,6 +379,7 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
                 return item as DataItemType;
             }
 
+            if (!cacheResponse) return response;
             this.replaceCurrentItemById(response.id, response);
             this.items = this.items.map((x) => (x.id === response.id ? response : x));
             this.saveToSessionStorage();

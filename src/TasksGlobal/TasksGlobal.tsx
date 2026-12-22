@@ -598,7 +598,7 @@ function collectTaskOwners(milestonesWithCases: ContractsWithChildren["milestone
 }
 
 /** Filtr lub „Wyczyść” może przywrócić drugą kopię zadania przed odświeżeniem tabeli. */
-export function updateCachedTask(rows: ContractsWithChildren[], id: number, patch: Partial<Task>) {
+function updateCachedTask(rows: ContractsWithChildren[], id: number, patch: Partial<Task>) {
     for (const contract of rows)
         for (const milestone of contract.milestonesWithCases ?? [])
             for (const group of milestone.casesWithTasks ?? [])

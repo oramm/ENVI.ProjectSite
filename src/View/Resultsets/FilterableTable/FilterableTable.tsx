@@ -40,6 +40,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     showTableHeader = true,
     repository,
     initialSections,
+    localSections,
     emptyTreeContent,
     tableStructure,
     AddNewButtonComponents = [],
@@ -235,7 +236,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             setObjects([...rows]);
             updateSnapshot({ activeRowId: selected, storedObjects: rows });
         }
-    }, [externalUpdate]);
+    }, [externalUpdate, localSections ? initialSections : undefined]);
 
     // Zapis może zakończyć się po zmianie wyboru lub odmontowaniu tabeli.
     const publishFlat = React.useCallback(() => {
@@ -303,7 +304,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                 setActiveSectionId(nearestAncestor);
                 setEditingSectionId(nearestAncestor);
             }
-            applySections(refreshedSections);
+            // Przy filtrze lokalnym wynik publikuje rodzic z aktualnym filtrem.
+            if (!localSections) applySections(refreshedSections);
             return true;
         } catch (error) {
             if (!current()) return false;

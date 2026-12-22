@@ -121,10 +121,11 @@ it.each(["sprint", "moje", "pełne", "późniejsze zadanie"])("podsprawa i nieza
         if (mode !== "sprint") {
             const reads = conditions.length;
             toggle();
-            expect(screen.getByText("4 h")).toBeInTheDocument();
+            expect(await screen.findByText("4 h")).toBeInTheDocument();
             expect(screen.queryByText("Sprawa: Podsprawa")).toBeNull();
             toggle();
-            expect(conditions).toHaveLength(reads);
+            await screen.findByText("Sprawa: Podsprawa");
+            expect(conditions).toHaveLength(reads + 2);
         }
         fireEvent.click(screen.getByText("Sprawa: Podsprawa"));
         await confirmDelete(document.getElementById("subcase42_contract7")!);

@@ -7,7 +7,7 @@ import { parseFieldValuestoFormData as parseFieldValuesToFormData } from "../Res
 import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import "../../Css/styles.css";
-import { ModalBeforeSubmit, ModalBodyProps, ModalSaveCallback } from "./ModalsTypes";
+import { DirtyEdit, ModalBeforeSubmit, ModalBodyProps, ModalSaveCallback } from "./ModalsTypes";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
 import ErrorBoundary from "./ErrorBoundary";
 import { SpinnerBootstrap } from "../Resultsets/CommonComponents";
@@ -33,6 +33,7 @@ type GeneralModalProps<DataItemType extends RepositoryDataItem = RepositoryDataI
     modalBodyProps: ModalBodyProps<DataItemType>;
     makeValidationSchema?: (isEditing: boolean) => yup.ObjectSchema<any>;
     fieldsToUpdate?: string[];
+    dirtyEdit?: DirtyEdit<DataItemType>;
     shouldRetrieveDataBeforeEdit?: boolean;
     size?: "sm" | "lg" | "xl" | undefined;
     enforceFocus?: boolean;
@@ -137,6 +138,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     modalBodyProps,
     makeValidationSchema: validationSchema,
     fieldsToUpdate,
+    dirtyEdit,
     shouldRetrieveDataBeforeEdit = false,
 }: GeneralModalProps<DataItemType>) {
     const [dataObjectFromServer, setDataObjectFromServer] = useState<DataItemType | undefined>(undefined);
@@ -167,6 +169,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         mode: "onChange",
         resolver: validationSchema ? yupResolver(validationSchema(isEditing)) : undefined,
     });
+    const dirtyFields = dirtyEdit && formMethods.formState.dirtyFields;
     const newWork = useConsolidationWorkGuard(specialActionRoute || repository?.actionRoutes.addNewRoute || '',
         formMethods.watch(),show && !isEditing && !createdItemRef.current && !creationCompleted);
     useEffect(() => {
@@ -338,6 +341,14 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
 
     async function handleEditWithoutFiles(data: FieldValues) {
         const currentDataItem = { ...repository.currentItems[0] };
+        if (dirtyEdit && dirtyFields) {
+            const edit = dirtyEdit(currentDataItem, data, Object.keys(dirtyFields));
+            if (!edit.fields.length) return;
+            const saved = await repository.editItem(edit.payload, specialActionRoute, edit.fields, handleProgress, { cacheResponse: false });
+            // Do drugiej kopii drzewa przekazujemy jedynie potwierdzone zmiany.
+            if (onEdit) await onEdit({ id: currentDataItem.id, ...edit.changes(saved) } as DataItemType, edit.payload);
+            return;
+        }
         const objectToEdit = mergeFormDataIntoItem(
             currentDataItem,
             data,

@@ -35,6 +35,8 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     title?: string;
     showTableHeader?: boolean;
     emptyTreeContent?: React.ReactNode;
+    /** Sekcje przeliczane lokalnie z danych rodzica, również po odświeżeniu. */
+    localSections?: boolean;
     initialSections?: SectionNode<DataItemType>[];
     tableStructure: RowStructure<DataItemType>[];
     repository: RepositoryReact<DataItemType>;

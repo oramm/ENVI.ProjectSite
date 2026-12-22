@@ -7,7 +7,6 @@ import { EditModalHost } from "../../View/Modals/GeneralModalButtons";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
 import { TaskEditModalButton } from "../../TasksGlobal/Modals/TasksGlobalModalButtons";
-import { updateCachedTask } from "../../TasksGlobal/TasksGlobal";
 import { ContractsWithChildren } from "../../TasksGlobal/TasksGlobalTypes";
 import { buildScrumTree } from "../CurrentSprint/buildScrumTree";
 import ScrumTaskRow from "../CurrentSprint/ScrumTaskRow";
@@ -26,8 +25,6 @@ export default function MyTasksTab() {
     const [onlyMine, setOnlyMine] = useState(false);
     const [hoursFilledOnly, setHoursFilledOnly] = useState(false);
     const [loadedPerson, setLoadedPerson] = useState<PersonData>();
-    const [loadedFilter, setLoadedFilter] = useState<MyTasksFilter>();
-    const [externalUpdate, setExternalUpdate] = useState(0);
     const [filter, setFilter] = useState<MyTasksFilter>({});
     const selfId = MainSetup.getCurrentUserAsPerson()?.id;
     const filterCaseId = (filter._case as Case | undefined)?.id;
@@ -80,15 +77,14 @@ export default function MyTasksTab() {
 
     useEffect(() => {
         if (!selectedPerson) return;
+        setLoadedPerson(undefined);
         let active = true;
         async function load() {
             const result = await fetchOwnerData(() => active);
             if (!active) return;
             setOwnerData(result);
             setFullData(undefined); // unieważnij pełne drzewo poprzedniej osoby / filtra
-            setExternalUpdate((n) => n + 1);
             setLoadedPerson(selectedPerson);
-            setLoadedFilter(filter);
         }
         load();
         return () => { active = false; };
@@ -102,7 +98,6 @@ export default function MyTasksTab() {
             const result = await fetchFullData(() => active);
             if (!active) return;
             setFullData(result);
-            setExternalUpdate((n) => n + 1);
         }
         loadFull();
         return () => { active = false; };
@@ -112,18 +107,7 @@ export default function MyTasksTab() {
     // nie pokazuj kontraktów zakończonych
     const visible = (source: ContractsWithChildren[]) =>
         source.filter((c) => c.contract.status !== MainSetup.ContractStatuses.FINISHED);
-    const data = visible(showsFullData ? fullData : ownerData);
-
-    // PUT z poprzedniego wiersza może wrócić po zamontowaniu tabeli dla nowego filtra.
-    const loaded = React.useRef({ ownerData, fullData });
-    React.useLayoutEffect(() => {
-        loaded.current = { ownerData, fullData };
-    }, [ownerData, fullData]);
-
-    // Zmiana filtrów musi wymusić odświeżenie sekcji w FilterableTable
-    useEffect(() => {
-        setExternalUpdate((n) => n + 1);
-    }, [fullTree, onlyMine, hoursFilledOnly]);
+    const data = showsFullData ? fullData : ownerData;
 
     function buildSections(source: ContractsWithChildren[]) {
         return buildScrumTree(source, {
@@ -135,7 +119,7 @@ export default function MyTasksTab() {
     }
 
     const sections: SectionNode<Task>[] = useMemo(
-        () => buildSections(data),
+        () => buildSections(visible(data)),
         [data, onlyMine, hoursFilledOnly, selfId, filterCaseId]
     );
 
@@ -147,9 +131,6 @@ export default function MyTasksTab() {
             const result = showsFullData ? await fetchFullData(current) : await fetchOwnerData(current);
             if (!current()) return [];
             if (showsFullData) {
-                const owner = await fetchOwnerData(current);
-                if (!current()) return [];
-                setOwnerData(owner);
                 setFullData(result);
             } else {
                 setOwnerData(result);
@@ -159,7 +140,7 @@ export default function MyTasksTab() {
         },
     };
 
-    const tree = !selectedPerson || loadedPerson !== selectedPerson || loadedFilter !== filter || (fullTree && ownerData.length > 0 && !fullData) ? (
+    const tree = loadedPerson !== selectedPerson || (fullTree && ownerData.length > 0 && !fullData) ? (
         <SpinnerBootstrap />
     ) : (
         <EditModalHost><FilterableTable<Task>
@@ -172,20 +153,12 @@ export default function MyTasksTab() {
             initialSections={sections}
             sectionsFilterHandlers={sectionsFilterHandlers}
             snapshotMode="criteria-only"
-            externalUpdate={externalUpdate}
+            localSections
             tableStructure={[
                 {
                     header: "Zadania",
                     renderTdBody: (task: Task, isActive?: boolean) => (
-                        <ScrumTaskRow task={task} isActive={isActive} onChanged={patch => {
-                            const latest = loaded.current;
-                            if (showsFullData || latest.ownerData !== ownerData)
-                                updateCachedTask(latest.ownerData, task.id, patch);
-                            if (latest.fullData && (!showsFullData || latest.fullData !== fullData))
-                                updateCachedTask(latest.fullData, task.id, patch);
-                            if (latest.ownerData !== ownerData || latest.fullData !== fullData)
-                                setExternalUpdate(n => n + 1);
-                        }} />
+                        <ScrumTaskRow task={task} isActive={isActive} />
                     ),
                     colLg: 11,
                 },
@@ -202,7 +175,14 @@ export default function MyTasksTab() {
                         fullTree,
                         onlyMine,
                         hoursFilledOnly,
-                        setFullTree,
+                        setFullTree: enabled => {
+                            setFullTree(enabled);
+                            // Wróć do aktualnych zadań osoby dopiero po wyłączeniu pełnego drzewa.
+                            if (!enabled) {
+                                setLoadedPerson(undefined);
+                                setFilter({ ...filter });
+                            }
+                        },
                         setOnlyMine,
                         setHoursFilledOnly,
                     }}

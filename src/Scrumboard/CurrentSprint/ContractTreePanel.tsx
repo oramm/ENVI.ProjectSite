@@ -24,7 +24,6 @@ export default function ContractTreePanel({ contract }: Props) {
     const [data, setData] = useState<ContractsWithChildren[]>([]);
     const [loadedContract, setLoadedContract] = useState<Contract>();
     const [ownerId, setOwnerId] = useState<number | undefined>(undefined);
-    const [externalUpdate, setExternalUpdate] = useState(0);
 
     const employees = useMemo<PersonData[]>(() => MainSetup.personsEnviRepository?.items ?? [], []);
 
@@ -41,9 +40,9 @@ export default function ContractTreePanel({ contract }: Props) {
     }
 
     useEffect(() => {
+        setLoadedContract(undefined);
         if (!contract) {
             setData([]);
-            setLoadedContract(undefined);
             return;
         }
         let active = true;
@@ -52,7 +51,6 @@ export default function ContractTreePanel({ contract }: Props) {
             if (!active) return;
             setData(result);
             setOwnerId(undefined);
-            setExternalUpdate((n) => n + 1);
             setLoadedContract(contract);
         }
         load();
@@ -93,7 +91,6 @@ export default function ContractTreePanel({ contract }: Props) {
                     value={ownerId ?? ""}
                     onChange={(e) => {
                         setOwnerId(e.target.value ? Number(e.target.value) : undefined);
-                        setExternalUpdate((n) => n + 1);
                     }}
                 >
                     <option value="">Wszyscy</option>
@@ -130,7 +127,7 @@ export default function ContractTreePanel({ contract }: Props) {
             initialSections={sections}
             sectionsFilterHandlers={sectionsFilterHandlers}
             snapshotMode="criteria-only"
-            externalUpdate={externalUpdate}
+            localSections
             tableStructure={[
                 {
                     header: "Zadania",

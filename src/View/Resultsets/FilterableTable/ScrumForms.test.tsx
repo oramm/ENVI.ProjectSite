@@ -2,6 +2,11 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { GeneralModal } from "../../Modals/GeneralModal";
+import { useFormContext } from "../../Modals/FormContext";
+import { TaskGlobalModalBody } from "../../../TasksGlobal/Modals/TaskGlobalModalBody";
+import ScrumboardMainView from "../../../Scrumboard/ScrumboardMainView";
+import { dirtyTaskEdit, TaskAddNewModalButton } from "../../../TasksGlobal/Modals/TasksGlobalModalButtons";
 import MainSetup from "../../../React/MainSetupReact";
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import ContractTreePanel from "../../../Scrumboard/CurrentSprint/ContractTreePanel";
@@ -19,6 +24,7 @@ vi.mock("../../../TasksGlobal/TasksGlobalFilterBody", () => ({ TasksGlobalFilter
 vi.mock("../../../Scrumboard/MyTasks/MyTasksFilterPanel", () => ({
     default: ({ toggles, onApply }: any) => <>
         <button onClick={() => toggles.setFullTree(!toggles.fullTree)}>Pełne</button>
+        <button onClick={() => toggles.setOnlyMine(!toggles.onlyMine)}>Tylko moje</button>
         <button onClick={() => onApply({ _contract: contract })}>Filtruj umowę</button>
     </>,
 }));
@@ -27,6 +33,7 @@ const owner = { id: 1, name: "Jan", surname: "Test", email: "jan@example.org" };
 const contract = { id: 7, ourId: "IK7", status: MainSetup.ContractStatuses.IN_PROGRESS };
 
 beforeEach(() => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     const people = MainSetup.personsEnviRepository;
     MainSetup.personsEnviRepository = { items: [owner] } as typeof people;
     const restore = isolateRepositories(scrumTasksRepository, scrumMyTasksRepository, casesRepository);
@@ -55,7 +62,7 @@ function sprint(mine = false) {
         .mockImplementation(async (_, options) => {
             if (options.method === "PUT") {
                 const body = JSON.parse(String(options.body));
-                tasks[0].estimatedHours = body.estimatedHours;
+                Object.assign(tasks[0], body);
                 return structuredClone(tasks[0]);
             }
             return new Promise(resolve => { finish = () => resolve(structuredClone(rows)); });
@@ -74,9 +81,9 @@ async function edit(name: string) {
     return screen.findByPlaceholderText("Dodaj komentarz");
 }
 
-async function saveHours() {
+async function saveHours(value = "4") {
     await edit("Pierwsze");
-    fireEvent.change(screen.getByLabelText("Szacowany czas [h]"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("Szacowany czas [h]"), { target: { value } });
     await submitModal();
 }
 
@@ -244,7 +251,7 @@ it("Resetuj czasy po dwóch PUT nie uruchamia kolejnego zapisu po odpowiedzi", a
     expect(task.hoursMon).toBe(0);
 });
 
-it("filtr kontraktu zastosowany przed odpowiedzią PUT zachowuje potwierdzone godziny", async () => {
+it("filtr kontraktu nie przyjmuje spóźnionego PUT z innego drzewa", async () => {
     const { writes, transport } = pendingWrites();
     render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
     await screen.findByText("Pierwsze");
@@ -257,8 +264,7 @@ it("filtr kontraktu zastosowany przed odpowiedzią PUT zachowuje potwierdzone go
     expect(JSON.parse(String(transport.mock.calls[2][1].body)).orConditions[0]._contract.id).toBe(contract.id);
     expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(1);
     await act(async () => writes[0]());
-    expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(4);
-    expect(screen.getAllByTitle("Kliknij, aby edytować szac. czas")[0]).toHaveTextContent("4 h");
+    expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(1);
 });
 
 it.each(["Drugie", "Sprawa: Rodzic"])("opóźniony odczyt zachowuje szkic otwartego formularza – %s", async name => {
@@ -352,15 +358,21 @@ it.each(["sprint", "moje"])("kolejny zapis tygodnia zachowuje poniedziałek – 
     const tue = day(1, "2");
     expect(firstTask(0).querySelector('[placeholder="PO"]')).toHaveValue(4);
     fireEvent.keyDown(tue, { key: "Enter" });
-    expect(attempts[1]).toMatchObject({ hoursMon: 4, hoursTue: 2 });
+    expect(attempts[1]).toEqual({ hoursTue: 2 });
     await act(async () => writes[1]());
     expect(transport.mock.calls.map(([, options]) => options.method)).toEqual(["POST", "PUT", "PUT"]);
     expect(firstTask(0).querySelector(".scrum-rt")).toHaveTextContent("6 h");
 });
 
-async function commentOnly() {
+function expectComment(options: RequestInit) {
+    const body = JSON.parse(String(options.body));
+    expect(body).toMatchObject({ id: 1, description: "Tylko komentarz", _fieldsToUpdate: ["description"] });
+    expect(Object.keys(body).filter(key => /^(estimatedHours|hours|_originalData)/.test(key))).toEqual([]);
+}
+
+async function commentOnly(hours = 4) {
     fireEvent.change(await edit("Pierwsze"), { target: { value: "Tylko komentarz" } });
-    expect(screen.getByLabelText("Szacowany czas [h]")).toHaveValue(4);
+    expect(screen.getByLabelText("Szacowany czas [h]")).toHaveValue(hours);
     await submitModal();
 }
 
@@ -371,9 +383,7 @@ it("Sprint: sam komentarz po edycji wiersza zachowuje 4 h", async () => {
     await screen.findByText("4 h");
     await commentOnly();
     expect(transport.mock.calls[2][0]).toBe(MainSetup.serverUrl + "task/1");
-    expect(JSON.parse(String(transport.mock.calls[2][1].body))).toMatchObject({
-        description: "Tylko komentarz", estimatedHours: 4,
-    });
+    expectComment(transport.mock.calls[2][1]);
 });
 
 it.each(["sukces", "błąd", "filtr", "formularz"])("Wyczyść przed odpowiedzią drzewa zachowuje 4 h w formularzu – %s", async result => {
@@ -410,6 +420,347 @@ it.each(["sukces", "błąd", "filtr", "formularz"])("Wyczyść przed odpowiedzi�
         expect(firstTask(0)).toHaveTextContent("4 h");
         expect(tasksGlobalRepository.items[0].estimatedHours).toBe(4);
         await commentOnly();
-        expect(JSON.parse(String(writes[1].body))).toMatchObject({ estimatedHours: 4, description: "Tylko komentarz" });
+        expectComment(writes[1]);
     } finally { restore(); }
+});
+
+it.each(["sprint", "moje"])("P1-N4: filtr lokalny podczas odświeżenia po zapisie – %s", async mode => {
+    const { refresh, transport } = sprint(mode === "moje");
+    await saveHours("6");
+    if (mode === "moje") fireEvent.click(screen.getByText("Tylko moje"));
+    else fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } });
+    await refresh();
+    expect(firstTask(0)).toHaveTextContent("6 h");
+    await commentOnly(6);
+    expectComment(transport.mock.calls.filter(([, o]) => o.method === "PUT")[1][1]);
+});
+
+it("P2-N1: bez osoby nie ma żądania ani ładowania", async () => {
+    vi.mocked(MainSetup.getCurrentUserAsPerson).mockReturnValue(undefined);
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry");
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await screen.findByText("Brak zadań przypisanych do tej osoby.");
+    expect(transport).not.toHaveBeenCalled();
+});
+
+it.each(["umowa", "osoba"])("P1-N3: szybki powrót do A czeka na wynik – %s", async mode => {
+    const other = { ...owner, id: 2, name: "Adam" };
+    vi.mocked(MainSetup.isRoleAllowed).mockReturnValue(true);
+    vi.spyOn(ScrumboardApi, "getPersons").mockResolvedValue([other] as any);
+    const { rows } = treeData();
+    const pending: (() => void)[] = [];
+    const writes: RequestInit[] = [];
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(structuredClone(rows))
+        .mockImplementation(async (_, options) => {
+            if (options.method === "PUT") {
+                writes.push(options);
+                return { id: 1, estimatedHours: 4 };
+            }
+            return new Promise(resolve => pending.push(() => resolve(structuredClone(rows))));
+        });
+    const panel = (item: typeof contract) => <MemoryRouter>{mode === "umowa"
+        ? <ContractTreePanel contract={item as any} /> : <MyTasksTab />}</MemoryRouter>;
+    const { rerender } = render(panel(contract));
+    await screen.findByText("Pierwsze");
+    if (mode === "umowa") {
+        rerender(panel({ ...contract, id: 8 }));
+        await waitFor(() => expect(pending).toHaveLength(1));
+        rerender(panel(contract));
+    } else {
+        fireEvent.click(screen.getByText("Adam Test"));
+        await waitFor(() => expect(pending).toHaveLength(1));
+        fireEvent.click(screen.getByRole("button", { name: "Jan Test" }));
+    }
+    await waitFor(() => expect(pending).toHaveLength(2));
+    expect(screen.queryByText("Pierwsze")).toBeNull();
+    await act(async () => pending[0]());
+    expect(screen.queryByText("Pierwsze")).toBeNull();
+    await act(async () => pending[1]());
+    setEstimate(4);
+    await screen.findByText("4 h");
+    await commentOnly();
+    expectComment(writes[1]);
+});
+
+it.each(["wiersz", "formularz"])("P1-N1 i N2: pełne drzewo zachowuje 6 h po starej odpowiedzi – %s", async mode => {
+    const { rows, tasks } = treeData();
+    const writes: RequestInit[] = [];
+    let release!: () => void;
+    let ownerReads = 0;
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
+        const body = JSON.parse(String(options.body));
+        if (options.method !== "PUT") {
+            if (body.orConditions[0]._owner && ++ownerReads > 1) throw new Error("offline");
+            return structuredClone(rows);
+        }
+        writes.push(options);
+        Object.assign(tasks[0], body);
+        const snapshot = structuredClone(tasks[0]);
+        if (writes.length === 1) return new Promise(resolve => { release = () => resolve(snapshot); });
+        return snapshot;
+    });
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await screen.findByText("Pierwsze");
+    setEstimate(4);
+    fireEvent.click(screen.getByText("Pełne"));
+    await screen.findByText("4 h");
+    if (mode === "wiersz") setEstimate(6);
+    else {
+        await edit("Pierwsze");
+        fireEvent.change(screen.getByLabelText("Szacowany czas [h]"), { target: { value: "6" } });
+        await submitModal();
+    }
+    await screen.findByText("6 h");
+    await act(async () => release());
+    expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(6);
+    expect(firstTask(0)).toHaveTextContent("6 h");
+    await commentOnly(6);
+    expectComment(writes[2]);
+    expect(ownerReads).toBe(1);
+    expect(tasks[0].estimatedHours).toBe(6);
+});
+
+it.each([false, true])("P1-4 i N1: wtorek po resecie z okna, opóźniony PUT %s", async delayed => {
+    vi.mocked(MainSetup.isRoleAllowed).mockReturnValue(true);
+    vi.spyOn(ScrumboardApi, "getPersons").mockResolvedValue([]);
+    const { rows, tasks } = treeData();
+    const task = Object.assign(tasks[0], { hoursMon: null as number | null });
+    const writes: unknown[] = [];
+    let release!: () => void;
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (url, options) => {
+        if (url.endsWith("/hours/reset")) {
+            task.hoursMon = null;
+            return { ok: true };
+        }
+        if (options.method !== "PUT") return structuredClone(rows);
+        const body = JSON.parse(String(options.body));
+        writes.push(body);
+        Object.assign(task, body);
+        const snapshot = structuredClone(task);
+        if (delayed && writes.length === 1) return new Promise(resolve => { release = () => resolve(snapshot); });
+        return snapshot;
+    });
+    render(<MemoryRouter initialEntries={["/?tab=myTasks"]}><ScrumboardMainView /></MemoryRouter>);
+    await screen.findByText("Pierwsze");
+    fireEvent.keyDown(day(0, "4"), { key: "Enter" });
+    if (!delayed) await screen.findByText("4 h");
+    expect(task.hoursMon).toBe(4);
+    fireEvent.click(screen.getByText("Resetuj czasy"));
+    fireEvent.click(await screen.findByText("Potwierdź"));
+    await waitFor(() => expect(task.hoursMon).toBeNull());
+    if (delayed) {
+        fireEvent.click(screen.getByText("Pełne"));
+        await screen.findByText("Pierwsze");
+        await act(async () => release());
+        expect(scrumMyTasksRepository.items[0].hoursMon).toBeNull();
+    }
+    fireEvent.keyDown(day(1, "2"), { key: "Enter" });
+    await screen.findByText("2 h");
+    expect(writes).toEqual([{ hoursMon: 4 }, { hoursTue: 2 }]);
+    expect(task.hoursMon).toBeNull();
+});
+
+it("P1-5: sam komentarz z nieaktualnego drzewa po zmianie w Sprincie", async () => {
+    const { rows, tasks } = treeData();
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
+        if (options.method !== "PUT") return structuredClone(rows);
+        Object.assign(tasks[0], JSON.parse(String(options.body)));
+        return structuredClone(tasks[0]);
+    });
+    render(<MemoryRouter><ContractTreePanel contract={contract as any} /><MyTasksTab /></MemoryRouter>);
+    await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
+    setEstimate(4);
+    await screen.findByText("4 h");
+    fireEvent.click(screen.getAllByText("Pierwsze")[1]);
+    fireEvent.click(icon("pencil")!);
+    fireEvent.change(await screen.findByPlaceholderText("Dodaj komentarz"), { target: { value: "Tylko komentarz" } });
+    expect(screen.getByLabelText("Szacowany czas [h]")).toHaveValue(1);
+    await submitModal();
+    expectComment(transport.mock.calls.filter(([, o]) => o.method === "PUT")[1][1]);
+    expect(tasks[0].estimatedHours).toBe(4);
+});
+
+it.each(["ładowanie", "wyczyść"])("P1-S1: komentarz po powrocie do projektu – %s", async mode => {
+    const restore = setupProjects();
+    const { rows, tasks } = treeData();
+    const writes: RequestInit[] = [];
+    let release!: () => void;
+    let confirm!: () => void;
+    let reads = 0;
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (url, options) => {
+        if (options.method === "PUT") {
+            writes.push(options);
+            if (writes.length === 1) return new Promise(resolve => {
+                confirm = () => { tasks[0].estimatedHours = 4; resolve({ estimatedHours: 4 }); };
+            });
+            Object.assign(tasks[0], JSON.parse(String(options.body)));
+            return structuredClone(tasks[0]);
+        }
+        if (!url.endsWith("contractsWithChildren")) return [];
+        if (JSON.parse(String(options.body)).orConditions[0]._project.id === 9) return [];
+        const snapshot = structuredClone(rows);
+        if (++reads === (mode === "ładowanie" ? 2 : 3))
+            return new Promise(resolve => { release = () => resolve(snapshot); });
+        return snapshot;
+    });
+    try {
+        render(<MemoryRouter><TasksGlobal /></MemoryRouter>);
+        fireEvent.click(screen.getByText("Projekt A"));
+        await screen.findByText("Pierwsze");
+        setEstimate(4);
+        fireEvent.click(screen.getByText("Projekt B"));
+        await waitFor(() => expect(screen.queryByText(/Ładuję zadania/)).toBeNull());
+        fireEvent.click(screen.getByText("Projekt A"));
+        if (mode === "wyczyść") await screen.findByText("Pierwsze");
+        else await waitFor(() => expect(release).toBeDefined());
+        await act(async () => confirm());
+        await waitFor(() => expect(release).toBeDefined());
+        if (mode === "wyczyść") fireEvent.click(screen.getAllByText("Wyczyść")[1]);
+        await act(async () => release());
+        await commentOnly(1);
+        expectComment(writes[1]);
+        expect(tasks[0].estimatedHours).toBe(4);
+    } finally { restore(); }
+});
+
+it("bez zmian oraz po cofnięciu zmiany formularz i tydzień nie wysyłają PUT", async () => {
+    const { transport } = sprint();
+    await edit("Pierwsze");
+    const input = screen.getByLabelText("Szacowany czas [h]");
+    fireEvent.change(input, { target: { value: "2" } });
+    fireEvent.change(input, { target: { value: "1" } });
+    await submitModal();
+    const mon = day(0, "4");
+    fireEvent.change(mon, { target: { value: "" } });
+    fireEvent.keyDown(mon, { key: "Enter" });
+    expect(firstTask(0).querySelector(".scrum-week-hours.open")).toBeNull();
+    expect(transport.mock.calls.filter(([, o]) => o.method === "PUT")).toHaveLength(0);
+});
+
+it("tydzień przesyła wyczyszczony dzień i drugą zmianę razem", async () => {
+    const { writes, attempts } = pendingWrites();
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await screen.findByText("Pierwsze");
+    fireEvent.keyDown(day(0, "4"), { key: "Enter" });
+    await act(async () => writes[0]());
+    const mon = day(0, "");
+    fireEvent.change(firstTask(0).querySelector('[placeholder="WT"]')!, { target: { value: "2" } });
+    fireEvent.keyDown(mon, { key: "Enter" });
+    expect(attempts[1]).toEqual({ hoursMon: null, hoursTue: 2 });
+    await act(async () => writes[1]());
+});
+
+it("formularz zapisuje pustkę, właściciela, termin i status bez pozostałych godzin", async () => {
+    MainSetup.personsEnviRepository.items.push({ ...owner, id: 2, name: "Adam" } as any);
+    const { rows, tasks } = treeData();
+    Object.assign(tasks[0], { description: "Opis", hoursMon: 3, hoursTue: 2 });
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(rows).mockResolvedValueOnce(tasks[0]).mockResolvedValue([]);
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    fireEvent.change(await edit("Pierwsze"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Szacowany czas [h]"), { target: { value: "" } });
+    fireEvent.change(document.querySelector('.modal [placeholder="PO"]')!, { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Termin"), { target: { value: "2030-07-14" } });
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "Zrobione" } });
+    const person = screen.getByPlaceholderText("-- Wybierz osobę --");
+    fireEvent.focus(person);
+    fireEvent.change(person, { target: { value: "Adam" } });
+    fireEvent.click(await screen.findByRole("option", { name: /Adam/ }));
+    await submitModal();
+    const body = JSON.parse(String(transport.mock.calls[1][1].body));
+    expect(body._fieldsToUpdate.sort()).toEqual(["deadline", "description", "estimatedHours", "hoursMon", "ownerId", "status"]);
+    expect(body).toMatchObject({ description: "", estimatedHours: null, hoursMon: null, _owner: { id: 2 }, status: "Zrobione" });
+    expect(body.deadline).toContain("2030-07-14");
+    expect(body).not.toHaveProperty("hoursTue");
+});
+
+it("tylko faktyczna zmiana sprawy wskazuje caseId dla walidatora", () => {
+    const item = treeData().tasks[0] as any;
+    const target = { ...item._parent, id: 99 };
+    const edit = dirtyTaskEdit(item, { _case: target }, ["_case"]);
+    expect(edit.fields).toEqual(["caseId"]);
+    expect(edit.payload).toMatchObject({ _case: target });
+    expect(edit.changes({ ...item, _parent: target })).toEqual({ _parent: target });
+    expect(dirtyTaskEdit(item, { _case: { ...item._parent } }, ["_case"]).fields).toEqual([]);
+});
+
+it("nowe zadanie nadal wysyła cały formularz", async () => {
+    const restore = isolateRepositories(tasksGlobalRepository);
+    const { caseItem } = treeData();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ blocked: false })));
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue({ id: 50 });
+    try {
+        render(<MemoryRouter><TaskAddNewModalButton modalProps={{ onAddNew: vi.fn(), contextData: caseItem }} /></MemoryRouter>);
+        fireEvent.click(screen.getByText("Dodaj zadanie"));
+        fireEvent.change(await screen.findByPlaceholderText("Podaj nazwę"), { target: { value: "Nowe zadanie" } });
+        await submitModal();
+        const [, options] = transport.mock.calls.find(([url]) => url.endsWith("/task"))!;
+        expect(options.method).toBe("POST");
+        const body = JSON.parse(String(options.body));
+        expect(body).toMatchObject({ name: "Nowe zadanie", _case: { id: 20 }, _owner: { id: 1 }, description: "" });
+        expect(body).toHaveProperty("hoursFri");
+        expect(body).not.toHaveProperty("_fieldsToUpdate");
+    } finally { restore(); }
+});
+
+it("zmiana sprawy w GeneralModal wysyła caseId i ignoruje stare pola odpowiedzi", async () => {
+    const item = treeData().tasks[0] as any;
+    const target = { ...item._parent, id: 99 };
+    scrumTasksRepository.currentItems = [item];
+    scrumTasksRepository.items = [item];
+    // Produkcyjne okno nie ma selektora sprawy. Symulujemy wybór przez API formularza.
+    function WithCase(props: React.ComponentProps<typeof TaskGlobalModalBody>) {
+        const { setValue } = useFormContext();
+        return <><TaskGlobalModalBody {...props} />
+            <button type="button" onClick={() => setValue("_case", target, { shouldDirty: true })}>Inna sprawa</button>
+        </>;
+    }
+    const onEdit = vi.fn();
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async () => {
+        scrumTasksRepository.items = [{ ...item, estimatedHours: 6 }];
+        return { ...item, _parent: target, estimatedHours: 1 };
+    });
+    render(<MemoryRouter><GeneralModal show isEditing title="Zadanie" onClose={vi.fn()} onEdit={onEdit}
+        repository={scrumTasksRepository} dirtyEdit={dirtyTaskEdit} ModalBodyComponent={WithCase}
+        modalBodyProps={{ initialData: item, isEditing: true }} /></MemoryRouter>);
+    fireEvent.click(await screen.findByText("Inna sprawa"));
+    const submit = screen.getByText("Zatwierdź");
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    await waitFor(() => expect(onEdit).toHaveBeenCalled());
+    expect(JSON.parse(String(transport.mock.calls[0][1].body))).toMatchObject({ _fieldsToUpdate: ["caseId"], _case: { id: 99 } });
+    expect(onEdit.mock.calls[0][0]).toEqual({ id: 1, _parent: target });
+    expect(scrumTasksRepository.items[0].estimatedHours).toBe(6);
+});
+
+it("P1-N1 i P1-5: odpowiedź osoby po zapisie w Sprincie i odczycie pełnego drzewa", async () => {
+    const { rows, tasks } = treeData();
+    const writes: RequestInit[] = [];
+    let release!: () => void;
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (_, options) => {
+        if (options.method !== "PUT") return structuredClone(rows);
+        writes.push(options);
+        Object.assign(tasks[0], JSON.parse(String(options.body)));
+        const snapshot = structuredClone(tasks[0]);
+        if (writes.length === 1) return new Promise(resolve => { release = () => resolve(snapshot); });
+        return snapshot;
+    });
+    render(<MemoryRouter><MyTasksTab /><ContractTreePanel contract={contract as any} /></MemoryRouter>);
+    await waitFor(() => expect(screen.getAllByText("Pierwsze")).toHaveLength(2));
+    setEstimate(4);
+    fireEvent.click(screen.getAllByText("Pierwsze")[1]);
+    fireEvent.click(icon("pencil")!);
+    fireEvent.change(await screen.findByLabelText("Szacowany czas [h]"), { target: { value: "6" } });
+    await submitModal();
+    await screen.findByText("6 h");
+    fireEvent.click(screen.getByText("Pełne"));
+    await waitFor(() => expect(screen.getAllByText("6 h")).toHaveLength(2));
+    await act(async () => release());
+    expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(6);
+    const row = firstTask(0);
+    fireEvent.click(row.querySelector(".scrum-task-name")!);
+    fireEvent.click(icon("pencil", row.closest(".row")!)!);
+    fireEvent.change(await screen.findByPlaceholderText("Dodaj komentarz"), { target: { value: "Tylko komentarz" } });
+    await submitModal();
+    expectComment(writes[2]);
+    expect(tasks[0].estimatedHours).toBe(6);
 });

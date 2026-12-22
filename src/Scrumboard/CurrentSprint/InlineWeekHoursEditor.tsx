@@ -30,6 +30,7 @@ export default function InlineWeekHoursEditor({ task, onSaved }: Props) {
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [values, setValues] = useState<Record<string, string>>({});
+    const opening = useRef<Record<string, string>>({});
     const containerRef = useRef<HTMLDivElement>(null);
     const focusInputRef = useRef<HTMLInputElement>(null);
     // Tuż po otwarciu potrafi wpaść przejściowy blur (relatedTarget=null) w trakcie animacji
@@ -41,6 +42,7 @@ export default function InlineWeekHoursEditor({ task, onSaved }: Props) {
         if (!editing) return;
         const initial: Record<string, string> = {};
         for (const d of DAYS) initial[d.key] = task[d.key] != null ? String(task[d.key]) : "";
+        opening.current = initial;
         setValues(initial);
         justOpenedRef.current = true;
         const timer = setTimeout(() => (justOpenedRef.current = false), 350);
@@ -54,7 +56,12 @@ export default function InlineWeekHoursEditor({ task, onSaved }: Props) {
             const raw = values[d.key];
             const parsed = raw == null || raw.trim() === "" ? null : Number(raw);
             if (parsed != null && (Number.isNaN(parsed) || parsed < 0)) return;
-            payload[d.key] = parsed;
+            const previous = opening.current[d.key];
+            if (parsed !== (previous === "" ? null : Number(previous))) payload[d.key] = parsed;
+        }
+        if (!Object.keys(payload).length) {
+            setEditing(false);
+            return;
         }
         try {
             setSaving(true);
