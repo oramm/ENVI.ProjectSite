@@ -139,14 +139,14 @@ function isOurContract(contract: OurContract | OtherContract): contract is OurCo
     return !!(contract as OurContract).ourId;
 }
 
-function entitiesLabel(entities?: EntityData[]): string {
+export function entitiesLabel(entities?: EntityData[]): string {
     if (!entities?.length) return "";
     return entities.map((entity) => entity.shortName || entity.name || "").filter(Boolean).join(" · ");
 }
 
 /** Nazwa kamienia milowego. Kamienie unikalne w kontrakcie mają puste `name`, więc niosą je
  *  wyłącznie typy; śmieciowe nazwy jednoznakowe („.”, „-”) pomijamy. */
-function milestoneLabel(milestone?: MilestoneData): string {
+export function milestoneLabel(milestone?: MilestoneData): string {
     if (!milestone) return "";
     const typeName = milestone._type?.name?.trim() || "";
     const ownName = milestone.name?.trim() || "";
@@ -156,14 +156,14 @@ function milestoneLabel(milestone?: MilestoneData): string {
 
 /** Sprawy jednego pisma potrafią wisieć na różnych kontraktach — grupujemy, żeby każdy
  *  kontrakt dostał swój nagłówek kontekstu zamiast mieszać sprawy pod jednym. */
-type ContextGroup = {
+export type ContextGroup = {
     key: string;
     contract?: OurContract | OtherContract;
     offer?: OurOffer | ExternalOffer;
     cases: Case[];
 };
 
-function groupCasesByContext(cases: Case[] | undefined, kind: LetterRowContextKind): ContextGroup[] {
+export function groupCasesByContext(cases: Case[] | undefined, kind: LetterRowContextKind): ContextGroup[] {
     const groups: ContextGroup[] = [];
     for (const singleCase of cases || []) {
         const parent = singleCase._parent;

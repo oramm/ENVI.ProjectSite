@@ -10,7 +10,6 @@ import { IncomingLetterContract, Letter, OurLetterContract } from "../../../../T
 import { lettersRepository } from "../LettersController";
 import { Spinner } from "react-bootstrap";
 import { PdfIconButton, ReplyIconButton, SuccessToast } from "../../../View/Resultsets/CommonComponents";
-import { useFilterableTableContext } from "../../../View/Resultsets/FilterableTable/FilterableTableContext";
 import { RowActionMenuItemProps } from "../../../View/Resultsets/FilterableTable/FilterableTableTypes";
 
 /** przycisk i modal edycji Letter */
@@ -29,6 +28,7 @@ export function LetterEditModalButton({
 
 export function OurLetterEditModalButton({
     modalProps: { onEdit, initialData },
+    buttonProps,
 }: SpecificEditModalButtonProps<OurLetterContract | IncomingLetterContract>) {
     return (
         <GeneralEditModalButton<OurLetterContract | IncomingLetterContract>
@@ -42,9 +42,7 @@ export function OurLetterEditModalButton({
                 // panel "Nowa sprawa" (InlineCreateDrawer) działa też w edycji pisma
                 enforceFocus: false,
             }}
-            buttonProps={{
-                buttonVariant: "outline-success",
-            }}
+            buttonProps={buttonProps}
         />
     );
 }
@@ -66,8 +64,8 @@ export function OurLetterAddNewModalButton({
             }}
             buttonProps={{
                 "data-pomoc": "letter-add",
-                buttonCaption: "Rejestruj wychodzące",
-                buttonVariant: "outline-success",
+                buttonCaption: "Pismo wychodzące",
+                layout: "menu",
             }}
         />
     );
@@ -75,6 +73,7 @@ export function OurLetterAddNewModalButton({
 
 export function IncomingLetterEditModalButton({
     modalProps: { onEdit, initialData },
+    buttonProps,
 }: SpecificEditModalButtonProps<OurLetterContract | IncomingLetterContract>) {
     return (
         <GeneralEditModalButton<OurLetterContract | IncomingLetterContract>
@@ -88,7 +87,7 @@ export function IncomingLetterEditModalButton({
                 // panel "Nowa sprawa" (InlineCreateDrawer) działa też w edycji pisma
                 enforceFocus: false,
             }}
-            buttonProps={{}}
+            buttonProps={buttonProps}
         />
     );
 }
@@ -109,7 +108,8 @@ export function IncomingLetterAddNewModalButton({
                 enforceFocus: false,
             }}
             buttonProps={{
-                buttonCaption: "Rejestruj przychodzące",
+                buttonCaption: "Pismo przychodzące",
+                layout: "menu",
             }}
         />
     );
@@ -125,8 +125,10 @@ export function RespondToLetterButton({
     dataObject,
     appearance,
     layout,
-}: RowActionMenuItemProps<OurLetterContract | IncomingLetterContract>) {
-    const { handleAddObject } = useFilterableTableContext<OurLetterContract | IncomingLetterContract>();
+    onAdded,
+}: RowActionMenuItemProps<OurLetterContract | IncomingLetterContract> & {
+    onAdded: (letter: OurLetterContract | IncomingLetterContract) => void;
+}) {
     const [showForm, setShowForm] = useState(false);
 
     // odpowiadamy pismem w kierunku przeciwnym do źródłowego
@@ -162,7 +164,7 @@ export function RespondToLetterButton({
                 title={`Odpowiedź na pismo ${dataObject.number ?? ""}`}
                 subtitle={dataObject.description ? `Dotyczy: ${dataObject.description}` : undefined}
                 repository={lettersRepository}
-                onAddNew={handleAddObject}
+                onAddNew={onAdded}
                 ModalBodyComponent={replyIsOur ? OurLetterModalBody : IncomingLetterModalBody}
                 makeValidationSchema={replyIsOur ? ourLetterValidationSchema : makeOtherLetterValidationSchema}
                 modalBodyProps={{
@@ -197,7 +199,7 @@ export function ExportOurLetterToPDFAction({
 }: {
     appearance?: RowActionMenuItemProps["appearance"];
     dataObject: Letter & { isOur: boolean };
-    layout: "vertical" | "horizontal";
+    layout: RowActionMenuItemProps["layout"];
     repository: { fetch: (actionRoute: string, item?: any) => Promise<unknown> };
 }) {
     const [requestPending, setRequestPending] = useState(false);

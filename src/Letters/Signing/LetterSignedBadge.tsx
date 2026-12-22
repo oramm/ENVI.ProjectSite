@@ -3,13 +3,14 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React from "react";
 import { Badge, OverlayTrigger, Popover } from "react-bootstrap";
 import ToolsDate from "../../React/Tools/ToolsDate";
+import { PsAppearance, psStatusBase, psTone } from "../../View/psAppearance";
 import { useLetterSignatures } from "./letterSignaturesStore";
 
 /**
  * Plakietka „podpisane” przy numerze pisma w rejestrze. Klik otwiera listę podpisanych plików
  * (z odnośnikami do Dysku, nazwą podpisującego i datą). Pisma bez podpisów nie dostają niczego.
  */
-export function LetterSignedBadge({ letterId }: { letterId: number }) {
+export function LetterSignedBadge({ letterId, appearance }: { letterId: number; appearance?: PsAppearance }) {
     const entry = useLetterSignatures(letterId);
     if (!entry) return null;
 
@@ -37,7 +38,9 @@ export function LetterSignedBadge({ letterId }: { letterId: number }) {
 
     return (
         <OverlayTrigger trigger="click" rootClose placement="bottom" overlay={popover}>
-            <Badge
+            {appearance === "ps" ? <button type="button" title="Pokaż podpisane pliki" className={psStatusBase + " " + psTone.neutral + " border-0"}>
+                podpisane{entry.count > 1 ? ` (${entry.count})` : ""}
+            </button> : <Badge
                 bg="success"
                 role="button"
                 tabIndex={0}
@@ -46,7 +49,7 @@ export function LetterSignedBadge({ letterId }: { letterId: number }) {
             >
                 <FontAwesomeIcon icon={faCircleCheck} className="me-1" />
                 podpisane{entry.count > 1 ? ` (${entry.count})` : ""}
-            </Badge>
+            </Badge>}
         </OverlayTrigger>
     );
 }

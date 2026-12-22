@@ -5,7 +5,7 @@ import { Container, Navbar, Row, Col } from "react-bootstrap";
 
 const Footer: React.FC = () => {
     return (
-        <Navbar bg="light" className="mt-auto small">
+        <Navbar id="app-footer" bg="light" className="mt-auto small">
             <Container>
                 <Row className="align-items-center justify-content-between flex-nowrap gx-2 w-100">
                     <Col xs="auto">

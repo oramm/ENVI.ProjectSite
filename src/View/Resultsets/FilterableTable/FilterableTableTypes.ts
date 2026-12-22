@@ -4,6 +4,7 @@ import type { IncrementalOptions } from "./IncrementalRows";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpecificAddNewModalButtonProps, SpecificEditModalButtonProps } from "../../Modals/ModalsTypes";
+import type { ActionLayout } from "../CommonComponents";
 import { SectionNode } from "./Section";
 import * as yup from "yup";
 
@@ -13,7 +14,7 @@ export type SnapshotMode = "criteria+objects" | "criteria-only";
 export type RowActionMenuItemProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
     appearance?: PsAppearance;
     dataObject: DataItemType;
-    layout: "vertical" | "horizontal";
+    layout: ActionLayout;
 };
 
 export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
@@ -54,7 +55,6 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     /** Zmiana sygnału ponawia ostatnie zastosowane wyszukiwanie bez resetu pól filtra. */
     refreshToken?: number;
     /** Włącza montowanie porcjami. Zależności wierszy pobieramy dla całego wyniku. */
-    onRowsChange?: (rows: DataItemType[]) => void;
     incrementalRows?: Pick<IncrementalOptions<DataItemType>, "prepare">;
     shouldRetrieveDataBeforeEdit?: boolean;
     specialRetrieveActionRoute?: string;

@@ -1,6 +1,6 @@
 import React, { ComponentProps, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Spinner, Alert, Badge, Tooltip, OverlayTrigger, Toast, ToastContainer } from "react-bootstrap";
+import { Spinner, Alert, Badge, Dropdown, Tooltip, OverlayTrigger, Toast, ToastContainer } from "react-bootstrap";
 import "react-bootstrap-typeahead/css/Typeahead.css";
 import GDFolderIcon from "../../Resources/View/Google-Drive-icon.png";
 import GDDocFileIcon from "../../Resources/View/Google-Docs-icon.png";
@@ -110,7 +110,7 @@ export function SuccessToast({ header = "Sukces", message, show, onClose, bg }: 
 
 export type IconProps = {
     appearance?: PsAppearance;
-    layout?: "horizontal" | "vertical";
+    layout?: ActionLayout;
     folderUrl: string;
 };
 
@@ -152,24 +152,32 @@ export function GDDocFileIconLink({ folderUrl, appearance, layout = "vertical" }
 }
 
 type GeneralIconButtonProps = SpecificIconButtonProps & {
+    /** nazwa pozycji przy layout="menu" */
+    menuLabel?: string;
     icon: IconDefinition;
     className: string;
     /** Podpowiedź po najechaniu i nazwa dla czytnika ekranu; ikona sama nic nie mówi. */
     title?: string;
     /** nazwa przycisku w wygladzie ps, gdy brak title */
     psLabel?: string;
+    /** klasy w wygladzie ps, gdy kolor ma znaczenie (kosz jest czerwony) */
+    psClassName?: string;
     expanded?: boolean;
     /** tylko wyglad ps (natywny przycisk); dotychczasowy span nie ma stanu wylaczonego i go nie dostaje */
     disabled?: boolean;
 };
 
+/** "menu" = pozycja z nazwą w menu wiersza zamiast ikony. */
+export type ActionLayout = "horizontal" | "vertical" | "menu";
+
 export type SpecificIconButtonProps = {
-    layout: "horizontal" | "vertical";
+    layout: ActionLayout;
     onClick: () => void;
     appearance?: PsAppearance;
 };
 
-function IconButton({ icon, layout, onClick, className, title, appearance = "legacy", psLabel, disabled, expanded }: GeneralIconButtonProps) {
+function IconButton({ icon, layout, onClick, className, title, appearance = "legacy", psLabel, psClassName = psIconButton, disabled, expanded, menuLabel }: GeneralIconButtonProps) {
+    if (layout === "menu") return <Dropdown.Item as="button" type="button" disabled={disabled} onClick={onClick}>{menuLabel ?? psLabel ?? title}</Dropdown.Item>;
     if (appearance === "ps") {
         // Natywny przycisk: Enter i Spacja dzialaja, dostepna nazwa z title albo psLabel, ikona dekoracyjna (aria-hidden z FontAwesomeIcon).
         return (
@@ -180,7 +188,7 @@ function IconButton({ icon, layout, onClick, className, title, appearance = "leg
                     e.preventDefault();
                     onClick();
                 }}
-                className={psIconButton}
+                className={psClassName}
                 title={title ?? psLabel}
                 aria-expanded={expanded}
                 aria-label={title ?? psLabel}
@@ -212,7 +220,7 @@ export function EditIconButton({ layout, onClick, appearance, disabled }: Specif
 }
 
 export function DeleteIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Usuń" icon={faTrash} layout={layout} onClick={onClick} className="text-danger" />;
+    return <IconButton appearance={appearance} psLabel="Usuń" menuLabel="Usuń pismo" psClassName={`${psIconButtonBase} tw-text-ps-danger`} icon={faTrash} layout={layout} onClick={onClick} className="text-danger" />;
 }
 
 export function CopyIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
@@ -220,17 +228,17 @@ export function CopyIconButton({ layout, onClick, appearance }: SpecificIconButt
 }
 
 export function ReplyIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Odpowiedz" icon={faReply} layout={layout} onClick={onClick} className="text-success" />;
+    return <IconButton appearance={appearance} psLabel="Odpowiedz" menuLabel="Odpowiedz pismem" icon={faReply} layout={layout} onClick={onClick} className="text-success" />;
 }
 
 export function PdfIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Pokaż PDF" icon={faFilePdf} layout={layout} onClick={onClick} className="text-danger" />;
+    return <IconButton appearance={appearance} psLabel="Pokaż PDF" menuLabel="Eksportuj do PDF" icon={faFilePdf} layout={layout} onClick={onClick} className="text-danger" />;
 }
 
 /** PDF pisma z podpisem kwalifikowanym (okno podpisu) */
 export function SignedPdfIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
     return (
-        <IconButton appearance={appearance} psLabel="PDF z podpisem kwalifikowanym"
+        <IconButton appearance={appearance} psLabel="PDF z podpisem kwalifikowanym" menuLabel="Podpisz"
             icon={faFileSignature}
             layout={layout}
             onClick={onClick}

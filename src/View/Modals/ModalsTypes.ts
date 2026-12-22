@@ -12,6 +12,7 @@ import * as yup from "yup";
 import { ButtonProps } from "react-bootstrap";
 import { ButtonVariant } from "react-bootstrap/esm/types";
 import type { PsAppearance } from "../psAppearance";
+import type { ActionLayout } from "../Resultsets/CommonComponents";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
 
 export type ModalBodyProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
@@ -67,7 +68,7 @@ export type GeneralModalButtonButtonProps = {
     buttonSize?: ButtonProps["size"];
     buttonIsActive?: boolean;
     buttonIsDisabled?: boolean;
-    layout?: "vertical" | "horizontal";
+    layout?: ActionLayout;
     /** "ps" = natywny przycisk w wygladzie makiety; domyslnie "legacy" (Bootstrap jak dotad). Wariant bez odpowiednika PS zostaje Bootstrapem. */
     appearance?: PsAppearance;
 };

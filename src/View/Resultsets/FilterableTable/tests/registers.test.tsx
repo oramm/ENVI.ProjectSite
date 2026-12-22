@@ -1,11 +1,11 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RepositoryReact from "../../../../React/RepositoryReact";
 import MainSetup from "../../../../React/MainSetupReact";
 import ToolsFetch from "../../../../React/Tools/ToolsFetch";
-import LettersSearch from "../../../../Letters/LettersList/LettersSearch";
+import { LettersRegister as LettersSearch } from "./LettersRegister";
 import OffersLettersSearch from "../../../../Offers/OffersLettersList/LettersSearch";
 import OffersSearch from "../../../../Offers/OffersList/OffersSearch";
 import MilestoneDatesSearch from "../../../../Contracts/Dates/MilestoneDatesSearch";
@@ -258,7 +258,7 @@ it("duży rejestr zdejmuje nasłuch Tab po odmontowaniu w trakcie uzupełniania 
     expect(listeners()).toBe(0);
 });
 
-it.each([1, 42, 536])("duży rejestr przy powrocie ze szczegółów przywraca pozycję i fokus P-%i", id => {
+it.each([1, 42, 536])("duży rejestr przy powrocie z innego ekranu przywraca pozycję i fokus P-%i", id => {
     function Details() {
         const navigate = useNavigate();
         return <button onClick={() => navigate(-1)}>Powrót</button>;
@@ -267,15 +267,18 @@ it.each([1, 42, 536])("duży rejestr przy powrocie ze szczegółów przywraca po
     const original = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = scroll;
     try {
-        open(<Routes>
+        open(<><Link to="/inny">Inny ekran</Link><Routes>
             <Route path="/" element={<LettersSearch title="Pisma" />} />
-            <Route path="/letter/:id" element={<Details />} />
-        </Routes>, "contractsLetters", letters(Array.from({ length: Math.max(85, id) }, (_, i) => i + 1)));
+            <Route path="/inny" element={<Details />} />
+        </Routes></>, "contractsLetters", letters(Array.from({ length: Math.max(85, id) }, (_, i) => i + 1)));
         act(() => { window.dispatchEvent(new Event("beforeprint")); });
         const label = "P-" + id;
         const number = screen.getByText(label);
         fireEvent.click(number);
+        // Pismo nie ma własnego ekranu; podwójne kliknięcie prowadziło na pustą stronę.
         fireEvent.doubleClick(number);
+        expect(row(label)).toBeInTheDocument();
+        fireEvent.click(screen.getByText("Inny ekran"));
         fireEvent.click(screen.getByText("Powrót"));
         const restored = row(label)!;
         expect(restored).toHaveClass("bg-primary");

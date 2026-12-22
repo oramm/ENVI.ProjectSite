@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button } from "react-bootstrap";
+import { Button, Dropdown } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
 import ConfirmModal from "./ConfirmModal";
 import { GeneralModal } from "./GeneralModal";
@@ -203,6 +203,7 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
         buttonIsDisabled = false,
         "data-pomoc": pomocMarker,
         appearance = "legacy",
+        layout,
     },
 }: GeneralAddNewModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
@@ -216,7 +217,9 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
     const psClass = appearance === "ps" ? psButtonClass(buttonVariant, { active: buttonIsActive }) : undefined;
     return (
         <>
-            {psClass ? (
+            {layout === "menu" ? (
+                <Dropdown.Item as="button" type="button" data-pomoc={pomocMarker} onClick={handleOpen}>{buttonCaption}</Dropdown.Item>
+            ) : psClass ? (
                 <button
                     data-pomoc={pomocMarker}
                     key={buttonCaption}

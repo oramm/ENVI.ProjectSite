@@ -1,9 +1,9 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RepositoryReact from "../React/RepositoryReact";
-import DispatchEditor from "./DispatchEditor";
+import { DispatchEditor } from "./DispatchEditor";
 import { Dispatch, dispatchApi, dispatchError, DispatchFiles, Pin } from "./dispatchApi";
 
 const file: Pin = { kind: "DRIVE", gdFileId: "pdf", version: "3", name: "Pismo.pdf", size: 54000,
@@ -26,12 +26,16 @@ const button = (name: string) => screen.getByRole("button", { name });
 const change = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
 const click = (name: string) => act(async () => { fireEvent.click(button(name)); });
 
+/** Ekran podaje edytorowi numer z adresu i zamknięcie panelu. */
+const onClose = vi.fn();
+function Editor() { return <DispatchEditor id={Number(useParams().id)} onClose={onClose} />; }
+
 async function open(data = draft, files = catalog) {
     answer(data);
     if (data.state === "DRAFT") answer(files);
     await act(async () => {
         render(<MemoryRouter initialEntries={["/correspondence/dispatch/8"]}>
-            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<Editor />} /></Routes>
         </MemoryRouter>);
     });
 }
@@ -94,7 +98,7 @@ describe("DispatchEditor", () => {
         answer({ ...draft, state: "SENT", incomingMailId: 31 });
         answer({ mailboxes: [{ id: 7, canDispatch: true }] });
         await act(async () => { render(<MemoryRouter initialEntries={["/correspondence/dispatch/8"]}>
-            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<Editor />} /></Routes>
         </MemoryRouter>); });
         answer({ errorMessage: "Wiadomość zmieniła się. Odśwież widok." }, 409);
         const origin = window.location.hash;
@@ -110,7 +114,7 @@ describe("DispatchEditor", () => {
         answer({ ...draft, state: "SENT", incomingMailId: 31 });
         answer({ mailboxes: [{ id: 7, canDispatch: true }] });
         await act(async () => { render(<MemoryRouter initialEntries={["/correspondence/dispatch/8"]}>
-            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<Editor />} /></Routes>
         </MemoryRouter>); });
         answer(reply);
         await click("Odpowiedz");
@@ -119,7 +123,7 @@ describe("DispatchEditor", () => {
         answer(reply);
         answer(catalog);
         await act(async () => { render(<MemoryRouter initialEntries={[window.location.hash.slice(1)]}>
-            <Routes><Route path="/correspondence/dispatch/:id" element={<DispatchEditor />} /></Routes>
+            <Routes><Route path="/correspondence/dispatch/:id" element={<Editor />} /></Routes>
         </MemoryRouter>); });
         expect(screen.getByLabelText("Do")).toHaveValue("anna@example.org");
         window.location.hash = "";
@@ -231,7 +235,7 @@ describe("DispatchEditor", () => {
             warnings: ["Pominięto wewnętrzne adresy ENVI w DW.", "Dokument zmieniono po utworzeniu PDF."] };
         await open(warning, { ...catalog, singleReplyWarning: true, repliesTo: [
             { id: 2, number: "A", description: "Wniosek" }, { id: 3, number: "A", description: "Zmiana" }] });
-        expect(screen.getByText("Pismo 99093 - Pismo testowe ETAP2")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Wysyłka pisma 99093" })).toBeInTheDocument();
         expect(screen.getByRole("option", { name: "A - Wniosek" })).toHaveValue("2");
         expect(screen.queryByText(/wpis \d/i)).toBeNull();
         expect(screen.getByText(/Pominięto wewnętrzne/)).toBeInTheDocument();
@@ -362,6 +366,7 @@ describe("DispatchEditor", () => {
         await act(async () => { change("Pismo źródłowe", "none"); });
         expect(payload(2)).toEqual({ version: 4, repliesToLetterId: null });
         answer({ ...draft, version: 6, attachments: [file, next] });
+        await click("+ Dodaj z Dysku");
         await click("Dołącz");
         expect(payload(3)).toEqual({ version: 5, selection: [{ key: "DRIVE:pdf" }, { key: "DRIVE:drugi", version: "9" }] });
     });
@@ -391,6 +396,7 @@ describe("DispatchEditor", () => {
             regardingLetter: draft.letter, attachments: [], to: [{ name: "", address: "firma@example.org" }] };
         await open(working, { ...catalog, files: [{ ...file, source: "LETTER", key: "DRIVE:pdf" }] });
         answer({ ...working, version: 5, attachments: [file] });
+        await click("+ Dodaj z Dysku");
         await click("Dołącz");
         expect(payload(2)).toEqual({ version: 4, selection: [{ key: "DRIVE:pdf", version: "3" }] });
         answer({ version: 6, state: "SENDING", attempt: 1 }, 202);
@@ -409,6 +415,7 @@ describe("DispatchEditor", () => {
         await click("Usuń szkic");
         expect(http.mock.calls[2][0]).toMatch(/mailDispatches\/8\?version=4$/);
         expect(http.mock.calls[2][1].method).toBe("DELETE");
+        expect(onClose).toHaveBeenCalledOnce();
         confirm.mockRestore();
     });
 
@@ -511,6 +518,7 @@ describe("DispatchEditor", () => {
     it("P3.1 przyciski plików mają opis pliku i folderu", async () => {
         await open(draft, { ...catalog, files: [...catalog.files, { ...file, source: "CASE", name: "Akt.pdf",
             gdFileId: "akt", key: "DRIVE:akt" }] });
+        await click("+ Dodaj z Dysku");
         expect(button("Dołącz")).toHaveAccessibleDescription(/Akt.pdf.*Sprawa/);
         for (const action of ["Podgląd", "Pobierz", "Odłącz"]) expect(button(action)).toHaveAccessibleDescription(/Pismo.pdf.*Pismo/);
     });
@@ -530,14 +538,14 @@ describe("DispatchEditor", () => {
         expect(payload(2)).toEqual({ version: 4, selection: [{ key: "DRIVE:pdf", version: "6", refresh: true }] });
     });
 
-    it("P2.1 chroni kopię przy kliknięciu Szkice do jawnego odrzucenia", async () => {
+    it("P2.1 chroni kopię do jawnego odrzucenia", async () => {
         await open();
         answer({}, 409);
         answer(draft);
         change("Temat", "Zachowaj");
         await tick(1100);
         const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-        fireEvent.click(screen.getByText("Szkice"));
+        await click("Odrzuć kopie");
         expect(screen.getByText("Zachowaj")).toBeInTheDocument();
         await click("Odrzuć kopie");
         expect(screen.queryByText("Zachowaj")).toBeNull();
@@ -580,6 +588,7 @@ describe("DispatchEditor", () => {
         const options = vi.spyOn(RepositoryReact, "request").mockResolvedValue([]);
         await open({ ...draft, kind: "NEW", letterId: null, letter: null, caseId: 733, effectiveContractId: 81,
             contractNumber: "U-1", contractName: "Budowa", caseNumber: 8, caseName: "Odbiór" });
+        fireEvent.click(screen.getByText("Kontrakt, sprawa i pismo"));
         expect(screen.getByText(/Kontrakt: U-1 — Budowa/)).toBeVisible();
         expect(screen.getByText(/Sprawa: 8 — Odbiór/)).toBeVisible();
         expect(screen.queryByText(/733/)).toBeNull();

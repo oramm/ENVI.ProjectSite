@@ -1,15 +1,22 @@
 import MainSetup from "../React/MainSetupReact";
 import ToolsFetch from "../React/Tools/ToolsFetch";
+import type { Case, IncomingLetterContract, OtherContract, OurContract, OurLetterContract } from "../../Typings/bussinesTypes";
 import { json } from "./correspondenceApi";
 import type { DispatchSummary } from "./dispatchApi";
 
 export const mailRoles = MainSetup.CONTRACT_SCOPED_ROLES.filter(role => !MainSetup.NO_PROJECT_MAIL_ROLES.includes(role));
-export const filters = {
-    ALL: "Wszystko", LETTERS: "Pisma", MAIL: "Maile", DRAFTS: "Szkice", ATTENTION: "Wymagające reakcji", HIDDEN: "Ukryte", TRASH: "Kosz",
+export type FeedFilter = "ALL" | "LETTERS" | "MAIL" | "DRAFTS" | "ATTENTION" | "HIDDEN" | "TRASH";
+export type RelatedMode = "CASE" | "DIRECT";
+export type Criteria = {
+    filter?: FeedFilter; searchText?: string; projectOurId?: string; contractId?: number; caseId?: number;
+    direction?: "IN" | "OUT"; dateFrom?: string; dateTo?: string; withoutLetter?: boolean;
+    statuses?: string[]; entityIds?: number[]; documentation?: "APPROVED" | "REMAINING";
+    related?: { kind: FeedRow["kind"]; id: number; mode: RelatedMode };
 };
-export type FeedFilter = Exclude<keyof typeof filters, "LETTERS">;
-export type Criteria = { filter: FeedFilter; searchText?: string; projectOurId?: string; contractId?: number; caseId?: number };
-type Mail = { regardingLetterNumber?: string | null; regardingLetterId?: number | null; subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
+/** Pismo w postaci z rejestru: na nim działają edycja, podpis, eksport i usuwanie. */
+export type RegisterLetter = OurLetterContract | IncomingLetterContract;
+export type RowContext = { projectOurId?: string | null; contract?: OurContract | OtherContract; case?: Case; attachmentCount?: number };
+type Mail = { to?: string | null; cc?: string | null; regardingLetterNumber?: string | null; regardingLetterId?: number | null; subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
 export type DispatchInfo = Pick<DispatchSummary, "state" | "copyState" | "mailboxId" | "letterId" | "subject"> & {
     fromAddress?: string; caseName?: string | null; caseNumber?: number | string | null;
     contractNumber?: string | null; contractName?: string | null;
@@ -30,14 +37,18 @@ export type LetterRow = Identity & {
     drafts?: (DispatchInfo & Identity)[];
     regardingMails?: (Mail & Identity)[];
     draft?: DispatchInfo & Identity;
+    item?: RegisterLetter;
 };
-export type FeedRow = LetterRow | (Identity & { key: string } & (
-    { kind: "mail"; hiddenByName?: string | null; hiddenBy?: number; hiddenAt?: string; delivery?: Delivery; mail: Mail; messagesInThread: number } | { kind: "dispatch"; delivery?: Delivery; dispatch: DispatchInfo }
+export type FeedRow = LetterRow | (Identity & { key: string; context?: RowContext } & (
+    { kind: "mail"; attention?: true; hiddenByName?: string | null; hiddenBy?: number; hiddenAt?: string; delivery?: Delivery; mail: Mail; messagesInThread: number } | { kind: "dispatch"; delivery?: Delivery; dispatch: DispatchInfo }
 ));
 export type Cursor = Identity & { kind: FeedRow["kind"] };
-export type FeedPage = { rows: FeedRow[]; nextCursor: Cursor | null; myDraftCount?: number; draftCount?: number };
+export type FeedPage = {
+    rows: FeedRow[]; nextCursor: Cursor | null; total: number; myDraftCount?: number; draftCount?: number;
+    attentionCount?: number; relatedCounts?: Record<RelatedMode, number>;
+};
 
-export function fetchFeed(criteria: Partial<Omit<Criteria, "filter">> & { cursor?: Cursor; filter?: keyof typeof filters } = {}, signal?: AbortSignal): Promise<FeedPage> {
+export function fetchFeed(criteria: Criteria & { cursor?: Cursor } = {}, signal?: AbortSignal): Promise<FeedPage> {
     return ToolsFetch.fetchJsonWithSafeError(MainSetup.serverUrl + "correspondenceFeed", {
         ...json("POST", criteria), cache: "no-store", signal,
     });
@@ -50,11 +61,6 @@ function detail<T>(path: string, signal: AbortSignal): Promise<T> {
 
 export const fetchAccess = (signal: AbortSignal) => detail<{ myDraftCount?: number; draftCount?: number }>("access", signal);
 export const fetchLetter = (id: number, signal: AbortSignal) => detail<LetterRow>("letters/" + id, signal);
-
-export function visibleLetterStatus(row: LetterRow) {
-    const status = row.letter.status;
-    return row.delivery?.state === "SENT" && status === MainSetup.OurLetterStatus.SENT ? undefined : status;
-}
 
 export function rowDelivery(row: FeedRow): Delivery | undefined {
     if (row.kind !== "dispatch" || row.delivery) return row.delivery;

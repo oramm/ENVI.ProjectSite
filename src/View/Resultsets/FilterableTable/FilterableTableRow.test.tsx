@@ -382,6 +382,8 @@ describe("FilterableTableRow – wygląd", () => {
         fireEvent.click(toggle);
         expect(toggle).toHaveAttribute("aria-expanded", "true");
         expect(screen.getByRole("button", { name: "Usuń" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Usuń" })).toHaveClass("tw-text-ps-danger");
+        expect(screen.getByRole("button", { name: "Usuń" })).not.toHaveClass("tw-text-ps-primary-outline");
         fireEvent.click(toggle);
         expect(screen.queryByRole("button", { name: "Usuń" })).toBeNull();
         expect(onRowClick).toHaveBeenCalledTimes(1);
