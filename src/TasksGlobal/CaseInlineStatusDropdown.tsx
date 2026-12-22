@@ -30,7 +30,7 @@ export default function CaseInlineStatusDropdown({ caseItem }: Props) {
             await casesRepository.editItem({ ...caseItem, status: newStatus }, undefined, ["status"]);
             caseItem.status = newStatus;
             setStatus(newStatus);
-            await refreshSectionsAfterMutation({ sectionType: "case", id: caseItem.id, item: caseItem });
+            await refreshSectionsAfterMutation();
         } catch (err) {
             console.error("Błąd zmiany statusu sprawy:", err);
         } finally {

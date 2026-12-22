@@ -81,7 +81,7 @@ describe("DispatchStatus", () => {
 });
 
 describe("MessageView", () => {
-    const base = { id: 5, subject: "Temat", from: "a@x.pl", to: "b@x.pl", date: "2026-12-01T10:00:00Z", body: "Treść", _mailbox: { id: 1, address: "p@envi.com.pl", projectOurId: "ABC" } };
+    const base = { id: 5, subject: "Temat", from: "a@example.org", to: "b@example.org", date: "2026-12-01T10:00:00Z", body: "Treść", _mailbox: { id: 1, address: "p@example.org", projectOurId: "ABC" } };
     const view = (appearance?: "ps", needsAction?: boolean) => render(<MessageView messageId={5} viewedMailboxId={1} onChanged={vi.fn()} appearance={appearance} needsAction={needsAction} />);
 
     it("domyslnie bez kapsulek statusu", async () => {

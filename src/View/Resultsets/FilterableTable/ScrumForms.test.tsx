@@ -68,8 +68,9 @@ function sprint(mine = false) {
 }
 
 async function edit(name: string) {
-    fireEvent.click(await screen.findByText(name));
-    fireEvent.click(icon("pencil")!);
+    const target = await screen.findByText(name);
+    fireEvent.click(target);
+    fireEvent.click(icon("pencil", target.closest(".row") ?? document)!);
     return screen.findByPlaceholderText("Dodaj komentarz");
 }
 
@@ -118,7 +119,7 @@ function setEstimate(value: number, view = 0) {
     fireEvent.blur(input);
 }
 
-it.each(["sprint", "moje"])("odczyt po bezpośrednim zapisie godzin i statusu – %s", async mode => {
+it.each(["sprint", "moje"])("lokalne potwierdzenie bez odczytu po zapisie godzin i statusu – %s", async mode => {
     const { writes, transport, server } = pendingWrites();
     const mine = mode === "moje";
     const repo = mine ? scrumMyTasksRepository : scrumTasksRepository;
@@ -138,7 +139,7 @@ it.each(["sprint", "moje"])("odczyt po bezpośrednim zapisie godzin i statusu �
     expect(server).toMatchObject(latest);
     await act(async () => { writes[3](); writes[2](); });
     expect(repo.items[0]).toMatchObject(latest);
-    expect(transport.mock.calls.filter(([, options]) => options.method === "POST").length).toBeGreaterThan(1);
+    expect(transport.mock.calls.filter(([, options]) => options.method === "POST").length).toBe(1);
     await edit("Pierwsze");
     expect(screen.getByLabelText("Szacowany czas [h]")).toHaveValue(6);
     expect(screen.getByDisplayValue("Zrobione")).toBeInTheDocument();
@@ -207,7 +208,9 @@ it("spóźniona odpowiedź wiersza nie cofa zapisu formularza w drugim drzewie",
     await submitModal();
     await screen.findByText("6 h");
     await act(async () => finish());
-    expect(screen.getAllByText("6 h")).toHaveLength(2);
+    // Drzewa są niezależne. Odpowiedź Sprintu nie może zmienić formularza w Moich zadaniach.
+    expect(firstTask(1)).toHaveTextContent("6 h");
+    expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(6);
     expect(tasks[0].estimatedHours).toBe(6);
 });
 
@@ -239,7 +242,6 @@ it("Resetuj czasy po dwóch PUT nie uruchamia kolejnego zapisu po odpowiedzi", a
     await act(async () => { writes[1](); writes[0](); });
     expect(writes).toHaveLength(2);
     expect(task.hoursMon).toBe(0);
-    for (const repo of [scrumTasksRepository, scrumMyTasksRepository]) expect(repo.items[0].hoursMon).toBe(0);
 });
 
 it("filtr kontraktu zastosowany przed odpowiedzią PUT zachowuje potwierdzone godziny", async () => {
@@ -331,4 +333,83 @@ it.each(["po odczycie", "w trakcie odczytu"])("modal 1 → 4 h, inline i blur be
     expect(writes[0][0]).toBe(MainSetup.serverUrl + "task/1");
     expect(JSON.parse(String(writes[0][1].body))).toMatchObject({ id: 1, estimatedHours: 4 });
     expect(screen.getAllByTitle(estimate)[0]).toHaveTextContent(tasks[0].estimatedHours + " h");
+});
+
+function day(index: number, value: string) {
+    const row = firstTask(0);
+    fireEvent.click(row.querySelector(".scrum-rt .scrum-inline-value")!);
+    const input = row.querySelectorAll(".scrum-week-hours.open input")[index];
+    fireEvent.change(input, { target: { value } });
+    return input;
+}
+
+it.each(["sprint", "moje"])("kolejny zapis tygodnia zachowuje poniedziałek – %s", async mode => {
+    const { writes, attempts, transport } = pendingWrites();
+    render(<MemoryRouter>{mode === "moje" ? <MyTasksTab /> : <ContractTreePanel contract={contract as any} />}</MemoryRouter>);
+    await screen.findByText("Pierwsze");
+    fireEvent.keyDown(day(0, "4"), { key: "Enter" });
+    await act(async () => writes[0]());
+    const tue = day(1, "2");
+    expect(firstTask(0).querySelector('[placeholder="PO"]')).toHaveValue(4);
+    fireEvent.keyDown(tue, { key: "Enter" });
+    expect(attempts[1]).toMatchObject({ hoursMon: 4, hoursTue: 2 });
+    await act(async () => writes[1]());
+    expect(transport.mock.calls.map(([, options]) => options.method)).toEqual(["POST", "PUT", "PUT"]);
+    expect(firstTask(0).querySelector(".scrum-rt")).toHaveTextContent("6 h");
+});
+
+async function commentOnly() {
+    fireEvent.change(await edit("Pierwsze"), { target: { value: "Tylko komentarz" } });
+    expect(screen.getByLabelText("Szacowany czas [h]")).toHaveValue(4);
+    await submitModal();
+}
+
+it("Sprint: sam komentarz po edycji wiersza zachowuje 4 h", async () => {
+    const { transport } = sprint();
+    await screen.findByText("Pierwsze");
+    setEstimate(4);
+    await screen.findByText("4 h");
+    await commentOnly();
+    expect(transport.mock.calls[2][0]).toBe(MainSetup.serverUrl + "task/1");
+    expect(JSON.parse(String(transport.mock.calls[2][1].body))).toMatchObject({
+        description: "Tylko komentarz", estimatedHours: 4,
+    });
+});
+
+it.each(["sukces", "błąd", "filtr", "formularz"])("Wyczyść przed odpowiedzią drzewa zachowuje 4 h w formularzu – %s", async result => {
+    const restore = setupProjects();
+    const { rows, tasks } = treeData();
+    const writes: RequestInit[] = [];
+    let finish: (() => void) | undefined;
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async (url, options) => {
+        if (options.method === "PUT") {
+            writes.push(options);
+            Object.assign(tasks[0], JSON.parse(String(options.body)));
+            return structuredClone(tasks[0]);
+        }
+        if (!url.endsWith("contractsWithChildren")) return [];
+        if (writes.length !== 1 || finish) return structuredClone(rows);
+        return new Promise((resolve, reject) => {
+            finish = () => result === "błąd" ? reject(new Error("offline")) : resolve(structuredClone(rows));
+        });
+    });
+    try {
+        render(<MemoryRouter><TasksGlobal /></MemoryRouter>);
+        fireEvent.click(screen.getByText("Projekt A"));
+        await screen.findByText("Pierwsze");
+        if (result === "filtr") {
+            const original = tasksGlobalRepository.items[0];
+            fireEvent.click(screen.getAllByText("Szukaj")[1]);
+            await waitFor(() => expect(tasksGlobalRepository.items[0]).not.toBe(original));
+        }
+        if (result === "formularz") await saveHours();
+        else setEstimate(4);
+        await waitFor(() => expect(finish).toBeDefined());
+        fireEvent.click(screen.getAllByText("Wyczyść")[1]);
+        await act(async () => finish!());
+        expect(firstTask(0)).toHaveTextContent("4 h");
+        expect(tasksGlobalRepository.items[0].estimatedHours).toBe(4);
+        await commentOnly();
+        expect(JSON.parse(String(writes[1].body))).toMatchObject({ estimatedHours: 4, description: "Tylko komentarz" });
+    } finally { restore(); }
 });

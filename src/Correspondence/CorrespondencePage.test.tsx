@@ -63,27 +63,27 @@ describe("CorrespondencePage", () => {
     });
 
     it("nie synchronizuje przy otwarciu; Odśwież synchronizuje tylko skrzynki zawężenia i pokazuje godzinę oraz błąd skrzynki", async () => {
-        mocks.sync.mockResolvedValue({ remaining: 0, mailboxes: [{ id: 1, address: "nys@envi.com.pl", lastAttemptAt: new Date().toISOString(), lastSuccessAt: new Date().toISOString(), error: "Logowanie odrzucone" }] });
+        mocks.sync.mockResolvedValue({ remaining: 0, mailboxes: [{ id: 1, address: "nys@example.org", lastAttemptAt: new Date().toISOString(), lastSuccessAt: new Date().toISOString(), error: "Logowanie odrzucone" }] });
         open("/correspondence?contractId=12");
         expect(mocks.sync).not.toHaveBeenCalled();
         fireEvent.click(screen.getByText("Odśwież"));
         expect(await screen.findByText(/Zsynchronizowano \d\d:\d\d$/)).toBeInTheDocument();
-        expect(screen.getByText(/nys@envi.com.pl: Logowanie odrzucone/)).toBeInTheDocument();
+        expect(screen.getByText(/nys@example.org: Logowanie odrzucone/)).toBeInTheDocument();
         expect(mocks.sync).toHaveBeenCalledTimes(1);
         expect(mocks.sync.mock.calls[0][0]).toEqual({ mailboxId: undefined, projectOurId: undefined, contractId: 12 }); // pkt 17
     });
 
     it("pkt 17: stan skrzynek z osobnej trasy przy otwarciu - błąd skrzynki bez wiadomości widać bez listy", async () => {
-        mocks.status.mockResolvedValue({ mailboxes: [{ id: 4, address: "nys@envi.com.pl", lastAttemptAt: null, lastSuccessAt: null, error: "Logowanie odrzucone" }] });
+        mocks.status.mockResolvedValue({ mailboxes: [{ id: 4, address: "nys@example.org", lastAttemptAt: null, lastSuccessAt: null, error: "Logowanie odrzucone" }] });
         open("/correspondence?mailboxId=4");
-        expect(await screen.findByText(/nys@envi.com.pl: Logowanie odrzucone/)).toBeInTheDocument();
+        expect(await screen.findByText(/nys@example.org: Logowanie odrzucone/)).toBeInTheDocument();
         expect(screen.getByText("Brak informacji o ostatniej synchronizacji")).toBeInTheDocument();
         expect(mocks.status).toHaveBeenCalledWith({ mailboxId: 4, projectOurId: undefined, contractId: undefined });
         expect(mocks.sync).not.toHaveBeenCalled();
     });
 
     it("r3 pkt 12: próba bez zakończonej synchronizacji nie daje napisu „Zsynchronizowano”", async () => {
-        mocks.status.mockResolvedValue({ mailboxes: [{ id: 4, address: "p@envi.com.pl", lastAttemptAt: new Date().toISOString(), lastSuccessAt: null, error: null }] });
+        mocks.status.mockResolvedValue({ mailboxes: [{ id: 4, address: "p@example.org", lastAttemptAt: new Date().toISOString(), lastSuccessAt: null, error: null }] });
         open("/correspondence?mailboxId=4");
         expect(await screen.findByText("Brak informacji o ostatniej synchronizacji")).toBeInTheDocument();
         expect(screen.queryByText(/Zsynchronizowano/)).toBeNull();

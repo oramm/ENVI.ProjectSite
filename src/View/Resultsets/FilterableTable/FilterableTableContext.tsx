@@ -4,7 +4,7 @@ import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpecificEditModalButtonProps } from "../../Modals/ModalsTypes";
 import { RowActionMenuItemProps, RowStructure } from "./FilterableTableTypes";
-import { SectionsFilterHandlers, SnapshotMode, TreeChange } from "./FilterableTableTypes";
+import { SectionsFilterHandlers, SnapshotMode } from "./FilterableTableTypes";
 import { SectionNode } from "./Section";
 
 type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
@@ -20,9 +20,9 @@ type FilterableTableContextProps<DataItemType extends RepositoryDataItem> = {
     handleCopyObject: (object: DataItemType) => void;
     handleDeleteObject: (objectId: number) => void;
     setObjects: React.Dispatch<React.SetStateAction<DataItemType[]>>;
-    handleEditSection: (sectionObject: RepositoryDataItem, type: string) => void;
-    handleDeleteSection: (sectionObjectId: number, type: string) => void;
-    refreshSectionsAfterMutation: (change?: TreeChange) => Promise<boolean>;
+    handleEditSection: (sectionObject: RepositoryDataItem) => void;
+    handleDeleteSection: () => void;
+    refreshSectionsAfterMutation: () => Promise<boolean>;
     setSections: (sections: SectionNode<DataItemType>[]) => void;
     selectedObjectRoute: string;
     activeRowId: number | string;

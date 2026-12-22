@@ -258,7 +258,7 @@ function renderMail(options: { envelopeLocked?: boolean; page?: Promise<void>; s
         if (url.endsWith("/letter")) { await options.save; return Response.json({}); }
         if (url.includes("/correspondenceMessages/1201?")) return Response.json([{ ...mail, from, date, id: 1201,
             locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }],
-            replyFrom: { mailboxId: 5, address: "a@test.pl" }, body: "Pierwsza treść", _regardingLetter: { id: 4, number: "R-4" }, _letters: [{ id: 7, number: "P7", envelopeLocked: options.envelopeLocked }],
+            replyFrom: { mailboxId: 5, address: "a@example.org" }, body: "Pierwsza treść", _regardingLetter: { id: 4, number: "R-4" }, _letters: [{ id: 7, number: "P7", envelopeLocked: options.envelopeLocked }],
             attachments: ["a", "b"].map(part => ({ filename: part, part, size: 12, contentType: "text/plain" })) }]);
         if (url.endsWith("/mailDispatches/8")) return Response.json({ id: 8, attempt: 1, incomingMailId: 1201, state: "SENT", bodyText: "Pierwsza treść", to: [], cc: [] });
         return Response.json([]);
@@ -632,7 +632,7 @@ it.each(["mail", "letter"])("nowa próba tego samego zlecenia nie zastępuje kop
 
 it.each([true, false])("kopie OUT w A i IN w B, widok wysyłki %s", async sent => {
     const delivery = { id: 84, attempt: 1, mailboxId: 5, state: "SENT", copyState: "OK" };
-    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id: message.id, date, to: mail.from, body: "Tekst", replyFrom: { mailboxId: 5, address: "a@test.pl" },
+    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id: message.id, date, to: mail.from, body: "Tekst", replyFrom: { mailboxId: 5, address: "a@example.org" },
         locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }, { mailboxId: 6, direction: "IN", folder: "Inbox" }] }]);
     const create = vi.spyOn(dispatchApi, "create").mockRejectedValue({ status: 409 });
     showRows([{ ...message, mail: { ...mail, mailboxId: 6 }, delivery: sent ? delivery : undefined }], "ALL",
@@ -649,9 +649,9 @@ it.each([
 ] as const)("starsza karta — %s (%s) ze skrzynki %i, dodatkowa OUT w A: %s", async (action, kind, mailboxId, hasOut) => {
     const delivery = { id: 84, attempt: 1, mailboxId: 5, state: "SENT", copyState: "OK" };
     vi.spyOn(api, "fetchThread").mockResolvedValue([
-        { ...mail, id: message.id, date, to: mail.from, body: "Tekst", replyFrom: { mailboxId: 5, address: "a@test.pl" },
+        { ...mail, id: message.id, date, to: mail.from, body: "Tekst", replyFrom: { mailboxId: 5, address: "a@example.org" },
             locations: [{ mailboxId: 5, direction: "OUT", folder: "Sent" }, { mailboxId: 6, direction: "IN", folder: "Inbox" }] },
-        { ...mail, id: 55, subject: "Starsza karta", date, to: mail.from, body: "Wcześniej", replyFrom: { mailboxId, address: mailboxId === 5 ? "a@test.pl" : "b@test.pl" },
+        { ...mail, id: 55, subject: "Starsza karta", date, to: mail.from, body: "Wcześniej", replyFrom: { mailboxId, address: mailboxId === 5 ? "a@example.org" : "b@example.org" },
             locations: [...(hasOut ? [{ mailboxId: 5, direction: "OUT" as const, folder: "Sent" }] : []),
                 { mailboxId: 6, direction: "IN", folder: "Inbox" }] },
     ]);

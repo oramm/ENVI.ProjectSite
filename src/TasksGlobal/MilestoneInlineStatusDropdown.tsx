@@ -30,7 +30,7 @@ export default function MilestoneInlineStatusDropdown({ milestone }: Props) {
             await milestonesRepository.editItem({ ...milestone, status: newStatus }, undefined, ["status"]);
             milestone.status = newStatus;
             setStatus(newStatus);
-            await refreshSectionsAfterMutation({ sectionType: "milestone", id: milestone.id, item: milestone });
+            await refreshSectionsAfterMutation();
         } catch (err) {
             console.error("Błąd zmiany statusu kamienia:", err);
         } finally {

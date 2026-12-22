@@ -43,7 +43,12 @@ describe("Section – akordeon i wybór w drzewie", () => {
         }
         mount([], {
             initialSections: [section(10, { title: <Action /> })],
-            onInvalidateSections: () => new Promise<boolean>(resolve => { finish = resolve; }),
+            sectionsFilterHandlers: {
+                onSubmitSections: vi.fn(), onResetSections: vi.fn(),
+                onRefreshSections: () => new Promise((resolve, reject) => {
+                    finish = success => success ? resolve([]) : reject(new Error("offline"));
+                }),
+            },
         });
         click("Przypnij");
         await waitFor(() => expect(finish).toBeDefined());

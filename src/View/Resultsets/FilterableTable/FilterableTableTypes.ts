@@ -17,14 +17,12 @@ export type RowActionMenuItemProps<DataItemType extends RepositoryDataItem = Rep
 };
 
 export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
+    onLeafEdited?: (item: DataItemType) => void;
     refreshRef?: React.Ref<() => Promise<boolean>>;
     onSubmitSections: (criteria: FieldValues, current: () => boolean) => Promise<SectionNode<DataItemType>[]>;
     onResetSections: () => SectionNode<DataItemType>[];
     onRefreshSections?: (criteria: FieldValues, current: () => boolean) => Promise<SectionNode<DataItemType>[]>;
 };
-
-/** Brak item oznacza usunięcie, brak sectionType oznacza liść. */
-export type TreeChange = { added: RepositoryDataItem } | { id: number; sectionType?: string; item?: RepositoryDataItem };
 
 export type FilterableTableProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
     appearance?: PsAppearance;
@@ -37,8 +35,6 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     title?: string;
     showTableHeader?: boolean;
     emptyTreeContent?: React.ReactNode;
-    /** true dopiero po odczycie aktualnego drzewa zarządzanego przez rodzica. */
-    onInvalidateSections?: (change?: TreeChange) => Promise<boolean>;
     initialSections?: SectionNode<DataItemType>[];
     tableStructure: RowStructure<DataItemType>[];
     repository: RepositoryReact<DataItemType>;

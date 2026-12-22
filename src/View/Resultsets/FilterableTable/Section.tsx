@@ -258,8 +258,8 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
                         EditButtonComponent={sectionNode.EditButtonComponent}
                         rowActionMenuComponents={sectionNode.rowActionMenuComponents}
                         submenuActionMenuComponents={sectionNode.submenuActionMenuComponents}
-                        handleEditObject={item => handleEditSection(item, sectionNode.type)}
-                        handleDeleteObject={id => handleDeleteSection(id, sectionNode.type)}
+                        handleEditObject={handleEditSection}
+                        handleDeleteObject={handleDeleteSection}
                         shouldRetrieveDataBeforeEdit={sectionNode.shouldRetrieveDataBeforeEdit}
                         specialRetrieveActionRoute={sectionNode.specialRetrieveActionRoute}
                         layout="horizontal"
@@ -270,7 +270,7 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
                         <sectionNode.AddNewButtonComponent
                             modalProps={{
                                 // Ten sam nagłówek może dodać węzeł lub liść. Strukturę zna źródło drzewa.
-                                onAddNew: added => { void refreshSectionsAfterMutation({ added }); },
+                                onAddNew: () => { void refreshSectionsAfterMutation(); },
                                 contextData: sectionNode.dataItem,
                             }}
                         />

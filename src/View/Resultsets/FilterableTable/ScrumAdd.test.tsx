@@ -86,15 +86,16 @@ it.each(["sprint", "moje", "pełne", "późniejsze zadanie"])("podsprawa i nieza
         fireEvent.click(await screen.findByText("Sprawa: Rodzic"));
         fireEvent.click(screen.getByText("Dodaj podsprawę"));
         if (mode === "moje" || mode === "późniejsze zadanie") {
-            await screen.findByText(/Dodano podsprawę.*pełne drzewo/i);
+            await waitFor(() => expect(conditions).toHaveLength(2));
             expect(conditions).toEqual(Array(2).fill({ _owner: { id: 1 }, statusType: "active" }));
             expect(screen.queryByText("Sprawa: Podsprawa")).toBeNull();
             expect(repo.items).toEqual([task]);
             toggle();
         }
         await screen.findByText("Sprawa: Podsprawa");
-        expect(conditions[conditions.length - 1]).toMatchObject({ contractId: 7 });
-        expect(screen.queryByText(/Dodano podsprawę/)).toBeNull();
+        expect(conditions.filter(condition => condition.contractId)).toEqual(
+            Array(mode === "pełne" || mode === "sprint" ? 2 : 1).fill(expect.objectContaining({ contractId: 7 })),
+        );
         if (mode === "późniejsze zadanie") {
             fireEvent.click(screen.getByText("Sprawa: Podsprawa"));
             fireEvent.click(screen.getByText("Dodaj zadanie"));

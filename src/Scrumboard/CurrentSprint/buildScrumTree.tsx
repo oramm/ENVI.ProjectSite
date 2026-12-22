@@ -1,5 +1,6 @@
 import { Case, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
+import RepositoryReact from "../../React/RepositoryReact";
 import { SectionNode } from "../../View/Resultsets/FilterableTable/Section";
 import { buildTree } from "../../TasksGlobal/TasksGlobal";
 import { ContractsWithChildren } from "../../TasksGlobal/TasksGlobalTypes";
@@ -60,6 +61,8 @@ interface BuildOpts {
     hoursFilledOnly?: boolean;
     /** Ogranicza do zadań z wybranej sprawy (Id sprawy = task._parent.id). */
     caseId?: number;
+    /** Repozytorium liści — MUSI być podane, inaczej buildTree nadpisze repo TasksGlobal. */
+    leavesRepository: RepositoryReact<Task>;
 }
 
 /** true jeśli zadanie ma uzupełnione godziny szacowane LUB którekolwiek rzeczywiste (pon-pt). */
@@ -100,5 +103,6 @@ export function buildScrumTree(data: ContractsWithChildren[], opts: BuildOpts): 
         filtered = filtered.filter((c) => c.contract.status === MainSetup.ContractStatuses.IN_PROGRESS);
     return buildTree(filtered, undefined, undefined, {
         collapseEmpty: true,
+        leavesRepository: opts.leavesRepository,
     });
 }

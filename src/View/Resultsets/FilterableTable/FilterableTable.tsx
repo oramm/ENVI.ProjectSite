@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Card, Col, Container, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
-import { FilterableTableProps, FilterableTableSnapShot, TreeChange } from "./FilterableTableTypes";
+import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
 import { useDataScope, loadSnapshot, writeSnapshot, STORAGE_WARNING } from "./tableSnapshot";
 import { FilterPanel } from "./FilterPanel";
 import { ResultSetTable, ResultSetTableProps } from "./ResultSetTable";
@@ -40,7 +40,6 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     showTableHeader = true,
     repository,
     initialSections,
-    onInvalidateSections,
     emptyTreeContent,
     tableStructure,
     AddNewButtonComponents = [],
@@ -226,9 +225,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             requests.stopSpinner();
         }
         if (isTree) {
-            // Przy montażu drzewa Scrumboardu useState już wyświetla te sekcje.
-            // Jawne odświeżenie nadal publikuje nawet tablicę zmienioną w miejscu.
-            if (onInvalidateSections && !changed && initialSections === sections) synchronizeLeaves(sections);
+            if (!changed && initialSections === sections) synchronizeLeaves(sections);
             else applySections(initialSections ?? []);
             return;
         }
@@ -238,7 +235,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             setObjects([...rows]);
             updateSnapshot({ activeRowId: selected, storedObjects: rows });
         }
-    }, [externalUpdate, onInvalidateSections && initialSections]);
+    }, [externalUpdate]);
 
     // Zapis może zakończyć się po zmianie wyboru lub odmontowaniu tabeli.
     const publishFlat = React.useCallback(() => {
@@ -257,12 +254,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         latestTree.current = { sections, activeSectionId };
     }, [sections, activeSectionId]);
 
-    const refreshTree = onInvalidateSections || sectionsFilterHandlers?.onRefreshSections;
+    const refreshTree = sectionsFilterHandlers?.onRefreshSections;
     React.useImperativeHandle(sectionsFilterHandlers?.refreshRef, () => refreshSectionsFromHandlers);
 
     function handleEditObject(object: LeafDataItemType) {
         if (refreshTree) {
-            void refreshSectionsFromHandlers({ id: object.id, item: object });
+            if (requests.mounted) sectionsFilterHandlers?.onLeafEdited?.(object);
+            void refreshSectionsFromHandlers();
             return;
         }
         if (requests.mounted) applySections(editLeaves(latestTree.current.sections, object));
@@ -270,7 +268,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     function handleDeleteObject(objectId: number) {
         if (refreshTree) {
-            void refreshSectionsFromHandlers({ id: objectId });
+            void refreshSectionsFromHandlers();
             return;
         }
         if (!requests.mounted) return;
@@ -278,8 +276,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         updateSnapshot();
     }
 
-    async function refreshSectionsFromHandlers(change?: TreeChange): Promise<boolean> {
-        if (onInvalidateSections) return onInvalidateSections(change);
+    async function refreshSectionsFromHandlers(): Promise<boolean> {
         const refresh = sectionsFilterHandlers?.onRefreshSections;
         if (!refresh || !requests.mounted) {
             return false;
@@ -326,13 +323,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         }));
     }
 
-    function handleEditSection(sectionDataObject: RepositoryDataItem, sectionType: string) {
-        if (refreshTree) void refreshSectionsFromHandlers({ sectionType, id: sectionDataObject.id, item: sectionDataObject });
+    function handleEditSection(sectionDataObject: RepositoryDataItem) {
+        if (refreshTree) void refreshSectionsFromHandlers();
         else setSections(editNode(latestTree.current.sections, activeSectionId, sectionDataObject));
     }
 
-    function handleDeleteSection(id: number, sectionType: string) {
-        if (refreshTree) void refreshSectionsFromHandlers({ sectionType, id });
+    function handleDeleteSection() {
+        if (refreshTree) void refreshSectionsFromHandlers();
         else setSections(deleteNode(latestTree.current.sections, activeSectionId));
     }
 
