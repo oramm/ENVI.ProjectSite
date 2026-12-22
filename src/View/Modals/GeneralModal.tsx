@@ -169,6 +169,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         mode: "onChange",
         resolver: validationSchema ? yupResolver(validationSchema(isEditing)) : undefined,
     });
+    const pendingFields = useRef<string[]>([]);
     const dirtyFields = dirtyEdit && formMethods.formState.dirtyFields;
     const newWork = useConsolidationWorkGuard(specialActionRoute || repository?.actionRoutes.addNewRoute || '',
         formMethods.watch(),show && !isEditing && !createdItemRef.current && !creationCompleted);
@@ -342,11 +343,14 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     async function handleEditWithoutFiles(data: FieldValues) {
         const currentDataItem = { ...repository.currentItems[0] };
         if (dirtyEdit && dirtyFields) {
-            const edit = dirtyEdit(currentDataItem, data, Object.keys(dirtyFields));
+            const edit = dirtyEdit(currentDataItem, data, Object.keys(dirtyFields), pendingFields.current);
             if (!edit.fields.length) return;
+            // Do pomyślnego zakończenia onEdit serwer może już mieć wartości z poprzedniej próby.
+            pendingFields.current = edit.formFields;
             const saved = await repository.editItem(edit.payload, specialActionRoute, edit.fields, handleProgress, { cacheResponse: false });
             // Do drugiej kopii drzewa przekazujemy jedynie potwierdzone zmiany.
             if (onEdit) await onEdit({ id: currentDataItem.id, ...edit.changes(saved) } as DataItemType, edit.payload);
+            pendingFields.current = [];
             return;
         }
         const objectToEdit = mergeFormDataIntoItem(

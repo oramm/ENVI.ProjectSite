@@ -6,13 +6,14 @@ import { GeneralAddNewModalButton, GeneralEditModalButton } from "../../View/Mod
 import { makeTaskGlobalValidationSchema } from "./TaskGlobalValidationSchema";
 import { tasksGlobalRepository } from "../TasksGlobalController";
 
-export const dirtyTaskEdit: DirtyEdit<Task> = (item, data, dirty) => {
+export const dirtyTaskEdit: DirtyEdit<Task> = (item, data, dirty, pending = []) => {
     const columns: Record<string, string> = { _owner: "ownerId", _case: "caseId" };
     const changed = dirty.filter(key => {
         if (key === "_owner") return data._owner?.id !== item._owner?.id;
         if (key === "_case") return data._case?.id !== item._parent?.id;
         return true;
     });
+    for (const key of pending) if (!changed.includes(key)) changed.push(key);
     // editInScrum korzysta z tych pól również przy zmianie samego komentarza.
     const { id, name, deadline, status, _owner, _parent } = item;
     const parent = changed.includes("_case") ? data._case : _parent;
@@ -22,6 +23,7 @@ export const dirtyTaskEdit: DirtyEdit<Task> = (item, data, dirty) => {
     };
     return {
         payload,
+        formFields: changed,
         fields: changed.map(key => columns[key] ?? key),
         changes: saved => {
             const keys = changed.map(key => key === "_case" ? "_parent" : key);
@@ -48,7 +50,7 @@ export function TaskEditModalButton({
                 dirtyEdit: dirtyTaskEdit,
                 editVersion: t => JSON.stringify([t.name, t.description, t.deadline, t.status, t._owner?.id,
                     t._parent?.id, t.estimatedHours, t.hoursMon, t.hoursTue, t.hoursWed, t.hoursThu, t.hoursFri]),
-                makeValidationSchema: makeTaskGlobalValidationSchema,
+                makeValidationSchema: editing => makeTaskGlobalValidationSchema(editing, initialData),
             }}
             buttonProps={{
                 ...buttonProps,

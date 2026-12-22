@@ -25,9 +25,11 @@ export function TaskGlobalModalBody({ isEditing, initialData, contextData: conte
             _case,
             name: initialData?.name,
             description: initialData?.description || "",
-            deadline: initialData?.deadline || new Date().toISOString().slice(0, 10),
-            status: initialData?.status || MainSetup.TaskStatus.BACKLOG,
-            _owner: initialData?._owner || MainSetup.getCurrentUserAsPerson(),
+            deadline: initialData?.deadline || (isEditing ? "" : new Date().toISOString().slice(0, 10)),
+            status: initialData?.status || (isEditing ? "" : MainSetup.TaskStatus.BACKLOG),
+            _owner: isEditing
+                ? (initialData?._owner?.id ? initialData._owner : null)
+                : initialData?._owner || MainSetup.getCurrentUserAsPerson(),
             estimatedHours: initialData?.estimatedHours ?? (isEditing ? null : ""),
             hoursMon: initialData?.hoursMon ?? (isEditing ? null : ""),
             hoursTue: initialData?.hoursTue ?? (isEditing ? null : ""),
@@ -37,7 +39,7 @@ export function TaskGlobalModalBody({ isEditing, initialData, contextData: conte
         };
         reset(resetData);
         trigger();
-    }, [initialData, reset]);
+    }, [initialData, isEditing, reset]);
 
     return (
         <>

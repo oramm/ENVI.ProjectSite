@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Col, ListGroup, Row } from "react-bootstrap";
+import { Alert, Button, Col, ListGroup, Row } from "react-bootstrap";
 import { Case, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
@@ -24,6 +24,7 @@ export default function MyTasksTab() {
     const [fullTree, setFullTree] = useState(false);
     const [onlyMine, setOnlyMine] = useState(false);
     const [hoursFilledOnly, setHoursFilledOnly] = useState(false);
+    const [ownerLoadFailed, setOwnerLoadFailed] = useState(false);
     const [loadedPerson, setLoadedPerson] = useState<PersonData>();
     const [filter, setFilter] = useState<MyTasksFilter>({});
     const selfId = MainSetup.getCurrentUserAsPerson()?.id;
@@ -78,6 +79,7 @@ export default function MyTasksTab() {
     useEffect(() => {
         if (!selectedPerson) return;
         setLoadedPerson(undefined);
+        setOwnerLoadFailed(false);
         let active = true;
         async function load() {
             const result = await fetchOwnerData(() => active);
@@ -86,7 +88,9 @@ export default function MyTasksTab() {
             setFullData(undefined); // unieważnij pełne drzewo poprzedniej osoby / filtra
             setLoadedPerson(selectedPerson);
         }
-        load();
+        load().catch(() => {
+            if (active) setOwnerLoadFailed(true);
+        });
         return () => { active = false; };
     }, [selectedPerson, filter]);
 
@@ -140,7 +144,12 @@ export default function MyTasksTab() {
         },
     };
 
-    const tree = loadedPerson !== selectedPerson || (fullTree && ownerData.length > 0 && !fullData) ? (
+    const tree = ownerLoadFailed ? (
+        <Alert variant="warning">
+            Nie udało się pobrać zadań wybranej osoby.{" "}
+            <Button size="sm" onClick={() => setFilter({ ...filter })}>Spróbuj ponownie</Button>
+        </Alert>
+    ) : loadedPerson !== selectedPerson || (fullTree && ownerData.length > 0 && !fullData) ? (
         <SpinnerBootstrap />
     ) : (
         <EditModalHost><FilterableTable<Task>

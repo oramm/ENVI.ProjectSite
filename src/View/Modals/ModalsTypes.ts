@@ -93,7 +93,8 @@ export type GeneralAddNewModalButtonProps<DataItemType extends RepositoryDataIte
 };
 
 /** Edycja JSON w drzewie odświeżanym po zapisie. Odpowiedź może powtarzać nieaktualny kontekst. */
-export type DirtyEdit<T> = (item: T, data: FieldValues, dirty: string[]) => {
+export type DirtyEdit<T> = (item: T, data: FieldValues, dirty: string[], pending?: string[]) => {
+    formFields: string[];
     payload: T;
     fields: string[];
     changes: (response: T) => Partial<T>;

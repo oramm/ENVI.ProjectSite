@@ -764,3 +764,143 @@ it("P1-N1 i P1-5: odpowiedź osoby po zapisie w Sprincie i odczycie pełnego drz
     expectComment(writes[2]);
     expect(tasks[0].estimatedHours).toBe(6);
 });
+
+it.each([false, true])("wydanie: korekta godzin po utracie odpowiedzi, komentarz %s", async comment => {
+    const { transport } = sprint();
+    const notes = await edit("Pierwsze");
+    const hours = screen.getByLabelText("Szacowany czas [h]");
+    fireEvent.change(hours, { target: { value: "4" } });
+    transport.mockRejectedValueOnce(new Error("Utracona odpowiedź"));
+    const submit = screen.getByRole("button", { name: "Zatwierdź" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    await screen.findByText(/Utracona odpowiedź/);
+    fireEvent.change(hours, { target: { value: "1" } });
+    if (comment) fireEvent.change(notes, { target: { value: "Korekta" } });
+    await submitModal();
+    const writes = transport.mock.calls.filter(([, o]) => o.method === "PUT");
+    expect(writes).toHaveLength(2);
+    const body = JSON.parse(String(writes[1][1].body));
+    expect(body.estimatedHours).toBe(1);
+    expect(body._fieldsToUpdate.sort()).toEqual(comment ? ["description", "estimatedHours"] : ["estimatedHours"]);
+});
+
+it.each(["komentarz", "wybór"])("wydanie: zadanie bez terminu, statusu i właściciela – %s", async mode => {
+    const { rows, tasks } = treeData();
+    Object.assign(tasks[0], { status: "", _owner: { name: "", surname: "", email: "" } });
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValueOnce(rows).mockResolvedValueOnce(tasks[0]).mockResolvedValue([]);
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    const notes = await edit("Pierwsze");
+    const date = screen.getByLabelText("Termin");
+    const status = screen.getByLabelText("Status");
+    const person = screen.getByPlaceholderText("-- Wybierz osobę --");
+    expect(date).toHaveValue("");
+    expect(status).toHaveValue("");
+    expect(person).toHaveValue("");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Zatwierdź" })).toBeEnabled());
+    if (mode === "komentarz") {
+        fireEvent.change(notes, { target: { value: "Korekta" } });
+    } else {
+        fireEvent.change(date, { target: { value: new Date().toISOString().slice(0, 10) } });
+        fireEvent.change(status, { target: { value: MainSetup.TaskStatus.BACKLOG } });
+        fireEvent.focus(person);
+        fireEvent.change(person, { target: { value: "Jan" } });
+        fireEvent.click(await screen.findByRole("option", { name: /Jan/ }));
+    }
+    await submitModal();
+    const body = JSON.parse(String(transport.mock.calls[1][1].body));
+    expect(body._fieldsToUpdate.sort()).toEqual(mode === "komentarz" ? ["description"] : ["deadline", "ownerId", "status"]);
+});
+
+it("wydanie: ponowienie odczytu osoby po wyłączeniu pełnego drzewa zachowuje filtr", async () => {
+    const { rows } = treeData();
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(rows);
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await screen.findByText("Pierwsze");
+    fireEvent.click(screen.getByText("Filtruj umowę"));
+    await screen.findByText("Pierwsze");
+    fireEvent.click(screen.getByText("Pełne"));
+    await screen.findByText("Pierwsze");
+    transport.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(screen.getByText("Pełne"));
+    const retry = await screen.findByRole("button", { name: "Spróbuj ponownie" });
+    expect(screen.queryByText("Pierwsze")).toBeNull();
+    fireEvent.click(retry);
+    await screen.findByText("Pierwsze");
+    expect(JSON.parse(String(transport.mock.calls[4][1].body)).orConditions[0]).toMatchObject({
+        _owner: { id: owner.id }, _contract: { id: contract.id },
+    });
+});
+
+it("wydanie: błąd zapisu i potem onEdit zachowują oba pola przy korekcie", async () => {
+    const item = treeData().tasks[0] as any;
+    scrumTasksRepository.currentItems = [item];
+    scrumTasksRepository.items = [item];
+    const onEdit = vi.fn().mockRejectedValueOnce(new Error("Błąd po zapisie"));
+    const transport = vi.spyOn(ToolsFetch, "fetchWithRetry")
+        .mockRejectedValueOnce(new Error("Brak połączenia")).mockResolvedValue(item);
+    render(<MemoryRouter><GeneralModal show isEditing title="Zadanie" onClose={vi.fn()} onEdit={onEdit}
+        repository={scrumTasksRepository} dirtyEdit={dirtyTaskEdit} ModalBodyComponent={TaskGlobalModalBody}
+        modalBodyProps={{ initialData: item, isEditing: true }} /></MemoryRouter>);
+    const hours = screen.getByLabelText("Szacowany czas [h]");
+    const notes = screen.getByPlaceholderText("Dodaj komentarz");
+    const submit = screen.getByRole("button", { name: "Zatwierdź" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.change(hours, { target: { value: "4" } });
+    fireEvent.click(submit);
+    await screen.findByText(/Brak połączenia/);
+    fireEvent.change(hours, { target: { value: "1" } });
+    fireEvent.change(notes, { target: { value: "Komentarz" } });
+    fireEvent.click(submit);
+    await screen.findByText(/Błąd po zapisie/);
+    fireEvent.change(notes, { target: { value: "" } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(onEdit).toHaveBeenCalledTimes(2));
+    const body = JSON.parse(String(transport.mock.calls[2][1].body));
+    expect(body._fieldsToUpdate.sort()).toEqual(["description", "estimatedHours"]);
+    expect(body).toMatchObject({ description: "", estimatedHours: 1 });
+});
+
+it("wydanie: wyczyszczenie istniejącego terminu blokuje zatwierdzenie", async () => {
+    const { rows, tasks } = treeData();
+    Object.assign(tasks[0], { deadline: "2030-07-14" });
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockResolvedValue(rows);
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    await edit("Pierwsze");
+    const submit = screen.getByRole("button", { name: "Zatwierdź" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.change(screen.getByLabelText("Termin"), { target: { value: "" } });
+    await waitFor(() => expect(submit).toBeDisabled());
+});
+
+it("wydanie: spóźniony błąd odczytu poprzedniej osoby nie zasłania bieżących zadań", async () => {
+    vi.mocked(MainSetup.isRoleAllowed).mockReturnValue(true);
+    vi.spyOn(ScrumboardApi, "getPersons").mockResolvedValue([{ ...owner, id: 2, name: "Adam" }] as any);
+    let fail!: () => void;
+    vi.spyOn(ToolsFetch, "fetchWithRetry")
+        .mockImplementationOnce(() => new Promise((_, reject) => { fail = () => reject(new Error("offline")); }))
+        .mockResolvedValue(treeData().rows);
+    render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
+    fireEvent.click(await screen.findByText("Adam Test"));
+    await screen.findByText("Pierwsze");
+    await act(async () => fail());
+    expect(screen.queryByText("Spróbuj ponownie")).toBeNull();
+    expect(screen.getByText("Pierwsze")).toBeInTheDocument();
+});
+
+it("wydanie: cofnięcie terminu po błędzie wysyła jawne null", async () => {
+    const { transport } = sprint();
+    await edit("Pierwsze");
+    const date = screen.getByLabelText("Termin");
+    fireEvent.change(date, { target: { value: "2030-07-14" } });
+    transport.mockRejectedValueOnce(new Error("Utracona odpowiedź"));
+    const submit = screen.getByRole("button", { name: "Zatwierdź" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    await screen.findByText(/Utracona odpowiedź/);
+    fireEvent.change(date, { target: { value: "" } });
+    await submitModal();
+    expect(JSON.parse(String(transport.mock.calls[2][1].body))).toMatchObject({
+        _fieldsToUpdate: ["deadline"], deadline: null,
+    });
+});
