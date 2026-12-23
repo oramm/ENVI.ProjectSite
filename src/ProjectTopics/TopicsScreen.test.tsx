@@ -1,0 +1,158 @@
+import React from "react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import MainSetup from "../React/MainSetupReact";
+import { TopicsScreen } from "./TopicsScreen";
+
+const today = "2026-12-23";
+const makeStep = (over: object = {}) => ({
+    id: 5, contractId: 10, topicId: 1, action: "Wysłać opinię", personId: 7, entityId: null, partyName: null, performerName: "Anna Próbna", dueDate: "2026-12-22", conditionText: null, dueKind: null,
+    sourceText: null, sourceLetterId: null, sourceLetterNumber: null, status: "OPEN", doneAt: null, outcome: null, remindedAt: null, version: 3, ...over,
+});
+const record = { id: 1, contractId: 10, title: "Zmiana terminu", summary: "Opis", leadPersonId: 7, leadName: "Anna Próbna", noteInfo: null, checkedAt: null, closedAt: null, closedBasis: null, version: 2, createdAt: today, updatedAt: today };
+const contract = (project: string) => ({ id: 10, projectOurId: project, ourId: "PR.IK.01", number: "1", name: "Umowa inżyniera", alias: null, gdFolderUrl: null, urgent: null });
+let step: ReturnType<typeof makeStep>;
+const makeBoard = (project: string) => ({
+    today, weekEnd: "2026-12-27", projects: [{ ourId: project, name: `Projekt ${project}`, alias: null }], contracts: [contract(project)],
+    topics: [{ ...record, title: project === "PR.2" ? "Sprawa drugiego projektu" : record.title, column: "ours", dueDate: "2026-12-22", overdue: true, letterCount: 2, relationCount: 0, replyLetterIds: [] },
+        { ...record, id: 2, title: "Bez kroku", leadPersonId: null, leadName: null, column: "check", dueDate: null, overdue: false, letterCount: 1, relationCount: 0, replyLetterIds: [] }],
+    steps: [step], relations: [], replyLetters: [], tasks: [], closedTopics: [], olderClosedCount: 0, notices: [],
+});
+let favorites: object[];
+/** Zastępuje jedną odpowiedź serwera; `undefined` = zwykła. */
+let answer: (path: string, method: string, body: any) => Response | Promise<Response> | undefined;
+const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const { pathname: path, searchParams } = new URL(url, "http://x");
+    const special = answer(path + (searchParams.get("projects") ?? ""), init?.method ?? "GET", init?.body && JSON.parse(String(init.body)));
+    if (special) return special;
+    if (path.endsWith("/v2/favorite-projects")) return Response.json(favorites);
+    if (path.endsWith("/v2/topics/board")) return Response.json(makeBoard(searchParams.get("projects")!.split(",")[0]));
+    if (/v2\/topics\/\d+$/.test(path)) return Response.json({ topic: { ...record, caseIds: [], letterIds: [], relations: [] }, contract: contract("PR.1"), steps: [step], letters: [], cases: [], relations: [], history: [] });
+    if (path.endsWith("/persons")) return Response.json([{ id: 7, name: "Anna", surname: "Próbna" }]);
+    if (path.endsWith("/access")) return Response.json({ canManage: false, canSeeSb: true, sb: { status: "ACTIVE" } });
+    return Response.json([]);
+});
+const writes = () => fetch.mock.calls.filter(([url, init]) => url.includes("v2/topic") && ["POST", "PUT"].includes(init?.method ?? "")).map(([, init]) => JSON.parse(String(init!.body)));
+const boards = () => fetch.mock.calls.filter(([url]) => url.includes("/board"));
+const click = (element: HTMLElement) => act(async () => { fireEvent.click(element); });
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+let address = "";
+const Address = () => { const { search } = useLocation(); address = decodeURIComponent(search); return null; };
+const open = (path: string) => act(async () => { render(<MemoryRouter initialEntries={[path]}><TopicsScreen /><Address /></MemoryRouter>); });
+
+beforeEach(() => {
+    step = makeStep();
+    favorites = [{ id: 1, ourId: "PR.1", name: "Pierwszy" }, { id: 2, ourId: "PR.2", name: "Drugi" }];
+    answer = () => undefined;
+    fetch.mockClear();
+    vi.stubGlobal("fetch", fetch);
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    vi.spyOn(MainSetup, "currentUser", "get").mockReturnValue({ enviId: 7, systemRoleName: "ENVI_EMPLOYEE" } as any);
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+it("bez projektu w adresie otwiera pierwszy ulubiony jednym odczytem tablicy", async () => {
+    await open("/");
+    expect(await screen.findByRole("button", { name: "Zmiana terminu" })).toBeVisible();
+    expect(address).toBe("?projekt=PR.1");
+    expect(boards()).toHaveLength(1);
+    expect(screen.getByText("Termin 22 gru · 1 dzień po terminie")).toBeVisible();
+    expect(screen.getByText("2 prowadzone sprawy · 1 umowa")).toBeVisible();
+    // Sprawa bez ruchu jest widoczna osobno.
+    expect(screen.getByText("Do sprawdzenia")).toBeVisible();
+    expect(button("Bez kroku")).toBeVisible();
+});
+it("widok, filtr i otwarta sprawa są w adresie i działają z odnośnika", async () => {
+    await open("/?projekt=PR.1&filtr=po-terminie&sprawa=1");
+    expect(await screen.findByRole("heading", { level: 2, name: "Zmiana terminu" })).toBeVisible();
+    expect(button("Po terminie")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Bez kroku" })).toBeNull();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(address).toBe("?projekt=PR.1&filtr=po-terminie"));
+    await click(button("Według daty"));
+    expect(address).toContain("widok=daty");
+    expect(boards().pop()![0]).toContain("projects=PR.1,PR.2");
+});
+it("spóźniona odpowiedź poprzedniego projektu nie nadpisuje bieżącego", async () => {
+    let late!: (response: Response) => void;
+    answer = path => path.endsWith("boardPR.1") ? new Promise<Response>(resolve => { late = resolve; }) : undefined;
+    await open("/?projekt=PR.1");
+    await click(button("PR.2"));
+    expect(await screen.findByRole("button", { name: "Sprawa drugiego projektu" })).toBeVisible();
+    await act(async () => { late(Response.json(makeBoard("PR.1"))); });
+    expect(screen.queryByRole("button", { name: "Zmiana terminu" })).toBeNull();
+    expect(button("Sprawa drugiego projektu")).toBeVisible();
+});
+async function editStep() {
+    await open("/?projekt=PR.1&sprawa=1");
+    await click(await screen.findByRole("button", { name: "Zmień krok: Wysłać opinię" }));
+    const field = screen.getByLabelText<HTMLTextAreaElement>("Co trzeba zrobić?");
+    fireEvent.change(field, { target: { value: "Mój tekst" } });
+    return field;
+}
+it("po 409 zostawia wpisany tekst, pokazuje aktualny i zapisuje na nowej wersji", async () => {
+    const field = await editStep();
+    answer = (path, method) => {
+        if (method !== "PUT" || writes().length > 1) return;
+        step = makeStep({ action: "Cudzy tekst", dueDate: "2026-12-30", version: 4 });
+        return Response.json({ errorMessage: "Konflikt", current: step }, { status: 409 });
+    };
+    await click(button("Zapisz krok"));
+    expect(await screen.findByText(/Ktoś zmienił ten rekord/)).toBeVisible();
+    expect(field).toHaveValue("Mój tekst");
+    expect(screen.getByText("Cudzy tekst", { selector: "b" })).toBeVisible();
+    expect(screen.getByLabelText(/Do kiedy/)).toHaveValue("2026-12-30");
+    await click(button("Zapisz krok"));
+    const [first, second] = writes();
+    expect(first).toMatchObject({ action: "Mój tekst", version: 3 });
+    expect(second).toMatchObject({ action: "Mój tekst", version: 4 });
+    expect(second.dueDate).toBeUndefined();
+    expect(second.requestId).not.toBe(first.requestId);
+});
+it("po błędzie sieci tekst zostaje, a ponowienie wysyła to samo z tym samym requestId", async () => {
+    const field = await editStep();
+    answer = (path, method) => method === "PUT" && writes().length === 1 ? Promise.reject(new TypeError("Failed to fetch")) : undefined;
+    await click(button("Zapisz krok"));
+    const again = await screen.findByRole("button", { name: "Ponów zapis" });
+    expect(field).toHaveValue("Mój tekst");
+    await click(again);
+    expect(await screen.findByText("Zapisano krok.")).toBeVisible();
+    const [first, second] = writes();
+    expect(first.requestId).toBeTruthy();
+    expect(second).toEqual(first);
+});
+it("podwójne kliknięcie zapisuje raz, a niezapisany tekst nie ginie bez pytania", async () => {
+    await editStep();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await click(button("Zamknij panel"));
+    expect(confirm).toHaveBeenCalledOnce();
+    let finish!: (response: Response) => void;
+    answer = (path, method) => method === "PUT" ? new Promise<Response>(resolve => { finish = resolve; }) : undefined;
+    const save = button("Zapisz krok");
+    await act(async () => { fireEvent.click(save); fireEvent.click(save); });
+    await act(async () => { finish(Response.json(step)); });
+    expect(writes()).toHaveLength(1);
+});
+it("pokazuje brak ulubionych bez odczytu tablicy", async () => {
+    favorites = [];
+    await open("/?widok=daty");
+    expect(await screen.findByText("Nie masz ulubionych projektów")).toBeVisible();
+    expect(boards()).toHaveLength(0);
+});
+it.each([[403, "Brak uprawnień"], [500, "Nie udało się wczytać spraw"]])("odpowiedź %i tablicy: %s", async (status, text) => {
+    answer = path => path.includes("/board") ? Response.json({ errorMessage: "x" }, { status }) : undefined;
+    await open("/?projekt=PR.1");
+    expect(await screen.findByText(text)).toBeVisible();
+    if (status !== 500) return;
+    answer = () => undefined;
+    await click(button("Ponów"));
+    expect(await screen.findByRole("button", { name: "Zmiana terminu" })).toBeVisible();
+});
+it("osoba bez dostępu do agenta widzi wyłączony przycisk z wyjaśnieniem", async () => {
+    answer = path => path.endsWith("/access") ? new Response("{}", { status: 403 }) : undefined;
+    await open("/?projekt=PR.1&sprawa=1");
+    const panel = within(await screen.findByRole("region", { name: "Agent" }));
+    expect(panel.getByRole("button", { name: "Sprawdź i kontynuuj sprawę" })).toBeDisabled();
+    expect(panel.getByText(/Nie masz dostępu do agenta/)).toBeVisible();
+});

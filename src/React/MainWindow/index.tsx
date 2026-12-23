@@ -14,6 +14,7 @@ import InvoicesSearch from "../../Erp/InvoicesList/InvoicesSearch";
 import { MailAccessProvider } from "../../Correspondence/MailAccess";
 import { FeedScreen } from "../../Correspondence/FeedScreen";
 import { mailRoles } from "../../Correspondence/feed";
+import { TopicsScreen } from "../../ProjectTopics/TopicsScreen";
 
 import EnviPodpisPage from "../../Signing/EnviPodpisPage";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
@@ -280,6 +281,7 @@ function AppRoutes() {
                             i bramka zapisu w backendzie, nie ta trasa. Adres zostaje
                             z prefiksem /admin, żeby nie psuć zapisanych odnośników. */}
                         <Route path="/admin/typesTree" element={<TypesTreeView title="Hierarchia typów" />} />
+                        <Route path="/projectTopics" element={<TopicsScreen />} />
                         <Route path="/contracts/roles" element={<RolesSearch title={"Role kontrakowe"} />} />
                         {/* Zaliczki - ekran projektowany pod telefon, bo tam powstają wpisy
                             (kamera laptopa nie czyta kodu z potwierdzenia nadania).

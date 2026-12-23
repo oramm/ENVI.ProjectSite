@@ -1,0 +1,136 @@
+import React, { useEffect, useState } from "react";
+import { formatStamp, letterNumber } from "../Correspondence/feedText";
+import { PanelFrame } from "../Correspondence/PanelFrame";
+import { contractName, distance, eventText, relationName, shortDay, topicPrompt, warsawDay } from "./boardText";
+import { ActionButton, CloseForm, DoneForm, StepForm, TopicForm } from "./TopicForms";
+import { Board, Step, topicsApi } from "./topicsApi";
+import { AgentButton, button, link, Move, muted, Outside, Tag } from "./ui";
+import { useTopic } from "./useBoard";
+
+type Edit = { kind: "topic" | "step" | "close" } | { kind: "done"; step: Step } | { kind: "step"; step?: Step };
+const HISTORY = 10;
+const Section = ({ title, action, children }: React.PropsWithChildren<{ title: string; action?: React.ReactNode }>) =>
+    <section aria-label={title} className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
+        <div className="tw-flex tw-min-h-ps-compact tw-items-center tw-justify-between"><h3 className="tw-text-ps-md tw-font-ps-semibold">{title}</h3>{action}</div>{children}</section>;
+const row = "tw-mt-ps-10 tw-grid tw-grid-cols-[62px_minmax(0,1fr)_auto] tw-items-start tw-gap-x-ps-10";
+
+export function TopicPanel({ id, board, today, startEditing, onOpen, onChanged, onClose, formOpen }: {
+    id: number; board?: Board; today: string; startEditing?: boolean; onOpen: (id: number) => void; onChanged: () => void; onClose: () => void;
+    /** Ekran zamyka klawiszem Esc najpierw formularz, potem panel. */
+    formOpen: React.MutableRefObject<(() => void) | undefined>;
+}) {
+    const { data, error, reload } = useTopic(id);
+    const [edit, setEdit] = useState<Edit | undefined>(startEditing ? { kind: "topic" } : undefined);
+    const [notice, setNotice] = useState("");
+    const [allHistory, setAllHistory] = useState(false);
+    const cancel = () => setEdit(undefined);
+    useEffect(() => { formOpen.current = edit && cancel; return () => { formOpen.current = undefined; }; }, [edit]);
+
+    if (!data) return <PanelFrame title={board?.topics.find(topic => topic.id === id)?.title ?? "Sprawa"} onClose={onClose}>
+        {!error ? <p role="status">Wczytuję sprawę…</p>
+            : error.status === 404 ? <p role="alert">Nie ma takiej sprawy. Mogła zostać usunięta.</p>
+            : error.status === 403 ? <p role="alert">Nie masz dostępu do tej sprawy.</p>
+            : <div role="alert"><p>Nie udało się wczytać sprawy.</p><button type="button" className={button.outline + " tw-mt-ps-8"} onClick={reload}>Ponów</button></div>}
+    </PanelFrame>;
+
+    const { topic, contract, steps, letters, cases, relations, history } = data;
+    const refresh = () => { reload(); onChanged(); };
+    const saved = (message: string) => { setEdit(undefined); setNotice(message); refresh(); };
+    const form = { onCancel: cancel, onSaved: saved, onStale: refresh };
+    const start = (next: Edit) => { setNotice(""); setEdit(next); };
+    const open = steps.filter(step => step.status === "OPEN");
+    const byDate = (a: Step, b: Step) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999");
+    const active = open.filter(step => step.conditionText === null).sort(byDate);
+    const ours = active.filter(step => step.personId);
+    const waiting = active.filter(step => !step.personId);
+    const later = open.filter(step => step.conditionText !== null).sort(byDate);
+    const finished = steps.filter(step => step.status !== "OPEN").sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
+    const replies = letters.filter(letter => letter.needsReply);
+    const closed = !!topic.closedAt;
+    const project = board?.projects.find(item => item.ourId === contract.projectOurId) ?? { ourId: contract.projectOurId };
+    const others = new Map(board?.topics.map(item => [item.id, item]));
+    const leads = new Map([...board?.topics ?? [], topic].flatMap(item => item.leadPersonId && item.leadName ? [[item.leadPersonId, item.leadName] as const] : []));
+
+    const move = (step: Step) => <div key={step.id} className="tw-mt-ps-10 tw-flex tw-items-start tw-justify-between tw-gap-ps-10">
+        <div><div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8"><Move ours={!!step.personId} /><b className="tw-font-ps-semibold">{step.performerName}</b></div><p className="!tw-mt-ps-4">{step.action}</p></div>
+        {!closed && <button type="button" className={button.plain + " tw-shrink-0 tw-whitespace-nowrap"} aria-label={`Wykonane: ${step.action}`} onClick={() => start({ kind: "done", step })}>Wykonane</button>}</div>;
+    const deadline = (step: Step) => {
+        const isOpen = step.status === "OPEN";
+        const late = isOpen && !step.conditionText && !!step.dueDate && step.dueDate < today;
+        const day = isOpen ? step.dueDate : step.doneAt;
+        return <div key={step.id} className={row + (isOpen ? "" : " tw-text-ps-text-secondary")}>
+            <b className={late ? "tw-text-ps-danger" : isOpen ? "" : "tw-font-ps-normal"}>{day ? shortDay(day, today) : "–"}</b>
+            <div>{step.action}
+                <div className={muted}>{[step.performerName, step.dueKind].filter(Boolean).join(" · ")}</div>
+                {(step.sourceLetterNumber || step.sourceText) && <div className={muted}>termin: {[step.sourceLetterNumber && `pismo ${step.sourceLetterNumber}`, step.sourceText].filter(Boolean).join(", ")}</div>}
+                {step.conditionText && <div className={muted}>dopiero gdy: {step.conditionText}</div>}
+                {step.remindedAt && isOpen && <div className={muted}>Przypomnienie: mail wysłany {shortDay(warsawDay(step.remindedAt), today)}</div>}
+                {!closed && <div className="tw-mt-ps-2 tw-flex tw-flex-wrap tw-gap-ps-12 tw-text-ps-sm">{isOpen ? <button type="button" className={link} aria-label={`Zmień krok: ${step.action}`} onClick={() => start({ kind: "step", step })}>Zmień</button>
+                    : <ActionButton className={link} label="Cofnij" onSaved={() => saved("Krok jest znów otwarty.")} onStale={refresh}
+                        send={requestId => topicsApi.updateStep(step.id, { status: "OPEN", version: step.version, requestId })} />}</div>}
+            </div>
+            {!isOpen ? <Tag tone={step.status === "DONE" ? "success" : "neutral"}>{step.status === "DONE" ? "wykonano" : "nieaktualny"}</Tag>
+                : step.dueDate ? <Tag tone={late ? "error" : "neutral"}>{distance(step.dueDate, today)}</Tag> : <Tag>bez terminu</Tag>}
+        </div>;
+    };
+    return <PanelFrame title={topic.title} onClose={onClose} context={<>{contract.projectOurId} / {contractName(contract)}</>}>
+        {notice && <p role="status" className="tw-mb-ps-8 tw-rounded-ps-field tw-bg-ps-success-bg tw-px-ps-12 tw-py-ps-6 tw-text-ps-success-fg">{notice}</p>}
+        {error && <p role="alert" className="panel-warn">Nie udało się odświeżyć sprawy. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
+        {edit?.kind === "topic" && board ? <TopicForm details={data} board={board} contracts={[]} {...form} onSaved={() => saved("Zapisano sprawę.")} /> : <div className="tw-grid tw-gap-ps-8 tw-pb-ps-16">
+            {closed && <p className="panel-warn !tw-mb-0">Zamknięta {shortDay(warsawDay(topic.closedAt!), today)}. Podstawa: {topic.closedBasis}</p>}
+            <div className="tw-flex tw-items-start tw-justify-between tw-gap-ps-10">
+                <p>{topic.leadName ? <>Prowadzi <b>{topic.leadName}</b></> : <span className="tw-text-ps-danger">Nikt nie prowadzi</span>}</p>
+                {!closed && board && <button type="button" className={button.plain + " tw-shrink-0"} onClick={() => start({ kind: "topic" })}>Zmień sprawę</button>}</div>
+            {topic.summary ? <p className="tw-whitespace-pre-wrap">{topic.summary}</p> : <p className={muted}>Brak opisu.</p>}
+            {cases.map(item => <p key={item.id} className={muted}>Sprawa w PS · <b>{[item.displayNumber, item.typeName, item.name].filter(Boolean).join(" · ")}</b> <Outside href={item.folderUrl}>Folder</Outside></p>)}
+            <p className="tw-flex tw-gap-ps-12"><Outside href={`#/contract/${contract.id}`}>Kontrakt w PS</Outside><Outside href={contract.gdFolderUrl}>Dysk</Outside></p>
+        </div>}
+        {!closed && <section aria-label="Agent" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
+            <AgentButton label="Sprawdź i kontynuuj sprawę" prompt={topicPrompt(topic, project)} />
+            <p className={"!tw-mt-ps-8 " + muted}>Agent przeczyta pisma i kroki i zaproponuje następny krok. Zapisze po Twojej zgodzie i niczego nie wyśle.</p>
+        </section>}
+        {!closed && <Section title="Ruch w sprawie">
+            {edit?.kind === "done" && <div className="tw-mt-ps-10"><DoneForm key={edit.step.id} step={edit.step} today={today} {...form} /></div>}
+            {ours.map(move)}
+            {replies.map(letter => <div key={letter.id} className="tw-mt-ps-10"><Move ours /> <b className="tw-font-ps-semibold">Odpowiedź na pismo {letterNumber(letter.number)}</b>
+                {letter.responseDueDate && <span className={muted}> do {shortDay(letter.responseDueDate, today)}</span>}</div>)}
+            {waiting.map(move)}
+            {!waiting.length && active.length > 0 && <p className="!tw-mt-ps-10"><Move ours={false} /> <span>Obecnie na nikogo</span></p>}
+            {!active.length && !replies.length && <p className="!tw-mt-ps-8">Nikt nie ma teraz ruchu. Dodaj krok albo zamknij sprawę.</p>}
+            {later.map(step => <p key={step.id} className="!tw-mt-ps-10"><span className="tw-text-ps-text-secondary">{step.personId ? "Potem ruch ma" : "Po naszym ruchu czekamy na"}</span> <b>{step.performerName}</b>: {step.action}</p>)}
+        </Section>}
+        <Section title="Terminy sprawy" action={!closed && <button type="button" className={button.outline} onClick={() => start({ kind: "step" })}>Dodaj krok</button>}>
+            {edit?.kind === "step" && <div className="tw-mt-ps-10"><StepForm key={("step" in edit && edit.step?.id) || "new"} step={"step" in edit ? edit.step : undefined} contractId={contract.id} topicId={topic.id} letters={letters} {...form} /></div>}
+            {!steps.length && <p className={muted}>Sprawa nie ma jeszcze kroków.</p>}
+            {[...active, ...later, ...finished].map(deadline)}
+        </Section>
+        <Section title="Powiązane sprawy">
+            {!relations.length && <p className={muted}>Brak powiązań. Dodasz je przyciskiem „Zmień sprawę”.</p>}
+            {relations.map(relation => <div key={`${relation.topicId}${relation.kind}${relation.direction}`} className="tw-mt-ps-8 tw-grid tw-grid-cols-[130px_minmax(0,1fr)_auto] tw-gap-ps-10">
+                <span className="tw-font-ps-semibold tw-text-ps-relation-fg">{relationName(relation)}</span>
+                <button type="button" className={link} onClick={() => onOpen(relation.topicId)}>{relation.title}</button>
+                <span className={muted}>{others.get(relation.topicId)?.dueDate && shortDay(others.get(relation.topicId)!.dueDate!, today)}</span></div>)}
+        </Section>
+        <Section title="Pisma">
+            {!letters.length && <p className={muted}>Brak pism w tej sprawie.</p>}
+            {letters.map(letter => { const day = letter.registrationDate ?? letter.creationDate; return <div key={letter.id} className="tw-mt-ps-10">
+                <div className="tw-flex tw-items-start tw-justify-between tw-gap-ps-10"><span>{letter.description || "Bez opisu"}</span><span className="tw-flex tw-shrink-0 tw-gap-ps-10"><Outside href={letter.documentUrl}>Dokument</Outside><Outside href={letter.folderUrl}>Folder</Outside></span></div>
+                <div className={"tw-mt-ps-2 tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8 " + muted}><b>{letterNumber(letter.number)}</b>
+                    {letter.status && <Tag tone={letter.needsReply ? "error" : "neutral"}>{letter.status}</Tag>}
+                    <span>{letter.sentAt ? `wysłano ${shortDay(warsawDay(letter.sentAt), today)}` : day && `${letter.isOur ? "z dnia" : "wpłynęło"} ${shortDay(day, today)}`}</span></div></div>; })}
+        </Section>
+        <Section title="Co się wydarzyło">
+            {history.slice(0, allHistory ? undefined : HISTORY).map(event => <div key={event.id} className="tw-mt-ps-10 tw-grid tw-grid-cols-[62px_minmax(0,1fr)] tw-gap-ps-10">
+                <span className={muted} title={formatStamp(event.createdAt)}>{shortDay(warsawDay(event.createdAt), today)}</span>
+                <div>{eventText(event, today, leads)}<div className={muted}>{[event.isByAgent && "Agent", event.personName].filter(Boolean).join(" · ")}</div></div></div>)}
+            {history.length > HISTORY && <button type="button" className={link + " tw-mt-ps-8"} onClick={() => setAllHistory(!allHistory)}>{allHistory ? "Pokaż mniej" : `Pokaż wszystko (${history.length})`}</button>}
+        </Section>
+        {topic.noteInfo && <Section title="Analizy w Second Brain"><p>{topic.noteInfo}</p><p className={muted}>Pełną treść czyta agent. PS pokazuje tylko, że jest.</p></Section>}
+        <section aria-label="Zamknięcie sprawy" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
+            {closed ? <ActionButton label="Otwórz sprawę ponownie" className={button.outline} onSaved={() => saved("Sprawa jest znów otwarta.")} onStale={refresh}
+                send={requestId => topicsApi.reopenTopic(topic.id, { version: topic.version, requestId })} />
+                : edit?.kind === "close" ? <CloseForm topic={topic} {...form} />
+                : <><button type="button" className={button.plain} onClick={() => start({ kind: "close" })}>Zamknij sprawę</button> <span className={muted}>Wymaga podstawy: dokument albo decyzja.</span></>}
+        </section>
+    </PanelFrame>;
+}

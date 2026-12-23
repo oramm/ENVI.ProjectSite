@@ -1,8 +1,8 @@
 import { ErrorServerResponse } from "../../../Typings/bussinesTypes";
 import MainSetup from "../MainSetupReact";
 
-/** Błąd HTTP z zachowanym kodem odpowiedzi serwera. */
-type HttpError = Error & { status?: number };
+/** Błąd HTTP z zachowanym kodem i treścią odpowiedzi serwera (np. aktualny rekord przy 409). */
+type HttpError = Error & { status?: number; details?: unknown };
 
 export default class ToolsFetch {
     static contractSharingErrorMessage(code: string): string {
@@ -71,6 +71,7 @@ export default class ToolsFetch {
 
     static async fetchJsonWithSafeError(url: string, options: RequestInit = {}, customErrorMsg?: string) {
         let httpStatus: number | undefined;
+        let details: unknown;
         try {
             const response = await fetch(url, options);
 
@@ -79,6 +80,7 @@ export default class ToolsFetch {
                 if (httpStatus === 401) this.handleSessionExpired();
                 const errorDetails: ErrorServerResponse & { error?: string | { code?: string; message?: string } } =
                     await response.json().catch(() => ({}));
+                details = errorDetails;
                 const apiError = errorDetails.error;
                 const code = typeof apiError === "object" ? apiError?.code : undefined;
                 const isContractSharing = url.includes('/contractReact') || url.includes('/milestones/sharing/');
@@ -99,7 +101,7 @@ export default class ToolsFetch {
             }
             // Status HTTP jest potrzebny wywołującemu, by odróżnić błąd deterministyczny
             // (4xx — powtórka nic nie da) od chwilowego (5xx / brak sieci).
-            if (httpStatus !== undefined) (wrapped as HttpError).status = httpStatus;
+            if (httpStatus !== undefined) Object.assign(wrapped, { status: httpStatus, details });
             throw wrapped;
         }
     }

@@ -51,6 +51,11 @@
     --ps-alert-warning-bg: #fff3cd;
     --ps-alert-warning-fg: #664d03;
 
+    /* Powiazania spraw: strzalki, podpisy i obramowanie powiazanego kafelka */
+    --ps-relation: #6a4db3;
+    --ps-relation-fg: #4a3188;
+    --ps-relation-border: #b9a9de;
+
     /* Statusy pism, wysylki i wiadomosci: aliasy istniejacych par */
     --ps-status-draft-bg: var(--ps-warning-bg);
     --ps-status-draft-fg: var(--ps-warning-fg);

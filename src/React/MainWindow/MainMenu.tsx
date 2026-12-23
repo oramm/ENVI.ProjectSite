@@ -142,6 +142,11 @@ export default function MainMenu() {
                                     <NavDropdown.Item as={Link} to="/contracts" className={isActive("/contracts")}>
                                         Wszystkie Kontrakty
                                     </NavDropdown.Item>
+                                    {isStaff && (
+                                        <NavDropdown.Item as={Link} to="/projectTopics" className={isActive("/projectTopics")}>
+                                            Sprawy projektów
+                                        </NavDropdown.Item>
+                                    )}
                                     <NavDropdown.Item as={Link} to="/tasksGlobal" className={isActive("/tasksGlobal")}>
                                         Projekty i zadania
                                     </NavDropdown.Item>

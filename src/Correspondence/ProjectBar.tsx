@@ -40,12 +40,14 @@ export function useFavorites(enabled: boolean) {
 }
 type Favorites = ReturnType<typeof useFavorites>;
 type Pick = { project?: Project | null; onPick: (project: Project | null) => void; favorites: Favorites };
+/** `required`: ekran zawsze pokazuje jeden projekt, więc wyboru nie da się wyczyścić. */
+type Picker = Pick & { required?: boolean };
 
 const Star = ({ full }: { full: boolean }) => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill={full ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round">
     <path d="m8 1.6 1.9 4 4.4.6-3.2 3 .8 4.4L8 11.5l-3.9 2.1.8-4.4-3.2-3 4.4-.6z" /></svg>;
 
 /** Wybór projektu. Lista zmienia się dopiero po wskazaniu projektu, a nie w trakcie pisania. */
-export function ProjectPicker({ project, onPick, favorites }: Pick) {
+export function ProjectPicker({ project, onPick, favorites, required }: Picker) {
     const field = useRef<TypeaheadRef>(null);
     const input = useRef<HTMLDivElement>(null);
     const [typing, setTyping] = useState(false);
@@ -70,13 +72,13 @@ export function ProjectPicker({ project, onPick, favorites }: Pick) {
         // Wymazane pole oznacza wszystkie projekty; niedokończony wpis wraca do poprzedniego wyboru.
         const emptied = isEmpty();
         setTyping(false);
-        if (emptied && project) onPick(null);
+        if (emptied && project && !required) onPick(null);
         else if (!project) field.current?.clear();
     }
     const favorite = !!project && !!favorites.items?.some(item => item.ourId === project.ourId);
     return <div className="feed-project">
         <div className="feed-project-field" ref={input}>
-            <AsyncTypeahead id="feed-project-options" ref={field} inputProps={{ "aria-label": "Projekt", title: project ? about(project) : undefined }} placeholder="Wszystkie projekty"
+            <AsyncTypeahead id="feed-project-options" ref={field} inputProps={{ "aria-label": "Projekt", title: project ? about(project) : undefined }} placeholder={required ? "Wybierz projekt" : "Wszystkie projekty"}
                 align="left" labelKey="ourId" minLength={2} filterBy={() => true} highlightOnlyResult useCache={false} isLoading={loading} options={options} onSearch={find}
                 promptText="Wpisz oznaczenie lub nazwę" searchText="Szukam…" emptyLabel={failed ? "Nie udało się pobrać projektów." : "Nie ma takiego projektu."}
                 selected={typing || !project ? [] : [project]}
@@ -94,7 +96,7 @@ export function ProjectPicker({ project, onPick, favorites }: Pick) {
                     if (isEmpty()) leave();
                 }}
                 renderMenuItemChildren={option => <><b>{(option as Project).ourId}</b><span className="feed-project-about">{about(option as Project)}</span></>} />
-            {project && !typing && <button type="button" className="feed-project-clear" aria-label="Pokaż wszystkie projekty" title="Pokaż wszystkie projekty"
+            {project && !typing && !required && <button type="button" className="feed-project-clear" aria-label="Pokaż wszystkie projekty" title="Pokaż wszystkie projekty"
                 onClick={() => { onPick(null); field.current?.focus(); }}>×</button>}
         </div>
         {project && favorites.items && <button type="button" className="feed-button feed-star" aria-pressed={favorite} aria-disabled={favorites.busy} style={typing ? { visibility: "hidden" } : undefined} onClick={() => void favorites.toggle(project)}

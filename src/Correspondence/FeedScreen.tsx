@@ -20,6 +20,7 @@ import { isApproved, isSent, letterNumber, plural, relatedTo } from "./feedText"
 import { useMailAccess } from "./MailAccess";
 import { OpenDispatch, PanelFrame } from "./PanelFrame";
 import type { Project } from "./ProjectBar";
+import { useNarrow, useSplitTop } from "./splitLayout";
 import { useFeed } from "./useFeed";
 import "./FeedScreen.css";
 
@@ -43,21 +44,10 @@ type Panel = { row?: FeedRow } & (
     | { kind: "dispatch"; id: number; full?: boolean; route?: boolean }
     | { kind: "notice"; row: LetterRow; problem: SendProblem }
 );
-const NARROW = 960;
 const PANEL_WIDTH = "ps-letters-panel";
 const savedWidth = () => { try { return Number(localStorage.getItem(PANEL_WIDTH)) || 43; } catch { return 43; } };
 const MIN_PANEL = 420;
 const MIN_LIST = 500;
-
-function useNarrow() {
-    const [narrow, setNarrow] = useState(window.innerWidth < NARROW);
-    useEffect(() => {
-        const update = () => setNarrow(window.innerWidth < NARROW);
-        window.addEventListener("resize", update);
-        return () => window.removeEventListener("resize", update);
-    }, []);
-    return narrow;
-}
 
 /** Uchwyt między listą a panelem. Szerokość w procentach zostaje w tej przeglądarce. */
 function Resizer({ width, setWidth }: { width: number; setWidth: (width: number) => void }) {
@@ -373,16 +363,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
 
     // Lista i panel przewijają się osobno, więc ekran wypełnia dokładnie miejsce między menu a stopką.
     const split = useRef<HTMLDivElement>(null);
-    const [top, setTop] = useState(72);
-    useLayoutEffect(() => {
-        const measure = () => {
-            const footer = document.getElementById("app-footer")?.offsetHeight ?? 0;
-            if (split.current) setTop(Math.round(split.current.getBoundingClientRect().top + window.scrollY + footer));
-        };
-        measure();
-        window.addEventListener("resize", measure);
-        return () => window.removeEventListener("resize", measure);
-    }, []);
+    const top = useSplitTop(split);
 
     function search(values: FieldValues) {
         setApplied({ ...values });

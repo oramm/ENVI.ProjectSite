@@ -3,7 +3,7 @@
  * - prefix 'tw-': klasy Tailwinda nie koliduja z Bootstrapem (p-3, border, rounded, collapse...); w kodzie zawsze `tw-flex`, `md:tw-grid`, `hover:tw-bg-...`;
  * - preflight wylaczony: zadnego resetu globalnego, ekrany Bootstrap sie nie zmieniaja;
  * - bez `important`: przedrostek usuwa kolizje NAZW klas z Bootstrapem, ale nie kolizje WLASCIWOSCI CSS: utility Bootstrapa z !important (np. p-2) nadal wygrywa z klasa tw-... o tej samej wlasciwosci (np. tw-pl-4), wiec przejmujac wlasciwosc usun konkurujaca klase Bootstrapa;
- * - content: katalogi migrowane (SecondBrain, Correspondence) i komponenty wspolne (View: tabela wynikow, filtry, okna, pola). Bez testow.
+ * - content: katalogi migrowane (SecondBrain, Correspondence, ProjectTopics) i komponenty wspolne (View: tabela wynikow, filtry, okna, pola). Bez testow.
  *   Przedrostek sprawia, ze CSS powstaje tylko dla klas `tw-...` zapisanych w tych plikach; kolejny migrowany modul dopisz tutaj.
  * - theme.extend: tylko odwolania var(--ps-...) do src/Css/ps-tokens.css (FRONT_TAILWIND-3); bez modyfikatorow przezroczystosci dla kolorow ps.
  * Kolejnosc arkuszy w dokumencie: Bootstrap -> wspolne style PS (src/Css/styles.css) -> Tailwind (import jako ostatni).
@@ -24,6 +24,7 @@ module.exports = {
     content: [
         './src/SecondBrain/**/*.{ts,tsx}',
         './src/Correspondence/**/*.{ts,tsx}',
+        './src/ProjectTopics/**/*.{ts,tsx}',
         './src/View/**/*.{ts,tsx}',
         '!./src/**/*.test.{ts,tsx}',
         '!./src/**/__tests__/**',
@@ -42,6 +43,7 @@ module.exports = {
                         'danger', 'danger-hover', 'danger-active',
                         'disabled-bg', 'disabled-text', 'disabled-border',
                         'focus',
+                        'relation', 'relation-fg', 'relation-border',
                         'sb-success-fg', 'sb-warning-fg', 'sb-muted', 'sb-border', 'sb-group-bg', 'sb-selected', 'sb-error', 'sb-log-bg',
                     ]),
                     ...psPairs([
