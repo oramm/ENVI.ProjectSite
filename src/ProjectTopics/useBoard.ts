@@ -4,7 +4,7 @@ import { Board, TopicDetails, topicsApi } from "./topicsApi";
 type HttpError = Error & { status?: number };
 
 /** Odczyt z ochroną przed spóźnioną odpowiedzią: nowy klucz albo ponowny odczyt przerywa poprzedni. */
-function useRead<T>(key: string | undefined, read: (signal: AbortSignal) => Promise<T>) {
+export function useRead<T>(key: string | undefined, read: (signal: AbortSignal) => Promise<T>) {
     const [result, setResult] = useState<{ key: string; data: T }>();
     const [error, setError] = useState<{ key: string; status?: number; message: string }>();
     const [turn, setTurn] = useState(0);

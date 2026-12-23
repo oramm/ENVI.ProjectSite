@@ -54,6 +54,14 @@ export type TopicDetails = {
     history: TopicEvent[];
 };
 
+/** Omówienie umowy na planowaniu w tym tygodniu; null = jeszcze nie. */
+export type ReviewState = "discussed" | "later" | null;
+export type PlanningProject = {
+    ourId: string; name: string; alias: string | null;
+    contracts: (Pick<BoardContract, "id" | "ourId" | "number" | "name" | "alias"> & { state: ReviewState; note: string | null; lastDiscussed: string | null })[];
+};
+export type Planning = { day: string; projects: PlanningProject[] };
+
 export type TopicInput = Partial<Pick<TopicRecord, "title" | "summary" | "leadPersonId" | "caseIds" | "letterIds" | "relations">>;
 export type StepInput = Partial<Pick<Step, "topicId" | "action" | "personId" | "entityId" | "partyName" | "dueDate" | "conditionText" | "dueKind" | "sourceText"
     | "sourceLetterId" | "status" | "doneAt" | "outcome">>;
@@ -71,6 +79,8 @@ export const topicsApi = {
     updateTopic: (id: number, input: TopicInput & Edit) => request<TopicRecord>(`v2/topics/${id}`, "PUT", input),
     closeTopic: (id: number, input: Edit & { basis: string }) => request<TopicRecord>(`v2/topics/${id}/close`, "POST", input),
     reopenTopic: (id: number, input: Edit) => request<TopicRecord>(`v2/topics/${id}/reopen`, "POST", input),
+    planning: (signal?: AbortSignal) => request<Planning>("v2/planning", "GET", undefined, signal),
+    review: (input: { contractIds: number[]; state: ReviewState; note?: string }) => request<Planning>("v2/planning", "PUT", input),
     createStep: (input: StepInput & Write & { contractId: number }) => request<Step>("v2/topic-steps", "POST", input),
     updateStep: (id: number, input: StepInput & Edit) => request<Step>(`v2/topic-steps/${id}`, "PUT", input),
 };

@@ -7,6 +7,7 @@ import MainSetup from "../React/MainSetupReact";
 import { useSbAccess } from "../SecondBrain/sbAccessApi";
 import { contractName, counted, longDay, warsawDay } from "./boardText";
 import { Filter, Item, Lead, Scope, visibleItems, visibleTopics } from "./boardView";
+import { PlanningView } from "./PlanningView";
 import { ByDate, ByPerson } from "./StepLists";
 import { AssignLetter, DirtyContext, DoneForm, StepForm, TopicForm } from "./TopicForms";
 import { TopicPanel } from "./TopicPanel";
@@ -24,6 +25,7 @@ type Side = { kind: "new"; letter?: BoardLetter } | { kind: "assign"; letter: Bo
 export function TopicsScreen() {
     const [params, setParams] = useSearchParams();
     const view = VIEWS.find(([key]) => key === params.get("widok"))?.[0] ?? "";
+    const planning = params.get("widok") === "planowanie";
     const projectId = params.get("projekt") ?? "";
     const filter: Filter = FILTERS.find(([key]) => key === params.get("filtr"))?.[1] ?? "all";
     const leadParam = params.get("prowadzi");
@@ -56,7 +58,7 @@ export function TopicsScreen() {
 
     useEffect(() => { document.title = "Sprawy projektów"; }, []);
     const firstFavorite = favoriteIds[0];
-    useEffect(() => { if (!view && !projectId && firstFavorite) change({ projekt: firstFavorite }, true); }, [view, projectId, firstFavorite]);
+    useEffect(() => { if (!planning && !view && !projectId && firstFavorite) change({ projekt: firstFavorite }, true); }, [planning, view, projectId, firstFavorite]);
 
     // --- Przechodzenie między widokami ---
     function go(next: Record<string, string | undefined>) {
@@ -163,11 +165,14 @@ export function TopicsScreen() {
         <main ref={split as React.RefObject<HTMLElement> as React.RefObject<HTMLDivElement>} className={"feed-split tw-font-ps tw-text-ps-text" + (panelKey ? " open" : "")}
             style={{ "--feed-top": top + "px", "--feed-panel": "27%" } as React.CSSProperties}>
             <section ref={list} className="feed-pane tw-bg-ps-surface-subtle" aria-label="Sprawy projektów" onFocus={event => { if (event.target.dataset.topic || !panelKey) before.current = event.target; }}>
+                {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} onTopic={openTopic} onLeave={() => go({ widok: undefined })}
+                    onProject={(ourId, replace) => { if (replace) change({ projekt: ourId }, true); else go({ projekt: ourId, sprawa: undefined }); }} /> : <>
                 <div className="feed-tools tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface !tw-px-[24px]">
                     <div className="feed-line">
                         <h1>Sprawy projektów</h1>
                         <div className="feed-segments" role="group" aria-label="Widok">{VIEWS.map(([key, name]) => <button key={key} type="button" aria-pressed={key === view} onClick={() => { if (key !== view) show(key); }}>{name}</button>)}</div>
                         <span className="push feed-muted">{longDay(today)}</span>
+                        <button type="button" className={button.outline} onClick={() => go({ widok: "planowanie", projekt: undefined, sprawa: undefined, filtr: undefined, prowadzi: undefined })}>Planowanie</button>
                     </div>
                     <div className="feed-line">
                         {view ? <b className="tw-font-ps-semibold">Wszystkie ulubione ({favoriteIds.length})</b>
@@ -190,6 +195,7 @@ export function TopicsScreen() {
                 {state ?? (board && (view === "daty" ? <ByDate board={board} scope={scope} selected={selected} onOpen={open.item} />
                     : view === "osoby" ? <ByPerson board={board} scope={scope} selected={selected} onOpen={open.item} />
                     : <TopicsBoard key={projectId} board={board} scope={scope} selected={side ? undefined : selected} open={open} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} />))}
+                </>}
             </section>
             {panelKey && <aside ref={aside} className="feed-side" aria-labelledby="panel-title">
                 {side ? sidePanel : <TopicPanel key={`${selected}|${editNow}`} id={selected!} board={board} today={today} startEditing={editNow} onOpen={openTopic} onChanged={() => { setNotice(""); reload(); }} onClose={closePanel} formOpen={closeForm} />}

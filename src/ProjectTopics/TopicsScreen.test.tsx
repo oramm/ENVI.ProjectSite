@@ -20,12 +20,18 @@ const makeBoard = (project: string) => ({
     steps: [step], relations: [], replyLetters: [], tasks: [], closedTopics: [], olderClosedCount: 0, notices: [],
 });
 let favorites: object[];
+let planning: { day: string; projects: any[] };
 /** Zastępuje jedną odpowiedź serwera; `undefined` = zwykła. */
 let answer: (path: string, method: string, body: any) => Response | Promise<Response> | undefined;
 const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const { pathname: path, searchParams } = new URL(url, "http://x");
     const special = answer(path + (searchParams.get("projects") ?? ""), init?.method ?? "GET", init?.body && JSON.parse(String(init.body)));
     if (special) return special;
+    if (path.endsWith("/v2/planning")) {
+        const body = init?.body && JSON.parse(String(init.body));
+        for (const item of planning.projects.flatMap(project => project.contracts)) if (body?.contractIds.includes(item.id)) Object.assign(item, { state: body.state, note: body.note ?? null });
+        return Response.json(planning);
+    }
     if (path.endsWith("/v2/favorite-projects")) return Response.json(favorites);
     if (path.endsWith("/v2/topics/board")) return Response.json(makeBoard(searchParams.get("projects")!.split(",")[0]));
     if (/v2\/topics\/\d+$/.test(path)) return Response.json({ topic: { ...record, caseIds: [], letterIds: [], relations: [] }, contract: contract("PR.1"), steps: [step], letters: [], cases: [], relations: [], history: [] });
@@ -44,8 +50,12 @@ const open = (path: string) => act(async () => { render(<MemoryRouter initialEnt
 beforeEach(() => {
     step = makeStep();
     favorites = [{ id: 1, ourId: "PR.1", name: "Pierwszy" }, { id: 2, ourId: "PR.2", name: "Drugi" }];
+    const item = (id: number, state: string | null = null) => ({ id, ourId: null, number: String(id), name: `Umowa ${id}`, alias: null, state, note: null, lastDiscussed: "2026-12-14" });
+    planning = { day: "2026-12-21", projects: [{ ourId: "PR.0", name: "Zerowy", alias: null, contracts: [item(1, "discussed")] },
+        { ourId: "PR.1", name: "Pierwszy", alias: null, contracts: [item(10), item(11)] }, { ourId: "PR.2", name: "Drugi", alias: null, contracts: [item(20)] }] };
     answer = () => undefined;
     fetch.mockClear();
+    vi.stubGlobal("EventSource", class { addEventListener() {} removeEventListener() {} close() {} });
     vi.stubGlobal("fetch", fetch);
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
     vi.spyOn(MainSetup, "currentUser", "get").mockReturnValue({ enviId: 7, systemRoleName: "ENVI_EMPLOYEE" } as any);
@@ -155,4 +165,32 @@ it("osoba bez dostępu do agenta widzi wyłączony przycisk z wyjaśnieniem", as
     const panel = within(await screen.findByRole("region", { name: "Agent" }));
     expect(panel.getByRole("button", { name: "Sprawdź i kontynuuj sprawę" })).toBeDisabled();
     expect(panel.getByText(/Nie masz dostępu do agenta/)).toBeVisible();
+});
+
+it("planowanie: zaczyna od pierwszego nieomówionego, odkłada z powodem i wraca do odłożonego na końcu", async () => {
+    await open("/?widok=planowanie");
+    expect(await screen.findByRole("heading", { level: 2, name: "Pierwszy" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Omówione 1 z 3");
+    expect(screen.getByText("Ostatnio omawiany 14 gru")).toBeVisible();
+    // Omówiona jedna z dwóch umów nie zamyka projektu.
+    await click(button("Oznacz omówioną: 10 · Umowa 10"));
+    expect(await screen.findByText("1 z 2")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Omówione 1 z 3");
+    await click(button("Wróć do niego później"));
+    fireEvent.change(screen.getByPlaceholderText("np. brak decyzji"), { target: { value: "czekamy na Jana" } });
+    await click(button("Odłóż na koniec"));
+    expect(await screen.findByRole("heading", { level: 2, name: "Drugi" })).toBeVisible();
+    expect(planning.projects[1].contracts.map((item: any) => item.state)).toEqual(["discussed", "later"]);
+    expect(screen.getByText("czekamy na Jana")).toBeVisible();
+    await click(button(/^Omówione, następny/));
+    expect(await screen.findByRole("heading", { level: 2, name: "Pierwszy" })).toBeVisible();
+    await click(button(/^Omówione →/));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Omówione 3 z 3"));
+});
+it("planowanie: nieudany zapis zostawia projekt na miejscu", async () => {
+    answer = (path, method) => path.endsWith("/v2/planning") && method === "PUT" ? Response.json({}, { status: 500 }) : undefined;
+    await open("/?widok=planowanie&projekt=PR.1");
+    await click(await screen.findByRole("button", { name: /^Omówione, następny/ }));
+    expect(await screen.findByText("Nie udało się zapisać. Spróbuj ponownie.")).toBeVisible();
+    expect(address).toContain("projekt=PR.1");
 });
