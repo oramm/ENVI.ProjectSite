@@ -49,6 +49,8 @@ const PANEL_WIDTH = "ps-letters-panel";
 const savedWidth = () => { try { return Number(localStorage.getItem(PANEL_WIDTH)) || 43; } catch { return 43; } };
 const MIN_PANEL = 420;
 const MIN_LIST = 500;
+/** shortcut: przy kilku tysiącach wierszy ekran zacina się na sekundy; więcej dopiero po rysowaniu samych widocznych wierszy. */
+const LOAD_ALL_LIMIT = 1000;
 
 /** Uchwyt między listą a panelem. Szerokość w procentach zostaje w tej przeglądarce. */
 function Resizer({ width, setWidth }: { width: number; setWidth: (width: number) => void }) {
@@ -407,7 +409,9 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
         {source.page?.nextCursor && !source.outdated && <div className="feed-message feed-line">
             <button type="button" className={psButtonClass("outline-primary")} disabled={source.busy} onClick={() => source.more()}>
                 {source.busy ? "Ładuję…" : timeline ? "Pokaż nowsze" : "Pokaż starsze"}</button>
-            <button type="button" className={psButtonClass("outline-primary")} disabled={source.busy} onClick={() => source.more(Infinity)}>Wczytaj wszystkie ({total})</button>
+            {total <= LOAD_ALL_LIMIT
+                ? <button type="button" className={psButtonClass("outline-primary")} disabled={source.busy} onClick={() => source.more(Infinity)}>Wczytaj wszystkie ({total})</button>
+                : <span className="feed-muted">Aby wczytać wszystkie naraz, zawęź wynik do {LOAD_ALL_LIMIT} pozycji.</span>}
         </div>}
     </>;
 

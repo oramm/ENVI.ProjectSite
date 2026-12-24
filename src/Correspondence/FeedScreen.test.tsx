@@ -341,6 +341,14 @@ it("Wczytaj wszystkie pobiera kolejne strony do końca, a odświeżenie zachowuj
     expect(document.querySelectorAll(".feed-row")).toHaveLength(3);
 });
 
+it("przy ponad 1000 pozycji zamiast Wczytaj wszystkie jest prośba o zawężenie", async () => {
+    serve({ "/correspondenceFeed": () => page([letter], { nextCursor: cursor, total: 1001 }) });
+    show();
+    expect(await screen.findByText(/zawęź wynik do 1000 pozycji/)).toBeVisible();
+    expect(screen.getByText("Pokaż starsze")).toBeEnabled();
+    expect(screen.queryByText(/^Wczytaj wszystkie/)).toBeNull();
+});
+
 it("dołączenie starszej strony nie zamyka panelu, a po jego zamknięciu fokus wraca do wiersza", async () => {
     const pending = deferred();
     serve({ "/correspondenceFeed": async () => {
