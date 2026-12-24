@@ -325,6 +325,22 @@ it("poniżej 960 px panel zajmuje ekran, bez uchwytu i z wyborem zakresu w liśc
     } finally { window.innerWidth = original; }
 });
 
+it("Wczytaj wszystkie pobiera kolejne strony do końca, a odświeżenie zachowuje całość", async () => {
+    const next = { ...cursor, id: 9 };
+    const third = { ...message, key: "mail:9", id: 9 };
+    serve({ "/correspondenceFeed": () => !last().cursor ? page([letter], { nextCursor: cursor, total: 3 })
+        : last().cursor.id === 9 ? page([third], { total: 3 }) : page([message], { nextCursor: next, total: 3 }) });
+    show();
+    fireEvent.click(await screen.findByText("Wczytaj wszystkie (3)"));
+    await waitFor(() => expect(document.querySelectorAll(".feed-row")).toHaveLength(3));
+    expect(queries.map(query => query.cursor)).toEqual([undefined, cursor, next]);
+    expect(screen.queryByText(/^Wczytaj wszystkie/)).toBeNull();
+    fireEvent.click(screen.getByText("Szukaj"));
+    await waitFor(() => expect(queries).toHaveLength(6));
+    await waitFor(() => expect(document.querySelector(".feed-list")).toHaveAttribute("aria-busy", "false"));
+    expect(document.querySelectorAll(".feed-row")).toHaveLength(3);
+});
+
 it("dołączenie starszej strony nie zamyka panelu, a po jego zamknięciu fokus wraca do wiersza", async () => {
     const pending = deferred();
     serve({ "/correspondenceFeed": async () => {

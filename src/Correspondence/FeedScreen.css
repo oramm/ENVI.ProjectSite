@@ -189,6 +189,11 @@ h3.panel-subject { margin: 8px 0 14px; }
     .feed-pane { overflow: visible; }
     .feed-side, .feed-side.full { position: fixed; inset: 0; z-index: 1035; width: 100%; border-left: 0; }
 }
+/* Na wydruku lista nie przewija się w ramce, inaczej wyszłaby tylko pierwsza strona. */
+@media print {
+    .feed-split:not(.open) { display: block; height: auto; }
+    .feed-split:not(.open) .feed-pane { overflow: visible; }
+}
 @media (max-width: 575px) {
     .feed-tools { padding: 14px 16px 10px; }
     .feed-count, .feed-message { padding-inline: 16px; }

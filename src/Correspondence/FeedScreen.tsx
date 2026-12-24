@@ -404,8 +404,11 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
             {source.rows.map(item => <FeedItem key={item.key} row={live(item)} selected={isSelected(item) || (!!openId && !anySelected && item.key === row?.key)}
                 relatedCount={isSelected(item) ? current?.count : undefined} actions={actions} timeline={timeline} />)}
         </ul>
-        {source.page?.nextCursor && !source.outdated && <div className="feed-message"><button type="button" className={psButtonClass("outline-primary")} disabled={source.busy} onClick={source.more}>
-            {source.busy ? "Ładuję…" : timeline ? "Pokaż nowsze" : "Pokaż starsze"}</button></div>}
+        {source.page?.nextCursor && !source.outdated && <div className="feed-message feed-line">
+            <button type="button" className={psButtonClass("outline-primary")} disabled={source.busy} onClick={() => source.more()}>
+                {source.busy ? "Ładuję…" : timeline ? "Pokaż nowsze" : "Pokaż starsze"}</button>
+            <button type="button" className={psButtonClass("outline-primary")} disabled={source.busy} onClick={() => source.more(Infinity)}>Wczytaj wszystkie ({total})</button>
+        </div>}
     </>;
 
     const counts = relatedFeed.page?.relatedCounts;

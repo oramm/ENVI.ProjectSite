@@ -60,6 +60,7 @@ export function useFeed(criteria?: Criteria) {
         /** Widoczne wiersze pochodzą z poprzednich kryteriów. */
         outdated: result.key !== key,
         reload: () => setTurn(n => n + 1),
-        more: () => { if (!busy && result.page?.nextCursor && result.key === key) void read(1, result.page); },
+        /** Bez liczby dokłada jedną stronę, z `Infinity` całą resztę. */
+        more: (count = 1) => { if (!busy && result.page?.nextCursor && result.key === key) void read(count, result.page); },
     };
 }
