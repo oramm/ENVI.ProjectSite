@@ -282,7 +282,7 @@ function AppRoutes() {
                             z prefiksem /admin, żeby nie psuć zapisanych odnośników. */}
                         <Route path="/admin/typesTree" element={<TypesTreeView title="Hierarchia typów" />} />
                         <Route path="/projectTopics" element={<TopicsScreen />} />
-                        <Route path="/contracts/roles" element={<RolesSearch title={"Role kontrakowe"} />} />
+                        <Route path="/contracts/roles" element={<RolesSearch title={"Role kontraktowe"} />} />
                         {/* Zaliczki - ekran projektowany pod telefon, bo tam powstają wpisy
                             (kamera laptopa nie czyta kodu z potwierdzenia nadania).
                             Musi odpowiadać bramce /pettyCash w backendzie. */}
@@ -307,7 +307,7 @@ function AppRoutes() {
                         />
                         <Route path="/offers" element={<OffersMainView title="Oferty" />} />
                         <Route path="/offers/list" element={<OffersMainView title="Oferty" />} />
-                        <Route path="/offers/letters" element={<OffersLettersSearch title="Oferty - pisma" />} />
+                        <Route path="/offers/letters" element={<OffersLettersSearch title="Pisma do ofert" />} />
                     </Route>
                     {/* Faktury kosztowe - flaga StaffMembers.HasCostInvoiceAccess (ADMIN zawsze). */}
                     {costInvoicesAccess && (

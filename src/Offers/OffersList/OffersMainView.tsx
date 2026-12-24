@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../../React/MainWindow/ScreenTitle";
 import React, { useEffect, useState } from "react";
 import { Accordion, Container } from "react-bootstrap";
 import OffersSearch from "./OffersSearch";
@@ -30,6 +31,7 @@ export default function OffersMainView({ title }: { title: string }) {
     return (
         <>
             <Container>
+                <ScreenTitle title={title} />
                 <Accordion className="mt-3 mb-3" activeKey={activeKeys} onSelect={handleSelect}>
                     <Accordion.Item eventKey="0">
                         <Accordion.Header>
@@ -44,7 +46,7 @@ export default function OffersMainView({ title }: { title: string }) {
                     </Accordion.Item>
                 </Accordion>
             </Container>
-            <OffersSearch title="Oferty" />
+            <OffersSearch />
         </>
     );
 }

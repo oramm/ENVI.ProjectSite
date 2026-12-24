@@ -131,7 +131,7 @@ export default function MainMenu() {
                                     </NavDropdown.Item>
                                     {MainSetup.STAFF_ROLES.includes(systemRoleName) && (
                                         <NavDropdown.Item as={Link} to="/contracts/roles" className={isActive("/contracts/roles")}>
-                                            Role kontrakowe
+                                            Role kontraktowe
                                         </NavDropdown.Item>
                                     )}
                                     <NavDropdown.Item as={Link} to="/contracts/dates" className={isActive("/contracts/dates")}>
