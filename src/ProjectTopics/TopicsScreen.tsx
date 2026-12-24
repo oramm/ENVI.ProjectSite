@@ -165,7 +165,7 @@ export function TopicsScreen() {
         <main ref={split as React.RefObject<HTMLElement> as React.RefObject<HTMLDivElement>} className={"feed-split tw-font-ps tw-text-ps-text" + (panelKey ? " open" : "")}
             style={{ "--feed-top": top + "px", "--feed-panel": "27%" } as React.CSSProperties}>
             <section ref={list} className="feed-pane tw-bg-ps-surface-subtle" aria-label="Sprawy projektów" onFocus={event => { if (event.target.dataset.topic || !panelKey) before.current = event.target; }}>
-                {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} onTopic={openTopic} onItem={open.item} onLeave={() => go({ widok: undefined })}
+                {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} open={open} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} onLeave={() => go({ widok: undefined })}
                     onProject={(ourId, replace) => { if (replace) change({ projekt: ourId }, true); else go({ projekt: ourId, sprawa: undefined }); }} /> : <>
                 <div className="feed-tools tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface !tw-px-[24px]">
                     <div className="feed-line">

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Arrows, Target } from "./Arrows";
 import { contractName, counted, distance, humanDates, projectPrompt, relationName, shortDay, weekRange, warsawDay } from "./boardText";
 import { allItems, boardItems, groupByDate, Item, Scope, visibleTopics } from "./boardView";
@@ -46,25 +46,25 @@ function Card({ topic, items, today, selected, related, onOpen }: { topic: Board
 }
 
 /** Kroki i pisma przy każdej sprawie. Pismo bez terminu odpowiedzi też jest naszym ruchem w sprawie. */
-export function itemsByTopic(board: Board) {
+function itemsByTopic(board: Board) {
     const map = new Map<number, Item[]>();
     for (const item of [...boardItems(board), ...allItems(board).filter(item => item.letter && !item.date)])
         for (const id of item.letter ? item.letter.topicIds : [item.topicId]) if (id) map.set(id, [...map.get(id) ?? [], item]);
     return map;
 }
-export function topicLinks(board: Board, id?: number) {
+function topicLinks(board: Board, id?: number) {
     return !id ? [] : board.relations.filter(relation => relation.fromTopicId === id || relation.toTopicId === id).map(relation => {
         const out = relation.fromTopicId === id;
         return { id: out ? relation.toTopicId : relation.fromTopicId, kind: relation.kind, name: relationName({ kind: relation.kind, direction: out ? "out" : "in" }) };
     });
 }
 /** Końce strzałek do powiązanych spraw; sprawa ze zwiniętej umowy jest reprezentowana przez nagłówek umowy. */
-export function linkTargets(board: Board, links: ReturnType<typeof topicLinks>): Target[] {
+function linkTargets(board: Board, links: ReturnType<typeof topicLinks>): Target[] {
     const contractOf = new Map(board.topics.map(item => [item.id, item.contractId]));
     return links.map(item => ({ to: "topic-" + item.id, or: contractOf.has(item.id) ? "contract-" + contractOf.get(item.id) : undefined, label: item.name, dashed: item.kind === "wspolne-pismo" }));
 }
 
-export function Urgent({ contract, today, onOpen }: { contract: BoardContract; today: string; onOpen: (id: number) => void }) {
+function Urgent({ contract, today, onOpen }: { contract: BoardContract; today: string; onOpen: (id: number) => void }) {
     const { urgent } = contract;
     return urgent && <button type="button" data-anchor={"urgent-" + contract.id} disabled={!urgent.topicId} onClick={() => onOpen(urgent.topicId!)}
         className="tw-relative tw-z-[1] tw-flex tw-min-w-0 tw-max-w-full tw-items-center tw-gap-ps-8 tw-rounded-ps-field tw-border-0 tw-bg-[inherit] tw-p-ps-2 tw-text-left tw-text-ps-sm tw-text-ps-text enabled:hover:tw-underline">
@@ -72,11 +72,11 @@ export function Urgent({ contract, today, onOpen }: { contract: BoardContract; t
         <span className="tw-min-w-0"><b className={urgent.date < today ? "tw-text-ps-danger" : ""}>{due(urgent.date, today)}</b> · {urgent.label}</span></button>;
 }
 
-export const ColumnHeads = ({ topics }: { topics: BoardTopic[] }) => <div className={"tw-hidden md:tw-grid " + grid}>{COLUMNS.map(([column, name, tone]) =>
+const ColumnHeads = ({ topics }: { topics: BoardTopic[] }) => <div className={"tw-hidden md:tw-grid " + grid}>{COLUMNS.map(([column, name, tone]) =>
     <h3 key={column} className="tw-flex tw-items-center tw-gap-ps-8 tw-text-ps-base tw-font-ps-semibold">{name}<Tag tone={tone}>{topics.filter(item => item.column === column).length}</Tag></h3>)}</div>;
 
-/** Kafelki spraw jednej umowy; te same na tablicy i w planowaniu. */
-export function ContractCards({ topics, byTopic, today, selected, links, onOpen }: {
+/** Kafelki spraw jednej umowy. */
+function ContractCards({ topics, byTopic, today, selected, links, onOpen }: {
     topics: BoardTopic[]; byTopic: Map<number, Item[]>; today: string; selected?: number; links: { id: number }[]; onOpen: (id: number) => void;
 }) {
     const card = (item: BoardTopic) => <Card key={item.id} topic={item} items={byTopic.get(item.id) ?? []} today={today} selected={item.id === selected}
@@ -127,24 +127,36 @@ function Queue<T>({ title, items, tone, action, empty, children }: { title: stri
     </section>;
 }
 
-export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClosed }: {
-    board: Board; scope: Scope; selected?: number; open: Open; allClosed: boolean; onAllClosed: () => void;
+/** Tablica w trybie planowania: umowy zaczynają zwinięte, a w ich nagłówku jest odhaczanie omówienia. */
+export type PlanningMode = { contractIds: number[]; actions: (contractId: number) => React.ReactNode; coordinator: (contractId: number) => React.ReactNode; jump?: { contractId: number } };
+
+export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClosed, planning }: {
+    board: Board; scope: Scope; selected?: number; open: Open; allClosed: boolean; onAllClosed: () => void; planning?: PlanningMode;
 }) {
     const { today } = board;
-    const [terms, setTerms] = useStored("ps-topics-deadlines", "");
-    const [folded, setFolded] = useState<ReadonlySet<number>>(new Set());
+    const [termsOn, setTerms] = useStored("ps-topics-deadlines", "");
+    const [folded, setFolded] = useState<ReadonlySet<number>>(() => new Set(planning && board.contracts.map(contract => contract.id)));
+    const root = useRef<HTMLDivElement>(null);
+    const jump = planning?.jump;
+    useEffect(() => {
+        if (!jump) return;
+        setFolded(now => { const next = new Set(now); next.delete(jump.contractId); return next; });
+        root.current?.querySelector(`[data-anchor="contract-${jump.contractId}"]`)?.scrollIntoView({ block: "center" });
+    }, [jump]);
     const topics = visibleTopics(board, scope);
     const shown = new Set(topics.map(topic => topic.id));
     const byTopic = useMemo(() => itemsByTopic(board), [board]);
     // Panel terminów idzie za filtrem spraw, więc kafelek i jego terminy znikają razem.
     const dated = boardItems(board).filter(item => item.date && !item.later && (item.topicId ? shown.has(item.topicId) : scope.filter === "all" && scope.lead === undefined));
     // Najpierw nasza umowa (ma oznaczenie ENVI), potem umowy wykonawców.
-    const contracts = board.contracts.filter(contract => topics.some(topic => topic.contractId === contract.id) || contract.urgent).sort((a, b) => Number(!a.ourId) - Number(!b.ourId));
+    const contracts = board.contracts.filter(contract => topics.some(topic => topic.contractId === contract.id) || contract.urgent || planning?.contractIds.includes(contract.id)).sort((a, b) => Number(!a.ourId) - Number(!b.ourId));
     const quiet = board.contracts.filter(contract => !contracts.includes(contract));
     const allFolded = contracts.length > 0 && contracts.every(contract => folded.has(contract.id));
     const project = board.projects[0];
 
     const topic = topics.find(item => item.id === selected);
+    // W planowaniu miejsce zajmuje lista projektów; przy otwartej sprawie jej terminy są w panelu obok.
+    const terms = planning && topic ? "" : termsOn;
     const links = topicLinks(board, topic?.id);
     const targets: Target[] = !topic ? [] : [
         ...linkTargets(board, links.filter(item => shown.has(item.id))),
@@ -156,6 +168,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
     const section = (contract: BoardContract) => {
         const own = topics.filter(item => item.contractId === contract.id);
         const isFolded = folded.has(contract.id);
+        const urgent = <span className={surface + " tw-min-w-0 tw-max-w-full"}><Urgent contract={contract} today={today} onOpen={open.topic} /></span>;
         return <section key={contract.id} aria-label={contractName(contract)} className="tw-mt-ps-20">
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-ps-10 tw-gap-y-ps-4">
                 <h3 data-anchor={"contract-" + contract.id} className={surface + " tw-min-w-0 tw-pr-ps-8 tw-text-ps-md tw-font-ps-semibold"}>
@@ -163,9 +176,12 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
                         <span aria-hidden="true" className="tw-inline-block tw-w-[16px] tw-text-ps-text-secondary">{isFolded ? "▸" : "▾"}</span>{contractName(contract)}</button></h3>
                 <span className={surface + " tw-flex tw-gap-ps-10 tw-pr-ps-8"}><Outside href={`#/contract/${contract.id}`}>Kontrakt w PS</Outside><Outside href={contract.gdFolderUrl}>Dysk</Outside></span>
                 <i className="tw-h-[1px] tw-min-w-[12px] tw-flex-1 tw-bg-ps-border" />
-                <span className={surface + " tw-min-w-0 tw-max-w-full"}><Urgent contract={contract} today={today} onOpen={open.topic} /></span>
+                {!planning && urgent}
                 <span className={surface + " tw-pl-ps-8 " + muted}>{counted.topics(own.length)}</span>
+                {planning && <span className={surface + " tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10 tw-pl-ps-8"}>{planning.actions(contract.id)}</span>}
+                {planning && <div className="tw-flex tw-basis-full tw-flex-wrap tw-items-center tw-gap-x-ps-10 tw-gap-y-ps-4 tw-pl-[16px]"><span className={surface + " " + muted}>{planning.coordinator(contract.id)}</span>{urgent}</div>}
             </div>
+            {!isFolded && planning && !own.length && <p className={"!tw-mt-ps-8 tw-pl-[16px] " + muted}>Brak prowadzonych spraw w tej umowie.</p>}
             {!isFolded && <ContractCards topics={own} byTopic={byTopic} today={today} selected={topic?.id} links={links} onOpen={open.topic} />}
         </section>;
     };
@@ -173,13 +189,13 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
     const unassigned = board.replyLetters.filter(letter => !letter.topicIds.length);
     const noProjectTopics = !board.topics.length;
 
-    return <div className="tw-px-[24px] tw-pb-[32px] tw-pt-ps-16">
+    return <div ref={root} className="tw-px-[24px] tw-pb-[32px] tw-pt-ps-16">
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10">
-            <h2 className="tw-text-ps-xl tw-font-ps-semibold">{project?.alias || project?.name}</h2>
+            {!planning && <h2 className="tw-text-ps-xl tw-font-ps-semibold">{project?.alias || project?.name}</h2>}
             <span className="push" />
-            <button type="button" className={button.primary} onClick={open.create}>+ Nowa sprawa</button>
+            {!planning && <button type="button" className={button.primary} onClick={open.create}>+ Nowa sprawa</button>}
             {project && <AgentButton small label="Przejrzyj projekt" prompt={projectPrompt(project)} />}
-            {!terms && <button type="button" className={button.plain} onClick={() => setTerms("1")}>Pokaż terminy · {dated.length}</button>}
+            {!termsOn && <button type="button" className={button.plain} onClick={() => setTerms("1")}>Pokaż terminy · {dated.length}</button>}
             {contracts.length > 0 && <button type="button" className={link} onClick={() => setFolded(new Set(allFolded ? [] : contracts.map(contract => contract.id)))}>{allFolded ? "Rozwiń wszystkie" : "Zwiń wszystkie"}</button>}
         </div>
         <div className={"tw-relative tw-mt-ps-16 tw-flex tw-flex-col md:tw-flex-row " + (terms && topic ? "tw-gap-[64px]" : "tw-gap-[24px]")}>

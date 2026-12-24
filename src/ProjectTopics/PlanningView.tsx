@@ -1,15 +1,14 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Typeahead } from "react-bootstrap-typeahead";
 import "react-bootstrap-typeahead/css/Typeahead.css";
 import { useScrumboardEvents } from "../Scrumboard/useScrumboardEvents";
-import { Arrows } from "./Arrows";
-import { contractName, counted, distance, longDay, shortDay } from "./boardText";
-import { boardItems, isLate, Item } from "./boardView";
+import { contractName, counted, longDay, shortDay } from "./boardText";
+import type { Scope } from "./boardView";
 import { ByDate, ByPerson } from "./StepLists";
 import { Board, Planning, PlanningProject, ReviewState, topicsApi, useSave } from "./topicsApi";
-import { ColumnHeads, ContractCards, itemsByTopic, linkTargets, topicLinks, Urgent } from "./TopicsBoard";
-import { box, button, link, muted, Outside, Tag, View, ViewSwitch } from "./ui";
+import { Open, TopicsBoard } from "./TopicsBoard";
+import { box, button, link, muted, Tag, View, ViewSwitch } from "./ui";
 import { useRead } from "./useBoard";
 
 /** Projekt jest omówiony dopiero wtedy, gdy omówiono wszystkie jego umowy. */
@@ -37,13 +36,14 @@ export function filterProjects({ projects, people }: Planning, filter: PlanningF
     return found.sort((a, b) => key(a).localeCompare(key(b), "pl"));
 }
 const coordinatorOf = (project: PlanningProject) => project.contracts.find(contract => contract.coordinatorId)?.coordinatorId;
+const ALL: Scope = { filter: "all", lead: undefined };
 const nameOf = (project: PlanningProject) => project.alias?.trim() || project.name?.trim() || project.ourId;
 
-export function PlanningView({ projectId, board, onRetry, selected, onProject, onTopic, onItem, onLeave }: {
-    projectId: string; board?: Board; selected?: number;
+export function PlanningView({ projectId, board, onRetry, selected, allClosed, onAllClosed, open, onProject, onLeave }: {
+    projectId: string; board?: Board; selected?: number; allClosed: boolean; onAllClosed: () => void; open: Open;
     /** Podane, gdy odczyt spraw projektu się nie udał. */
     onRetry?: () => void;
-    onProject: (ourId: string, replace?: boolean) => void; onTopic: (id: number) => void; onItem: (item: Item) => void; onLeave: () => void;
+    onProject: (ourId: string, replace?: boolean) => void; onLeave: () => void;
 }) {
     const { data, error, reload } = useRead<Planning>("planning", topicsApi.planning);
     const [showDone, setShowDone] = useState(false);
@@ -110,7 +110,7 @@ export function PlanningView({ projectId, board, onRetry, selected, onProject, o
             <div aria-hidden="true" className="tw-mt-ps-12 tw-h-[6px] tw-overflow-hidden tw-rounded-ps-pill tw-bg-ps-border"><div className="tw-h-full tw-bg-ps-primary" style={{ width: `${all.length ? doneOfAll / all.length * 100 : 0}%` }} /></div>
             {error && <p role="alert" className="feed-due !tw-mt-ps-8">Nie udało się odświeżyć planowania, widzisz poprzedni stan. <button type="button" className="feed-link" onClick={reload}>Ponów</button></p>}
         </div>
-        <div className="tw-grid tw-grid-cols-[minmax(0,1fr)] tw-items-start tw-gap-[24px] tw-px-[24px] tw-pt-ps-20 lg:tw-grid-cols-[320px_minmax(0,1fr)]">
+        <div className="tw-grid tw-grid-cols-[minmax(0,1fr)] tw-items-start tw-gap-[24px] tw-px-[24px] tw-pt-ps-20 lg:tw-grid-cols-[280px_minmax(0,1fr)]">
             <div className="tw-contents lg:tw-block">
             <div role="search" aria-label="Filtry planowania" className={box + " tw-grid tw-gap-ps-8 tw-p-ps-12 lg:tw-mb-ps-12"}>
                 <Typeahead id="planning-jump" size="sm" placeholder="Skocz do umowy…" emptyLabel="Nie ma takiej umowy" inputProps={{ "aria-label": "Skocz do umowy" }} selected={[]}
@@ -133,7 +133,7 @@ export function PlanningView({ projectId, board, onRetry, selected, onProject, o
             </nav>
             </div>
             {current ? <Project key={current.ourId} project={current} whole={all.find(project => project.ourId === current.ourId)!} names={names} number={numberOf(current)} view={view} onView={setView} jump={jump}
-                filtered={filtered} next={nextProject(projects, current.ourId)} board={board} onRetry={onRetry} selected={selected} onTopic={onTopic} onItem={onItem} onNext={pick} onSaved={reload} />
+                filtered={filtered} next={nextProject(projects, current.ourId)} board={board} onRetry={onRetry} selected={selected} allClosed={allClosed} onAllClosed={onAllClosed} open={open} onNext={pick} onSaved={reload} />
                 : <p className={box + " tw-p-ps-24"}>{all.length ? "Wszystkie projekty są omówione." : "Brak umów w trakcie."}</p>}
         </div>
     </div>;
@@ -142,32 +142,22 @@ export function PlanningView({ projectId, board, onRetry, selected, onProject, o
 const People = ({ label, options, selected, onChange }: { label: string; options: Person[]; selected: Person[]; onChange: (people: Person[]) => void }) =>
     <Typeahead id={label} multiple size="sm" labelKey="name" placeholder={label + "…"} emptyLabel="Nie ma takiej osoby" inputProps={{ "aria-label": label }} options={options} selected={selected} onChange={people => onChange(people as Person[])} />;
 
-function Project({ project, whole, names, number, view, onView, jump, filtered, next, board: fullBoard, onRetry, selected, onTopic, onItem, onNext, onSaved }: {
+function Project({ project, whole, names, number, view, onView, jump, filtered, next, board: fullBoard, onRetry, selected, allClosed, onAllClosed, open: openers, onNext, onSaved }: {
     /** `whole` = projekt ze wszystkimi umowami, także spoza wyboru osób. */
     project: PlanningProject; whole: PlanningProject; names: Map<number, string>; number: number; view: View; onView: (view: View) => void; jump?: { contractId: number }; filtered: boolean; next?: PlanningProject; board?: Board; onRetry?: () => void; selected?: number;
-    onTopic: (id: number) => void; onItem: (item: Item) => void; onNext: (ourId: string) => void; onSaved: () => void;
+    allClosed: boolean; onAllClosed: () => void; open: Open; onNext: (ourId: string) => void; onSaved: () => void;
 }) {
     const { busy, error, save } = useSave(onSaved);
     const [reason, setReason] = useState<string>();
-    // Umowy zaczynają zwinięte: najpierw przegląd projektu, potem karty tej, o której rozmawiamy.
-    const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
-    const fold = (id: number) => setExpanded(now => { const next = new Set(now); if (!next.delete(id)) next.add(id); return next; });
     const { contracts } = project;
-    // Listy „według daty” i „według osób” pokazują te same umowy co planowanie.
+    const hidden = whole.contracts.length - contracts.length;
+    // Bez wyboru osób to dokładnie ta sama tablica co w „Sprawach projektów”; z wyborem zostają umowy tych osób.
     const board = useMemo(() => {
+        if (!fullBoard || !hidden) return fullBoard;
         const ids = new Set(contracts.map(contract => contract.id));
         const own = <T extends { contractId: number }>(items: T[]) => items.filter(item => ids.has(item.contractId));
-        return fullBoard && { ...fullBoard, contracts: fullBoard.contracts.filter(contract => ids.has(contract.id)), topics: own(fullBoard.topics), steps: own(fullBoard.steps), replyLetters: own(fullBoard.replyLetters), tasks: own(fullBoard.tasks) };
-    }, [fullBoard, contracts]);
-    const article = useRef<HTMLElement>(null);
-    useEffect(() => {
-        if (!jump || !contracts.some(contract => contract.id === jump.contractId)) return;
-        setExpanded(now => new Set(now).add(jump.contractId));
-        article.current?.querySelector(`[data-anchor="contract-${jump.contractId}"]`)?.scrollIntoView({ block: "center" });
-    }, [jump]);
-    const byTopic = useMemo(() => board ? itemsByTopic(board) : new Map(), [board]);
-    const topic = board?.topics.find(item => item.id === selected);
-    const links = board ? topicLinks(board, topic?.id) : [];
+        return { ...fullBoard, contracts: fullBoard.contracts.filter(contract => ids.has(contract.id)), olderClosedCount: 0, closedTopics: own(fullBoard.closedTopics), notices: own(fullBoard.notices), topics: own(fullBoard.topics), steps: own(fullBoard.steps), replyLetters: own(fullBoard.replyLetters), tasks: own(fullBoard.tasks) };
+    }, [fullBoard, contracts, hidden]);
     const open = contracts.filter(contract => contract.state !== "discussed");
     async function mark(contractIds: number[], state: ReviewState, move = false, note?: string) {
         if (contractIds.length && !await save(() => topicsApi.review({ contractIds, state, note }))) return;
@@ -176,57 +166,27 @@ function Project({ project, whole, names, number, view, onView, jump, filtered, 
         if (move && next) onNext(next.ourId);
     }
     const last = contracts.map(contract => contract.lastDiscussed).filter(Boolean).sort().pop();
-    const items = board ? boardItems(board).filter(item => !item.later) : [];
-    const allOpen = contracts.every(contract => expanded.has(contract.id));
-    const hidden = whole.contracts.length - contracts.length;
-    return <article ref={article} aria-label={nameOf(project)} className="tw-min-w-0 tw-text-ps-md">
-        <div className={box + " tw-p-[24px]"}>
-            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10"><Tag>Projekt {number}</Tag><b>{project.ourId}</b><span className="push" /><span>Omówione umowy <b>{contracts.length - open.length} z {contracts.length}</b></span>
-</div>
+    const coordinator = (contract?: PlanningProject["contracts"][number]) => contract?.coordinatorId && `Koordynuje ${names.get(contract.coordinatorId)}`;
+    const actions = (contract: PlanningProject["contracts"][number]) => <>
+        {contract.state === "discussed" ? <><Tag tone="success">✓ Omówiona</Tag><button type="button" className={link + " tw-text-ps-sm"} aria-label={`Cofnij omówienie: ${contractName(contract)}`} disabled={busy} onClick={() => void mark([contract.id], null)}>Cofnij</button></>
+            : <>{contract.state === "later" && <Tag tone="warning">Na później{contract.note && ` · ${contract.note}`}</Tag>}
+                <button type="button" className={button.plain} aria-label={`Oznacz omówioną: ${contractName(contract)}`} disabled={busy} onClick={() => void mark([contract.id], "discussed")}>Oznacz omówioną</button></>}
+    </>;
+    return <article aria-label={nameOf(project)} className="tw-min-w-0 tw-text-ps-md">
+        <div className={box + " tw-px-[24px] tw-py-ps-16"}>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10"><Tag>Projekt {number}</Tag><b>{project.ourId}</b><span className="push" /><span>Omówione umowy <b>{contracts.length - open.length} z {contracts.length}</b></span></div>
             <h2 className="!tw-mt-ps-8 tw-text-ps-2xl tw-font-ps-semibold">{nameOf(project)}</h2>
             {project.alias && <p className={muted}>{project.name}</p>}
             <p className={"!tw-mt-ps-4 " + muted}>{last ? `Ostatnio omawiany ${shortDay(last, board?.today)}` : "Nie ma zapisu wcześniejszego omówienia"}</p>
             {hidden > 0 && <p className={"!tw-mt-ps-4 " + muted}>Poza wyborem osób: {counted.contracts(hidden)}</p>}
-            <div className="tw-mt-ps-12 tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10"><ViewSwitch view={view} onChange={onView} /><span className="push" />
-                {!view && <button type="button" className={button.plain} onClick={() => setExpanded(new Set(allOpen ? [] : contracts.map(contract => contract.id)))}>{allOpen ? "Zwiń wszystkie umowy" : "Rozwiń wszystkie umowy"}</button>}</div>
+            <div className="tw-mt-ps-12"><ViewSwitch view={view} onChange={onView} /></div>
             {!board && (onRetry ? <p role="alert" className="feed-due !tw-mt-ps-8">Nie udało się wczytać spraw projektu. <button type="button" className="feed-link" onClick={onRetry}>Ponów</button></p> : <p className={"!tw-mt-ps-8 " + muted}>Wczytuję sprawy…</p>)}
-            {board && view && <div className="tw-mx-[-24px]">{React.createElement(view === "daty" ? ByDate : ByPerson, { board, scope: { filter: "all", lead: undefined }, selected, onOpen: onItem })}</div>}
-            <div className="tw-relative">
-                {contracts.map(contract => {
-                    const own = board?.topics.filter(topic => topic.contractId === contract.id) ?? [];
-                    const loose = items.filter(item => item.contractId === contract.id && !item.topicId);
-                    const onBoard = board?.contracts.find(item => item.id === contract.id);
-                    const isOpen = !view && expanded.has(contract.id);
-                    const tasks = board?.tasks.filter(task => task.contractId === contract.id) ?? [];
-                    return <section key={contract.id} aria-label={contractName(contract)} className="tw-mt-ps-16 tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-pt-ps-16">
-                        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-ps-10 tw-gap-y-ps-4">
-                            <h3 data-anchor={"contract-" + contract.id} className="tw-min-w-0 tw-flex-1 tw-text-ps-lg tw-font-ps-semibold">{!view
-                                ? <button type="button" className={link + " tw-font-ps-semibold"} aria-expanded={isOpen} onClick={() => fold(contract.id)}>
-                                    <span aria-hidden="true" className="tw-inline-block tw-w-[20px]">{isOpen ? "▾" : "▸"}</span>{contractName(contract)}</button>
-                                : contractName(contract)}</h3>
-                            {contract.state === "discussed" ? <><Tag tone="success">✓ Omówiona</Tag><button type="button" className={link + " tw-text-ps-sm"} aria-label={`Cofnij omówienie: ${contractName(contract)}`} disabled={busy} onClick={() => void mark([contract.id], null)}>Cofnij</button></>
-                                : <>{contract.state === "later" && <Tag tone="warning">Na później{contract.note && ` · ${contract.note}`}</Tag>}
-                                    <button type="button" className={button.plain} aria-label={`Oznacz omówioną: ${contractName(contract)}`} disabled={busy} onClick={() => void mark([contract.id], "discussed")}>Oznacz omówioną</button></>}
-                        </div>
-                        {board && <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-ps-10 tw-gap-y-ps-4">
-                            {contract.coordinatorId && <span className={muted}>Koordynuje {names.get(contract.coordinatorId)}</span>}
-                            <span className={muted}>{own.length ? counted.topics(own.length) : "Brak prowadzonych spraw"}{loose.length > 0 && ` · bez sprawy: ${loose.length}`}{tasks.length > 0 && ` · zadania w trakcie: ${tasks.length}`}</span>
-                            {onBoard && <Urgent contract={onBoard} today={board.today} onOpen={onTopic} />}
-                        </div>}
-                        {board && isOpen && <>
-                            {own.length > 0 && <div className="tw-mt-ps-16"><ColumnHeads topics={own} /><ContractCards topics={own} byTopic={byTopic} today={board.today} selected={selected} links={links} onOpen={onTopic} /></div>}
-                            {loose.length > 0 && <ul aria-label="Bez sprawy" className="tw-mt-ps-16 tw-list-none tw-p-0">{loose.map(item => <li key={item.key} className="tw-mt-ps-8"><b>{item.ours ? "" : "czekamy na: "}{item.who}</b> · {item.text}
-                                {item.date && <span className={isLate(item, board.today) ? "tw-text-ps-danger" : muted}> · do {shortDay(item.date, board.today)}, {distance(item.date, board.today)}</span>}</li>)}</ul>}
-                            {tasks.length > 0 && <><h4 className="!tw-mt-ps-16 tw-text-ps-base tw-font-ps-semibold">Zadania PS w trakcie</h4>
-                                <ul className="tw-list-none tw-p-0">{tasks.map(task => <li key={task.id} className="tw-mt-ps-8"><b>{task.ownerName || "nikt nie wskazany"}</b> · {task.name}
-                                    {task.deadline && <span className={task.deadline < board.today ? "tw-text-ps-danger" : muted}> · do {shortDay(task.deadline, board.today)}</span>}</li>)}</ul></>}
-                            <p className="!tw-mt-ps-12"><Outside href={`#/contract/${contract.id}`}>Kontrakt w PS</Outside></p>
-                        </>}
-                    </section>;
-                })}
-                {board && !view && topic && expanded.has(topic.contractId) && <Arrows from={"topic-" + topic.id} targets={linkTargets(board, links)} />}
-            </div>
         </div>
+        {board && <div className="tw-mx-[-24px]">{!view ? <TopicsBoard key={contracts.map(contract => contract.id).join()} board={board} scope={ALL} selected={selected} open={openers} allClosed={allClosed} onAllClosed={onAllClosed}
+            planning={{ contractIds: contracts.map(contract => contract.id), jump, coordinator: id => coordinator(contracts.find(item => item.id === id)), actions: id => { const contract = contracts.find(item => item.id === id); return contract && actions(contract); } }} />
+            : React.createElement(view === "daty" ? ByDate : ByPerson, { board, scope: ALL, selected, onOpen: openers.item })}</div>}
+        {(view || !board) && <ul aria-label="Umowy projektu" className={box + " tw-list-none tw-px-[24px] tw-py-ps-8 " + (board ? "" : "!tw-mt-ps-16")}>{contracts.map(contract =>
+            <li key={contract.id} className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10 tw-py-ps-8"><b className="tw-min-w-0 tw-flex-1 tw-font-ps-semibold">{contractName(contract)}</b><span className={muted}>{coordinator(contract)}</span>{actions(contract)}</li>)}</ul>}
         {error && <p role="alert" className="panel-warn !tw-mt-ps-12">{error.retry ? "Nie udało się zapisać. Spróbuj ponownie." : error.message}</p>}
         {reason === undefined ? <div className="tw-mt-ps-16 tw-flex tw-flex-wrap tw-justify-between tw-gap-ps-10">
             {open.length > 0 ? <button type="button" className={button.plain} disabled={busy} onClick={() => setReason("")}>Wróć do niego później</button> : <span />}

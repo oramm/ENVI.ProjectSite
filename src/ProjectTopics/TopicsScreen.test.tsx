@@ -14,7 +14,7 @@ const record = { id: 1, contractId: 10, title: "Zmiana terminu", summary: "Opis"
 const contract = (project: string) => ({ id: 10, projectOurId: project, ourId: "PR.IK.01", number: "1", name: "Umowa inżyniera", alias: null, gdFolderUrl: null, urgent: null });
 let step: ReturnType<typeof makeStep>;
 const makeBoard = (project: string) => ({
-    today, weekEnd: "2026-12-27", projects: [{ ourId: project, name: `Projekt ${project}`, alias: null }], contracts: [contract(project)],
+    today, weekEnd: "2026-12-27", projects: [{ ourId: project, name: `Projekt ${project}`, alias: null }], contracts: [contract(project), ...planning.projects.filter(item => item.ourId === project).flatMap(item => item.contracts).filter((item: any) => item.id !== 10).map((item: any) => ({ ...contract(project), ...item }))],
     topics: [{ ...record, title: project === "PR.2" ? "Sprawa drugiego projektu" : record.title, column: "ours", dueDate: "2026-12-22", overdue: true, letterCount: 2, relationCount: 0, replyLetterIds: [] },
         { ...record, id: 2, title: "Bez kroku", leadPersonId: null, leadName: null, column: "check", dueDate: null, overdue: false, letterCount: 1, relationCount: 0, replyLetterIds: [] }],
     steps: [step], relations: [], replyLetters: [], tasks: [], closedTopics: [], olderClosedCount: 0, notices: [],
@@ -195,16 +195,20 @@ it("planowanie: nieudany zapis zostawia projekt na miejscu", async () => {
     expect(await screen.findByText("Nie udało się zapisać. Spróbuj ponownie.")).toBeVisible();
     expect(address).toContain("projekt=PR.1");
 });
-it("planowanie: umowa jest zwinięta, a po rozwinięciu pokazuje te same karty co tablica", async () => {
+it("planowanie: umowa jest zwinięta, a po rozwinięciu pokazuje te same karty co tablica, z terminami i pismami pod spodem", async () => {
     await open("/?widok=planowanie&projekt=PR.1");
-    const contract = await screen.findByRole("button", { name: /10 · Umowa 10/, expanded: false });
+    const contract = await screen.findByRole("button", { name: /Umowa inżyniera/, expanded: false });
     expect(screen.queryByRole("button", { name: "Zmiana terminu" })).toBeNull();
+    // Cała tablica projektu jest na miejscu, bez dodawania spraw na spotkaniu.
+    for (const name of ["Pisma jeszcze nie na tablicy", "Zadania PS w trakcie", "Uwagi", "Zamknięte w 14 dni"]) expect(screen.getByRole("region", { name })).toBeVisible();
+    expect(button("Pokaż terminy · 1")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "+ Nowa sprawa" })).toBeNull();
     await click(contract);
     expect(screen.getByText("Termin 22 gru · 1 dzień po terminie")).toBeVisible();
     await click(button("Zmiana terminu"));
     expect(address).toContain("sprawa=1");
     expect(button("Zmiana terminu")).toHaveAttribute("aria-expanded", "true");
-    await click(screen.getByRole("button", { name: /10 · Umowa 10/, expanded: true }));
+    await click(screen.getByRole("button", { name: /Umowa inżyniera/, expanded: true }));
     expect(screen.queryByText("Do sprawdzenia")).toBeNull();
 });
 const choose = async (field: string, text: string) => {
@@ -217,7 +221,7 @@ it("planowanie: wybór osoby zostawia tylko jej umowy, a „Omówione, następny
     await screen.findByRole("heading", { level: 2, name: "Zerowy" });
     await choose("Filtruj po innych osobach", "Inspektor Jan");
     expect(await screen.findByRole("heading", { level: 2, name: "Pierwszy" })).toBeVisible();
-    expect(screen.queryByText("10 · Umowa 10")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Umowa inżyniera/ })).toBeNull();
     expect(screen.getByText(/^Poza wyborem osób: 1/)).toBeVisible();
     await click(button(/^Omówione, następny/));
     expect(await screen.findByRole("heading", { level: 2, name: "Drugi" })).toBeVisible();
