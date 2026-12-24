@@ -59,7 +59,7 @@ export type ReviewState = "discussed" | "later" | null;
 export type PlanningProject = {
     ourId: string; name: string; alias: string | null;
     contracts: (Pick<BoardContract, "id" | "ourId" | "number" | "name" | "alias"> & { state: ReviewState; note: string | null; lastDiscussed: string | null;
-        coordinatorId: number | null; personIds: number[] })[];
+        topicCount: number; coordinatorId: number | null; personIds: number[] })[];
 };
 export type Planning = { day: string; people: { id: number; name: string }[]; projects: PlanningProject[] };
 

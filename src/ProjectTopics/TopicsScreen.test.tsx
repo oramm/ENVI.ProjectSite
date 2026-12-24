@@ -51,7 +51,7 @@ beforeEach(() => {
     step = makeStep();
     favorites = [{ id: 1, ourId: "PR.1", name: "Pierwszy" }, { id: 2, ourId: "PR.2", name: "Drugi" }];
     const item = (id: number, state: string | null = null) => ({ id, ourId: null, number: String(id), name: `Umowa ${id}`, alias: null, state, note: null, lastDiscussed: "2026-12-14",
-        coordinatorId: id === 20 ? 8 : 7, personIds: id === 11 ? [7, 9] : id === 20 ? [8, 9] : [7] });
+        topicCount: id === 10 ? 2 : 0, coordinatorId: id === 20 ? 8 : 7, personIds: id === 11 ? [7, 9] : id === 20 ? [8, 9] : [7] });
     planning = { day: "2026-12-21", people: [{ id: 8, name: "Adam Ewa" }, { id: 9, name: "Inspektor Jan" }, { id: 7, name: "Próbna Anna" }], projects: [{ ourId: "PR.0", name: "Zerowy", alias: null, contracts: [item(1, "discussed")] },
         { ourId: "PR.1", name: "Pierwszy", alias: null, contracts: [item(10), item(11)] }, { ourId: "PR.2", name: "Drugi", alias: null, contracts: [item(20)] }] };
     answer = () => undefined;
@@ -173,6 +173,8 @@ it("planowanie: zaczyna od pierwszego nieomówionego, odkłada z powodem i wraca
     expect(await screen.findByRole("heading", { level: 2, name: "Pierwszy" })).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("Omówione 1 z 3");
     expect(screen.getByText("Ostatnio omawiany 14 gru")).toBeVisible();
+    // Skala projektu na liście: ile umów i spraw.
+    expect(button(/^PR\.1.*2 umowy.*2 sprawy/)).toBeVisible();
     // Omówiona jedna z dwóch umów nie zamyka projektu.
     await click(button("Oznacz omówioną: 10 · Umowa 10"));
     expect(await screen.findByText("1 z 2")).toBeVisible();

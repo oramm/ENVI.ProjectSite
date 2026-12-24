@@ -82,17 +82,16 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
     const names = new Map(data.people.map(person => [person.id, person.name]));
     const coordinatorIds = new Set(all.flatMap(project => project.contracts.map(contract => contract.coordinatorId)));
     const doneOfAll = all.filter(project => projectState(project) === "done").length;
-    // Numer z całego planowania: ten sam przy każdym wyborze osób i kolejności.
-    const numberOf = ({ ourId }: PlanningProject) => all.findIndex(project => project.ourId === ourId) + 1;
     const is = (state: ReturnType<typeof projectState>) => projects.filter(project => projectState(project) === state);
     const done = is("done"), later = is("later"), queue = is("queue");
     const item = (project: PlanningProject) => <li key={project.ourId}><button type="button" aria-current={project === current ? "step" : undefined} onClick={() => pick(project.ourId)} title={`${project.ourId} · ${nameOf(project)}`}
         className={"tw-flex tw-w-full tw-items-baseline tw-gap-ps-8 tw-rounded-ps-field tw-border-0 tw-px-ps-8 tw-py-ps-4 tw-text-left "
             + (project === current ? "tw-bg-ps-primary tw-font-ps-semibold tw-text-ps-on-primary" : "tw-bg-transparent tw-text-ps-text hover:tw-bg-ps-surface-hover")}>
-        <span className="tw-w-[24px] tw-shrink-0 tw-opacity-80">{String(numberOf(project)).padStart(2, "0")}</span>
-        <span className="tw-min-w-0 tw-flex-1 tw-truncate"><span className="tw-font-ps-medium">{project.ourId}</span> <span className="tw-text-ps-sm tw-opacity-80">{nameOf(project)}</span>
-            {filter.byCoordinator && <span className="tw-block tw-truncate tw-text-ps-sm tw-opacity-80">{names.get(coordinatorOf(project)!) ?? "bez koordynatora"}</span>}</span>
-        {projectState(project) === "later" && <span className="tw-max-w-[45%] tw-shrink-0 tw-truncate tw-text-ps-sm">{project.contracts.find(contract => contract.state === "later")!.note}</span>}
+        <span className="tw-min-w-0 tw-flex-1 tw-truncate"><span className="tw-block tw-truncate tw-font-ps-medium">{project.ourId}</span><span className="tw-block tw-truncate tw-text-ps-sm tw-opacity-80">{nameOf(project)}</span>
+            {filter.byCoordinator && <span className="tw-block tw-truncate tw-text-ps-sm tw-opacity-80">{names.get(coordinatorOf(project)!) ?? "bez koordynatora"}</span>}
+            {projectState(project) === "later" && <span className="tw-block tw-truncate tw-text-ps-sm">{project.contracts.find(contract => contract.state === "later")!.note}</span>}</span>
+        <span className="tw-shrink-0 tw-text-right tw-text-ps-sm tw-opacity-80"><span className="tw-block">{counted.contracts(project.contracts.length)}</span>
+            <span className="tw-block">{counted.topics(project.contracts.reduce((sum, contract) => sum + contract.topicCount, 0))}</span></span>
     </button></li>;
     const group = (title: string, items: PlanningProject[], tone?: "warning") => items.length > 0 && <>
         <h3 className="!tw-mb-ps-4 !tw-mt-ps-16 tw-flex tw-items-center tw-gap-ps-8 tw-px-ps-8 tw-text-ps-base tw-font-ps-semibold">{title} <Tag tone={tone}>{items.length}</Tag></h3>
@@ -132,7 +131,7 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
                 {group("W kolejce", queue)}
             </nav>
             </div>
-            {current ? <Project key={current.ourId} project={current} whole={all.find(project => project.ourId === current.ourId)!} names={names} number={numberOf(current)} view={view} onView={setView} jump={jump}
+            {current ? <Project key={current.ourId} project={current} whole={all.find(project => project.ourId === current.ourId)!} names={names} view={view} onView={setView} jump={jump}
                 filtered={filtered} next={nextProject(projects, current.ourId)} board={board} onRetry={onRetry} selected={selected} allClosed={allClosed} onAllClosed={onAllClosed} open={open} onNext={pick} onSaved={reload} />
                 : <p className={box + " tw-p-ps-24"}>{all.length ? "Wszystkie projekty są omówione." : "Brak umów w trakcie."}</p>}
         </div>
@@ -142,9 +141,9 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
 const People = ({ label, options, selected, onChange }: { label: string; options: Person[]; selected: Person[]; onChange: (people: Person[]) => void }) =>
     <Typeahead id={label} multiple size="sm" labelKey="name" placeholder={label + "…"} emptyLabel="Nie ma takiej osoby" inputProps={{ "aria-label": label }} options={options} selected={selected} onChange={people => onChange(people as Person[])} />;
 
-function Project({ project, whole, names, number, view, onView, jump, filtered, next, board: fullBoard, onRetry, selected, allClosed, onAllClosed, open: openers, onNext, onSaved }: {
+function Project({ project, whole, names, view, onView, jump, filtered, next, board: fullBoard, onRetry, selected, allClosed, onAllClosed, open: openers, onNext, onSaved }: {
     /** `whole` = projekt ze wszystkimi umowami, także spoza wyboru osób. */
-    project: PlanningProject; whole: PlanningProject; names: Map<number, string>; number: number; view: View; onView: (view: View) => void; jump?: { contractId: number }; filtered: boolean; next?: PlanningProject; board?: Board; onRetry?: () => void; selected?: number;
+    project: PlanningProject; whole: PlanningProject; names: Map<number, string>; view: View; onView: (view: View) => void; jump?: { contractId: number }; filtered: boolean; next?: PlanningProject; board?: Board; onRetry?: () => void; selected?: number;
     allClosed: boolean; onAllClosed: () => void; open: Open; onNext: (ourId: string) => void; onSaved: () => void;
 }) {
     const { busy, error, save } = useSave(onSaved);
@@ -174,7 +173,7 @@ function Project({ project, whole, names, number, view, onView, jump, filtered, 
     </>;
     return <article aria-label={nameOf(project)} className="tw-min-w-0 tw-text-ps-md">
         <div className={box + " tw-px-[24px] tw-py-ps-16"}>
-            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10"><Tag>Projekt {number}</Tag><b>{project.ourId}</b><span className="push" /><span>Omówione umowy <b>{contracts.length - open.length} z {contracts.length}</b></span></div>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10"><b>{project.ourId}</b><span className="push" /><span>Omówione umowy <b>{contracts.length - open.length} z {contracts.length}</b></span></div>
             <h2 className="!tw-mt-ps-8 tw-text-ps-2xl tw-font-ps-semibold">{nameOf(project)}</h2>
             {project.alias && <p className={muted}>{project.name}</p>}
             <p className={"!tw-mt-ps-4 " + muted}>{last ? `Ostatnio omawiany ${shortDay(last, board?.today)}` : "Nie ma zapisu wcześniejszego omówienia"}</p>
