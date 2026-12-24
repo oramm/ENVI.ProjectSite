@@ -194,3 +194,15 @@ it("planowanie: nieudany zapis zostawia projekt na miejscu", async () => {
     expect(await screen.findByText("Nie udało się zapisać. Spróbuj ponownie.")).toBeVisible();
     expect(address).toContain("projekt=PR.1");
 });
+it("planowanie: umowa jest zwinięta, a po rozwinięciu pokazuje te same karty co tablica", async () => {
+    await open("/?widok=planowanie&projekt=PR.1");
+    const contract = await screen.findByRole("button", { name: /10 · Umowa 10/, expanded: false });
+    expect(screen.queryByRole("button", { name: "Zmiana terminu" })).toBeNull();
+    await click(contract);
+    expect(screen.getByText("Termin 22 gru · 1 dzień po terminie")).toBeVisible();
+    await click(button("Zmiana terminu"));
+    expect(address).toContain("sprawa=1");
+    expect(button("Zmiana terminu")).toHaveAttribute("aria-expanded", "true");
+    await click(screen.getByRole("button", { name: "Zwiń wszystkie" }));
+    expect(screen.queryByText("Do sprawdzenia")).toBeNull();
+});
