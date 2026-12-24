@@ -20,7 +20,7 @@ const makeBoard = (project: string) => ({
     steps: [step], relations: [], replyLetters: [], tasks: [], closedTopics: [], olderClosedCount: 0, notices: [],
 });
 let favorites: object[];
-let planning: { day: string; projects: any[] };
+let planning: { day: string; people: { id: number; name: string }[]; projects: any[] };
 /** Zastępuje jedną odpowiedź serwera; `undefined` = zwykła. */
 let answer: (path: string, method: string, body: any) => Response | Promise<Response> | undefined;
 const fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -50,8 +50,9 @@ const open = (path: string) => act(async () => { render(<MemoryRouter initialEnt
 beforeEach(() => {
     step = makeStep();
     favorites = [{ id: 1, ourId: "PR.1", name: "Pierwszy" }, { id: 2, ourId: "PR.2", name: "Drugi" }];
-    const item = (id: number, state: string | null = null) => ({ id, ourId: null, number: String(id), name: `Umowa ${id}`, alias: null, state, note: null, lastDiscussed: "2026-12-14" });
-    planning = { day: "2026-12-21", projects: [{ ourId: "PR.0", name: "Zerowy", alias: null, contracts: [item(1, "discussed")] },
+    const item = (id: number, state: string | null = null) => ({ id, ourId: null, number: String(id), name: `Umowa ${id}`, alias: null, state, note: null, lastDiscussed: "2026-12-14",
+        coordinatorId: id === 20 ? 8 : 7, personIds: id === 11 ? [7, 9] : id === 20 ? [8, 9] : [7] });
+    planning = { day: "2026-12-21", people: [{ id: 8, name: "Adam Ewa" }, { id: 9, name: "Inspektor Jan" }, { id: 7, name: "Próbna Anna" }], projects: [{ ourId: "PR.0", name: "Zerowy", alias: null, contracts: [item(1, "discussed")] },
         { ourId: "PR.1", name: "Pierwszy", alias: null, contracts: [item(10), item(11)] }, { ourId: "PR.2", name: "Drugi", alias: null, contracts: [item(20)] }] };
     answer = () => undefined;
     fetch.mockClear();
@@ -203,6 +204,56 @@ it("planowanie: umowa jest zwinięta, a po rozwinięciu pokazuje te same karty c
     await click(button("Zmiana terminu"));
     expect(address).toContain("sprawa=1");
     expect(button("Zmiana terminu")).toHaveAttribute("aria-expanded", "true");
-    await click(screen.getByRole("button", { name: "Zwiń wszystkie" }));
+    await click(screen.getByRole("button", { name: /10 · Umowa 10/, expanded: true }));
     expect(screen.queryByText("Do sprawdzenia")).toBeNull();
+});
+const choose = async (field: string, text: string) => {
+    fireEvent.focus(screen.getByLabelText(field));
+    fireEvent.change(screen.getByLabelText(field), { target: { value: text } });
+    await click(await screen.findByRole("option", { name: new RegExp(text) }));
+};
+it("planowanie: wybór osoby zostawia tylko jej umowy, a „Omówione, następny” nie odhacza pozostałych", async () => {
+    await open("/?widok=planowanie&projekt=PR.0");
+    await screen.findByRole("heading", { level: 2, name: "Zerowy" });
+    await choose("Filtruj po innych osobach", "Inspektor Jan");
+    expect(await screen.findByRole("heading", { level: 2, name: "Pierwszy" })).toBeVisible();
+    expect(screen.queryByText("10 · Umowa 10")).toBeNull();
+    expect(screen.getByText(/^Poza wyborem osób: 1/)).toBeVisible();
+    await click(button(/^Omówione, następny/));
+    expect(await screen.findByRole("heading", { level: 2, name: "Drugi" })).toBeVisible();
+    expect(planning.projects[1].contracts.map((item: any) => item.state)).toEqual([null, "discussed"]);
+    expect(screen.getByText(/^To ostatni projekt z wyboru osób/)).toBeVisible();
+    // Pasek postępu dalej liczy całe spotkanie.
+    expect(screen.getByRole("status")).toHaveTextContent("Omówione 1 z 3");
+    await click(button("Wyczyść filtry"));
+    expect(button(/PR\.1 Pierwszy/)).toBeVisible();
+});
+it("planowanie: koordynatorzy do wyboru i kolejność według koordynatora", async () => {
+    await open("/?widok=planowanie&projekt=PR.1");
+    fireEvent.focus(await screen.findByLabelText("Filtruj po koordynatorach"));
+    expect(within(await screen.findByRole("listbox")).getAllByRole("option").map(item => item.textContent)).toEqual(["Adam Ewa", "Próbna Anna"]);
+    fireEvent.change(screen.getByLabelText("Kolejność projektów"), { target: { value: "coordinator" } });
+    const list = within(screen.getByRole("navigation", { name: "Projekty na planowaniu" }));
+    expect(list.getAllByRole("listitem").map(item => item.textContent)).toEqual([expect.stringContaining("PR.2"), expect.stringContaining("PR.1")]);
+});
+it("planowanie: skok do umowy otwiera jej projekt z rozwiniętą umową, także spoza wyboru osób", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    await open("/?widok=planowanie&projekt=PR.2");
+    await choose("Filtruj po koordynatorach", "Adam Ewa");
+    await choose("Skocz do umowy", "Umowa 11");
+    expect(await screen.findByRole("button", { name: /11 · Umowa 11/, expanded: true })).toBeVisible();
+    expect(address).toContain("projekt=PR.1");
+    expect(screen.queryByRole("button", { name: "Wyczyść filtry" })).toBeNull();
+});
+it("planowanie: trzy widoki projektu, wybór zostaje przy następnym projekcie", async () => {
+    await open("/?widok=planowanie&projekt=PR.1");
+    await click(await screen.findByRole("button", { name: "Według osób" }));
+    expect(await screen.findByRole("region", { name: "Anna Próbna" })).toBeVisible();
+    await click(button("Wysłać opinię"));
+    expect(address).toContain("sprawa=1");
+    await click(button("Według daty"));
+    expect(screen.getByRole("heading", { name: /^Po terminie/ })).toBeVisible();
+    await click(button(/^Omówione, następny/));
+    await screen.findByRole("heading", { level: 2, name: "Drugi" });
+    expect(button("Według daty")).toHaveAttribute("aria-pressed", "true");
 });

@@ -14,6 +14,10 @@ export const button = {
 export function Tag({ tone = "neutral", children, ...rest }: React.HTMLAttributes<HTMLSpanElement> & { tone?: "neutral" | "success" | "warning" | "error" }) {
     return <span {...rest} className={"tw-inline-flex tw-shrink-0 tw-items-center tw-rounded-ps-field tw-px-ps-8 tw-py-ps-2 tw-text-ps-xs tw-font-ps-semibold " + psTone[tone]}>{children}</span>;
 }
+export const VIEWS = [["", "Tablica"], ["daty", "Według daty"], ["osoby", "Według osób"]] as const;
+export type View = typeof VIEWS[number][0];
+export const ViewSwitch = ({ view, onChange }: { view: View; onChange: (view: View) => void }) =>
+    <div className="feed-segments max-sm:[&>button]:tw-whitespace-nowrap max-sm:[&>button]:!tw-px-ps-8 max-sm:[&>button]:tw-text-ps-sm" role="group" aria-label="Widok">{VIEWS.map(([key, name]) => <button key={key} type="button" aria-pressed={key === view} onClick={() => { if (key !== view) onChange(key); }}>{name}</button>)}</div>;
 export const Move = ({ ours }: { ours: boolean }) => <Tag tone={ours ? "success" : "warning"}>{ours ? "Nasz ruch" : "Czekamy na"}</Tag>;
 
 export const Outside = ({ href, children }: React.PropsWithChildren<{ href: string | null }>) =>

@@ -58,9 +58,10 @@ export type TopicDetails = {
 export type ReviewState = "discussed" | "later" | null;
 export type PlanningProject = {
     ourId: string; name: string; alias: string | null;
-    contracts: (Pick<BoardContract, "id" | "ourId" | "number" | "name" | "alias"> & { state: ReviewState; note: string | null; lastDiscussed: string | null })[];
+    contracts: (Pick<BoardContract, "id" | "ourId" | "number" | "name" | "alias"> & { state: ReviewState; note: string | null; lastDiscussed: string | null;
+        coordinatorId: number | null; personIds: number[] })[];
 };
-export type Planning = { day: string; projects: PlanningProject[] };
+export type Planning = { day: string; people: { id: number; name: string }[]; projects: PlanningProject[] };
 
 export type TopicInput = Partial<Pick<TopicRecord, "title" | "summary" | "leadPersonId" | "caseIds" | "letterIds" | "relations">>;
 export type StepInput = Partial<Pick<Step, "topicId" | "action" | "personId" | "entityId" | "partyName" | "dueDate" | "conditionText" | "dueKind" | "sourceText"
