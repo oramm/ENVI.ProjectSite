@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Dropdown } from "react-bootstrap";
 import { FieldValues, useForm } from "react-hook-form";
@@ -419,7 +420,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
         <section ref={list} onFocus={event => { focused.current = event.target; }} className="feed-pane" aria-label="Lista pism i maili">
             <div className="feed-tools" hidden={!!related}>
                 <div className="feed-line">
-                    <h1>Pisma</h1>
+                    <ScreenTitle title="Pisma" />
                     <span className="push" />
                     {mail && !!boxes?.length && <MailboxesMenu boxes={boxes} onOpen={() => void readBoxes()} />}
                     {mail && <button type="button" className="feed-button" disabled={syncing} onClick={() => void synchronize()}>{syncing ? "Odświeżam…" : "Odśwież pocztę"}</button>}

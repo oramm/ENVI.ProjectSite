@@ -57,7 +57,7 @@ export default function MeetingNotes() {
                 {notes ? (
                     <FilterableTable<ContractMeetingNoteData>
                         id="meetingNotes"
-                        title="Notatki ze spotkań"
+                        title="Notatki ze spotkań" embedded
                         initialObjects={notes}
                         repository={meetingNotesRepository}
                         fixedCriteria={fixedCriteria}

@@ -38,3 +38,10 @@
     max-width: 42rem;
     width: max-content;
 }
+
+/* Menu główne: dział, w którym jest otwarty ekran. */
+.navbar .nav-link.active {
+    color: var(--ps-primary);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--ps-primary);
+}

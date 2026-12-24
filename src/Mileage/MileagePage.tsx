@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import { warsawDate as today } from "../React/Tools/warsawDate";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from "react-bootstrap";
@@ -187,7 +188,7 @@ export default function MileagePage() {
                     <FontAwesomeIcon icon={faCarSide} flip="horizontal" />
                 </div>
             )}
-            <h4 className="mb-3">Kilometrówka</h4>
+            <ScreenTitle title="Kilometrówka" className="mb-3" />
             {savedMsg && (
                 <Alert variant="success">
                     {savedSheetUrl ? (

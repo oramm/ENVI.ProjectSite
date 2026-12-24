@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useState, useEffect } from "react";
 import { Alert, Button, Card, Modal, Tab, Tabs } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
@@ -73,6 +74,7 @@ export default function ScrumboardMainView() {
     return (
         <Card className="scrumboard-view">
             <Card.Body>
+                <ScreenTitle title="Scrumboard" className="mb-2" />
                 {error && (
                     <Alert variant="danger" dismissible onClose={() => setError(null)}>
                         {error}

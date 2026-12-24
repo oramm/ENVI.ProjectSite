@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../../React/MainWindow/ScreenTitle";
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Container, Form, Modal, Spinner, Tab, Table, Tabs } from 'react-bootstrap';
 import { BankMatchingCandidate, BankTransfer, DuplicateGroup, PendingBankTransfer, WadiumMatchResult } from '../../../Typings/bussinesTypes';
@@ -402,7 +403,7 @@ export default function BankSyncSearch({ title }: { title: string }) {
 
     return <Container className="mt-3">
         <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-            <h4 className="mb-0">{title}</h4>
+            <ScreenTitle title={title} />
             <Button variant="outline-primary" onClick={() => setShowUpload(true)}>Wgraj wyciąg (plik z PKO BP)</Button>
         </div>
         {notice && <Alert variant={notice.error ? 'danger' : 'success'} dismissible onClose={() => setNotice(undefined)}>{notice.text}</Alert>}

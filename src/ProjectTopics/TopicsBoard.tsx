@@ -48,7 +48,7 @@ function Card({ topic, items, today, selected, related, onOpen }: { topic: Board
 const TERM_GROUPS = { late: "Po terminie", next: "Dalej", undated: "Bez terminu", later: "Po naszym ruchu" };
 function Terms({ board, items, selected, open, onHide }: { board: Board; items: Item[]; selected?: number; open: Open; onHide: () => void }) {
     const titles = new Map(board.topics.map(topic => [topic.id, topic.title]));
-    return <section data-terms aria-label="Terminy" className={box + " tw-sticky tw-top-ps-12 tw-z-[1] tw-max-h-[calc(100dvh-var(--feed-top)-24px)] tw-w-[270px] tw-shrink-0 tw-self-start tw-overflow-y-auto"}>
+    return <section data-terms aria-label="Terminy" className={box + " tw-z-[1] tw-max-h-[240px] tw-w-full tw-shrink-0 md:tw-sticky md:tw-top-ps-12 md:tw-max-h-[calc(100dvh-var(--feed-top)-24px)] md:tw-w-[270px] tw-self-start tw-overflow-y-auto"}>
         <header className="tw-sticky tw-top-0 tw-z-[1] tw-flex tw-items-center tw-gap-ps-8 tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface tw-px-ps-12 tw-py-ps-8">
             <h3 className="tw-text-ps-lg tw-font-ps-semibold">Terminy</h3><Tag>{items.length}</Tag>
             <button type="button" className={button.plain + " push"} onClick={onHide}>Ukryj</button>
@@ -158,7 +158,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
             {!terms && <button type="button" className={button.plain} onClick={() => setTerms("1")}>Pokaż terminy · {dated.length}</button>}
             {contracts.length > 0 && <button type="button" className={link} onClick={() => setFolded(new Set(allFolded ? [] : contracts.map(contract => contract.id)))}>{allFolded ? "Rozwiń wszystkie" : "Zwiń wszystkie"}</button>}
         </div>
-        <div className={"tw-relative tw-mt-ps-16 tw-flex " + (terms && topic ? "tw-gap-[64px]" : "tw-gap-[24px]")}>
+        <div className={"tw-relative tw-mt-ps-16 tw-flex tw-flex-col md:tw-flex-row " + (terms && topic ? "tw-gap-[64px]" : "tw-gap-[24px]")}>
             {terms && <Terms board={board} items={dated} selected={topic?.id} open={open} onHide={() => setTerms("")} />}
             <div className="tw-min-w-0 tw-flex-1">
                 {topics.length > 0 && <div className={"tw-hidden md:tw-grid " + grid}>{COLUMNS.map(([column, name, tone]) =>

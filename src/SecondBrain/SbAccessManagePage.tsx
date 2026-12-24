@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Col, Container, Form, Modal, Row, Spinner, ToggleButton, ToggleButtonGroup } from "react-bootstrap";
 import ConfirmModal from "../View/Modals/ConfirmModal";
@@ -288,7 +289,7 @@ export default function SbAccessManagePage({ title }: { title: string }) {
     const manualWarning = manualPasswordWarning(mailboxList);
 
     return <Container fluid className="px-3" style={{ overflowWrap: "anywhere" }}>
-        <h4>Dostęp do Second Brain</h4>
+        <ScreenTitle title="Dostęp do Second Brain" className="mb-2" />
         <p className="text-muted">Tutaj zapraszasz, blokujesz, odblokowujesz i odbierasz dostęp, ustawiasz poziomy uprawnień oraz sprawdzasz historię każdej osoby; blokada i odebranie zatrzymują dalsze pobieranie wiedzy, a kopia już pobrana zostaje.</p>
         {message && <Alert variant={message.variant} dismissible onClose={() => setMessage(null)}>{message.message}</Alert>}
         <Button className="mb-3" onClick={() => { setCandidateId(""); setInviting(true); }} disabled={!!busy}>Zaproś osobę</Button>

@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../../React/MainWindow/ScreenTitle";
 import { warsawDate as today } from "../../React/Tools/warsawDate";
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Container, Form, Spinner } from "react-bootstrap";
@@ -423,7 +424,7 @@ export default function PettyCashEntryPage() {
         <Container style={{ maxWidth: 1180 }}>
             <div style={{ maxWidth: FORM_WIDTH }} className="mx-auto">
                 <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-                    <h5 className="mb-0">Nowy wpis do zaliczek</h5>
+                    <ScreenTitle title="Nowy wpis do zaliczek" />
                     <div className="d-flex gap-2">
                         <SheetButton url={links?.pettyCashUrl} label="Arkusz zaliczek" />
                         <SheetButton url={links?.registerUrl} label="Rejestr listów" />

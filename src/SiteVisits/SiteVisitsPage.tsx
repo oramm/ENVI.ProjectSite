@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
     Alert,
@@ -25,7 +26,6 @@ import {
     faLocationDot,
     faCircleInfo,
     faListCheck,
-    faHelmetSafety,
     faCirclePlus,
 } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
@@ -205,10 +205,7 @@ function ContractPicker() {
     return (
         <Container className="py-3" style={{ maxWidth: 720 }}>
             <div className="d-flex justify-content-between align-items-center mb-3">
-                <h4 className="mb-0">
-                    <FontAwesomeIcon icon={faHelmetSafety} className="me-2 text-success" />
-                    Wizyty na budowie
-                </h4>
+                <ScreenTitle title="Wizyty na budowie" />
                 <Button
                     variant="outline-secondary"
                     size="sm"
@@ -907,7 +904,7 @@ function VisitsList() {
     return (
         <Container className="py-3" style={{ maxWidth: 720 }}>
             <div className="d-flex justify-content-between align-items-center mb-3">
-                <h4 className="mb-0">Moje wizyty</h4>
+                <ScreenTitle title="Moje wizyty" />
                 <div className="d-flex gap-2">
                     {isAdmin && (
                         <Button
@@ -1039,7 +1036,7 @@ function VisitsAdmin() {
     return (
         <Container className="py-3" style={{ maxWidth: 720 }}>
             <div className="d-flex justify-content-between align-items-center mb-3">
-                <h4 className="mb-0">Przegląd wizyt</h4>
+                <ScreenTitle title="Przegląd wizyt" />
                 {/* Kto sam wizyt nie rejestruje (klient bez flagi), ten nie ma po co
                     zaglądać do "moich wizyt" - lista byłaby zawsze pusta. */}
                 {canLog && (

@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, ButtonGroup, Card, Form, Table } from "react-bootstrap";
 import {
@@ -183,6 +184,7 @@ export default function VacationsPage({ title }: { title?: string }) {
         <Card>
             <Card.Body className="vacations">
                 <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <ScreenTitle title="Urlopy" className="me-3" />
                 <ButtonGroup size="sm">
                     <Button variant="outline-secondary" onClick={() => setYear(year - 1)}>
                         ‹

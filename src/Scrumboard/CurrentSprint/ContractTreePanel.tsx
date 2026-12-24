@@ -119,7 +119,7 @@ export default function ContractTreePanel({ contract }: Props) {
     return (
         <EditModalHost><FilterableTable<Task>
             id={`scrumTasks_${contract.id}`}
-            title="Zadania"
+            title="Zadania" embedded
             showTableHeader={false}
             repository={scrumTasksRepository}
             AddNewButtonComponents={[PersonFilterControl]}

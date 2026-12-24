@@ -34,6 +34,7 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     /** Lista płaska z rekordami różnych typów, dla których id nie jest unikatowe. */
     rowKey?: (item: DataItemType) => string;
     title?: string;
+    embedded?: boolean;
     showTableHeader?: boolean;
     emptyTreeContent?: React.ReactNode;
     /** Sekcje przeliczane lokalnie z danych rodzica, również po odświeżeniu. */

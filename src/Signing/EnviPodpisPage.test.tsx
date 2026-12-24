@@ -1,5 +1,6 @@
 import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -21,19 +22,19 @@ afterEach(() => {
 describe("Strona ENVI Podpis", () => {
     it("pokazuje wersję z PS i odnośnik do pobrania", async () => {
         api.programInfo.mockResolvedValue({ available: true, version: "2.3.0" });
-        render(<EnviPodpisPage />);
+        render(<EnviPodpisPage />, { wrapper: MemoryRouter });
         expect(await screen.findByText("Wersja dostępna w PS: 2.3.0")).toBeVisible();
         expect(downloadLink()).toHaveAttribute("href", "http://srv/signing/program/download");
     });
     it("gdy program niedostępny, ukrywa przycisk i pokazuje komunikat", async () => {
         api.programInfo.mockResolvedValue({ available: false, version: null });
-        render(<EnviPodpisPage />);
+        render(<EnviPodpisPage />, { wrapper: MemoryRouter });
         expect(await screen.findByText("Program nie jest teraz dostępny do pobrania. Zgłoś to administratorowi.")).toBeVisible();
         expect(screen.queryByRole("link", { name: /Pobierz ENVI Podpis/ })).toBeNull();
     });
     it("przy błędzie zapytania pokazuje neutralną linijkę, a przycisk zostaje", async () => {
         api.programInfo.mockRejectedValue(new Error("Brak sieci"));
-        render(<EnviPodpisPage />);
+        render(<EnviPodpisPage />, { wrapper: MemoryRouter });
         expect(await screen.findByText("Nie udało się sprawdzić wersji programu.")).toBeVisible();
         expect(downloadLink()).toBeVisible();
     });

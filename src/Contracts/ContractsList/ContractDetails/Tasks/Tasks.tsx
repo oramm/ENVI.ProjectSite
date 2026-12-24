@@ -40,7 +40,7 @@ export default function Tasks() {
                     <FilterableTable<Task>
                         id="tasks"
                         snapshotScope={String(contract.id)}
-                        title="Zadania"
+                        title="Zadania" embedded
                         initialObjects={tasks}
                         repository={tasksRepository}
                         AddNewButtonComponents={[TaskAddNewModalButton]}

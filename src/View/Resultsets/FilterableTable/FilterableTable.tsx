@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../../../React/MainWindow/ScreenTitle";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Card, Col, Container, Row } from "react-bootstrap";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
@@ -11,6 +12,7 @@ import { ExpandTrigger, ToggleExpandButton } from "./ToggleExpandButton";
 
 /** Wyświetla tablicę z filtrem i modalami CRUD
  * @param title tytuł tabeli (domyślnie pusty)
+ * @param embedded tabela jest częścią ekranu, więc jej tytuł nie niesie ścieżki nawigacji
  * @initialObjects obiekty do wyświetlenia na starcie (domyślnie pusta tablica)
  * @param tableStructure struktura tabeli (nagłówki i atrybuty obiektów do wyświetlenia w kolumnach lub funkcja zwracająca komponenty do wyświetlenia w kolumnach)
  * @param repository repozytorium z danymi
@@ -37,6 +39,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     appearance = "legacy",
     id,
     title,
+    embedded,
     showTableHeader = true,
     repository,
     initialSections,
@@ -407,7 +410,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
             <Container>
                 {storageWarning && <Alert variant="danger" dismissible onClose={() => setStorageWarning(false)}>{STORAGE_WARNING}</Alert>}
                 <Row className="align-items-center">
-                    <Col>{title && <TableTitle title={title} />}</Col>
+                    <Col>{title && (embedded ? <h2 className="h4">{title}</h2> : <TableTitle title={title} />)}</Col>
                     {AddNewButtonComponents && (
                         <Col md="auto">
                             {AddNewButtonComponents.map((ButtonComponent, index) => (
@@ -523,7 +526,7 @@ function Sections<DataItemType extends RepositoryDataItem>({
 }
 
 export function TableTitle({ title }: { title: string }) {
-    return <h1>{title}</h1>;
+    return <ScreenTitle title={title} className="mb-2" />;
 }
 
 function editNode<LeafDataItemType extends RepositoryDataItem>(

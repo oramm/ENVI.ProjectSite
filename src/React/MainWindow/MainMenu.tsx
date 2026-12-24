@@ -7,6 +7,7 @@ import { Badge, Container, Nav, Navbar, NavDropdown } from "react-bootstrap";
 import { Link, useLocation } from "react-router-dom";
 import MainController from "../MainControllerReact";
 import MainSetup from "../MainSetupReact";
+import { menuSection } from "./ScreenTitle";
 import { useSbAccess } from "../../SecondBrain/sbAccessApi";
 
 /**
@@ -40,26 +41,6 @@ export function useModuleAccess(path: string, enabled = true) {
     }, [path, enabled]);
     return hasAccess;
 }
-
-/** Adresy, pod którymi podświetla się rozwijane menu „Biuro” (w tym pozycje panelu administracyjnego). */
-const OFFICE_PATHS = [
-    "/mileage",
-    "/pettyCash",
-    "/vacations",
-    "/scrumboard",
-    "/admin/cities",
-    "/admin/contractRanges",
-    "/admin/skills",
-    "/admin/typesTree",
-    "/admin/absenceTypes",
-    "/admin/cars",
-    "/admin/staffMembers",
-    "/admin/sbAccess",
-    "/admin/softwareLicenses",
-];
-
-/** Adresy menu „Kontakty”: podmioty, osoby i lista podmiotów z GUS. */
-const CONTACTS_PATHS = ["/entities", "/persons", "/person/", "/admin/gusEntities"];
 
 export default function MainMenu() {
     const location = useLocation();
@@ -95,9 +76,7 @@ export default function MainMenu() {
         return location.pathname === path ? "active" : "";
     }
 
-    function isActiveIn(paths: string[]) {
-        return paths.some(path => location.pathname.startsWith(path)) ? "active" : "";
-    }
+    const section = menuSection(location.pathname);
 
     if (!currentUser) {
         return (
@@ -137,7 +116,7 @@ export default function MainMenu() {
                                 <NavDropdown
                                     title="Kontrakty"
                                     id="basic-nav-dropdown"
-                                    className={isActive("/contracts")}
+                                    active={section === "Kontrakty"}
                                 >
                                     <NavDropdown.Item as={Link} to="/contracts" className={isActive("/contracts")}>
                                         Wszystkie Kontrakty
@@ -173,11 +152,11 @@ export default function MainMenu() {
                             )}
                             <LettersMenu key={currentUser.systemEmail} />
                             {isStaff && (
-                                <NavDropdown title="Oferty" id="basic-nav-dropdown" className={isActive("/offers")}>
-                                    <NavDropdown.Item as={Link} to="/offers/list">
+                                <NavDropdown title="Oferty" id="offers-nav-dropdown" active={section === "Oferty"}>
+                                    <NavDropdown.Item as={Link} to="/offers/list" className={isActive("/offers/list")}>
                                         Oferty
                                     </NavDropdown.Item>
-                                    <NavDropdown.Item as={Link} to="/offers/letters">
+                                    <NavDropdown.Item as={Link} to="/offers/letters" className={isActive("/offers/letters")}>
                                         Pisma do ofert
                                     </NavDropdown.Item>
                                 </NavDropdown>
@@ -194,7 +173,7 @@ export default function MainMenu() {
                                         <NavDropdown
                                             title="Faktury"
                                             id="invoices-nav-dropdown"
-                                            className={isActive("/invoices")}
+                                            active={section === "Faktury"}
                                         >
                                             <NavDropdown.Item
                                                 as={Link}
@@ -230,7 +209,7 @@ export default function MainMenu() {
 
                                 // Otherwise show plain link to invoices (no expand arrow)
                                 return (
-                                    <Nav.Link as={Link} to="/invoices" className={isActive("/invoices")}>
+                                    <Nav.Link as={Link} to="/invoices" active={section === "Faktury"}>
                                         Faktury
                                     </Nav.Link>
                                 );
@@ -242,7 +221,7 @@ export default function MainMenu() {
                                     <NavDropdown
                                         title="Kontakty"
                                         id="contacts-nav-dropdown"
-                                        className={isActiveIn(CONTACTS_PATHS)}
+                                        active={section === "Kontakty"}
                                     >
                                         <NavDropdown.Item as={Link} to="/entities" className={isActive("/entities")}>
                                             Podmioty
@@ -274,7 +253,7 @@ export default function MainMenu() {
                                 <NavDropdown
                                     title="Biuro"
                                     id="office-nav-dropdown"
-                                    className={isActiveIn(OFFICE_PATHS)}
+                                    active={section === "Biuro"}
                                 >
                                     {isStaff && (
                                         <NavDropdown.Item
@@ -373,17 +352,18 @@ export default function MainMenu() {
                                     </>
                                 }
                                 id="user-nav-dropdown"
+                                active={section === "Narzędzia"}
                             >
                                 {(showEnviPodpis || sbGranted) && <NavDropdown.Header>Narzędzia</NavDropdown.Header>}
                                 {showEnviPodpis && (
-                                    <NavDropdown.Item as={Link} to="/enviPodpis">
+                                    <NavDropdown.Item as={Link} to="/enviPodpis" className={isActive("/enviPodpis")}>
                                         ENVI Podpis
                                     </NavDropdown.Item>
                                 )}
                                 {/* Rejestr SB w PS decyduje o dostępie. Serwer odmówi też pobrania
                                     paczki osobom bez dostępu; pozycja menu to tylko wygoda. */}
                                 {sbGranted && (
-                                    <NavDropdown.Item as={Link} to="/sbInstaller">
+                                    <NavDropdown.Item as={Link} to="/sbInstaller" className={isActive("/sbInstaller")}>
                                         Second Brain
                                     </NavDropdown.Item>
                                 )}

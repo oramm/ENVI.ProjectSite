@@ -1,5 +1,6 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MainSetup from "../../React/MainSetupReact";
 import SbAccessManagePage from "../SbAccessManagePage";
@@ -38,7 +39,7 @@ beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); MainSetup.serverUrl = originalUrl; });
-const renderPage = () => render(<SbAccessManagePage title="Dostęp do Second Brain" />);
+const renderPage = () => render(<SbAccessManagePage title="Dostęp do Second Brain" />, { wrapper: MemoryRouter });
 const pick = async (n = 1) => fireEvent.click(await screen.findByRole("row", { name: new RegExp(`Nowak${n} Anna`) }));
 const mutations = () => fetchMock.mock.calls.filter(call => call[1]?.method);
 

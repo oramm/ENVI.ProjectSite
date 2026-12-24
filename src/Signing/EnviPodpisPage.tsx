@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useState } from "react";
 import { Alert, Button, Card, Container, ListGroup, Spinner } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -47,7 +48,7 @@ export default function EnviPodpisPage() {
 
     return (
         <Container className="py-4" style={{ maxWidth: 760 }}>
-            <h4>ENVI Podpis</h4>
+            <ScreenTitle title="ENVI Podpis" className="mb-2" />
             <p className="text-muted">
                 ENVI Podpis to program na Twój komputer. Podpisuje pisma z PS podpisem kwalifikowanym z karty,
                 więc potrzebny jest czytnik kart i Twoja karta kwalifikowana. PS otwiera program sam po kliknięciu

@@ -184,7 +184,7 @@ function MeetingAgenda({ meeting }: MeetingAgendaPanelProps) {
                 <FilterableTable<MeetingArrangementData>
                     id="meetingArrangements"
                     snapshotScope={String(meeting.id)}
-                    title="Agenda spotkania"
+                    title="Agenda spotkania" embedded
                     initialObjects={arrangements}
                     repository={meetingArrangementsRepository}
                     AddNewButtonComponents={[ArrangementAddButton]}

@@ -59,7 +59,7 @@ export default function Meetings() {
                                 <Card.Body className="p-0">
                                     <FilterableTable<MeetingData>
                                         id="meetings"
-                                        title="Spotkania"
+                                        title="Spotkania" embedded
                                         initialObjects={meetings}
                                         repository={meetingsRepository}
                                         fixedCriteria={fixedCriteria}

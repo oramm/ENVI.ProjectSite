@@ -154,7 +154,7 @@ export default function MyTasksTab() {
     ) : (
         <EditModalHost><FilterableTable<Task>
             id={`scrumMyTasks_${selectedPerson?.id ?? "none"}_${fullTree ? "full" : "own"}`}
-            title="Moje zadania"
+            title="Moje zadania" embedded
             emptyTreeContent={!ownerData.length && <div className="text-muted p-3">Brak zadań przypisanych do tej osoby.</div>}
             showTableHeader={false}
             repository={scrumMyTasksRepository}

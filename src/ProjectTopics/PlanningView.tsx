@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useState } from "react";
 import { useScrumboardEvents } from "../Scrumboard/useScrumboardEvents";
 import { contractName, counted, distance, longDay, shortDay } from "./boardText";
@@ -53,8 +54,7 @@ export function PlanningView({ projectId, board, onRetry, selected, onProject, o
     return <div className="tw-pb-[32px]">
         <div className="tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface tw-px-[24px] tw-py-ps-16">
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-12">
-                <button type="button" className={button.plain} onClick={onLeave}>← Tablica</button>
-                <h1 className="tw-text-ps-2xl tw-font-ps-semibold">Planowanie</h1>
+                <ScreenTitle title="Planowanie" parent={<button type="button" className="feed-link" onClick={onLeave}>Sprawy projektów</button>} />
                 <span className={muted}>{longDay(data.day)}</span>
                 <span className="push" />
                 <b className="tw-text-ps-xl tw-font-ps-semibold" role="status">Omówione {done.length} z {projects.length}</b>
@@ -63,7 +63,7 @@ export function PlanningView({ projectId, board, onRetry, selected, onProject, o
             <div aria-hidden="true" className="tw-mt-ps-12 tw-h-[6px] tw-overflow-hidden tw-rounded-ps-pill tw-bg-ps-border"><div className="tw-h-full tw-bg-ps-primary" style={{ width: `${projects.length ? done.length / projects.length * 100 : 0}%` }} /></div>
             {error && <p role="alert" className="feed-due !tw-mt-ps-8">Nie udało się odświeżyć planowania, widzisz poprzedni stan. <button type="button" className="feed-link" onClick={reload}>Ponów</button></p>}
         </div>
-        <div className="tw-grid tw-items-start tw-gap-[24px] tw-px-[24px] tw-pt-ps-20 lg:tw-grid-cols-[320px_minmax(0,1fr)]">
+        <div className="tw-grid tw-grid-cols-[minmax(0,1fr)] tw-items-start tw-gap-[24px] tw-px-[24px] tw-pt-ps-20 lg:tw-grid-cols-[320px_minmax(0,1fr)]">
             <nav aria-label="Projekty na planowaniu" className={box + " tw-order-last tw-p-ps-12 lg:tw-order-first"}>
                 <button type="button" className={link + " tw-flex tw-w-full tw-items-center tw-gap-ps-8 tw-px-ps-8"} aria-expanded={showDone} disabled={!done.length} onClick={() => setShowDone(!showDone)}>
                     <b className="tw-font-ps-semibold tw-text-ps-text">Omówione</b> <Tag tone="success">{done.length}</Tag><span className="push" />{done.length > 0 && (showDone ? "Ukryj" : "Pokaż")}</button>

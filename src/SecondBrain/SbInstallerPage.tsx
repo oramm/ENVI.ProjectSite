@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useState } from "react";
 import { Alert, Badge, Button, Card, Container, ListGroup, Spinner, Tab, Tabs } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
@@ -151,7 +152,7 @@ export default function SbInstallerPage() {
     if (sb.state === "error") return <Container className="py-4"><Alert variant="danger">Nie udało się sprawdzić dostępu do Second Brain. Odśwież stronę.</Alert></Container>;
     if (sb.state === "denied" || !sb.access?.sb) return (
         <Container className="py-4" style={{ maxWidth: 760 }}>
-            <h4>Second Brain ENVI</h4>
+            <ScreenTitle title="Second Brain ENVI" className="mb-2" />
             <Alert variant="info">Nie masz jeszcze dostępu do Second Brain - poproś przełożonego o zaproszenie do SB w PS.</Alert>
         </Container>
     );
@@ -162,7 +163,7 @@ export default function SbInstallerPage() {
 
     return (
         <Container className="py-4" style={{ maxWidth: 760 }}>
-            <h4>Second Brain ENVI</h4>
+            <ScreenTitle title="Second Brain ENVI" className="mb-2" />
             <p className="text-muted">
                 Second Brain to wspólna baza wiedzy firmy. Na Twoim komputerze widać ją jako zwykły folder
                 z notatkami, który sam odświeża się w tle. Instalacja to około 15 minut i jeden plik -

@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PanelFrame } from "../Correspondence/PanelFrame";
@@ -169,7 +170,7 @@ export function TopicsScreen() {
                     onProject={(ourId, replace) => { if (replace) change({ projekt: ourId }, true); else go({ projekt: ourId, sprawa: undefined }); }} /> : <>
                 <div className="feed-tools tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface !tw-px-[24px]">
                     <div className="feed-line">
-                        <h1>Sprawy projektów</h1>
+                        <ScreenTitle title="Sprawy projektów" />
                         <div className="feed-segments" role="group" aria-label="Widok">{VIEWS.map(([key, name]) => <button key={key} type="button" aria-pressed={key === view} onClick={() => { if (key !== view) show(key); }}>{name}</button>)}</div>
                         <span className="push feed-muted">{longDay(today)}</span>
                         <button type="button" className={button.outline} onClick={() => go({ widok: "planowanie", projekt: undefined, sprawa: undefined, filtr: undefined, prowadzi: undefined })}>Planowanie</button>

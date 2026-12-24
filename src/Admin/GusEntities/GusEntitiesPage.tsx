@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../../React/MainWindow/ScreenTitle";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Card, Col, Container, ProgressBar, Row, Spinner } from "react-bootstrap";
 import { EntityData } from "../../../Typings/bussinesTypes";
@@ -132,7 +133,7 @@ export default function GusEntitiesPage({ title }: { title: string }) {
 
     return (
         <Container fluid className="px-3">
-            <h4 className="mb-1">Podmioty w GUS</h4>
+            <ScreenTitle title="Podmioty w GUS" className="mb-1" />
             <p className="text-muted">
                 Przebieg rusza sam pierwszego dnia miesiąca. Ten przycisk jest na wtedy, gdy nie chcesz czekać.
                 Sprawdzenie zapisuje wyłącznie wynik porównania — nazwa i adres podmiotu zmieniają się dopiero

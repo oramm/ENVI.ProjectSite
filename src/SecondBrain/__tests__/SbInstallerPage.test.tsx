@@ -35,7 +35,7 @@ describe("Instalator Second Brain", () => {
         fetchMock.mockResolvedValue(response({ canManage: false, canSeeSb: false, sb: null }));
         renderPage();
         expect(await screen.findByText("Nie masz jeszcze dostępu do Second Brain - poproś przełożonego o zaproszenie do SB w PS.")).toBeVisible();
-        expect(screen.queryByRole("link")).toBeNull();
+        expect(screen.getAllByRole("link").map(link => link.textContent)).toEqual(["Start"]);
         expect(screen.queryByRole("button")).toBeNull();
         expect(screen.queryByText("Instalacja krok po kroku")).toBeNull();
         expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("sbInstaller/info"))).toBe(false);
@@ -64,7 +64,7 @@ describe("Instalator Second Brain", () => {
         fetchMock.mockResolvedValue(response({}, status));
         renderPage();
         await screen.findByText(/Nie masz jeszcze dostępu/);
-        expect(screen.queryByRole("link")).toBeNull();
+        expect(screen.getAllByRole("link").map(link => link.textContent)).toEqual(["Start"]);
     });
     it.each(["serwer", "sieć"])("pokazuje błąd dostępu: %s", async failure => {
         if (failure === "serwer") fetchMock.mockResolvedValue(response({}, 500));

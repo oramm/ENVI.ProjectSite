@@ -1,3 +1,4 @@
+import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import { CaseMailLink } from "../Correspondence/MailAccess";
 import {readOnlyHistory,historyMessage} from './ConsolidationHistory';
 import MainSetup from '../React/MainSetupReact';
@@ -231,13 +232,14 @@ export default function TasksGlobal() {
         <ContractProvider project={selectedProject}>
             <ToastContainer position="top-right" theme="colored" autoClose={false} closeOnClick={false} role="status" />
             <Container fluid>
+                <ScreenTitle title="Projekty i zadania" className="mb-2" />
                 {historyNotice&&<Alert variant="info" role="status">{historyNotice}</Alert>}
                 <Row>
                     <Col md="3">
                         <ProjectTaskOwnersContext.Provider value={projectTaskOwners}>
                             <FilterableTable<ProjectData>
                                 id="projects"
-                                title="Projekty"
+                                title="Projekty" embedded
                                 repository={projectsRepository}
                                 showTableHeader={false}
                                 AddNewButtonComponents={[ProjectAddNewModalButton]}
@@ -269,7 +271,7 @@ export default function TasksGlobal() {
                         ) : (
                             <FilterableTable<Task>
                                 id={`tasks_${selectedProject.id}`}
-                                title="Zadania"
+                                title="Zadania" embedded
                                 showTableHeader={false}
                                 repository={tasksGlobalRepository}
                                 FilterBodyComponent={TasksGlobalFilterBody}
