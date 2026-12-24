@@ -23,7 +23,7 @@ export function menuSection(pathname: string): MenuSection | undefined {
 export function ScreenTitle({ title, parent, className }: { title: React.ReactNode; parent?: React.ReactNode; className?: string }) {
     const section = menuSection(useLocation().pathname);
     return <nav aria-label="Ścieżka" className={className}>
-        <ol className="breadcrumb align-items-baseline mb-0">
+        <ol className="breadcrumb screen-title align-items-baseline mb-0">
             <li className="breadcrumb-item"><Link to="/" className="text-decoration-none">Start</Link></li>
             {section && section !== title && <li className="breadcrumb-item text-muted">{section}</li>}
             {parent && <li className="breadcrumb-item d-flex align-items-baseline">{parent}</li>}

@@ -261,7 +261,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                             {invoice.includeThirdParty && invoice._thirdParties && invoice._thirdParties.length > 0 && (
                                 <Col sm={12} md={8}>
                                     <div>Podmioty 3 (KSeF)</div>
-                                    <Table size="sm" striped bordered>
+                                    <Table size="sm" striped bordered responsive>
                                         <thead>
                                             <tr>
                                                 <th>#</th>

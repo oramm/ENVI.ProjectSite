@@ -45,3 +45,9 @@
     font-weight: 600;
     box-shadow: inset 0 -2px 0 var(--ps-primary);
 }
+
+/* Telefon: tytuł ekranu w osobnym wierszu, bez ukośnika na jego początku. */
+@media (max-width: 575.98px) {
+    .screen-title > [aria-current="page"] { flex-basis: 100%; padding-left: 0; }
+    .screen-title > [aria-current="page"]::before { display: none; }
+}

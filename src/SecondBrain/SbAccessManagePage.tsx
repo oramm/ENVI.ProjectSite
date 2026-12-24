@@ -356,7 +356,7 @@ export default function SbAccessManagePage({ title }: { title: string }) {
                         : !general.length ? <p className="mb-0 p-3 tw-text-sm">Nie dopisano jeszcze żadnej skrzynki firmy.</p> :
                         <table className="mb-0 tw-w-full tw-min-w-[640px] tw-text-sm">
                             <thead className="tw-border-b tw-border-ps-sb-border tw-text-left tw-text-xs tw-uppercase tw-tracking-wide tw-text-ps-sb-muted">
-                                <tr><th className="p-2">Adres</th><th className="p-2">Kto ma dostęp</th><th className="p-2">Hasło</th><th className="p-2"><span className="tw-sr-only">Działania</span></th></tr>
+                                <tr><th className="p-2">Adres</th><th className="p-2">Kto ma dostęp</th><th className="p-2">Hasło</th><th className="p-2 tw-relative"><span className="tw-sr-only">Działania</span></th></tr>
                             </thead>
                             <tbody>{general.map(mailbox => {
                                 const people = mailboxPeople(rows, mailbox.code), fromPs = mailbox.passwordVersion != null;

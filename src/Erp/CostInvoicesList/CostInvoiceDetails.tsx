@@ -269,7 +269,7 @@ export default function CostInvoiceDetails() {
                     <Row className="align-items-center">
                         <Col>
                             <h4 className="mb-0">
-                                Faktura {invoice.invoiceNumber}
+                                Faktura {invoice.invoiceNumber}{" "}
                                 <InvoiceTypeBadge invoiceType={invoice.invoiceType} />
                                 {" "}
                                 <WhiteListStatusBadge
