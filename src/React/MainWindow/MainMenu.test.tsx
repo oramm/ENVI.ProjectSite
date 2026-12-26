@@ -121,6 +121,9 @@ describe("Menu - Biuro, Kontakty i Narzędzia", () => {
         fireEvent.click(screen.getByText("Biuro"));
         expect(await screen.findByText("Hierarchia typów")).toBeVisible();
         expect(screen.getByText("Słowniki")).toBeVisible();
+        // Dawny Scrumboard: zostały godziny, umowy omawia się w „Sprawach projektów”.
+        expect(screen.getByRole("link", { name: "Godziny zespołu" })).toHaveAttribute("href", "/scrumboard");
+        expect(screen.queryByText("Scrumboard")).toBeNull();
         expect(screen.queryByText("Administracja")).toBeNull();
         expect(screen.queryByText("Personel i uprawnienia")).toBeNull();
         expect(screen.queryByText("Typy nieobecności")).toBeNull();

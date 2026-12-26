@@ -246,7 +246,7 @@ export default function MainMenu() {
                                     </Nav.Link>
                                 )
                             )}
-                            {/* Biuro: organizacja pracy (scrumboard, urlopy), koszty (kilometrówka, zaliczki),
+                            {/* Biuro: organizacja pracy (godziny zespołu, urlopy), koszty (kilometrówka, zaliczki),
                                 słowniki i administracja. Każda pozycja ma własną bramkę; administratorzy
                                 są w STAFF_ROLES, więc warunek otwarcia menu nie musi się zmieniać. */}
                             {(mileageAccess || isStaff) && (
@@ -261,7 +261,7 @@ export default function MainMenu() {
                                             to="/scrumboard"
                                             className={isActive("/scrumboard")}
                                         >
-                                            Scrumboard
+                                            Godziny zespołu
                                         </NavDropdown.Item>
                                     )}
                                     {isStaff && (

@@ -47,7 +47,8 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
 }) {
     const { data, error, reload } = useRead<Planning>("planning", topicsApi.planning);
     const [showDone, setShowDone] = useState(false);
-    // Kto inny może w tym czasie odhaczać umowy w Scrumboardzie albo w drugim oknie.
+    const { busy, error: saveError, save } = useSave(reload);
+    // Kto inny może w tym czasie odhaczać umowy w drugim oknie.
     useScrumboardEvents({ "contract-discussed-changed": reload, "discussed-reset": reload }, reload);
     const [filter, setFilter] = useState(NO_FILTER);
     const [view, setView] = useState<View>("");
@@ -73,6 +74,11 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
         setView("");
         setJump({ contractId });
     }
+    /** Odhaczenie z listy nie zmienia otwartego projektu; przy wyborze osób dotyczy tylko ich umów. */
+    async function toggle({ contracts }: PlanningProject, discussed: boolean) {
+        const contractIds = contracts.filter(contract => (contract.state === "discussed") !== discussed).map(contract => contract.id);
+        if (await save(() => topicsApi.review({ contractIds, state: discussed ? "discussed" : null }))) reload();
+    }
     const first = nextProject(projects);
     useEffect(() => { if (data && !current && first) onProject(first.ourId, true); }, [data, current, first?.ourId]);
 
@@ -84,9 +90,13 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
     const doneOfAll = all.filter(project => projectState(project) === "done").length;
     const is = (state: ReturnType<typeof projectState>) => projects.filter(project => projectState(project) === state);
     const done = is("done"), later = is("later"), queue = is("queue");
-    const item = (project: PlanningProject) => <li key={project.ourId}><button type="button" aria-current={project === current ? "step" : undefined} onClick={() => pick(project.ourId)} title={`${project.ourId} · ${nameOf(project)}`}
-        className={"tw-flex tw-w-full tw-items-baseline tw-gap-ps-8 tw-rounded-ps-field tw-border-0 tw-px-ps-8 tw-py-ps-4 tw-text-left "
-            + (project === current ? "tw-bg-ps-primary tw-font-ps-semibold tw-text-ps-on-primary" : "tw-bg-transparent tw-text-ps-text hover:tw-bg-ps-surface-hover")}>
+    const item = (project: PlanningProject) => <li key={project.ourId} className={"tw-flex tw-items-stretch tw-rounded-ps-field "
+        + (project === current ? "tw-bg-ps-primary tw-font-ps-semibold tw-text-ps-on-primary" : "tw-text-ps-text hover:tw-bg-ps-surface-hover")}>
+        <label className="tw-flex tw-shrink-0 tw-cursor-pointer tw-items-start tw-pl-ps-8 tw-pr-ps-4 tw-pt-ps-8" title="Omówiony na planowaniu"><input type="checkbox" className={"form-check-input !tw-mt-0" + (project === current ? " !tw-border-ps-on-primary" : "")} aria-label={`Omówiony: ${project.ourId} · ${nameOf(project)}`}
+            disabled={busy} checked={projectState(project) === "done"} onChange={event => void toggle(project, event.target.checked)}
+            ref={input => { if (input) input.indeterminate = projectState(project) !== "done" && project.contracts.some(contract => contract.state === "discussed"); }} /></label>
+        <button type="button" aria-current={project === current ? "step" : undefined} onClick={() => pick(project.ourId)} title={`${project.ourId} · ${nameOf(project)}`}
+        className="tw-flex tw-min-w-0 tw-flex-1 tw-items-baseline tw-gap-ps-8 tw-rounded-ps-field tw-border-0 tw-bg-transparent tw-py-ps-4 tw-pl-ps-4 tw-pr-ps-8 tw-text-left tw-text-inherit">
         <span className="tw-min-w-0 tw-flex-1 tw-truncate"><span className="tw-block tw-truncate tw-font-ps-medium">{project.ourId}</span><span className="tw-block tw-truncate tw-text-ps-sm tw-opacity-80">{nameOf(project)}</span>
             {filter.byCoordinator && <span className="tw-block tw-truncate tw-text-ps-sm tw-opacity-80">{names.get(coordinatorOf(project)!) ?? "bez koordynatora"}</span>}
             {projectState(project) === "later" && <span className="tw-block tw-truncate tw-text-ps-sm">{project.contracts.find(contract => contract.state === "later")!.note}</span>}</span>
@@ -123,6 +133,7 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
                     <button type="button" className={link + " tw-text-ps-sm"} onClick={() => setFilter(NO_FILTER)}>Wyczyść filtry</button></div>}
             </div>
             <nav aria-label="Projekty na planowaniu" className={box + " tw-order-last tw-p-ps-12"}>
+                {saveError && <p role="alert" className="feed-due tw-px-ps-8">{saveError.retry ? "Nie udało się zapisać. Spróbuj ponownie." : saveError.message}</p>}
                 {!projects.length && filtered && <p className={"tw-px-ps-8 " + muted}>Nie ma umów pasujących do wyboru osób.</p>}
                 <button type="button" className={link + " tw-flex tw-w-full tw-items-center tw-gap-ps-8 tw-px-ps-8"} aria-expanded={showDone} disabled={!done.length} onClick={() => setShowDone(!showDone)}>
                     <b className="tw-font-ps-semibold tw-text-ps-text">Omówione</b> <Tag tone="success">{done.length}</Tag><span className="push" />{done.length > 0 && (showDone ? "Ukryj" : "Pokaż")}</button>

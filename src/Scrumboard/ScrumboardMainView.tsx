@@ -3,7 +3,6 @@ import React, { useState, useEffect } from "react";
 import { Alert, Button, Card, Modal, Tab, Tabs } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import MainSetup from "../React/MainSetupReact";
-import CurrentSprintTab from "./CurrentSprint/CurrentSprintTab";
 import MyTasksTab from "./MyTasks/MyTasksTab";
 import PlanningTab from "./Planning/PlanningTab";
 import ScrumboardApi from "./ScrumboardApi";
@@ -16,11 +15,13 @@ interface ConfirmState {
     action: () => void;
 }
 
-const TAB_KEYS = ["currentSprint", "timesSummary", "myTasks", "planning"];
-const DEFAULT_TAB = "currentSprint";
+const TAB_KEYS = ["timesSummary", "myTasks", "planning"];
+const DEFAULT_TAB = "timesSummary";
 
 /**
- * Główny widok Scrumboarda (następca arkuszy Google).
+ * Godziny zespołu, dawny Scrumboard (następca arkuszy Google).
+ * Omawianie umów przeszło do Sprawy projektów → Planowanie; dawna zakładka „Aktualny Sprint”
+ * (CurrentSprintTab) jest na razie ukryta razem z „Resetuj omówienie”, bo zerowała to samo planowanie.
  * Urlopy mieszkały tu jako piąta zakładka - wyprowadzone do Biuro → Urlopy,
  * bo to sprawa kadrowa, nie scrumowa. Trasy backendu zostały pod /scrumboard/*.
  */
@@ -36,16 +37,9 @@ export default function ScrumboardMainView() {
     const canManage = MainSetup.isRoleAllowed(["ADMIN", "ENVI_MANAGER"]);
 
     useEffect(() => {
-        document.title = "Scrumboard";
+        document.title = "Godziny zespołu";
     }, []);
 
-    function askResetDiscussed() {
-        setConfirm({
-            title: "Resetuj status omówienia",
-            body: "Na pewno wyzerować „Omówiony na planowaniu” dla WSZYSTKICH umów?",
-            action: () => runAction(() => ScrumboardApi.resetDiscussed()),
-        });
-    }
     function askResetHours() {
         setConfirm({
             title: "Resetuj czasy rzeczywiste",
@@ -74,7 +68,7 @@ export default function ScrumboardMainView() {
     return (
         <Card className="scrumboard-view">
             <Card.Body>
-                <ScreenTitle title="Scrumboard" className="mb-2" />
+                <ScreenTitle title="Godziny zespołu" className="mb-2" />
                 {error && (
                     <Alert variant="danger" dismissible onClose={() => setError(null)}>
                         {error}
@@ -92,9 +86,6 @@ export default function ScrumboardMainView() {
                 <div className="scrum-tabbar-wrap">
                     {canManage && (
                         <div className="scrum-tab-actions d-flex gap-2">
-                            <Button variant="outline-secondary" size="sm" onClick={askResetDiscussed}>
-                                Resetuj omówienie
-                            </Button>
                             <Button variant="outline-secondary" size="sm" onClick={askResetHours}>
                                 Resetuj czasy
                             </Button>
@@ -110,16 +101,13 @@ export default function ScrumboardMainView() {
                         className="mb-3"
                         mountOnEnter
                     >
-                        <Tab eventKey="currentSprint" title="Aktualny Sprint">
-                            <CurrentSprintTab />
-                        </Tab>
                         <Tab eventKey="timesSummary" title="Podsumowanie godzin">
                             <TimesSummaryTab active={activeKey === "timesSummary"} />
                         </Tab>
                         <Tab eventKey="myTasks" title="Moje zadania">
                             <MyTasksTab />
                         </Tab>
-                        <Tab eventKey="planning" title="Planowanie">
+                        <Tab eventKey="planning" title="Planowanie godzin">
                             <PlanningTab />
                         </Tab>
                     </Tabs>

@@ -197,6 +197,30 @@ it("planowanie: nieudany zapis zostawia projekt na miejscu", async () => {
     expect(await screen.findByText("Nie udało się zapisać. Spróbuj ponownie.")).toBeVisible();
     expect(address).toContain("projekt=PR.1");
 });
+it("planowanie: odhaczenie projektu na liście nie przełącza otwartego, daje się cofnąć i widać częściowe omówienie", async () => {
+    await open("/?widok=planowanie&projekt=PR.2");
+    const box = (name: RegExp) => screen.getByRole("checkbox", { name });
+    await screen.findByRole("heading", { level: 2, name: "Drugi" });
+    planning.projects[1].contracts[0].state = "discussed";
+    await click(box(/^Omówiony: PR\.2/));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Omówione 2 z 3"));
+    expect(address).toContain("projekt=PR.2");
+    expect(box(/PR\.1/)).toBePartiallyChecked();
+    await click(box(/PR\.1/));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Omówione 3 z 3"));
+    await click(button(/^Omówione 3/));
+    expect(box(/PR\.1/)).toBeChecked();
+    await click(box(/PR\.1/));
+    await waitFor(() => expect(planning.projects[1].contracts.map((item: any) => item.state)).toEqual([null, null]));
+    expect(planning.projects[2].contracts[0].state).toBe("discussed");
+});
+it("planowanie: nieudane odhaczenie na liście pokazuje błąd i nie zaznacza projektu", async () => {
+    answer = (path, method) => path.endsWith("/v2/planning") && method === "PUT" ? Response.json({}, { status: 500 }) : undefined;
+    await open("/?widok=planowanie&projekt=PR.1");
+    await click(await screen.findByRole("checkbox", { name: /PR\.2/ }));
+    expect(await screen.findByText("Nie udało się zapisać. Spróbuj ponownie.")).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: /PR\.2/ })).not.toBeChecked();
+});
 it("planowanie: umowa jest zwinięta, a po rozwinięciu pokazuje te same karty co tablica, z terminami i pismami pod spodem", async () => {
     await open("/?widok=planowanie&projekt=PR.1");
     const contract = await screen.findByRole("button", { name: /Umowa inżyniera/, expanded: false });
