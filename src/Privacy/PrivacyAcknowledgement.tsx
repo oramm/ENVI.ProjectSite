@@ -4,24 +4,35 @@ import { PrivacyNotice, PrivacyStatus } from "./privacyApi";
 import PrivacyNoticeSections from "./PrivacyNoticeSections";
 import { SpinnerBootstrap } from "../View/Resultsets/CommonComponents";
 
-export default function PrivacyAcknowledgement({ load, acknowledge, onContinue, onLogout, logoutLabel = "Wyloguj się" }: {
+const LOGIN_LOST = "System nie rozpoznaje Twojego logowania. Zaloguj się ponownie.";
+
+export default function PrivacyAcknowledgement({ load, acknowledge, onContinue, onLogout, onLoginAgain, logoutLabel = "Wyloguj się" }: {
     load: () => Promise<PrivacyStatus>;
     acknowledge: (notice: PrivacyNotice) => Promise<PrivacyStatus>;
     onContinue?: () => void;
     onLogout?: () => Promise<void>;
+    onLoginAgain?: () => Promise<void>;
     logoutLabel?: string;
 }) {
     const [status, setStatus] = useState<PrivacyStatus | null>(null);
     const [checked, setChecked] = useState(false);
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState("");
+    const [loginLost, setLoginLost] = useState(false);
+    function isLoginLost(err: unknown) {
+        const lost = !!onLoginAgain && (err as { status?: number } | null)?.status === 401;
+        setLoginLost(lost);
+        return lost;
+    }
     async function refresh() {
-        setBusy(true); setError(""); setChecked(false); setStatus(null);
+        setBusy(true); setError(""); setLoginLost(false); setChecked(false); setStatus(null);
         try {
             const next = await load();
             setStatus(next);
             if (next.acknowledged) onContinue?.();
-        } catch { setError("Nie udało się pobrać informacji. Sprawdź połączenie i spróbuj ponownie."); }
+        } catch (err) {
+            setError(isLoginLost(err) ? LOGIN_LOST : "Nie udało się pobrać informacji. Sprawdź połączenie i spróbuj ponownie.");
+        }
         finally { setBusy(false); }
     }
     useEffect(() => { void refresh(); }, [load]);
@@ -37,7 +48,7 @@ export default function PrivacyAcknowledgement({ load, acknowledge, onContinue, 
             if ((err as { status?: number }).status === 409) {
                 await refresh();
                 setError("Informacja została zmieniona. Zapoznaj się z aktualną treścią i potwierdź ponownie.");
-            } else setError("Nie udało się zapisać potwierdzenia. Spróbuj ponownie.");
+            } else setError(isLoginLost(err) ? LOGIN_LOST : "Nie udało się zapisać potwierdzenia. Spróbuj ponownie.");
         } finally { setBusy(false); }
     }
     if (busy && !status) return <Container role="status" aria-label="Trwa ładowanie" className="d-flex justify-content-center align-items-center min-vh-100"><SpinnerBootstrap /></Container>;
@@ -45,7 +56,10 @@ export default function PrivacyAcknowledgement({ load, acknowledge, onContinue, 
         <h1 className="h4 mb-3">{status?.notice.title || "Prywatność i dane osobowe"}</h1>
         {busy && <p role="status">Trwa ładowanie...</p>}
         {error && <Alert variant="danger">{error}</Alert>}
-        {!status && !busy && <Button onClick={refresh}>Spróbuj ponownie</Button>}
+        {!status && !busy && !loginLost && <Button onClick={refresh}>Spróbuj ponownie</Button>}
+        {loginLost && <Button className="mb-3" disabled={busy} onClick={async () => {
+            try { await onLoginAgain?.(); } catch { setError("Nie udało się wrócić do logowania. Sprawdź połączenie i spróbuj ponownie."); }
+        }}>Zaloguj się ponownie</Button>}
         {status && <>
             {onContinue && <p>Przed przejściem dalej zapoznaj się z poniższą informacją. Potwierdzenie zapamiętamy, aby nie pytać przy kolejnej wizycie.</p>}
             <PrivacyNoticeSections sections={status.notice.sections} />

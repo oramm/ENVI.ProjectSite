@@ -176,6 +176,10 @@ function App() {
     );
 }
 
+async function backToLogin() {
+    await MainController.logout(); sessionStorage.clear(); window.location.reload();
+}
+
 function SystemPrivacyGate() {
     const [allowed, setAllowed] = useState(false);
     const [generation, setGeneration] = useState(0);
@@ -184,9 +188,7 @@ function SystemPrivacyGate() {
         setGeneration(value => value + 1);
     }), []);
     if (!allowed) return <PrivacyAcknowledgement key={generation} load={systemPrivacy} acknowledge={systemPrivacy}
-        onContinue={() => setAllowed(true)} onLogout={async () => {
-            await MainController.logout(); sessionStorage.clear(); window.location.reload();
-        }} />;
+        onContinue={() => setAllowed(true)} onLogout={backToLogin} onLoginAgain={backToLogin} />;
     return <InitializedApp />;
 }
 function InitializedApp() {
@@ -221,7 +223,7 @@ function AppRoutes() {
             <div className="mt-3 mb-3 app-pomoc-margin">
                 <Routes>
                     <Route path="/" element={<Dashboard />} />
-                    <Route path="/privacy" element={<PrivacyAcknowledgement load={systemPrivacy} acknowledge={systemPrivacy} />} />
+                    <Route path="/privacy" element={<PrivacyAcknowledgement load={systemPrivacy} acknowledge={systemPrivacy} onLoginAgain={backToLogin} />} />
                     {/* „Dodawanie użytkowników" zniknęło w PER-3 - konta i uprawnienia mieszkają
                         w jednym oknie. Stary adres przekierowuje, bo ludzie mają go w zakładkach;
                         o dostępie rozstrzyga bramka roli przy oknie docelowym, nie ta linia. */}

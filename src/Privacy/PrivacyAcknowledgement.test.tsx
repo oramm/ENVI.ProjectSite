@@ -46,6 +46,25 @@ describe("privacy acknowledgement", () => {
         await screen.findByRole("checkbox");
         expect(proceed).not.toHaveBeenCalled();
     });
+    it("offers a new sign-in instead of blaming the connection when the server does not know the user", async () => {
+        const again = vi.fn().mockResolvedValue(undefined);
+        render(<PrivacyAcknowledgement load={vi.fn().mockRejectedValue({status: 401})} acknowledge={vi.fn()} onLoginAgain={again} />);
+        fireEvent.click(await screen.findByRole("button", {name: "Zaloguj się ponownie"}));
+        expect(again).toHaveBeenCalledOnce();
+        expect(screen.queryByText(/Sprawdź połączenie/)).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", {name: "Spróbuj ponownie"})).not.toBeInTheDocument();
+    });
+    it("offers a new sign-in when the login is lost while saving", async () => {
+        render(<PrivacyAcknowledgement load={vi.fn().mockResolvedValue(status)} acknowledge={vi.fn().mockRejectedValue({status: 401})} onContinue={vi.fn()} onLoginAgain={vi.fn()} />);
+        fireEvent.click(await screen.findByRole("checkbox"));
+        fireEvent.click(screen.getByRole("button", {name: "Przejdź dalej"}));
+        expect(await screen.findByRole("button", {name: "Zaloguj się ponownie"})).toBeInTheDocument();
+    });
+    it("keeps the public form text when no sign-in return is given", async () => {
+        render(<PrivacyAcknowledgement load={vi.fn().mockRejectedValue({status: 401})} acknowledge={vi.fn()} />);
+        expect(await screen.findByRole("button", {name: "Spróbuj ponownie"})).toBeInTheDocument();
+        expect(screen.queryByRole("button", {name: "Zaloguj się ponownie"})).not.toBeInTheDocument();
+    });
     it("reloads stale content and clears the checkbox", async () => {
         const load = vi.fn().mockResolvedValueOnce(status).mockResolvedValue({...status, notice: {...status.notice, version: "2", sections: [{heading: "Kontakt", text: "Aktualny kontakt ENVI"}]}});
         const proceed = vi.fn();
