@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { psButtonClass, psTone } from "../View/psAppearance";
 import { claudeLink } from "./boardText";
@@ -7,6 +7,47 @@ import type { BoardContract } from "./topicsApi";
 /** Czy otwarty formularz ma niezapisany tekst; ekran pyta, zanim go porzuci. */
 export const DirtyContext = createContext<React.MutableRefObject<boolean>>({ current: false });
 export const UNSAVED = "Masz niezapisany tekst. Porzucić go?";
+
+// Przeglądarka woła nasłuchy w kolejności dodania, więc ten powstaje przy ładowaniu aplikacji, przed routerem.
+let onBack: ((event: PopStateEvent) => void) | undefined;
+window.addEventListener("popstate", event => onBack?.(event));
+
+/** Pyta o niezapisany tekst przy wyjściu z całego ekranu: menu, „Wstecz” i zamknięcie karty. HashRouter nie ma własnej blokady. */
+export function useLeaveGuard(dirty: React.MutableRefObject<boolean>) {
+    const index = useRef<number>();
+    useEffect(() => { index.current = window.history.state?.idx; });
+    useEffect(() => {
+        const screen = (hash: string) => hash.split("?")[0];
+        const mine = screen(window.location.hash);
+        const stay = () => {
+            if (!dirty.current || !window.confirm(UNSAVED)) return dirty.current;
+            dirty.current = false;
+            return false;
+        };
+        const onClick = (event: MouseEvent) => {
+            const target = (event.target as Element).closest?.("a")?.getAttribute("href");
+            if (!target?.startsWith("#/") || screen(target) === mine || event.ctrlKey || event.metaKey || !stay()) return;
+            event.preventDefault();
+            event.stopPropagation();
+        };
+        onBack = event => {
+            const now = window.history.state?.idx;
+            if (screen(window.location.hash) === mine || !stay()) return;
+            // Router nie widzi tej zmiany, a przeglądarka wraca na swój wpis historii.
+            event.stopImmediatePropagation();
+            // Wejście zwykłym odnośnikiem nie ma numeru wpisu; wychodzi się wtedy prawie zawsze przez „Wstecz”.
+            window.history.go(index.current === undefined || now === undefined ? 1 : index.current - now);
+        };
+        const onUnload = (event: BeforeUnloadEvent) => { if (dirty.current) event.preventDefault(); };
+        document.addEventListener("click", onClick, true);
+        window.addEventListener("beforeunload", onUnload);
+        return () => {
+            document.removeEventListener("click", onClick, true);
+            onBack = undefined;
+            window.removeEventListener("beforeunload", onUnload);
+        };
+    }, []);
+}
 
 export const link = "tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-font-ps-medium tw-text-ps-link tw-no-underline hover:tw-underline";
 export const muted = "tw-text-ps-sm tw-text-ps-text-secondary";

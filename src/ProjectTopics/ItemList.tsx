@@ -107,12 +107,12 @@ function RowTopics({ row, here, items }: { row: FeedRow; here?: number; items: I
     const mine = row.topics?.find(topic => topic.id === here);
     const others = row.topics?.filter(topic => topic.id !== here) ?? [];
     // Pismo przypisane wprost gdzie indziej prowadzi tamta sprawa, a tu jest tylko widoczne.
-    const led = !!mine && mine.by !== "DIRECT" && others.some(topic => topic.by === "DIRECT");
+    const led = !!mine && mine.by !== "DIRECT" && others.some(topic => topic.by === "DIRECT" && !topic.closed);
     const release = (topic: RowTopic) => topic.by === "DIRECT" && row.kind !== "dispatch" && <button type="button" className={link + " tw-text-ps-sm"} aria-label={`Odepnij od sprawy ${topic.title}`} onClick={() => items.assign(row, topic.id, false)}>Odepnij</button>;
     return <div className={"tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-ps-10 tw-gap-y-ps-2 " + muted}>
         {mine && REASONS[mine.by] && <span>{REASONS[mine.by]}</span>}
         {mine && release(mine)}
-        {others.map(topic => <span key={topic.id}>{!here ? "Sprawa na tablicy" : led && topic.by === "DIRECT" ? "Prowadzone w innej sprawie" : "Także w sprawie"}:{" "}
+        {others.map(topic => <span key={topic.id}>{!here ? "Sprawa na tablicy" : led && topic.by === "DIRECT" && !topic.closed ? "Prowadzone w innej sprawie" : "Także w sprawie"}:{" "}
             <button type="button" className={link + " tw-text-ps-sm"} onClick={() => items.openTopic(topic.id)}>{topic.title}</button>{topic.closed && " (zamknięta)"} {!here && release(topic)}</span>)}
         {row.topics && !row.topics.length && <span className="feed-nocase">Bez sprawy na tablicy</span>}
         {!mine && <AssignMenu row={row} items={items} />}

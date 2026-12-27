@@ -32,7 +32,7 @@ export type BoardLetter = {
     id: number; contractId: number; number: string | null; description: string; registrationDate: string | null; responseDueDate: string | null;
     documentUrl: string | null; folderUrl: string | null; topicIds: number[];
 };
-export type BoardTask = { id: number; contractId: number; name: string; deadline: string | null; ownerName: string | null };
+export type BoardTask = { id: number; contractId: number; name: string; deadline: string | null; ownerId: number | null; ownerName: string | null };
 export type BoardRelation = { fromTopicId: number; toTopicId: number; kind: RelationKind; fromTitle: string; toTitle: string };
 export type Notice = { kind: string; contractId: number; topicId: number | null; letterId: number | null; stepId: number | null; documentUrl: string | null; message: string };
 export type Board = {

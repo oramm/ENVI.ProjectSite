@@ -5,7 +5,7 @@ import "react-bootstrap-typeahead/css/Typeahead.css";
 import { useScrumboardEvents } from "../Scrumboard/useScrumboardEvents";
 import { contractName, counted, longDay, shortDay } from "./boardText";
 import type { Scope } from "./boardView";
-import { ByDate, ByPerson } from "./StepLists";
+import { ByDate, ByPerson, Take } from "./StepLists";
 import { Board, Planning, PlanningProject, ReviewState, topicsApi, useSave } from "./topicsApi";
 import { Open, TopicsBoard } from "./TopicsBoard";
 import { box, button, link, muted, Tag, View, ViewSwitch } from "./ui";
@@ -39,8 +39,8 @@ const coordinatorOf = (project: PlanningProject) => project.contracts.find(contr
 const ALL: Scope = { filter: "all", lead: undefined };
 const nameOf = (project: PlanningProject) => project.alias?.trim() || project.name?.trim() || project.ourId;
 
-export function PlanningView({ projectId, board, onRetry, selected, allClosed, onAllClosed, open, onProject, onLeave }: {
-    projectId: string; board?: Board; selected?: number; allClosed: boolean; onAllClosed: () => void; open: Open;
+export function PlanningView({ projectId, board, onRetry, selected, allClosed, onAllClosed, open, take, onProject, onLeave }: {
+    projectId: string; board?: Board; selected?: number; allClosed: boolean; onAllClosed: () => void; open: Open; take: Take;
     /** Podane, gdy odczyt spraw projektu się nie udał. */
     onRetry?: () => void;
     onProject: (ourId: string, replace?: boolean) => void; onLeave: () => void;
@@ -143,7 +143,7 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
             </nav>
             </div>
             {current ? <Project key={current.ourId} project={current} whole={all.find(project => project.ourId === current.ourId)!} names={names} view={view} onView={setView} jump={jump}
-                filtered={filtered} next={nextProject(projects, current.ourId)} board={board} onRetry={onRetry} selected={selected} allClosed={allClosed} onAllClosed={onAllClosed} open={open} onNext={pick} onSaved={reload} />
+                filtered={filtered} next={nextProject(projects, current.ourId)} board={board} onRetry={onRetry} selected={selected} allClosed={allClosed} onAllClosed={onAllClosed} open={open} take={take} onNext={pick} onSaved={reload} />
                 : <p className={box + " tw-p-ps-24"}>{all.length ? "Wszystkie projekty są omówione." : "Brak umów w trakcie."}</p>}
         </div>
     </div>;
@@ -152,10 +152,10 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
 const People = ({ label, options, selected, onChange }: { label: string; options: Person[]; selected: Person[]; onChange: (people: Person[]) => void }) =>
     <Typeahead id={label} multiple size="sm" labelKey="name" placeholder={label + "…"} emptyLabel="Nie ma takiej osoby" inputProps={{ "aria-label": label }} options={options} selected={selected} onChange={people => onChange(people as Person[])} />;
 
-function Project({ project, whole, names, view, onView, jump, filtered, next, board: fullBoard, onRetry, selected, allClosed, onAllClosed, open: openers, onNext, onSaved }: {
+function Project({ project, whole, names, view, onView, jump, filtered, next, board: fullBoard, onRetry, selected, allClosed, onAllClosed, open: openers, take, onNext, onSaved }: {
     /** `whole` = projekt ze wszystkimi umowami, także spoza wyboru osób. */
     project: PlanningProject; whole: PlanningProject; names: Map<number, string>; view: View; onView: (view: View) => void; jump?: { contractId: number }; filtered: boolean; next?: PlanningProject; board?: Board; onRetry?: () => void; selected?: number;
-    allClosed: boolean; onAllClosed: () => void; open: Open; onNext: (ourId: string) => void; onSaved: () => void;
+    allClosed: boolean; onAllClosed: () => void; open: Open; take: Take; onNext: (ourId: string) => void; onSaved: () => void;
 }) {
     const { busy, error, save } = useSave(onSaved);
     const [reason, setReason] = useState<string>();
@@ -194,7 +194,7 @@ function Project({ project, whole, names, view, onView, jump, filtered, next, bo
         </div>
         {board && <div className="tw-mx-[-24px]">{!view ? <TopicsBoard key={contracts.map(contract => contract.id).join()} board={board} scope={ALL} selected={selected} open={openers} allClosed={allClosed} onAllClosed={onAllClosed}
             planning={{ contractIds: contracts.map(contract => contract.id), jump, coordinator: id => coordinator(contracts.find(item => item.id === id)), actions: id => { const contract = contracts.find(item => item.id === id); return contract && actions(contract); } }} />
-            : React.createElement(view === "daty" ? ByDate : ByPerson, { board, scope: ALL, selected, onOpen: openers.item })}</div>}
+            : view === "daty" ? <ByDate board={board} scope={ALL} selected={selected} onOpen={openers.item} /> : <ByPerson board={board} scope={ALL} selected={selected} onOpen={openers.item} {...take} />}</div>}
         {(view || !board) && <ul aria-label="Umowy projektu" className={box + " tw-list-none tw-px-[24px] tw-py-ps-8 " + (board ? "" : "!tw-mt-ps-16")}>{contracts.map(contract =>
             <li key={contract.id} className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10 tw-py-ps-8"><b className="tw-min-w-0 tw-flex-1 tw-font-ps-semibold">{contractName(contract)}</b><span className={muted}>{coordinator(contract)}</span>{actions(contract)}</li>)}</ul>}
         {error && <p role="alert" className="panel-warn !tw-mt-ps-12">{error.retry ? "Nie udało się zapisać. Spróbuj ponownie." : error.message}</p>}

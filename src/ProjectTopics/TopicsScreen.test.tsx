@@ -304,3 +304,38 @@ it("planowanie: trzy widoki projektu, wybór zostaje przy następnym projekcie",
     await screen.findByRole("heading", { level: 2, name: "Drugi" });
     expect(button("Według daty")).toHaveAttribute("aria-pressed", "true");
 });
+it("według osób: cała firma jednym wyborem, a wzięcie sprawy zapisuje tylko prowadzącego", async () => {
+    favorites = [];
+    await open("/?widok=osoby");
+    await click(await screen.findByRole("button", { name: "Pokaż wszystkie projekty" }));
+    expect(boards().pop()![0]).toContain("projects=all");
+    const card = await screen.findByRole("region", { name: "Anna Próbna" });
+    expect(card).toHaveTextContent("prowadzi 1 sprawę · ma ruch w 1 sprawie");
+    await click(button("Biorę tę sprawę: Bez kroku"));
+    expect(writes()).toEqual([{ leadPersonId: 7, version: 2, requestId: expect.any(String) }]);
+    expect(screen.getByText("Prowadzisz sprawę „Bez kroku”.")).toBeVisible();
+});
+it("gdy ktoś wziął sprawę wcześniej, zostaje jej prowadzącym, a osoba widzi, kto to", async () => {
+    let lead: object = { leadPersonId: 8, leadName: "Adam Ewa" };
+    answer = (path, method) => method === "PUT" && writes().length === 1 ? Response.json({ errorMessage: "Konflikt", current: {} }, { status: 409 })
+        : /topics\/2$/.test(path) && method === "GET" ? Response.json({ topic: { ...record, id: 2, title: "Bez kroku", version: 5, ...lead } }) : undefined;
+    await open("/?widok=osoby");
+    await click(await screen.findByRole("button", { name: "Biorę tę sprawę: Bez kroku" }));
+    expect(await screen.findByText("Sprawę „Bez kroku” prowadzi już Adam Ewa.")).toBeVisible();
+    expect(writes()).toHaveLength(1);
+    // Zmienił się tylko opis: sprawa nadal jest wolna, więc zapis idzie na nowej wersji.
+    fetch.mockClear();
+    lead = { leadPersonId: null, leadName: null };
+    await click(button("Biorę tę sprawę: Bez kroku"));
+    expect(writes().map(body => body.version)).toEqual([2, 5]);
+});
+it("inny formularz w tej samej sprawie nie kasuje niezapisanego tekstu bez pytania", async () => {
+    const field = await editStep();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await click(button("Zamknij sprawę"));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(field).toBeVisible();
+    confirm.mockReturnValue(true);
+    await click(button("Zamknij sprawę"));
+    expect(field).not.toBeInTheDocument();
+});

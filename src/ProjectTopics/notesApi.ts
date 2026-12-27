@@ -26,7 +26,7 @@ export const notesApi = {
         send<NotePage>("?" + new URLSearchParams({ ...Object.fromEntries(Object.entries(target(project, place)).map(([key, value]) => [key, String(value)])), limit: String(limit) }), { ...json("GET"), signal }),
     create: (project: string, { place, text, photos }: Draft, requestId: string) =>
         send<Note>("", json("POST", { ...target(project, place), body: text, ...(photos.length && { photos: photos.map(photo => photo.split(",")[1]) }), requestId })),
-    update: (note: Note, project: string, place: PlaceKey, body: string) => send<Note>("/" + note.id, json("PUT", { ...target(project, place), body, version: note.version })),
+    update: (id: number, project: string, { place, text, version }: Draft) => send<Note>("/" + id, json("PUT", { ...target(project, place), body: text.trim(), version })),
     remove: (id: number) => send<{ id: number }>("/" + id, json("DELETE")),
     transcribe: (audio: Blob) => send<{ text: string }>("/transcription", { method: "POST", credentials: "include", headers: { "Content-Type": audio.type }, body: audio }),
 };
@@ -51,15 +51,22 @@ export function useNotes(project: string, place: PlaceKey, limit: number) {
     useEffect(() => { if (loaded.current !== limit) { loaded.current = limit; reload.current(); } }, [limit]);
     const { data } = read;
     useEffect(() => {
-        if (!data?.notes.some(isTidying)) return;
-        const timer = setTimeout(() => reload.current(), 3000);
+        if (!data?.notes.some(note => note.tidyState === "PENDING")) return;
+        // Po awarii modelu serwer ponawia sam, przez godzinę; wtedy wystarczy zaglądać rzadko.
+        const timer = setTimeout(() => reload.current(), data.notes.some(isTidying) ? 3000 : FRESH);
         return () => clearTimeout(timer);
     }, [data]);
     return read;
 }
 
 /* --- Szkic: żyje poza komponentem, więc przeżywa zamknięcie panelu; tekst także zamknięcie strony. --- */
-export type Draft = { place: PlaceKey; text: string; photos: string[] };
+export type Draft = {
+    place: PlaceKey; text: string; photos: string[];
+    /** Poprawiana wersja istniejącej notatki; brak = nowa notatka. */
+    version?: number;
+    /** Zapis trwa, także gdy panel zamknięto i otwarto ponownie. */
+    saving?: boolean;
+};
 const drafts = new Map<string, Draft>();
 const listeners = new Set<() => void>();
 const storageKey = (key: string) => `ps-note|${MainSetup.currentUser?.enviId}|${key}`;
@@ -69,7 +76,7 @@ function readDraft(key: string, place: PlaceKey): Draft {
     if (!draft) {
         let stored: Partial<Draft> = {};
         try { stored = JSON.parse(localStorage.getItem(storageKey(key)) ?? "{}"); } catch { /* Bez pamięci przeglądarki szkic żyje do końca wizyty. */ }
-        draft = { place: stored.place || place, text: stored.text || "", photos: [] };
+        draft = { place: stored.place || place, text: stored.text || "", photos: [], version: stored.version };
         drafts.set(storageKey(key), draft);
     }
     return draft;
@@ -78,7 +85,7 @@ function writeDraft(key: string, next: Draft) {
     drafts.set(storageKey(key), next);
     try {
         // shortcut: zdjęcia nie mieszczą się w pamięci przeglądarki; przenieść do IndexedDB, gdy ktoś straci je przez odświeżenie strony.
-        if (next.text) localStorage.setItem(storageKey(key), JSON.stringify({ place: next.place, text: next.text }));
+        if (next.text) localStorage.setItem(storageKey(key), JSON.stringify({ place: next.place, text: next.text, version: next.version }));
         else localStorage.removeItem(storageKey(key));
     } catch { /* jw. */ }
     listeners.forEach(listener => listener());
@@ -90,6 +97,8 @@ export function useDraft(key: string, place: PlaceKey) {
         change: (next: Partial<Draft>) => writeDraft(key, { ...readDraft(key, place), ...next }),
         append: (text: string) => { const now = readDraft(key, place); writeDraft(key, { ...now, text: [now.text.trimEnd(), text].filter(Boolean).join("\n") }); },
         clear: () => writeDraft(key, { place, text: "", photos: [] }),
+        /** Zapisany tekst znika; to, co w trakcie zapisu dopisało dyktowanie, zostaje. */
+        saved: (sent: string) => { const { text } = readDraft(key, place); writeDraft(key, { place, text: text.startsWith(sent.trimEnd()) ? text.slice(sent.trimEnd().length).trim() : text, photos: [] }); },
     };
 }
 
@@ -116,10 +125,15 @@ export function useRecorder(onText: (text: string) => void) {
     const [status, setStatus] = useState<Recording>({ state: "idle", seconds: 0 });
     const recorder = useRef<MediaRecorder>();
     const audio = useRef<Blob>();
+    const alive = useRef(false);
+    const asking = useRef(false);
     const deliver = useRef(onText);
     deliver.current = onText;
     // Zamknięcie panelu kończy nagranie, a tekst i tak trafia do szkicu.
-    useEffect(() => () => { if (recorder.current?.state === "recording") recorder.current.stop(); }, []);
+    useEffect(() => {
+        alive.current = true;
+        return () => { alive.current = false; if (recorder.current?.state === "recording") recorder.current.stop(); };
+    }, []);
 
     async function upload() {
         setStatus(now => ({ state: "sending", seconds: now.seconds }));
@@ -133,12 +147,18 @@ export function useRecorder(onText: (text: string) => void) {
         }
     }
     async function start() {
+        if (asking.current) return;
+        asking.current = true;
         let stream: MediaStream;
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         } catch {
             return setStatus({ state: "idle", seconds: 0, message: "Przeglądarka nie dała dostępu do mikrofonu. Zezwól na mikrofon w ustawieniach strony." });
+        } finally {
+            asking.current = false;
         }
+        // Zgoda przyszła po zamknięciu panelu: nikt nie widzi, że mikrofon działa.
+        if (!alive.current) return stream.getTracks().forEach(track => track.stop());
         const current = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 });
         const parts: Blob[] = [];
         const began = Date.now();

@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { RecordPicker } from "../Correspondence/RecordPicker";
+import MainSetup from "../React/MainSetupReact";
 import { contractName, DUE_KINDS, RELATIONS, relationName, shortDay } from "./boardText";
 import { changes, rebase } from "./boardView";
 import { Board, BoardLetter, BoardTopic, CaseOption, DueKind, EntityOption, LetterOption, lookups, PersonOption, Relation, RelationKind, Step, StepInput, TopicDetails,
@@ -263,14 +264,34 @@ export function CloseForm({ topic, onCancel, onSaved, onStale }: Done & { topic:
 }
 
 /** Zapis jednym przyciskiem (cofnięcie kroku, ponowne otwarcie). Ponowienie wysyła dokładnie to samo. */
-export function ActionButton({ label, send, onSaved, onStale, className = button.plain }: {
-    label: string; send: (requestId: string) => Promise<unknown>; onSaved: () => void; onStale: () => void; className?: string;
+export function ActionButton<T>({ label, name, send, onSaved, onStale, className = button.plain }: {
+    label: string; name?: string; send: (requestId: string) => Promise<T>; onSaved: (result: T) => void; onStale: () => void; className?: string;
 }) {
     const { busy, error, save } = useSave(onStale);
     return <>
-        <button type="button" className={className} disabled={busy} onClick={async () => { if (await save(send)) onSaved(); }}>{busy ? "Zapisuję…" : error?.retry ? `Ponów: ${label}` : label}</button>
+        <button type="button" className={className} aria-label={!busy && !error ? name : undefined} disabled={busy} onClick={async () => { const result = await save(send); if (result) onSaved(result); }}>{busy ? "Zapisuję…" : error?.retry ? `Ponów: ${label}` : label}</button>
         {error && <span role="alert" className="feed-due tw-block">{error.current ? "Ktoś zmienił ten rekord. Wczytano aktualne dane, sprawdź je i spróbuj ponownie." : error.message}</span>}
     </>;
+}
+
+/** Ustawia tylko prowadzącego, bez przejmowania kroków. Gdy ktoś był szybszy, wygrywa pierwszy, a osoba widzi, kto. */
+export function TakeTopic({ topic, onDone, onStale }: { topic: Pick<TopicRecord, "id" | "title" | "version">; onDone: (message: string) => void; onStale: () => void }) {
+    const me = MainSetup.currentUser?.enviId;
+    async function take(requestId: string): Promise<{ other?: string }> {
+        const save = (version: number) => topicsApi.updateTopic(topic.id, { leadPersonId: me, version, requestId });
+        try { await save(topic.version); }
+        catch (e) {
+            if ((e as { status?: number }).status !== 409) throw e;
+            // Wersja rośnie po każdej zmianie sprawy; o pierwszeństwie rozstrzyga dopiero pole prowadzącego.
+            const { topic: now } = await topicsApi.details(topic.id);
+            if (now.closedAt) return { other: `Sprawa „${topic.title}” jest już zamknięta.` };
+            if (now.leadPersonId && now.leadPersonId !== me) return { other: `Sprawę „${topic.title}” prowadzi już ${now.leadName}.` };
+            if (!now.leadPersonId) await save(now.version);
+        }
+        return {};
+    }
+    return me ? <ActionButton label="Biorę tę sprawę" name={`Biorę tę sprawę: ${topic.title}`} className={button.outline + " tw-shrink-0 tw-whitespace-nowrap"} send={take} onStale={onStale}
+        onSaved={({ other }) => onDone(other ?? `Prowadzisz sprawę „${topic.title}”.`)} /> : null;
 }
 
 /** Pismo z kolejki trafia do istniejącej sprawy albo zakłada nową. */

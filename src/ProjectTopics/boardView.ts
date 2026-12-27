@@ -61,14 +61,35 @@ export function groupByDate(items: Item[], today: string, weekEnd: string): Date
     return groups.filter(group => group.items.length);
 }
 
-/** Najpierw zespół ENVI, potem strony zewnętrzne; w obu od największej liczby zaległości. */
-export function groupByPerson(items: Item[], today: string) {
-    const groups = new Map<string, { key: string; name: string; ours: boolean; late: number; items: Item[] }>();
+/** Obciążenie osoby w całym wczytanym zakresie, niezależnie od filtrów. */
+export const workload = (board: Board, me: number) => ({
+    led: board.topics.filter(topic => topic.leadPersonId === me).length,
+    moves: visibleTopics(board, { filter: "mine", lead: undefined, me }).length,
+    tasks: board.tasks.filter(task => task.ownerId === me).length,
+});
+/** Kto ma teraz ruch w sprawie. */
+export const movers = (board: Board, topicId: number) =>
+    [...new Set(allItems(board).filter(item => !item.later && (item.letter?.topicIds ?? [item.topicId]).includes(topicId)).map(item => item.who))];
+
+/**
+ * Najpierw zespół ENVI, potem strony zewnętrzne; w obu od największej liczby zaległości.
+ * `led`: sprawy pokazane także wtedy, gdy ich prowadzący nie ma w nich żadnego wiersza, np. bez kroku i daty.
+ */
+export function groupByPerson(items: Item[], today: string, led: BoardTopic[] = []) {
+    const groups = new Map<string, { key: string; name: string; ours: boolean; personId: number | null; late: number; items: Item[]; led: BoardTopic[] }>();
+    const group = (key: string, name: string, ours: boolean, personId: number | null) => {
+        if (!groups.has(key)) groups.set(key, { key, name, ours, personId, late: 0, items: [], led: [] });
+        return groups.get(key)!;
+    };
     for (const item of items) {
-        const group = groups.get(item.whoKey) ?? { key: item.whoKey, name: item.who, ours: item.ours, late: 0, items: [] };
-        group.items.push(item);
-        group.late += Number(isLate(item, today));
-        groups.set(item.whoKey, group);
+        const own = group(item.whoKey, item.who, item.ours, item.personId);
+        own.items.push(item);
+        own.late += Number(isLate(item, today));
+    }
+    for (const topic of led) {
+        if (!topic.leadPersonId) continue;
+        const own = group("p" + topic.leadPersonId, topic.leadName ?? "", true, topic.leadPersonId);
+        if (!own.items.some(item => (item.letter?.topicIds ?? [item.topicId]).includes(topic.id))) own.led.push(topic);
     }
     return [...groups.values()].sort((a, b) => Number(b.ours) - Number(a.ours) || Number(a.key === "envi") - Number(b.key === "envi") || b.late - a.late || a.name.localeCompare(b.name, "pl"));
 }

@@ -13,12 +13,12 @@ import { Filter, Item, Lead, Scope, visibleItems, visibleTopics } from "./boardV
 import { ContractItems, ItemPreview, SHOW, useItems } from "./ItemList";
 import { Notes } from "./Notes";
 import { PlanningView } from "./PlanningView";
-import { ByDate, ByPerson } from "./StepLists";
+import { ByDate, ByPerson, Take } from "./StepLists";
 import { AssignLetter, DoneForm, StepForm, TopicForm } from "./TopicForms";
 import { TopicPanel } from "./TopicPanel";
 import { Open, TopicsBoard } from "./TopicsBoard";
 import type { BoardLetter, Step } from "./topicsApi";
-import { AgentProvider, button, DirtyContext, UNSAVED, useStored, VIEWS, ViewSwitch } from "./ui";
+import { AgentProvider, button, DirtyContext, UNSAVED, useLeaveGuard, useStored, VIEWS, ViewSwitch } from "./ui";
 import { useBoard } from "./useBoard";
 import "../Correspondence/FeedScreen.css";
 
@@ -40,6 +40,7 @@ export function TopicsScreen() {
     const lead: Lead = leadParam === "nikt" ? null : Number(leadParam) || undefined;
     const selected = Number(params.get("sprawa")) || undefined;
     const me = MainSetup.currentUser?.enviId;
+    const whole = params.get("zakres") === "wszystkie";
     const scope: Scope = { filter, lead, me };
     const asked = useRef(false);
     function change(next: Record<string, string | undefined>, replace = false) {
@@ -58,7 +59,7 @@ export function TopicsScreen() {
     // Starsze zamknięte dotyczą projektu, dla którego ktoś je rozwinął.
     const [closedOf, setClosedOf] = useState("");
     const allClosed = !view && !!projectId && closedOf === projectId;
-    const { data: board, error, reload } = useBoard(view ? favoriteIds : projectId ? [projectId] : [], allClosed);
+    const { data: board, error, reload } = useBoard(view ? whole ? ["all"] : favoriteIds : projectId ? [projectId] : [], allClosed);
     const today = board?.today ?? warsawDay(new Date());
     const [agent, setAgent] = useStored("ps-topics-agent", "claude");
     const access = useSbAccess(true);
@@ -67,6 +68,7 @@ export function TopicsScreen() {
     const [editNow, setEditNow] = useState(false);
     const [notice, setNotice] = useState("");
     const dirty = useRef(false);
+    useLeaveGuard(dirty);
     const closeForm = useRef<() => void>();
     function leave() {
         if (dirty.current && !window.confirm(UNSAVED)) return false;
@@ -143,6 +145,7 @@ export function TopicsScreen() {
             else openSide({ kind: done ? "done" : "step", step: item.step! });
         },
     };
+    const take: Take = { onTopic: id => openTopic(id), onStale: reload, onTaken: message => { setNotice(message); reload(); } };
     const savedTopic = (id: number, message: string) => { reload(); dirty.current = false; openTopic(id); setNotice(message); };
 
     // --- Piętra panelu ---
@@ -227,13 +230,14 @@ export function TopicsScreen() {
     const favorite = favorites.items?.find(item => item.ourId === projectId);
     const project = projectId ? favorite ?? { id: 0, ourId: projectId, ...board?.projects.find(item => item.ourId === projectId) } : null;
 
+    const needsFavorites = view ? !whole : !projectId;
     const state = error?.status === 403 ? <div className="feed-empty" role="alert"><h2>Brak uprawnień</h2><p>Nie masz dostępu do spraw tego projektu. Może go nadać administrator.</p></div>
         : error && !board ? <div className="feed-empty" role="alert"><h2>Nie udało się wczytać spraw</h2><p>{error.status && error.status < 500 ? error.message : "Sprawdź połączenie i spróbuj ponownie."}</p>
             <div><button type="button" className={button.primary} onClick={reload}>Ponów</button></div></div>
-        : favorites.items && !favorites.items.length && (view || !projectId) ? <div className="feed-empty"><h2>Nie masz ulubionych projektów</h2>
+        : favorites.items && !favorites.items.length && needsFavorites ? <div className="feed-empty"><h2>Nie masz ulubionych projektów</h2>
             <p>{view ? "Ten widok zbiera kroki z ulubionych projektów. Otwórz projekt na tablicy i oznacz go gwiazdką." : "Wybierz projekt powyżej. Gwiazdka obok pola doda go do ulubionych i następnym razem otworzy się od razu."}</p>
-            {view && <div><button type="button" className={button.primary} onClick={() => show("")}>Przejdź do tablicy</button></div>}</div>
-        : !board && !(favorites.error && !favorites.items && (view || !projectId)) ? <p role="status" className="feed-empty">Wczytuję sprawy…</p> : null;
+            {view && <div><button type="button" className={button.primary} onClick={() => show("")}>Przejdź do tablicy</button> <button type="button" className={button.outline} onClick={() => go({ zakres: "wszystkie" })}>Pokaż wszystkie projekty</button></div>}</div>
+        : !board && !(favorites.error && !favorites.items && needsFavorites) ? <p role="status" className="feed-empty">Wczytuję sprawy…</p> : null;
 
     const sidePanel = side && board && (side.kind === "new" ? <PanelFrame title="Nowa sprawa" onClose={closePanel}>
         <TopicForm board={board} letter={side.letter} contracts={board.contracts.filter(contract => !side.letter || contract.projectOurId === projectOf.get(side.letter.contractId))}
@@ -250,7 +254,8 @@ export function TopicsScreen() {
         <main ref={split as React.RefObject<HTMLElement> as React.RefObject<HTMLDivElement>} className={"feed-split tw-font-ps tw-text-ps-text" + (panelKey ? " open" : "")}
             style={{ "--feed-top": top + "px", "--feed-panel": width + "%" } as React.CSSProperties}>
             <section ref={list} className="feed-pane tw-bg-ps-surface-subtle" aria-label="Sprawy projektów" onFocus={event => { if (event.target.dataset.topic || !panelKey) before.current = event.target; }}>
-                {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} open={open} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} onLeave={() => go({ widok: undefined })}
+                {planning && notice && <p role="status" className="feed-message">{notice}</p>}
+                {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} open={open} take={take} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} onLeave={() => go({ widok: undefined })}
                     onProject={(ourId, replace) => { if (replace) change({ projekt: ourId }, true); else go({ ...NO_PANEL, projekt: ourId }); }} /> : <>
                 <div className="feed-tools tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface !tw-px-[24px]">
                     <div className="feed-line">
@@ -260,7 +265,9 @@ export function TopicsScreen() {
                         <button type="button" className={button.outline} onClick={() => go({ ...NO_PANEL, widok: "planowanie", projekt: undefined, filtr: undefined, prowadzi: undefined })}>Planowanie</button>
                     </div>
                     <div className="feed-line">
-                        {view ? <b className="tw-font-ps-semibold">Wszystkie ulubione ({favoriteIds.length})</b>
+                        {view ? <div className="feed-segments" role="group" aria-label="Projekty">
+                            <button type="button" aria-pressed={!whole} onClick={() => go({ zakres: undefined })}>Moje projekty ({favoriteIds.length})</button>
+                            <button type="button" aria-pressed={whole} onClick={() => go({ zakres: "wszystkie" })}>Wszystkie projekty</button></div>
                             : <ProjectPicker required project={project} favorites={favorites} onPick={picked => { if (picked) go({ ...NO_PANEL, projekt: picked.ourId }); }} />}
                         <FavoriteProjects project={view ? null : project} favorites={favorites} onPick={picked => { if (picked) go({ ...NO_PANEL, widok: undefined, projekt: picked.ourId }); }} />
                     </div>
@@ -278,11 +285,11 @@ export function TopicsScreen() {
                 {notice && <p role="status" className="feed-message">{notice}</p>}
                 {error && board && error.status !== 403 && <p role="alert" className="feed-message feed-due">Nie udało się odświeżyć tablicy, widzisz poprzedni stan. <button type="button" className="feed-link" onClick={reload}>Ponów</button></p>}
                 {state ?? (board && (view === "daty" ? <ByDate board={board} scope={scope} selected={selected} onOpen={open.item} />
-                    : view === "osoby" ? <ByPerson board={board} scope={scope} selected={selected} onOpen={open.item} />
+                    : view === "osoby" ? <ByPerson board={board} scope={scope} selected={selected} onOpen={open.item} {...take} />
                     : <TopicsBoard key={projectId} board={board} scope={scope} selected={side ? undefined : selected} open={open} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} />))}
                 </>}
             </section>
-            {panelKey && <aside ref={aside} className={"feed-side" + (full ? " full" : "")} aria-labelledby="panel-title">
+            {panelKey && <aside ref={aside} className={"feed-side" + (full ? " full" : "")} {...(side ? { "aria-labelledby": "panel-title" } : { "aria-label": path[path.length - 1]?.label ?? "Panel" })}>
                 {!narrow && !full && <Resizer width={width} setWidth={setWidth} />}
                 {side ? sidePanel : <>
                     <nav className="panel-path" aria-label="Miejsce w projekcie">

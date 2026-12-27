@@ -1,12 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { formatStamp, letterNumber } from "../Correspondence/feedText";
 import { PanelFrame } from "../Correspondence/PanelFrame";
 import { contractName, distance, eventText, relationName, shortDay, topicPrompt, warsawDay } from "./boardText";
 import { ItemList, Items } from "./ItemList";
-import { ActionButton, CloseForm, DoneForm, StepForm, TopicForm } from "./TopicForms";
+import { ActionButton, CloseForm, DoneForm, StepForm, TakeTopic, TopicForm } from "./TopicForms";
 import { Board, Step, topicsApi } from "./topicsApi";
 import { Notes } from "./Notes";
-import { AgentButton, button, ContractLink, ContractLinks, link, Move, muted, Outside, Tag } from "./ui";
+import { AgentButton, button, ContractLink, ContractLinks, DirtyContext, link, Move, muted, Outside, Tag, UNSAVED } from "./ui";
 import { useTopic } from "./useBoard";
 
 type Edit = { kind: "topic" | "step" | "close" } | { kind: "done"; step: Step } | { kind: "step"; step?: Step };
@@ -26,6 +26,7 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
     const { data, error, reload } = useTopic(id);
     const [edit, setEdit] = useState<Edit | undefined>(startEditing ? { kind: "topic" } : undefined);
     const [notice, setNotice] = useState("");
+    const dirty = useContext(DirtyContext);
     const [allHistory, setAllHistory] = useState(false);
     const seen = useRef(items.revision);
     useEffect(() => { if (seen.current !== items.revision) reload(); seen.current = items.revision; }, [items.revision]);
@@ -43,7 +44,12 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
     const refresh = () => { reload(); onChanged(); };
     const saved = (message: string) => { setEdit(undefined); setNotice(message); refresh(); };
     const form = { onCancel: cancel, onSaved: saved, onStale: refresh };
-    const start = (next: Edit) => { setNotice(""); setEdit(next); };
+    const start = (next: Edit) => {
+        if (edit && dirty.current && !window.confirm(UNSAVED)) return;
+        dirty.current = false;
+        setNotice("");
+        setEdit(next);
+    };
     const open = steps.filter(step => step.status === "OPEN");
     const byDate = (a: Step, b: Step) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999");
     const active = open.filter(step => step.conditionText === null).sort(byDate);
@@ -86,6 +92,7 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
             {closed && <p className="panel-warn !tw-mb-0">Zamknięta {shortDay(warsawDay(topic.closedAt!), today)}. Podstawa: {topic.closedBasis}</p>}
             <div className="tw-flex tw-items-start tw-justify-between tw-gap-ps-10">
                 <p>{topic.leadName ? <>Prowadzi <b>{topic.leadName}</b></> : <span className="tw-text-ps-danger">Nikt nie prowadzi</span>}</p>
+                <span className="push" />{!closed && !topic.leadPersonId && <TakeTopic topic={topic} onDone={saved} onStale={refresh} />}
                 {!closed && board && <button type="button" className={button.plain + " tw-shrink-0"} onClick={() => start({ kind: "topic" })}>Zmień sprawę</button>}</div>
             {topic.summary ? <p className="tw-whitespace-pre-wrap">{topic.summary}</p> : <p className={muted}>Brak opisu.</p>}
             {cases.map(item => <p key={item.id} className={muted}>Sprawa w PS · <b>{[item.displayNumber, item.typeName, item.name].filter(Boolean).join(" · ")}</b> <Outside href={item.folderUrl}>Folder</Outside></p>)}

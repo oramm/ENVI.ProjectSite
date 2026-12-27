@@ -18,8 +18,9 @@ const PlaceSelect = ({ value, options, onChange, disabled }: { value: PlaceKey; 
         {options.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}</select>;
 
 function Capture({ project, place, options, speech }: { project: string; place: PlaceKey; options: PlaceOption[]; speech: boolean }) {
-    const { draft, change, append, clear } = useDraft(`${project}|${place}`, place);
-    const { busy, error, save } = useSave(notesChanged);
+    const { draft, change, append, saved } = useDraft(`${project}|${place}`, place);
+    const { error, save } = useSave(notesChanged);
+    const busy = !!draft.saving;
     const recorder = useRecorder(append);
     const [problem, setProblem] = useState("");
     const file = useRef<HTMLInputElement>(null);
@@ -39,10 +40,10 @@ function Capture({ project, place, options, speech }: { project: string; place: 
         }
     }
     async function submit() {
-        if (await save(requestId => notesApi.create(project, { ...draft, place: chosen, text: draft.text.trim() }, requestId))) {
-            clear();
-            notesChanged();
-        }
+        change({ saving: true });
+        const done = await save(requestId => notesApi.create(project, { ...draft, place: chosen, text: draft.text.trim() }, requestId));
+        if (done) saved(draft.text); else change({ saving: false });
+        if (done) notesChanged();
     }
     return <form aria-label="Nowa notatka" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-ps-8">
@@ -73,40 +74,42 @@ function Capture({ project, place, options, speech }: { project: string; place: 
 
 const LONG = 280;
 function NoteRow({ note, project, options, place }: { note: Note; project: string; options: PlaceOption[]; place: PlaceKey }) {
-    const [mode, setMode] = useState<"edit" | "remove">();
-    const [text, setText] = useState(note.body);
-    const [target, setTarget] = useState(placeOf(note));
+    // Poprawka jest szkicem jak nowa notatka, więc przeżywa zamknięcie panelu.
+    const { draft, change, clear } = useDraft(`edit|${note.id}`, placeOf(note));
+    const [removing, setRemoving] = useState(false);
     const [open, setOpen] = useState(false);
-    const [base, setBase] = useState(note);
-    const { busy, error, save } = useSave(notesChanged);
+    const { error, save } = useSave(notesChanged);
+    const busy = !!draft.saving;
+    const mode = draft.version ? "edit" : removing ? "remove" : undefined;
     const mine = note.personId === MainSetup.currentUser?.enviId;
     const long = note.body.length > LONG || note.body.split("\n").length > 4;
     const where = note.topicTitle ? `Sprawa · ${note.topicTitle}` : note.contractName ? `Umowa · ${note.contractName}` : `Projekt · ${note.projectOurId}`;
     const places = options.some(option => option.key === placeOf(note)) ? options : [{ key: placeOf(note), label: where }, ...options];
 
     async function run(action: () => Promise<unknown>) {
-        if (await save(action)) { setMode(undefined); notesChanged(); }
+        change({ saving: true });
+        if (await save(action)) { clear(); notesChanged(); } else change({ saving: false });
     }
     return <li className="tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-py-ps-8 last:tw-border-b-0">
         <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-ps-8">
             <b className="tw-text-ps-sm">{note.personName}</b>
             <span className={muted}>{formatStamp(note.createdAt)}{note.isByAgent && " · przez agenta"}{isTidying(note) && <span role="status"> · porządkuję zapis…</span>}</span>
             {mine && !mode && <span className="push tw-flex tw-gap-ps-10 tw-text-ps-sm">
-                <button type="button" className={link} onClick={() => { setText(note.body); setTarget(placeOf(note)); setBase(note); setMode("edit"); }}>Popraw</button>
-                <button type="button" className={link} onClick={() => setMode("remove")}>Usuń</button></span>}
+                <button type="button" className={link} onClick={() => change({ text: note.body, place: placeOf(note), version: note.version })}>Popraw</button>
+                <button type="button" className={link} onClick={() => setRemoving(true)}>Usuń</button></span>}
         </div>
-        {mode === "edit" ? <form aria-label="Popraw notatkę" className="tw-mt-ps-4" onSubmit={event => { event.preventDefault(); void run(() => notesApi.update(error?.current ?? base, project, target, text.trim())); }}>
-            <textarea className="form-control" aria-label="Treść notatki" autoFocus rows={Math.min(12, Math.max(3, Math.ceil(text.length / 80)))} maxLength={10000} value={text} onChange={event => setText(event.target.value)} />
-            <div className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8"><PlaceSelect value={target} options={places} onChange={setTarget} />
-                <span className="push" /><button type="button" className={button.plain} disabled={busy} onClick={() => setMode(undefined)}>Anuluj</button>
-                <button type="submit" className={button.primary} disabled={busy || (!text.trim() && !note.photoIds.length)}>{busy ? "Zapisuję…" : "Zapisz"}</button></div>
+        {mode === "edit" ? <form aria-label="Popraw notatkę" className="tw-mt-ps-4" onSubmit={event => { event.preventDefault(); void run(() => notesApi.update(note.id, project, { ...draft, version: error?.current?.version ?? draft.version })); }}>
+            <textarea className="form-control" aria-label="Treść notatki" autoFocus rows={Math.min(12, Math.max(3, Math.ceil(draft.text.length / 80)))} maxLength={10000} value={draft.text} disabled={busy} onChange={event => change({ text: event.target.value })} />
+            <div className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8"><PlaceSelect value={draft.place} options={places} disabled={busy} onChange={key => change({ place: key })} />
+                <span className="push" /><button type="button" className={button.plain} disabled={busy} onClick={clear}>Anuluj</button>
+                <button type="submit" className={button.primary} disabled={busy || (!draft.text.trim() && !note.photoIds.length)}>{busy ? "Zapisuję…" : "Zapisz"}</button></div>
         </form> : <>
             <p className={"tw-whitespace-pre-wrap" + (long && !open ? " tw-line-clamp-3" : "")}>{note.body}</p>
             {note.photoIds.length > 0 && <div className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-gap-ps-8">{note.photoIds.map((id, index) => <a key={id} href={photoUrl(note, id)} target="_blank" rel="noreferrer">
                 <img src={photoUrl(note, id)} alt={`Zdjęcie ${index + 1} do notatki`} loading="lazy" className="tw-h-[66px] tw-w-[88px] tw-rounded-ps-field tw-object-cover" /></a>)}</div>}
         </>}
         {mode === "remove" && <p role="alert" className="panel-warn tw-mt-ps-4">Usunąć notatkę na zawsze? <button type="button" className={link + " tw-text-ps-danger"} disabled={busy} onClick={() => void run(() => notesApi.remove(note.id))}>Usuń</button>{" "}
-            <button type="button" className={link} disabled={busy} onClick={() => setMode(undefined)}>Zostaw</button></p>}
+            <button type="button" className={link} disabled={busy} onClick={() => setRemoving(false)}>Zostaw</button></p>}
         {error && <p role="alert" className="panel-warn tw-mt-ps-4">{error.current ? "Ta notatka zmieniła się w międzyczasie. Twój tekst został, zapis zastąpi nowszą wersję." : error.message}</p>}
         {!mode && <p className={"tw-flex tw-gap-ps-8 " + muted}>{placeOf(note) !== place && <span>{where}</span>}
             {long && <button type="button" className={link + " tw-text-ps-sm"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Zwiń" : "Rozwiń"}</button>}</p>}

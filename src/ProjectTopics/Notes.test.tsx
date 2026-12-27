@@ -98,3 +98,42 @@ it("bez dyktowania na serwerze nie pokazuje mikrofonu, a przy 403 nie pokazuje n
     await open();
     expect(screen.queryByRole("textbox")).toBeNull();
 });
+it("poprawka przeżywa zamknięcie panelu i zapisuje się na wersji, od której się zaczęła", async () => {
+    await open();
+    await click("Popraw");
+    const edit = () => screen.getByRole("textbox", { name: "Treść notatki" });
+    fireEvent.change(edit(), { target: { value: "Rozmowa z inspektorem" } });
+    cleanup();
+    await open();
+    expect(edit()).toHaveValue("Rozmowa z inspektorem");
+    await act(async () => { fireEvent.submit(screen.getByRole("form", { name: "Popraw notatkę" })); });
+    expect(sent("PUT")).toEqual([{ project: "PR.1", body: "Rozmowa z inspektorem", version: 2 }]);
+    expect(screen.queryByRole("textbox", { name: "Treść notatki" })).toBeNull();
+});
+it("zapis w toku blokuje pole także po ponownym otwarciu panelu", async () => {
+    let finish!: (response: Response) => void;
+    const waiting = new Promise<Response>(resolve => { finish = resolve; });
+    answer = (_path, method) => method === "POST" ? waiting as unknown as Response : undefined;
+    await open();
+    write("Powolna sieć");
+    await click("Zapisz");
+    cleanup();
+    await open();
+    expect(field()).toBeDisabled();
+    await act(async () => { finish(Response.json(note())); });
+    expect(field()).toBeEnabled();
+    expect(field()).toHaveValue("");
+});
+it("zgoda na mikrofon po zamknięciu panelu nie zaczyna nagrania", async () => {
+    speech = true;
+    const stop = vi.fn(), record = vi.fn();
+    let allow!: (stream: object) => void;
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { mediaDevices: { getUserMedia: () => new Promise(resolve => { allow = resolve; }) } }));
+    vi.stubGlobal("MediaRecorder", class { constructor() { record(); } });
+    await open();
+    await click("Dyktuj");
+    cleanup();
+    await act(async () => { allow({ getTracks: () => [{ stop }] }); });
+    expect(stop).toHaveBeenCalledOnce();
+    expect(record).not.toHaveBeenCalled();
+});

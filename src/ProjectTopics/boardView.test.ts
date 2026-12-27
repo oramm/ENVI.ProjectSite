@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { counted, distance, eventText, humanDates, shortDay, warsawDay, weekRange } from "./boardText";
-import { boardItems, changes, groupByDate, groupByPerson, rebase, visibleItems, visibleTopics } from "./boardView";
+import { boardItems, changes, groupByDate, groupByPerson, movers, rebase, visibleItems, visibleTopics, workload } from "./boardView";
 import type { Board, BoardTopic, Step } from "./topicsApi";
 
 const today = "2026-12-23";
@@ -53,6 +53,16 @@ it("grupuje po dacie z granicą w niedzielę i po osobach z zespołem na począt
         .toEqual([["late", ["s1"]], ["week", ["l9", "s3"]], ["next", ["s2"]], ["undated", ["s5"]], ["later", ["s4"]]]);
     expect(groupByPerson(boardItems(board), today).map(group => [group.name, group.ours, group.late]))
         .toEqual([["Anna", true, 1], ["Olga", true, 0], ["Gmina", false, 0], ["Wodrem", false, 0]]);
+});
+it("obciążenie liczy sprawy prowadzone i te z ruchem osobno, a sprawa bez kroku i daty zostaje u prowadzącego", () => {
+    const full = { ...board, tasks: [{ id: 1, ownerId: 7 }, { id: 2, ownerId: 8 }] } as Board;
+    // Anna prowadzi 1 i 4, ruch ma w 1 i 3; krok z warunkiem w 4 to jeszcze nie ruch.
+    expect(workload(full, 7)).toEqual({ led: 2, moves: 2, tasks: 1 });
+    expect(workload(full, 8)).toEqual({ led: 1, moves: 1, tasks: 1 });
+    const led = [...board.topics, topic(5, { column: "check", leadPersonId: 9, leadName: "Jan" })];
+    const groups = groupByPerson(boardItems(board), today, led);
+    expect(groups.map(group => [group.name, group.led.map(item => item.id)])).toEqual([["Anna", []], ["Jan", [5]], ["Olga", []], ["Gmina", []], ["Wodrem", []]]);
+    expect([movers(board, 3), movers(board, 4)]).toEqual([["Anna", "Olga"], []]);
 });
 it("odmienia liczby i podaje daty po polsku, w czasie polskim", () => {
     expect([1, 2, 5, 12, 22, 0].map(counted.letters)).toEqual(["1 pismo", "2 pisma", "5 pism", "12 pism", "22 pisma", "0 pism"]);
