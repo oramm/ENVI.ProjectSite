@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../StaffMembersController", () => ({
     staffMembersRepository: {
         name: "StaffMembers",
+        actionRoutes: { getRoute: "", addNewRoute: "", editRoute: "", deleteRoute: "" },
         currentItems: [{ id: 7, personId: 7, isActive: true }],
         editItem: mocks.editItem,
         replaceItemById: vi.fn(),

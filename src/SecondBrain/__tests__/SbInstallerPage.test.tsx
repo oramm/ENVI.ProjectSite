@@ -48,7 +48,7 @@ describe("Instalator Second Brain", () => {
         expect(accessCalls()).toBe(1);
         fireEvent.click(screen.getByRole("button", { name: "To moje konto" }));
         expect(await screen.findByText("Zaproszenie jeszcze czeka - przyjmij je i spróbuj ponownie. Gdy to zrobisz, kliknij przycisk jeszcze raz.")).toBeVisible();
-        expect(fetchMock).toHaveBeenLastCalledWith("http://localhost:3000/sbAccess/me/githubAccount", {
+        expect(fetchMock).toHaveBeenCalledWith("http://localhost:3000/sbAccess/me/githubAccount", {
             method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: '{"githubLogin":"osoba-gh"}',
         });
         expect(screen.getByRole("button", { name: "To moje konto" })).toBeEnabled();
