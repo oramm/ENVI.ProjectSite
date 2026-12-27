@@ -11,7 +11,7 @@ type TopicFields = {
     id: number; contractId: number; title: string; summary: string | null; leadPersonId: number | null; noteInfo: string | null;
     checkedAt: string | null; closedAt: string | null; closedBasis: string | null; version: number; createdAt: string; updatedAt: string;
 };
-export type TopicRecord = TopicFields & { caseIds: number[]; letterIds: number[]; relations: Relation[] };
+export type TopicRecord = TopicFields & { caseIds: number[]; letterIds: number[]; mailIds: number[]; relations: Relation[] };
 export type TopicRow = TopicFields & { leadName: string | null };
 export type BoardTopic = TopicRow & {
     column: "ours" | "waiting" | "both" | "check";
@@ -79,6 +79,8 @@ export const topicsApi = {
     details: (id: number, signal?: AbortSignal) => request<TopicDetails>(`v2/topics/${id}`, "GET", undefined, signal),
     createTopic: (input: TopicInput & Write & { contractId: number }) => request<TopicRecord>("v2/topics", "POST", input),
     updateTopic: (id: number, input: TopicInput & Edit) => request<TopicRecord>(`v2/topics/${id}`, "PUT", input),
+    /** Jedno pismo albo mail; nie wymaga wersji, bo niczego nie nadpisuje. */
+    setItem: (id: number, item: { kind: "letter" | "mail"; id: number; assigned: boolean }) => request<TopicRecord>(`v2/topics/${id}/items`, "PUT", item),
     closeTopic: (id: number, input: Edit & { basis: string }) => request<TopicRecord>(`v2/topics/${id}/close`, "POST", input),
     reopenTopic: (id: number, input: Edit) => request<TopicRecord>(`v2/topics/${id}/reopen`, "POST", input),
     planning: (signal?: AbortSignal) => request<Planning>("v2/planning", "GET", undefined, signal),

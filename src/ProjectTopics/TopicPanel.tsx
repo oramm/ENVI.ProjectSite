@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { formatStamp, letterNumber } from "../Correspondence/feedText";
 import { PanelFrame } from "../Correspondence/PanelFrame";
 import { contractName, distance, eventText, relationName, shortDay, topicPrompt, warsawDay } from "./boardText";
+import { ItemList, Items } from "./ItemList";
 import { ActionButton, CloseForm, DoneForm, StepForm, TopicForm } from "./TopicForms";
 import { Board, Step, topicsApi } from "./topicsApi";
 import { Notes } from "./Notes";
@@ -15,8 +16,10 @@ const Section = ({ title, action, children }: React.PropsWithChildren<{ title: s
         <div className="tw-flex tw-min-h-ps-compact tw-items-center tw-justify-between"><h3 className="tw-text-ps-md tw-font-ps-semibold">{title}</h3>{action}</div>{children}</section>;
 const row = "tw-mt-ps-10 tw-grid tw-grid-cols-[62px_minmax(0,1fr)_auto] tw-items-start tw-gap-x-ps-10";
 
-export function TopicPanel({ id, board, today, startEditing, onOpen, onChanged, onClose, formOpen }: {
-    id: number; board?: Board; today: string; startEditing?: boolean; onOpen: (id: number) => void; onChanged: () => void; onClose: () => void;
+export function TopicPanel({ id, board, today, startEditing, items, onOpen, onContract, onChanged, onClose, formOpen }: {
+    id: number; board?: Board; today: string; startEditing?: boolean; items: Items; onOpen: (id: number) => void;
+    /** Pisma i maile umowy; `loose` od razu pokazuje te bez sprawy. */
+    onContract: (id: number, loose?: boolean) => void; onChanged: () => void; onClose: () => void;
     /** Ekran zamyka klawiszem Esc najpierw formularz, potem panel. */
     formOpen: React.MutableRefObject<(() => void) | undefined>;
 }) {
@@ -24,6 +27,8 @@ export function TopicPanel({ id, board, today, startEditing, onOpen, onChanged, 
     const [edit, setEdit] = useState<Edit | undefined>(startEditing ? { kind: "topic" } : undefined);
     const [notice, setNotice] = useState("");
     const [allHistory, setAllHistory] = useState(false);
+    const seen = useRef(items.revision);
+    useEffect(() => { if (seen.current !== items.revision) reload(); seen.current = items.revision; }, [items.revision]);
     const cancel = () => setEdit(undefined);
     useEffect(() => { formOpen.current = edit && cancel; return () => { formOpen.current = undefined; }; }, [edit]);
 
@@ -84,7 +89,7 @@ export function TopicPanel({ id, board, today, startEditing, onOpen, onChanged, 
                 {!closed && board && <button type="button" className={button.plain + " tw-shrink-0"} onClick={() => start({ kind: "topic" })}>Zmień sprawę</button>}</div>
             {topic.summary ? <p className="tw-whitespace-pre-wrap">{topic.summary}</p> : <p className={muted}>Brak opisu.</p>}
             {cases.map(item => <p key={item.id} className={muted}>Sprawa w PS · <b>{[item.displayNumber, item.typeName, item.name].filter(Boolean).join(" · ")}</b> <Outside href={item.folderUrl}>Folder</Outside></p>)}
-            <p className="tw-flex tw-gap-ps-12"><ContractLink id={contract.id}>Szczegóły kontraktu</ContractLink><ContractLinks contract={contract} /></p>
+            <p className="tw-flex tw-flex-wrap tw-gap-x-ps-12 tw-gap-y-ps-4"><ContractLink id={contract.id}>Szczegóły kontraktu</ContractLink><button type="button" className={link + " tw-text-ps-sm"} onClick={() => onContract(contract.id)}>Pisma i maile umowy</button><ContractLinks contract={contract} /></p>
         </div>}
         {!closed && <section aria-label="Agent" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
             <AgentButton label="Sprawdź i kontynuuj sprawę" prompt={topicPrompt(topic, project)} />
@@ -114,13 +119,8 @@ export function TopicPanel({ id, board, today, startEditing, onOpen, onChanged, 
                 <button type="button" className={link} onClick={() => onOpen(relation.topicId)}>{relation.title}</button>
                 <span className={muted}>{others.get(relation.topicId)?.dueDate && shortDay(others.get(relation.topicId)!.dueDate!, today)}</span></div>)}
         </Section>
-        <Section title="Pisma">
-            {!letters.length && <p className={muted}>Brak pism w tej sprawie.</p>}
-            {letters.map(letter => { const day = letter.registrationDate ?? letter.creationDate; return <div key={letter.id} className="tw-mt-ps-10">
-                <div className="tw-flex tw-items-start tw-justify-between tw-gap-ps-10"><span>{letter.description || "Bez opisu"}</span><span className="tw-flex tw-shrink-0 tw-gap-ps-10"><Outside href={letter.documentUrl}>Dokument</Outside><Outside href={letter.folderUrl}>Folder</Outside></span></div>
-                <div className={"tw-mt-ps-2 tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8 " + muted}><b>{letterNumber(letter.number)}</b>
-                    {letter.status && <Tag tone={letter.needsReply ? "error" : "neutral"}>{letter.status}</Tag>}
-                    <span>{letter.sentAt ? `wysłano ${shortDay(warsawDay(letter.sentAt), today)}` : day && `${letter.isOur ? "z dnia" : "wpłynęło"} ${shortDay(day, today)}`}</span></div></div>; })}
+        <Section title="Pisma i maile" action={<button type="button" className={button.outline} onClick={() => onContract(contract.id, true)}>Dodaj z umowy</button>}>
+            <div className="tw-mt-ps-8"><ItemList criteria={{ topicId: topic.id }} here={topic.id} items={items} empty="Brak pism i maili w tej sprawie." /></div>
         </Section>
         <Section title="Co się wydarzyło">
             {history.slice(0, allHistory ? undefined : HISTORY).map(event => <div key={event.id} className="tw-mt-ps-10 tw-grid tw-grid-cols-[62px_minmax(0,1fr)] tw-gap-ps-10">

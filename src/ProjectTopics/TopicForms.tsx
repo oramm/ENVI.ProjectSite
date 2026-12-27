@@ -278,25 +278,16 @@ export function AssignLetter({ letter, board, onNew, onCancel, onSaved, onStale 
     letter: BoardLetter; board: Board; onNew: () => void; onSaved: (topicId: number) => void;
 }) {
     const [topicId, setTopicId] = useState(0);
-    const input = useRef<TopicInput & { version: number }>();
-    const { busy, error, save } = useSave(() => { input.current = undefined; onStale(); });
+    const { busy, error, save } = useSave(onStale);
     const project = board.contracts.find(item => item.id === letter.contractId)?.projectOurId;
     const groups = board.contracts.filter(item => item.projectOurId === project).map(contract => ({ contract, topics: board.topics.filter(topic => topic.contractId === contract.id) })).filter(group => group.topics.length);
     async function submit() {
-        const saved = await save(async requestId => {
-            // Lista pism sprawy jest zapisywana w całości, więc dopisujemy do aktualnej; ponowienie wysyła to samo.
-            if (!input.current) {
-                const { topic } = await topicsApi.details(topicId);
-                input.current = { letterIds: [...new Set([...topic.letterIds, letter.id])], version: topic.version };
-            }
-            return topicsApi.updateTopic(topicId, { ...input.current, requestId });
-        });
-        if (saved) onSaved(topicId);
+        if (await save(() => topicsApi.setItem(topicId, { kind: "letter", id: letter.id, assigned: true }))) onSaved(topicId);
     }
     return <Form title="Przypisz pismo do sprawy" onSubmit={() => void submit()}>
         <p>{letterLabel(letter)}</p>
         <p className="tw-flex tw-gap-ps-12"><Outside href={letter.documentUrl}>Dokument</Outside><Outside href={letter.folderUrl}>Folder</Outside></p>
-        <Field label="Sprawa"><select className="form-select" value={topicId || ""} onChange={event => { setTopicId(Number(event.target.value)); input.current = undefined; }}>
+        <Field label="Sprawa"><select className="form-select" value={topicId || ""} onChange={event => setTopicId(Number(event.target.value))}>
             <option value="">{groups.length ? "Wybierz sprawę" : "Projekt nie ma jeszcze spraw"}</option>
             {groups.map(({ contract, topics }) => <optgroup key={contract.id} label={contractName(contract)}>{topics.map(topic => <option key={topic.id} value={topic.id}>{topic.title}</option>)}</optgroup>)}
         </select></Field>

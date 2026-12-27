@@ -9,6 +9,8 @@ import { AgentButton, box, button, ContractLink, ContractLinks, link, Move, mute
 export type Open = {
     topic: (id: number, edit?: boolean) => void; item: (item: Item, done?: boolean) => void;
     assign: (letter: BoardLetter) => void; create: () => void;
+    /** Pisma i maile całej umowy; wszystkie notatki projektu. */
+    feed: (contractId: number) => void; notes: () => void;
 };
 const COLUMNS = [["ours", "Nasz ruch", "success"], ["both", "Nasz ruch i czekamy", "neutral"], ["waiting", "Czekamy", "warning"]] as const;
 const grid = "tw-grid tw-grid-cols-1 tw-items-start tw-gap-x-[24px] tw-gap-y-[32px] md:tw-grid-cols-3";
@@ -178,7 +180,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
                         {arrow(isFolded)}{contractName(contract)}</button>
                         : <><button type="button" className="tw-border-0 tw-bg-transparent tw-p-0" aria-expanded={!isFolded} aria-label={`${isFolded ? "Rozwiń" : "Zwiń"} umowę ${contractName(contract)}`} onClick={() => fold(contract.id)}>{arrow(isFolded)}</button>
                             <ContractLink id={contract.id} className="tw-font-ps-semibold tw-text-ps-text tw-no-underline hover:tw-text-ps-link hover:tw-underline">{contractName(contract)}</ContractLink></>}</h3>
-                <span className={surface + " tw-flex tw-gap-ps-10 tw-pr-ps-8"}>{planning && <Outside href={`#/contract/${contract.id}`}>Kontrakt w PS</Outside>}<ContractLinks contract={contract} /></span>
+                <span className={surface + " tw-flex tw-gap-ps-10 tw-pr-ps-8"}>{planning && <Outside href={`#/contract/${contract.id}`}>Kontrakt w PS</Outside>}<button type="button" className={link + " tw-whitespace-nowrap tw-text-ps-sm"} aria-label={`Pisma i maile umowy ${contractName(contract)}`} onClick={() => open.feed(contract.id)}>Pisma i maile</button><ContractLinks contract={contract} /></span>
                 <i className="tw-h-[1px] tw-min-w-[12px] tw-flex-1 tw-bg-ps-border" />
                 {!planning && urgent}
                 <span className={surface + " tw-pl-ps-8 " + muted}>{counted.topics(own.length)}</span>
@@ -202,7 +204,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
             {!termsOn && <button type="button" className={button.plain} onClick={() => setTerms("1")}>Pokaż terminy · {dated.length}</button>}
             {contracts.length > 0 && <button type="button" className={link} onClick={() => setFolded(new Set(allFolded ? [] : contracts.map(contract => contract.id)))}>{allFolded ? "Rozwiń wszystkie" : "Zwiń wszystkie"}</button>}
         </div>
-        {!planning && project && <div className="tw-mt-ps-12 tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-pb-ps-12"><Notes project={project.ourId} place="p" short={2} options={[
+        {!planning && project && <div className="tw-mt-ps-12 tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-pb-ps-12"><Notes project={project.ourId} place="p" short={2} onAll={open.notes} options={[
             { key: "p", label: `Projekt · ${project.ourId}` }, ...board.contracts.map(contract => ({ key: "c" + contract.id, label: `Umowa · ${contractName(contract)}` })),
             ...board.topics.map(item => ({ key: "t" + item.id, label: `Sprawa · ${item.title}` }))]} /></div>}
         <div className={"tw-relative tw-mt-ps-16 tw-flex tw-flex-col md:tw-flex-row " + (terms && topic ? "tw-gap-[64px]" : "tw-gap-[24px]")}>

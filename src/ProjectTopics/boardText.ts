@@ -33,6 +33,7 @@ export const humanDates = (text: string, today: string) => text.replace(/\b\d{4}
 
 export const counted = {
     letters: (n: number) => plural(n, "pismo", "pisma", "pism"),
+    mails: (n: number) => plural(n, "mail", "maile", "maili"),
     topics: (n: number) => plural(n, "sprawa", "sprawy", "spraw"),
     ledTopics: (n: number) => plural(n, "prowadzona sprawa", "prowadzone sprawy", "prowadzonych spraw"),
     contracts: (n: number) => plural(n, "umowa", "umowy", "umów"),
@@ -62,8 +63,11 @@ export const DUE_KINDS: Record<DueKind, string> = { umowny: "umowny", zadany: "z
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 function topicChange(before: TopicRecord, after: TopicRecord, leads: Map<number, string>) {
-    const added = (key: "letterIds" | "caseIds") => after[key].filter(id => !before[key].includes(id)).length;
-    const removed = (key: "letterIds" | "caseIds") => before[key].filter(id => !after[key].includes(id)).length;
+    type Ids = "letterIds" | "mailIds";
+    // Zdarzenia sprzed przypisywania maili nie mają `mailIds`.
+    const missing = (from: TopicRecord, other: TopicRecord, key: Ids) => (from[key] ?? []).filter(id => !(other[key] ?? []).includes(id)).length;
+    const added = (key: Ids) => missing(after, before, key);
+    const removed = (key: Ids) => missing(before, after, key);
     const lead = after.leadPersonId;
     const parts = [
         before.title !== after.title && `Zmieniono nazwę z „${before.title}”`,
@@ -71,6 +75,8 @@ function topicChange(before: TopicRecord, after: TopicRecord, leads: Map<number,
         before.leadPersonId !== lead && (!lead ? "Nikt już nie prowadzi sprawy" : leads.has(lead) ? `Sprawę prowadzi ${leads.get(lead)}` : "Zmieniono prowadzącego"),
         added("letterIds") && `Dodano ${counted.letters(added("letterIds"))}`,
         removed("letterIds") && `Odłączono ${counted.letters(removed("letterIds"))}`,
+        added("mailIds") && `Dodano ${counted.mails(added("mailIds"))}`,
+        removed("mailIds") && `Odłączono ${counted.mails(removed("mailIds"))}`,
         !same(before.caseIds, after.caseIds) && "Zmieniono sprawy PS",
         !same(before.relations, after.relations) && "Zmieniono powiązania z innymi sprawami",
         !same(before.noteInfo, after.noteInfo) && "Uzupełniono analizy w Second Brain",

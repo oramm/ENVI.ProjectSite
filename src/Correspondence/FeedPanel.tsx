@@ -123,7 +123,7 @@ function LetterPreview({ row, actions, relatedCount, onClose }: PreviewProps & {
     return <PanelFrame title={"Pismo " + letterNumber(letter.number)} context={<PanelPlace row={row} />} onClose={onClose} footer={<>
         {main}
         {actions.mail && <button type="button" className={main ? "panel-ghost link" : primary()} onClick={() => actions.writeAbout(row)}>Napisz o piśmie</button>}
-        <button type="button" className="panel-ghost link push" onClick={() => actions.related(row)}>Pokaż powiązane{relatedCount != null && ` (${relatedCount})`}</button>
+        {actions.related && <button type="button" className="panel-ghost link push" onClick={() => actions.related!(row)}>Pokaż powiązane{relatedCount != null && ` (${relatedCount})`}</button>}
     </>}>
         <div className="feed-line"><RowPills row={row} actions={actions} /></div>
         <h3 className="panel-subject">{rowSubject(row)}</h3>

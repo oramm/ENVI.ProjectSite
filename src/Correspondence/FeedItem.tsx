@@ -24,14 +24,15 @@ export type FeedActions = {
     canSendFrom: (mailboxId: number) => boolean;
     select: (row: FeedRow, assignCase?: boolean) => void;
     openDispatch: (id: number, row?: FeedRow) => void;
-    related: (row: FeedRow) => void;
+    /** Bez tej czynności pozycja nie ma „Pokaż powiązane”. */
+    related?: (row: FeedRow) => void;
     sendLetter: (row: LetterRow) => void;
     resend: (row: LetterRow) => void;
     writeAbout: (row: LetterRow) => void;
     replyToLetter: (row: LetterRow) => void;
     reply: (row: FeedRow, mailId: number, mailboxId: number, kind: ReplyKind) => void;
     setHidden: (row: FeedRow, hidden: boolean) => void;
-    removeDraft: (row: FeedRow) => void;
+    removeDraft?: (row: FeedRow) => void;
     changed: (message?: string) => void;
     /** Pozycji już nie ma, więc jej panel się zamyka. */
     removed: (row: FeedRow, message: string) => void;
@@ -161,6 +162,8 @@ const Item = ({ onClick, danger, children }: React.PropsWithChildren<{ onClick: 
 const Open = ({ url, children }: React.PropsWithChildren<{ url?: string }>) =>
     url ? <Dropdown.Item href={url} target="_blank" rel="noopener noreferrer">{children}</Dropdown.Item> : null;
 
+const Related = ({ row, actions }: { row: FeedRow; actions: FeedActions }) => actions.related ? <Item onClick={() => actions.related!(row)}>Pokaż powiązane</Item> : null;
+
 function LetterMenu({ row, actions }: { row: LetterRow; actions: FeedActions }) {
     const { item } = row;
     const isOur = !!row.letter.isOur;
@@ -173,7 +176,7 @@ function LetterMenu({ row, actions }: { row: LetterRow; actions: FeedActions }) 
         {isOur && (sent ? write : actions.mail && <Item onClick={() => actions.sendLetter(row)}>Wyślij mailem</Item>)}
         {!isOur && common && <RespondToLetterButton {...common} onAdded={letter => actions.changed(`Dodano pismo ${letterNumber(letter.number)}.`)} />}
         {!isOur && actions.mail && <Item onClick={() => actions.replyToLetter(row)}>Odpowiedz mailem</Item>}
-        <Item onClick={() => actions.related(row)}>Pokaż powiązane</Item>
+        <Related row={row} actions={actions} />
         <Open url={documentUrl(row)}>Otwórz dokument</Open>
         {(!isOur || !sent) && write}
         {isOur && sent && actions.mail && <Item onClick={() => actions.resend(row)}>Wyślij ponownie mailem</Item>}
@@ -200,7 +203,7 @@ function MailMenu({ row, actions }: { row: Extract<FeedRow, { kind: "mail" }>; a
             <Item onClick={() => reply("REPLY_ALL")}>Odpowiedz wszystkim</Item>
             <Item onClick={() => reply("FORWARD")}>Przekaż</Item>
         </>}
-        <Item onClick={() => actions.related(row)}>Pokaż powiązane</Item>
+        <Related row={row} actions={actions} />
         {!row.context?.case && <Item onClick={() => actions.select(row, true)}>Przypisz do sprawy</Item>}
         {row.delivery && <Item onClick={() => actions.openDispatch(row.delivery!.id, row)}>Szczegóły wysyłki</Item>}
         <Item onClick={() => actions.setHidden(row, !row.hiddenAt)}>{row.hiddenAt ? "Przywróć" : "Ukryj"}</Item>
@@ -212,16 +215,18 @@ function DispatchMenu({ row, actions }: { row: Extract<FeedRow, { kind: "dispatc
     const draft = row.dispatch.state === "DRAFT";
     return <>
         <Item onClick={() => actions.openDispatch(row.id, row)}>{draft ? "Edytuj szkic" : "Szczegóły wysyłki"}</Item>
-        <Item onClick={() => actions.related(row)}>Pokaż powiązane</Item>
-        {draft && row.dispatch.version != null && <Item danger onClick={() => actions.removeDraft(row)}>Usuń szkic</Item>}
+        <Related row={row} actions={actions} />
+        {draft && row.dispatch.version != null && actions.removeDraft && <Item danger onClick={() => actions.removeDraft!(row)}>Usuń szkic</Item>}
     </>;
 }
 
 /** Klawisz albo kliknięcie w oknie otwartym z wiersza przechodzi przez drzewo Reacta, ale nie leży w wierszu. */
 const inside = (event: React.SyntheticEvent) => event.currentTarget.contains(event.target as Node);
 
-export function FeedItem({ row, selected, relatedCount, actions, timeline }: {
+export function FeedItem({ row, selected, relatedCount, actions, timeline, place }: {
     row: FeedRow; selected: boolean; relatedCount?: number; actions: FeedActions; timeline?: boolean;
+    /** Zastępuje kontrakt i sprawę rejestrową tam, gdzie całą listę otwarto z jednej umowy. */
+    place?: React.ReactNode;
 }) {
     const [menu, setMenu] = useState(false);
     const [opened, setOpened] = useState(false);
@@ -255,10 +260,10 @@ export function FeedItem({ row, selected, relatedCount, actions, timeline }: {
                 <span className="feed-muted">{rowPeople(row)}</span>
             </div>
             <button type="button" className="feed-title" data-row-key={row.key} aria-pressed={selected} onClick={() => actions.select(row)}>{rowSubject(row)}</button>
-            <RowPlace row={row} />
+            {place ?? <RowPlace row={row} />}
             <RowMeta row={row} />
             {selected && (!timeline || document) && <div className="feed-line feed-below">
-                {!timeline && <button type="button" className={psButtonClass("outline-primary")} onClick={() => actions.related(row)}>
+                {!timeline && actions.related && <button type="button" className={psButtonClass("outline-primary")} onClick={() => actions.related!(row)}>
                     Pokaż powiązane{relatedCount != null && ` (${relatedCount})`}</button>}
                 {document && <a className="feed-button" href={document} target="_blank" rel="noopener noreferrer">Otwórz dokument</a>}
             </div>}

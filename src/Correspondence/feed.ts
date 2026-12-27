@@ -12,6 +12,8 @@ export type Criteria = {
     direction?: "IN" | "OUT"; dateFrom?: string; dateTo?: string; withoutLetter?: boolean;
     statuses?: string[]; entityIds?: number[]; documentation?: "APPROVED" | "REMAINING";
     related?: { kind: FeedRow["kind"]; id: number; mode: RelatedMode };
+    /** Sprawy z tablicy: jedna sprawa albo stan przypisania. Wiersze niosą wtedy `topics`. */
+    topicId?: number; topics?: "ALL" | "ANY" | "NONE";
 };
 /** Pismo w postaci z rejestru: na nim działają edycja, podpis, eksport i usuwanie. */
 export type RegisterLetter = OurLetterContract | IncomingLetterContract;
@@ -27,7 +29,9 @@ export type DispatchInfo = Pick<DispatchSummary, "state" | "copyState" | "mailbo
     deletedAt?: string | null; deletedBy?: number; deletedByName?: string | null;
 };
 export type Delivery = { attempt?: number; mailboxId?: number } & Pick<DispatchSummary, "id" | "state" | "copyState" | "sentAt">;
-type Identity = { id: number; date: string };
+/** Dlaczego pozycja jest w sprawie: przypisana wprost, dotyczy jej pisma, ta sama rozmowa, odpowiedź na jej pismo, wspólna sprawa rejestrowa. */
+export type RowTopic = { id: number; title: string; contractId: number; closed: boolean; by: "DIRECT" | "LETTER" | "THREAD" | "REPLY" | "CASE" };
+type Identity = { id: number; date: string; topics?: RowTopic[] };
 export type LetterRow = Identity & {
     key: string; kind: "letter";
     letter: { number: string | number | null; description?: string | null; status?: string | null; isOur: boolean | number };
@@ -42,7 +46,7 @@ export type LetterRow = Identity & {
 export type FeedRow = LetterRow | (Identity & { key: string; context?: RowContext } & (
     { kind: "mail"; attention?: true; hiddenByName?: string | null; hiddenBy?: number; hiddenAt?: string; delivery?: Delivery; mail: Mail; messagesInThread: number } | { kind: "dispatch"; delivery?: Delivery; dispatch: DispatchInfo }
 ));
-export type Cursor = Identity & { kind: FeedRow["kind"] };
+export type Cursor = Pick<Identity, "id" | "date"> & { kind: FeedRow["kind"] };
 export type FeedPage = {
     rows: FeedRow[]; nextCursor: Cursor | null; total: number; myDraftCount?: number; draftCount?: number;
     attentionCount?: number; relatedCounts?: Record<RelatedMode, number>;

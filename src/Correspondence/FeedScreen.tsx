@@ -19,8 +19,10 @@ import { RowPreview, SendNotice, SendProblem } from "./FeedPanel";
 import { defaultFilters, FeedTools, hasDates, rememberFilters, savedFilters, toCriteria, View } from "./FeedTools";
 import { isApproved, isSent, letterNumber, plural, relatedTo } from "./feedText";
 import { useMailAccess } from "./MailAccess";
-import { OpenDispatch, PanelFrame } from "./PanelFrame";
+import { OpenDispatch, PanelFrame, Resizer, usePanelWidth } from "./PanelFrame";
 import type { Project } from "./ProjectBar";
+import { FeedResults } from "./FeedResults";
+import { hideMail, mailStarts } from "./mailStarts";
 import { useNarrow, useSplitTop } from "./splitLayout";
 import { useFeed } from "./useFeed";
 import "./FeedScreen.css";
@@ -45,34 +47,6 @@ type Panel = { row?: FeedRow } & (
     | { kind: "dispatch"; id: number; full?: boolean; route?: boolean }
     | { kind: "notice"; row: LetterRow; problem: SendProblem }
 );
-const PANEL_WIDTH = "ps-letters-panel";
-const savedWidth = () => { try { return Number(localStorage.getItem(PANEL_WIDTH)) || 43; } catch { return 43; } };
-const MIN_PANEL = 420;
-const MIN_LIST = 500;
-/** shortcut: przy kilku tysiącach wierszy ekran zacina się na sekundy; więcej dopiero po rysowaniu samych widocznych wierszy. */
-const LOAD_ALL_LIMIT = 1000;
-
-/** Uchwyt między listą a panelem. Szerokość w procentach zostaje w tej przeglądarce. */
-function Resizer({ width, setWidth }: { width: number; setWidth: (width: number) => void }) {
-    const handle = useRef<HTMLDivElement>(null);
-    function apply(percent: number) {
-        const total = handle.current?.closest(".feed-split")?.clientWidth || 1440;
-        const next = Math.round(Math.max(MIN_PANEL / total * 100, Math.min((total - MIN_LIST) / total * 100, percent)) * 10) / 10;
-        setWidth(next);
-        try { localStorage.setItem(PANEL_WIDTH, String(next)); } catch { /* Szerokość obowiązuje do końca wizyty. */ }
-    }
-    return <div ref={handle} className="feed-resizer" role="separator" aria-orientation="vertical" aria-label="Szerokość panelu" title="Przeciągnij, aby zmienić szerokość"
-        tabIndex={0} aria-valuenow={Math.round(width)} aria-valuemin={0} aria-valuemax={100}
-        onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); }}
-        onPointerMove={event => {
-            const box = event.currentTarget.hasPointerCapture(event.pointerId) && event.currentTarget.closest(".feed-split")?.getBoundingClientRect();
-            if (box) apply((box.right - event.clientX) / box.width * 100);
-        }}
-        onKeyDown={event => {
-            const step = { ArrowLeft: 2, ArrowRight: -2 }[event.key];
-            if (step) { event.preventDefault(); apply(width + step); }
-        }}><i /></div>;
-}
 
 /** Które skrzynki serwer pobiera sam i kiedy ostatnio; administrator i kierownik ENVI tu to przełączają. */
 function MailboxesMenu({ boxes, onOpen }: { boxes: MailboxSyncStatus[]; onOpen: () => Promise<unknown> }) {
@@ -124,7 +98,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const reload = () => { feed.reload(); if (related) relatedFeed.reload(); };
 
     const [panel, setPanel] = useState<Panel | undefined>(dispatchId ? { kind: "dispatch", id: dispatchId, full: true, route: true } : undefined);
-    const [width, setWidth] = useState(savedWidth);
+    const [width, setWidth] = usePanelWidth("ps-letters-panel", 43);
     const leave = useRef<LeaveDraft>();
     const [blocked, setBlocked] = useState<{ next: () => unknown; kept?: boolean }>();
     const [notice, setNotice] = useState("");
@@ -207,27 +181,10 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
         if (now && (now.kind === "dispatch" ? row.kind === "dispatch" && now.id === row.id : now.row.key === row.key)) show(undefined);
     }
     const problem = (row: LetterRow, kind: SendProblem) => void leaveThen(() => show({ kind: "notice", row, problem: kind }));
-    const unavailable = (e: unknown) => (e as { status?: number }).status === 404;
-    const senders = (row: FeedRow) => boxes?.filter(box => box.canDispatch && box.projectOurId && box.projectOurId === projectOf(row)) ?? [];
-    /** Projekt może mieć kilka skrzynek, a skrzynka może obsługiwać tylko jeden kontrakt, więc bierzemy pierwszą przyjętą przez serwer. */
-    async function newMail(row: LetterRow, extra: object = {}) {
-        for (const box of senders(row)) {
-            try { return await dispatchApi.create({ kind: "NEW", mailboxId: box.id, regardingLetterId: row.id, ...extra }); }
-            catch (e) { if (!unavailable(e)) throw e; }
-        }
-        problem(row, "MAILBOX");
-    }
-    async function formal(row: LetterRow) {
-        try { return await dispatchApi.create({ letterId: row.id }); }
-        catch (e) {
-            if (!unavailable(e)) throw e;
-            problem(row, "MAILBOX");
-        }
-    }
 
     const actions: FeedActions = {
         mail, readOnly,
-        canSendFrom: mailboxId => !!boxes?.some(box => box.id === mailboxId && box.canDispatch),
+        ...mailStarts({ boxes, start, problem, openDispatch }),
         select: (row, assignCase) => {
             if (row.kind === "dispatch" && !row.dispatch.deletedAt) openDispatch(row.id, row);
             else void leaveThen(() => show({ kind: "row", row, assignCase }));
@@ -238,44 +195,18 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
             if (narrow || wasDispatch) show(narrow ? undefined : { kind: "dispatch", id: (panel as { id: number }).id, row: panel?.row });
             setRelated({ row, mode: "CASE" });
         }),
-        sendLetter: row => {
-            const { delivery } = row;
-            if (delivery) openDispatch(delivery.id, row);
-            else if (!isApproved(row.letter.status) && !isSent(row.letter.status)) problem(row, "UNAPPROVED");
-            else if (boxes && !senders(row).length) problem(row, "MAILBOX");
-            else start(row, () => formal(row));
-        },
-        resend: row => start(row, async () => {
-            const id = row.delivery?.id ?? (await dispatchApi.list(row.id))[0]?.id;
-            // Pismo wysłane poza PS nie ma jeszcze żadnej wysyłki, więc powstaje pierwsza.
-            if (!id) return formal(row);
-            const last = await dispatchApi.get(id);
-            if (last.state !== "SENT") return last;
-            const addresses = (items: Dispatch["to"]) => items.map(item => item.address).join(", ");
-            return newMail(row, { to: addresses(last.to), cc: addresses(last.cc), subject: last.subject, bodyText: last.bodyText,
-                selection: last.attachments.flatMap(pin => pin.kind === "DRIVE" && !pin.unavailable ? [{ key: "DRIVE:" + pin.gdFileId }] : []) });
-        }),
-        writeAbout: row => start(row, () => newMail(row)),
-        replyToLetter: row => start(row, async () => {
-            const box = row.envelope && boxes?.some(item => item.id === row.envelope!.mailboxId && item.canDispatch);
-            return box ? dispatchApi.create({ sourceMailId: row.envelope!.id, mailboxId: row.envelope!.mailboxId, kind: "REPLY" }) : newMail(row);
-        }),
-        reply: (row, sourceMailId, mailboxId, kind: ReplyKind) => start(row, () => dispatchApi.create({ sourceMailId, mailboxId, kind })),
         setHidden: async (row, hidden) => {
             setError("");
             try {
-                await setMessageHidden(row.id, hidden);
-                setNotice(hidden ? "Ukryto mail dla wszystkich w PS. Znajdziesz go w: Filtry, Ukryte maile." : "Przywrócono mail.");
+                setNotice(await hideMail(row.id, hidden));
                 forget(row);
                 reload();
-            } catch (e) {
-                setError((e as { status?: number }).status === 409 ? "Tego maila nie można ukryć, bo jest powiązany z pismem lub wysyłką." : dispatchError(e));
-            }
+            } catch (e) { setError((e as Error).message); }
         },
         removeDraft: async row => {
             if (row.kind !== "dispatch" || !window.confirm("Przenieść szkic do kosza? Możesz go przywrócić przez 30 dni.")) return;
             const open = panel?.kind === "dispatch" && panel.id === row.id;
-            if (open && leave.current && !await leave.current.save()) { setBlocked({ next: () => actions.removeDraft(row), kept: leave.current.kept }); return; }
+            if (open && leave.current && !await leave.current.save()) { setBlocked({ next: () => actions.removeDraft!(row), kept: leave.current.kept }); return; }
             setError("");
             try {
                 // Otwarty szkic mógł przed chwilą zapisać nowszą wersję niż ta z listy.
@@ -409,26 +340,10 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const senderPlace = { projectId: chosen?.id, projectOurId: chosen?.ourId, contractId: applied._contract?.id };
     const { searchText, creationDateFrom: from, creationDateTo: to } = applied;
     const range = hasDates(view) && (from || to) ? ` utworzonych${from ? " od " + formatDate(from) : ""}${to ? " do " + formatDate(to) : ""}` : "";
-    const total = shown.page?.total ?? shown.rows.length;
-    const counted = plural(total, "pozycję", "pozycje", "pozycji");
 
-    const results = (source: typeof feed, timeline: boolean) => <>
-        {source.error && <p role="alert" className="feed-message">Nie udało się pobrać listy. Spróbuj ponownie. <button type="button" className={psButtonClass("outline-primary")} onClick={source.reload}>Ponów</button></p>}
-        <div className="feed-count" role="status">{source.busy && !source.rows.length ? "Ładuję…" : source.outdated ? "Szukam…" : timeline
-            ? `${plural(total, "pozycja", "pozycje", "pozycji")} · od najstarszej · bez ograniczenia dat`
-            : `Znaleziono ${counted}${source.rows.length < total ? `, widać ${source.rows.length}` : ""} · najnowsze na górze`}</div>
-        <ul className={"feed-list" + (source.outdated ? " outdated" : "")} aria-busy={source.busy}>
-            {source.rows.map(item => <FeedItem key={item.key} row={live(item)} selected={isSelected(item) || (!!openId && !anySelected && item.key === row?.key)}
-                relatedCount={isSelected(item) ? current?.count : undefined} actions={actions} timeline={timeline} />)}
-        </ul>
-        {source.page?.nextCursor && !source.outdated && <div className="feed-message feed-line">
-            <button type="button" className={psButtonClass("outline-primary")} disabled={source.busy} onClick={() => source.more()}>
-                {source.busy ? "Ładuję…" : timeline ? "Pokaż nowsze" : "Pokaż starsze"}</button>
-            {total <= LOAD_ALL_LIMIT
-                ? <button type="button" className={psButtonClass("outline-primary")} disabled={source.busy} onClick={() => source.more(Infinity)}>Wczytaj wszystkie ({total})</button>
-                : <span className="feed-muted">Aby wczytać wszystkie naraz, zawęź wynik do {LOAD_ALL_LIMIT} pozycji.</span>}
-        </div>}
-    </>;
+    const results = (source: typeof feed, timeline: boolean) => <FeedResults source={source} timeline={timeline}>{item =>
+        <FeedItem key={item.key} row={live(item)} selected={isSelected(item) || (!!openId && !anySelected && item.key === row?.key)}
+            relatedCount={isSelected(item) ? current?.count : undefined} actions={actions} timeline={timeline} />}</FeedResults>;
 
     const counts = relatedFeed.page?.relatedCounts;
     const place = related && (related.row.kind === "letter" ? related.row.item?._cases : related.row.context?.case && [related.row.context.case]);
