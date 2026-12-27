@@ -70,30 +70,30 @@ it("odnośnik wprost do maila wczytuje go bez listy", async () => {
     expect(await heading(/^Mail od/)).toBeVisible();
     expect(feeds).toEqual([{ related: { kind: "mail", id: 7, mode: "DIRECT" }, topics: "ALL" }]);
 });
-it("przypisuje mail jednym wyborem i zdejmuje go z listy „Bez sprawy”", async () => {
+it("przypisuje mail jednym wyborem i zdejmuje go z listy „Bez tematu”", async () => {
     await open("/?projekt=PR.1&umowa=10&pisma=bez-sprawy");
-    await click((await screen.findAllByRole("button", { name: "Przypisz do sprawy" }))[0]);
+    await click((await screen.findAllByRole("button", { name: "Przypisz do tematu" }))[0]);
     await click(within(document.querySelector<HTMLElement>(".dropdown-menu.show")!).getByRole("button", { name: "Roszczenie" }));
     const write = fetch.mock.calls.find(([, init]) => init?.method === "PUT")!;
     expect(write[0]).toContain("v2/topics/2/items");
     expect(JSON.parse(String(write[1]!.body))).toEqual({ kind: "mail", id: 7, assigned: true });
-    expect(await screen.findByText("Przypisano do sprawy „Roszczenie”.")).toBeVisible();
+    expect(await screen.findByText("Przypisano do tematu „Roszczenie”.")).toBeVisible();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Pierwszy mail" })).toBeNull());
 });
-it("w sprawie mówi, dlaczego pozycja tu jest i kto ją prowadzi", async () => {
+it("w temacie mówi, dlaczego pozycja tu jest i kto ją prowadzi", async () => {
     const other = { id: 2, title: "Roszczenie", contractId: 10, closed: false, by: "DIRECT" };
     rows = [mail(7, "Pierwszy mail", [{ ...other, id: 1, by: "CASE" }, other])];
     await open("/?projekt=PR.1&sprawa=1");
     expect(await screen.findByText("ta sama sprawa rejestrowa w PS")).toBeVisible();
-    expect(screen.getByText(/Prowadzone w innej sprawie/)).toHaveTextContent("Roszczenie");
+    expect(screen.getByText(/Prowadzone w innym temacie/)).toHaveTextContent("Roszczenie");
     expect(screen.queryByRole("button", { name: /^Odepnij/ })).toBeNull();
 });
-it("formularz sprawy przeżywa zajrzenie do pisma, a „Wstecz” nie gubi go bez pytania", async () => {
+it("formularz tematu przeżywa zajrzenie do pisma, a „Wstecz” nie gubi go bez pytania", async () => {
     rows = [mail(7, "Pierwszy mail", [{ id: 1, title: "Zmiana terminu", contractId: 10, closed: false, by: "DIRECT" }])];
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await open("/?projekt=PR.1");
     await click(await screen.findByRole("button", { name: "Zmiana terminu" }));
-    await click(await screen.findByRole("button", { name: "Zmień sprawę" }));
+    await click(await screen.findByRole("button", { name: "Zmień temat" }));
     fireEvent.change(screen.getByDisplayValue("Opis"), { target: { value: "Mój tekst" } });
     await click(screen.getByRole("button", { name: "Pierwszy mail" }));
     expect(top().getByRole("heading", { level: 2 })).toHaveTextContent("Mail od");

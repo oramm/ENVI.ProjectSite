@@ -56,9 +56,9 @@ it("lista projektu mówi przy każdej notatce, czego dotyczy, otwiera jej kartę
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
     expect(screen.getByText("Umowa: Roboty")).toBeVisible();
     expect(screen.getByText("Cały projekt")).toBeVisible();
-    await click("Sprawa: Termin");
+    await click("Temat: Termin");
     expect(onTopic).toHaveBeenCalledWith(3);
-    await click("W sprawach");
+    await click("W tematach");
     expect(screen.getByText("O terminie")).toBeVisible();
     expect(screen.queryByText("O umowie")).toBeNull();
 });

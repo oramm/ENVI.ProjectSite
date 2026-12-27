@@ -12,12 +12,12 @@ const GROUPS = { late: "Po terminie", next: "Dalej", undated: "Bez terminu", lat
 function useNames(board: Board) {
     const projects = new Map(board.contracts.map(contract => [contract.id, contract.projectOurId]));
     const topics = new Map(board.topics.map(topic => [topic.id, topic.title]));
-    return { projectOf: (contractId: number) => projects.get(contractId), project: (item: Item) => projects.get(item.contractId), topic: (item: Item) => topics.get(item.topicId!) ?? "Bez sprawy" };
+    return { projectOf: (contractId: number) => projects.get(contractId), project: (item: Item) => projects.get(item.contractId), topic: (item: Item) => topics.get(item.topicId!) ?? "Bez tematu" };
 }
 const reminder = (item: Item, today: string) => item.remindedAt && `mail wysłany ${shortDay(warsawDay(item.remindedAt), today)}`;
 const Nothing = () => <p className={box + " tw-p-ps-24"}>Żaden krok nie pasuje do filtrów.</p>;
 const isSelected = (item: Item, selected?: number) => !!selected && item.topicIds.includes(selected);
-/** Wspólne pismo ma jeden wiersz, więc prowadzi z niego odnośnik do każdej jego sprawy. */
+/** Wspólne pismo ma jeden wiersz, więc prowadzi z niego odnośnik do każdego jego tematu. */
 function SharedTopics({ item, board, onTopic }: { item: Item; board: Board; onTopic: (id: number) => void }) {
     const topics = item.topicIds.length > 1 ? board.topics.filter(topic => item.topicIds.includes(topic.id)) : [];
     return topics.length < 2 ? null : <p className={"tw-flex tw-flex-wrap tw-gap-x-ps-10 " + muted}>Pismo w {counted.inTopics(topics.length)}: {topics.map(topic =>
@@ -52,7 +52,7 @@ export function ByDate({ board, scope, selected, onOpen, onTopic }: Props & Pick
 }
 
 const FIRST = 5;
-/** Sprawy do wzięcia. Kto kliknie pierwszy, ten prowadzi. */
+/** Tematy do wzięcia. Kto kliknie pierwszy, ten prowadzi. */
 function Unled({ topics, board, selected, onTopic, onTaken, onStale }: { topics: BoardTopic[]; board: Board; selected?: number } & Take) {
     const [all, setAll] = useState(false);
     // Na telefonie zaczyna zwinięta, żeby pod nią od razu było widać osoby.
@@ -79,9 +79,9 @@ export function ByPerson({ board, scope, selected, onOpen, ...take }: Props & Ta
     const unled = topics.filter(topic => !topic.leadPersonId);
     const items = visibleItems(board, scope);
     const shown = new Set(items.flatMap(item => item.topicIds));
-    // Wybrany filtr pyta o ruchy; bez wiersza zostaje w „Mój ruch” tylko sprawa z odpowiedzią bez terminu.
+    // Wybrany filtr pyta o ruchy; bez wiersza zostaje w „Mój ruch” tylko temat z odpowiedzią bez terminu.
     const groups = groupByPerson(items, today, scope.filter === "all" ? topics : scope.filter === "mine" ? topics.filter(topic => !shown.has(topic.id)) : []);
-    // Po wzięciu ostatniej sprawy sekcja znika razem z fokusem, więc przejmuje go cały widok.
+    // Po wzięciu ostatniego tematu sekcja znika razem z fokusem, więc przejmuje go cały widok.
     const root = useRef<HTMLDivElement>(null);
     const hadUnled = useRef(false);
     useEffect(() => {
@@ -92,7 +92,7 @@ export function ByPerson({ board, scope, selected, onOpen, ...take }: Props & Ta
         const { led, moves, tasks } = workload(board, id);
         return <>prowadzi {counted.leads(led)} · ma ruch w {counted.inTopics(moves)}{tasks > 0 && <> · <a className={link} href="#/tasksGlobal">{counted.tasks(tasks)}</a></>}</>;
     };
-    return <div ref={root} tabIndex={-1} role="group" aria-label="Sprawy według osób" className="tw-px-[24px] tw-pb-[32px] tw-pt-ps-20 tw-outline-none">
+    return <div ref={root} tabIndex={-1} role="group" aria-label="Tematy według osób" className="tw-px-[24px] tw-pb-[32px] tw-pt-ps-20 tw-outline-none">
         {unled.length > 0 && <Unled topics={unled} board={board} selected={selected} {...take} />}
         {!groups.length && !unled.length && <Nothing />}
         <div className="tw-grid tw-grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] tw-items-start tw-gap-ps-20">{groups.map(group => <section key={group.key} aria-label={group.name} className={box + " tw-min-w-0"}>

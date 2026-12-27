@@ -123,7 +123,7 @@ export default function MainMenu() {
                                     </NavDropdown.Item>
                                     {isStaff && (
                                         <NavDropdown.Item as={Link} to="/projectTopics" className={isActive("/projectTopics")}>
-                                            Sprawy projektów
+                                            Tematy projektów
                                         </NavDropdown.Item>
                                     )}
                                     <NavDropdown.Item as={Link} to="/tasksGlobal" className={isActive("/tasksGlobal")}>

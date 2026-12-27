@@ -18,7 +18,7 @@ const row = "tw-mt-ps-10 tw-grid tw-grid-cols-[62px_minmax(0,1fr)_auto] tw-items
 
 export function TopicPanel({ id, board, today, startEditing, items, onOpen, onContract, onNotes, onChanged, onClose, formOpen }: {
     id: number; board?: Board; today: string; startEditing?: boolean; items: Items; onOpen: (id: number) => void;
-    /** Pisma i maile umowy; `loose` od razu pokazuje te bez sprawy. */
+    /** Pisma i maile umowy; `loose` od razu pokazuje te bez tematu. */
     onContract: (id: number, loose?: boolean) => void; onNotes: (project: string) => void; onChanged: () => void; onClose: () => void;
     /** Ekran zamyka klawiszem Esc najpierw formularz, potem panel. */
     formOpen: React.MutableRefObject<(() => void) | undefined>;
@@ -33,11 +33,11 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
     const cancel = () => setEdit(undefined);
     useEffect(() => { formOpen.current = edit && cancel; return () => { formOpen.current = undefined; }; }, [edit]);
 
-    if (!data) return <PanelFrame title={board?.topics.find(topic => topic.id === id)?.title ?? "Sprawa"} onClose={onClose}>
-        {!error ? <p role="status">Wczytuję sprawę…</p>
-            : error.status === 404 ? <p role="alert">Nie ma takiej sprawy. Mogła zostać usunięta.</p>
-            : error.status === 403 ? <p role="alert">Nie masz dostępu do tej sprawy.</p>
-            : <div role="alert"><p>Nie udało się wczytać sprawy.</p><button type="button" className={button.outline + " tw-mt-ps-8"} onClick={reload}>Ponów</button></div>}
+    if (!data) return <PanelFrame title={board?.topics.find(topic => topic.id === id)?.title ?? "Temat"} onClose={onClose}>
+        {!error ? <p role="status">Wczytuję temat…</p>
+            : error.status === 404 ? <p role="alert">Nie ma takiego tematu. Mógł zostać usunięty.</p>
+            : error.status === 403 ? <p role="alert">Nie masz dostępu do tego tematu.</p>
+            : <div role="alert"><p>Nie udało się wczytać tematu.</p><button type="button" className={button.outline + " tw-mt-ps-8"} onClick={reload}>Ponów</button></div>}
     </PanelFrame>;
 
     const { topic, contract, steps, letters, cases, relations, history } = data;
@@ -89,46 +89,46 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
     };
     return <PanelFrame title={topic.title} onClose={onClose} context={<>{contract.projectOurId} / {contractName(contract)}</>}>
         {notice && <p role="status" className="tw-mb-ps-8 tw-rounded-ps-field tw-bg-ps-success-bg tw-px-ps-12 tw-py-ps-6 tw-text-ps-success-fg">{notice}</p>}
-        {error && <p role="alert" className="panel-warn">Nie udało się odświeżyć sprawy. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
-        {edit?.kind === "topic" && board ? <TopicForm details={data} board={board} contracts={[]} {...form} onSaved={() => saved("Zapisano sprawę.")} /> : <div className="tw-grid tw-gap-ps-8 tw-pb-ps-16">
-            {closed && <p className="panel-warn !tw-mb-0">Zamknięta {shortDay(warsawDay(topic.closedAt!), today)}. Podstawa: {topic.closedBasis}</p>}
+        {error && <p role="alert" className="panel-warn">Nie udało się odświeżyć tematu. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
+        {edit?.kind === "topic" && board ? <TopicForm details={data} board={board} contracts={[]} {...form} onSaved={() => saved("Zapisano temat.")} /> : <div className="tw-grid tw-gap-ps-8 tw-pb-ps-16">
+            {closed && <p className="panel-warn !tw-mb-0">Zamknięty {shortDay(warsawDay(topic.closedAt!), today)}. Podstawa: {topic.closedBasis}</p>}
             <div className="tw-flex tw-items-start tw-justify-between tw-gap-ps-10">
                 <p>{topic.leadName ? <>Prowadzi <b>{topic.leadName}</b></> : <span className="tw-text-ps-danger">Nikt nie prowadzi</span>}</p>
                 <span className="push" />{!closed && !topic.leadPersonId && <TakeTopic topic={topic} onDone={done} onStale={refresh} />}
-                {!closed && board && <button type="button" className={button.plain + " tw-shrink-0"} onClick={() => start({ kind: "topic" })}>Zmień sprawę</button>}</div>
+                {!closed && board && <button type="button" className={button.plain + " tw-shrink-0"} onClick={() => start({ kind: "topic" })}>Zmień temat</button>}</div>
             {topic.summary ? <p className="tw-whitespace-pre-wrap">{topic.summary}</p> : <p className={muted}>Brak opisu.</p>}
             {cases.map(item => <p key={item.id} className={muted}>Sprawa w PS · <b>{[item.displayNumber, item.typeName, item.name].filter(Boolean).join(" · ")}</b> <Outside href={item.folderUrl}>Folder</Outside></p>)}
             <p className="tw-flex tw-flex-wrap tw-gap-x-ps-12 tw-gap-y-ps-4"><ContractLink id={contract.id}>Szczegóły kontraktu</ContractLink><button type="button" className={link + " tw-text-ps-sm"} onClick={() => onContract(contract.id)}>Pisma i maile umowy</button><ContractLinks contract={contract} /></p>
         </div>}
         {!closed && <section aria-label="Agent" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
-            <AgentButton label="Sprawdź i kontynuuj sprawę" prompt={topicPrompt(topic, project)} hint="Agent przeczyta pisma i kroki i zaproponuje następny krok. Zapisze po Twojej zgodzie i niczego nie wyśle." />
+            <AgentButton label="Sprawdź i kontynuuj temat" prompt={topicPrompt(topic, project)} hint="Agent przeczyta pisma i kroki i zaproponuje następny krok. Zapisze po Twojej zgodzie i niczego nie wyśle." />
         </section>}
-        {!closed && <Section title="Ruch w sprawie">
+        {!closed && <Section title="Ruch w temacie">
             {edit?.kind === "done" && <div className="tw-mt-ps-10"><DoneForm key={edit.step.id} step={edit.step} today={today} {...form} /></div>}
             {ours.map(move)}
             {replies.map(letter => <div key={letter.id} className="tw-mt-ps-10"><Move ours /> <b className="tw-font-ps-semibold">Odpowiedź na pismo {letterNumber(letter.number)}</b>
                 {letter.responseDueDate && <span className={muted}> do {shortDay(letter.responseDueDate, today)}</span>}</div>)}
             {waiting.map(move)}
             {!waiting.length && active.length > 0 && <p className="!tw-mt-ps-10"><Move ours={false} /> <span>Obecnie na nikogo</span></p>}
-            {!active.length && !replies.length && <p className="!tw-mt-ps-8">Nikt nie ma teraz ruchu. Dodaj krok albo zamknij sprawę.</p>}
+            {!active.length && !replies.length && <p className="!tw-mt-ps-8">Nikt nie ma teraz ruchu. Dodaj krok albo zamknij temat.</p>}
             {later.map(step => <p key={step.id} className="!tw-mt-ps-10"><span className="tw-text-ps-text-secondary">{step.personId ? "Potem ruch ma" : "Po naszym ruchu czekamy na"}</span> <b>{step.performerName}</b>: {step.action}</p>)}
         </Section>}
-        <Section title="Notatki tej sprawy" action={<button type="button" className={link + " tw-text-ps-sm"} onClick={() => onNotes(contract.projectOurId)}>Wszystkie notatki projektu</button>}>
+        <Section title="Notatki tego tematu" action={<button type="button" className={link + " tw-text-ps-sm"} onClick={() => onNotes(contract.projectOurId)}>Wszystkie notatki projektu</button>}>
             <div className="tw-mt-ps-8"><Notes project={contract.projectOurId} place={"t" + topic.id} label={topic.title} short={3} /></div></Section>
-        <Section title="Terminy sprawy" action={!closed && <button type="button" className={button.outline} onClick={() => start({ kind: "step" })}>Dodaj krok</button>}>
+        <Section title="Terminy tematu" action={!closed && <button type="button" className={button.outline} onClick={() => start({ kind: "step" })}>Dodaj krok</button>}>
             {edit?.kind === "step" && <div className="tw-mt-ps-10"><StepForm key={("step" in edit && edit.step?.id) || "new"} step={"step" in edit ? edit.step : undefined} contractId={contract.id} topicId={topic.id} letters={letters} {...form} /></div>}
-            {!steps.length && <p className={muted}>Sprawa nie ma jeszcze kroków.</p>}
+            {!steps.length && <p className={muted}>Temat nie ma jeszcze kroków.</p>}
             {[...active, ...later, ...finished].map(deadline)}
         </Section>
-        <Section title="Powiązane sprawy">
-            {!relations.length && <p className={muted}>Brak powiązań. Dodasz je przyciskiem „Zmień sprawę”.</p>}
+        <Section title="Powiązane tematy">
+            {!relations.length && <p className={muted}>Brak powiązań. Dodasz je przyciskiem „Zmień temat”.</p>}
             {relations.map(relation => <div key={`${relation.topicId}${relation.kind}${relation.direction}`} className="tw-mt-ps-8 tw-grid tw-grid-cols-[130px_minmax(0,1fr)_auto] tw-gap-ps-10">
                 <span className="tw-font-ps-semibold tw-text-ps-relation-fg">{relationName(relation)}</span>
                 <button type="button" className={link} onClick={() => onOpen(relation.topicId)}>{relation.title}</button>
                 <span className={muted}>{others.get(relation.topicId)?.dueDate && shortDay(others.get(relation.topicId)!.dueDate!, today)}</span></div>)}
         </Section>
         <Section title="Pisma i maile" action={<button type="button" className={button.outline} onClick={() => onContract(contract.id, true)}>Dodaj z umowy</button>}>
-            <div className="tw-mt-ps-8"><ItemList criteria={{ topicId: topic.id }} here={topic.id} items={items} empty="Brak pism i maili w tej sprawie." /></div>
+            <div className="tw-mt-ps-8"><ItemList criteria={{ topicId: topic.id }} here={topic.id} items={items} empty="Brak pism i maili w tym temacie." /></div>
         </Section>
         <Section title="Co się wydarzyło">
             {history.slice(0, allHistory ? undefined : HISTORY).map(event => <div key={event.id} className="tw-mt-ps-10 tw-grid tw-grid-cols-[62px_minmax(0,1fr)] tw-gap-ps-10">
@@ -137,11 +137,11 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
             {history.length > HISTORY && <button type="button" className={link + " tw-mt-ps-8"} onClick={() => setAllHistory(!allHistory)}>{allHistory ? "Pokaż mniej" : `Pokaż wszystko (${history.length})`}</button>}
         </Section>
         {topic.noteInfo && <Section title="Analizy w Second Brain"><p>{topic.noteInfo}</p><p className={muted}>Pełną treść czyta agent. PS pokazuje tylko, że jest.</p></Section>}
-        <section aria-label="Zamknięcie sprawy" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
-            {closed ? <ActionButton label="Otwórz sprawę ponownie" className={button.outline} onSaved={() => saved("Sprawa jest znów otwarta.")} onStale={refresh}
+        <section aria-label="Zamknięcie tematu" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
+            {closed ? <ActionButton label="Otwórz temat ponownie" className={button.outline} onSaved={() => saved("Temat jest znów otwarty.")} onStale={refresh}
                 send={requestId => topicsApi.reopenTopic(topic.id, { version: topic.version, requestId })} />
                 : edit?.kind === "close" ? <CloseForm topic={topic} {...form} />
-                : <><button type="button" className={button.plain} onClick={() => start({ kind: "close" })}>Zamknij sprawę</button> <span className={muted}>Wymaga podstawy: dokument albo decyzja.</span></>}
+                : <><button type="button" className={button.plain} onClick={() => start({ kind: "close" })}>Zamknij temat</button> <span className={muted}>Wymaga podstawy: dokument albo decyzja.</span></>}
         </section>
     </PanelFrame>;
 }

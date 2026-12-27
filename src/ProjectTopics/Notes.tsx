@@ -18,7 +18,7 @@ const PlaceSelect = ({ value, options, onChange, disabled }: { value: PlaceKey; 
         className="tw-max-w-[min(100%,320px)] tw-truncate tw-rounded-ps-field tw-border-0 tw-bg-transparent tw-py-ps-4 tw-text-ps-sm tw-text-ps-link">
         {options.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}</select>;
 
-/** Notatka trafia tam, gdzie ktoś ją pisze: do otwartej sprawy albo do całego projektu. */
+/** Notatka trafia tam, gdzie ktoś ją pisze: do otwartego tematu albo do całego projektu. */
 function Capture({ project, place, label }: { project: string; place: PlaceKey; label: string }) {
     const { draft, change, saved } = useDraft(`${project}|${place}`, place);
     const { error, save } = useSave(notesChanged);
@@ -74,7 +74,7 @@ function NoteRow({ note, project, options, day, whole, onTopic }: { note: Note; 
     const mode = draft.version ? "edit" : removing ? "remove" : undefined;
     const mine = note.personId === MainSetup.currentUser?.enviId;
     const long = note.body.length > LONG || note.body.split("\n").length > 4;
-    const where = note.topicTitle ? `Sprawa: ${note.topicTitle}` : note.contractName ? `Umowa: ${note.contractName}` : "Cały projekt";
+    const where = note.topicTitle ? `Temat: ${note.topicTitle}` : note.contractName ? `Umowa: ${note.contractName}` : "Cały projekt";
     const places = options.some(option => option.key === placeOf(note)) ? options : [{ key: placeOf(note), label: where }, ...options];
 
     async function run(action: () => Promise<unknown>) {
@@ -110,13 +110,13 @@ function NoteRow({ note, project, options, day, whole, onTopic }: { note: Note; 
     </li>;
 }
 
-const FILTERS: [Only, string][] = [["", "Wszystkie"], ["project", "O całym projekcie"], ["topics", "W sprawach"]];
+const FILTERS: [Only, string][] = [["", "Wszystkie"], ["project", "O całym projekcie"], ["topics", "W tematach"]];
 function dayName(stamp: string) {
     const day = warsawDay(stamp);
     return day === warsawDay(new Date()) ? "Dzisiaj" : day === warsawDay(new Date(Date.now() - 86_400_000)) ? "Wczoraj" : longDay(day);
 }
 
-/** Notatki jednej sprawy albo całego projektu; lista projektu zbiera też notatki ze wszystkich jego spraw. */
+/** Notatki jednego tematu albo całego projektu; lista projektu zbiera też notatki ze wszystkich jego tematów. */
 export function Notes({ project, place, label, short, onTopic }: { project: string; place: PlaceKey; label: string; short?: number; onTopic?: (id: number) => void }) {
     const whole = place === "p";
     const [limit, setLimit] = useState(short ?? PAGE);

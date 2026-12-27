@@ -17,7 +17,7 @@ import { button, link, muted } from "./ui";
 import { useRead } from "./useBoard";
 
 const REASONS: Record<RowTopic["by"], string> = {
-    DIRECT: "", LETTER: "dotyczy pisma tej sprawy", THREAD: "ta sama rozmowa mailowa", REPLY: "odpowiedź na pismo tej sprawy", CASE: "ta sama sprawa rejestrowa w PS",
+    DIRECT: "", LETTER: "dotyczy pisma tego tematu", THREAD: "ta sama rozmowa mailowa", REPLY: "odpowiedź na pismo tego tematu", CASE: "ta sama sprawa rejestrowa w PS",
 };
 
 /** Wszystko, co pozycja listy umie na tym ekranie; pisanie maila otwiera szkic w „Pismach”. */
@@ -82,20 +82,20 @@ export function useItems({ board, open, leave, onOpen, onGone, onChanged, openTo
         assign: (row, topicId, assigned) => void run(async () => {
             await topicsApi.setItem(topicId, { kind: row.kind as "letter" | "mail", id: row.id, assigned });
             const title = board?.topics.find(topic => topic.id === topicId)?.title ?? row.topics?.find(topic => topic.id === topicId)?.title;
-            changed(`${assigned ? "Przypisano do sprawy" : "Odpięto od sprawy"}${title ? ` „${title}”` : ""}.`);
+            changed(`${assigned ? "Przypisano do tematu" : "Odpięto od tematu"}${title ? ` „${title}”` : ""}.`);
         }),
     };
     return { items, message, clearMessage: () => setMessage(undefined), notice, clearNotice: () => setNotice(undefined) };
 }
 
-/** Wybór sprawy jednym kliknięciem. Zwykłe pole wyboru zapisywałoby przy każdym ruchu strzałką. */
+/** Wybór tematu jednym kliknięciem. Zwykłe pole wyboru zapisywałoby przy każdym ruchu strzałką. */
 function AssignMenu({ row, items: { board, assign } }: { row: FeedRow; items: Items }) {
     const taken = new Set(row.topics?.filter(topic => topic.by === "DIRECT").map(topic => topic.id));
     const project = projectOf(row);
     const groups = board?.contracts.filter(contract => !project || contract.projectOurId === project).map(contract => ({ contract, topics: board.topics.filter(topic => topic.contractId === contract.id && !taken.has(topic.id)) })).filter(group => group.topics.length) ?? [];
     if (row.kind === "dispatch" || !groups.length) return null;
     return <Dropdown className="feed-actions tw-inline-flex">
-        <Dropdown.Toggle as="button" type="button" className={link + " tw-text-ps-sm"}>Przypisz do sprawy</Dropdown.Toggle>
+        <Dropdown.Toggle as="button" type="button" className={link + " tw-text-ps-sm"}>Przypisz do tematu</Dropdown.Toggle>
         <Dropdown.Menu className="feed-menu tw-max-h-[50vh] tw-w-[min(360px,calc(100vw-24px))] tw-overflow-y-auto" popperConfig={{ strategy: "fixed" }}>
             {groups.map(({ contract, topics }) => <React.Fragment key={contract.id}><Dropdown.Header className="tw-whitespace-normal">{contractName(contract)}</Dropdown.Header>
                 {topics.map(topic => <Dropdown.Item key={topic.id} as="button" type="button" className="tw-whitespace-normal" onClick={() => assign(row, topic.id, true)}>{topic.title}</Dropdown.Item>)}</React.Fragment>)}
@@ -103,19 +103,19 @@ function AssignMenu({ row, items: { board, assign } }: { row: FeedRow; items: It
     </Dropdown>;
 }
 
-/** W jakich sprawach jest pozycja i dlaczego. `here`: sprawa, z której patrzymy. */
+/** W jakich tematach jest pozycja i dlaczego. `here`: temat, z którego patrzymy. */
 function RowTopics({ row, here, items }: { row: FeedRow; here?: number; items: Items }) {
     const mine = row.topics?.find(topic => topic.id === here);
     const others = row.topics?.filter(topic => topic.id !== here) ?? [];
-    // Pismo przypisane wprost gdzie indziej prowadzi tamta sprawa, a tu jest tylko widoczne.
+    // Pismo przypisane wprost gdzie indziej prowadzi tamten temat, a tu jest tylko widoczne.
     const led = !!mine && mine.by !== "DIRECT" && others.some(topic => topic.by === "DIRECT" && !topic.closed);
-    const release = (topic: RowTopic) => topic.by === "DIRECT" && row.kind !== "dispatch" && <button type="button" className={link + " tw-text-ps-sm"} aria-label={`Odepnij od sprawy ${topic.title}`} onClick={() => items.assign(row, topic.id, false)}>Odepnij</button>;
+    const release = (topic: RowTopic) => topic.by === "DIRECT" && row.kind !== "dispatch" && <button type="button" className={link + " tw-text-ps-sm"} aria-label={`Odepnij od tematu ${topic.title}`} onClick={() => items.assign(row, topic.id, false)}>Odepnij</button>;
     return <div className={"tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-ps-10 tw-gap-y-ps-2 " + muted}>
         {mine && REASONS[mine.by] && <span>{REASONS[mine.by]}</span>}
         {mine && release(mine)}
-        {others.map(topic => <span key={topic.id}>{!here ? "Sprawa na tablicy" : led && topic.by === "DIRECT" && !topic.closed ? "Prowadzone w innej sprawie" : "Także w sprawie"}:{" "}
+        {others.map(topic => <span key={topic.id}>{!here ? "Temat na tablicy" : led && topic.by === "DIRECT" && !topic.closed ? "Prowadzone w innym temacie" : "Także w temacie"}:{" "}
             <button type="button" className={link + " tw-text-ps-sm"} onClick={() => items.openTopic(topic.id)}>{topic.title}</button>{topic.closed && " (zamknięta)"} {!here && release(topic)}</span>)}
-        {row.topics && !row.topics.length && <span className="feed-nocase">Bez sprawy na tablicy</span>}
+        {row.topics && !row.topics.length && <span className="feed-nocase">Bez tematu na tablicy</span>}
         {!mine && <AssignMenu row={row} items={items} />}
     </div>;
 }
@@ -129,7 +129,7 @@ export function ItemList({ criteria, here, items, empty }: { criteria: Criteria;
         if (seen.current !== revision) feed.reload();
         seen.current = revision;
     }, [revision]);
-    // Przypisany wiersz znika z listy „Bez sprawy”, więc fokus przechodzi na jej początek.
+    // Przypisany wiersz znika z listy „Bez tematu”, więc fokus przechodzi na jej początek.
     const focused = useRef<Element>();
     useEffect(() => {
         if (!focused.current || focused.current.isConnected || document.activeElement !== document.body || root.current?.closest("[inert]")) return;
@@ -142,7 +142,7 @@ export function ItemList({ criteria, here, items, empty }: { criteria: Criteria;
     </div>;
 }
 
-export const SHOW = [["", "ALL", "Wszystkie"], ["w-sprawach", "ANY", "W sprawach"], ["bez-sprawy", "NONE", "Bez sprawy"]] as const;
+export const SHOW = [["", "ALL", "Wszystkie"], ["w-sprawach", "ANY", "W tematach"], ["bez-sprawy", "NONE", "Bez tematu"]] as const;
 
 /** Pełny rejestr pism i maili jednej umowy, bez ograniczenia dat. */
 export function ContractItems({ contractId, name, show, onShow, items, onClose }: { contractId: number; name?: string; show: string; onShow: (key: string) => void; items: Items; onClose: () => void }) {
@@ -158,7 +158,7 @@ export function ContractItems({ contractId, name, show, onShow, items, onClose }
                 <button type="submit" className={button.outline + " tw-shrink-0 tw-whitespace-nowrap"}>Szukaj</button></form>
         </div>
         <ItemList criteria={{ contractId, topics, searchText: searchText || undefined }} items={items}
-            empty={searchText ? `Brak pism i maili dla „${searchText}”.` : topics === "ANY" ? "Żadne pismo ani mail tej umowy nie jest w sprawie." : topics === "NONE" ? "Wszystkie pisma i maile tej umowy są w sprawach." : "Ta umowa nie ma pism ani maili."} />
+            empty={searchText ? `Brak pism i maili dla „${searchText}”.` : topics === "ANY" ? "Żadne pismo ani mail tej umowy nie jest w temacie." : topics === "NONE" ? "Wszystkie pisma i maile tej umowy są w tematach." : "Ta umowa nie ma pism ani maili."} />
     </PanelFrame>;
 }
 

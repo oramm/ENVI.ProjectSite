@@ -18,7 +18,7 @@ export function ContractMainViewTabs() {
     const from = useLocation().state?.from;
     if (!id) throw new Error("Nie znaleziono id w adresie url");
     return <>
-        {typeof from === "string" && from.startsWith("/projectTopics") && <Container className="tw-mb-ps-8 tw-font-ps"><Link to={from}>← Wróć do spraw projektów</Link></Container>}
+        {typeof from === "string" && from.startsWith("/projectTopics") && <Container className="tw-mb-ps-8 tw-font-ps"><Link to={from}>← Wróć do tematów projektów</Link></Container>}
         <ContractTabs key={id} id={id} />
     </>;
 }

@@ -155,7 +155,7 @@ export function DoneForm({ step, today, onCancel, onSaved, onStale }: Done & { s
         <p>{step.action} <span className={muted}>{step.performerName}{step.dueDate && `, termin ${shortDay(step.dueDate, today)}`}</span></p>
         <Field label="Kiedy?"><input type="date" className="form-control" required max={today} value={values.doneAt} onChange={event => set({ doneAt: event.target.value })} /></Field>
         <Field label="Co ustalono?" optional><input className="form-control" maxLength={500} autoFocus placeholder="jedno zdanie" value={values.outcome} onChange={event => set({ outcome: event.target.value })} /></Field>
-        <p className={"tw-mt-ps-4 " + muted}>To zdanie trafi do „Co się wydarzyło”. Sprawa pozostanie otwarta.</p>
+        <p className={"tw-mt-ps-4 " + muted}>To zdanie trafi do „Co się wydarzyło”. Temat pozostanie otwarty.</p>
         <Problem error={error} />
         <Buttons busy={busy} error={error} label="Zapisz wykonanie" onCancel={onCancel}>
             <button type="button" className={button.plain + " tw-mr-auto"} disabled={busy} onClick={() => void finish("VOID")}>Krok nieaktualny</button>
@@ -163,7 +163,7 @@ export function DoneForm({ step, today, onCancel, onSaved, onStale }: Done & { s
     </Form>;
 }
 
-/* --- Sprawa --- */
+/* --- Temat --- */
 const letterLabel = (item: LetterOption) => [item.number || "bez numeru", item.description].filter(Boolean).join(" · ").slice(0, 110);
 const caseLabel = (item: CaseOption) => [item._displayNumber, item._type?.name, item.name].filter(Boolean).join(" · ");
 
@@ -215,8 +215,8 @@ export function TopicForm({ details, letter, board, contracts, onCancel, onSaved
             default: return [{ caseIds: "Sprawy PS", letterIds: "Pisma", relations: "Powiązania" }[key], `inna lista, liczba pozycji: ${fresh[key].length}`];
         }
     };
-    return <Form title={topic ? "Zmień sprawę" : "Nowa sprawa"} onSubmit={() => void submit()}>
-        <Field label="Nazwa sprawy"><input className="form-control" required maxLength={200} autoFocus value={values.title} onChange={event => set({ title: event.target.value })} /></Field>
+    return <Form title={topic ? "Zmień temat" : "Nowy temat"} onSubmit={() => void submit()}>
+        <Field label="Nazwa tematu"><input className="form-control" required maxLength={200} autoFocus value={values.title} onChange={event => set({ title: event.target.value })} /></Field>
         {!topic && <Field label="Umowa"><select className="form-select" required value={contractId || ""} onChange={event => setContractId(Number(event.target.value))}>
             <option value="">Wybierz umowę</option>{contracts.map(item => <option key={item.id} value={item.id}>{contractName(item)}</option>)}
         </select></Field>}
@@ -229,15 +229,15 @@ export function TopicForm({ details, letter, board, contracts, onCancel, onSaved
         <Picked label="Pisma" ids={values.letterIds} options={letters.items} optionLabel={letterLabel} onChange={letterIds => set({ letterIds })} names={known} />
         <LookupProblem lists={[people, cases, letters]} />
         <fieldset className={field}>
-            <legend className="tw-mb-ps-4 tw-text-ps-base tw-font-ps-semibold">Powiązane sprawy <span className="tw-font-ps-normal tw-text-ps-text-secondary">· opcjonalnie</span></legend>
-            {values.relations.map(relation => <Chip key={`${relation.topicId}|${relation.kind}|${relation.direction}`} name={`${relationName(relation)}: ${titles.get(relation.topicId) ?? "sprawa nr " + relation.topicId}`}
+            <legend className="tw-mb-ps-4 tw-text-ps-base tw-font-ps-semibold">Powiązane tematy <span className="tw-font-ps-normal tw-text-ps-text-secondary">· opcjonalnie</span></legend>
+            {values.relations.map(relation => <Chip key={`${relation.topicId}|${relation.kind}|${relation.direction}`} name={`${relationName(relation)}: ${titles.get(relation.topicId) ?? "temat nr " + relation.topicId}`}
                 onRemove={() => set({ relations: values.relations.filter(item => item !== relation) })} />)}
             <div className="tw-grid tw-grid-cols-2 tw-gap-ps-8">
                 <select className="form-select form-select-sm" aria-label="Rodzaj powiązania" value={kind} onChange={event => setKind(event.target.value)}>
                     {(Object.keys(RELATIONS) as RelationKind[]).flatMap(item => (item === "wspolne-pismo" ? ["out"] as const : ["out", "in"] as const)
                         .map(direction => <option key={item + direction} value={`${item}|${direction}`}>{RELATIONS[item][direction]}</option>))}
                 </select>
-                <RecordPicker<BoardTopic> options={board.topics.filter(item => item.id !== topic?.id)} label={item => item.title} placeholder="Dodaj sprawę" onPick={item => {
+                <RecordPicker<BoardTopic> options={board.topics.filter(item => item.id !== topic?.id)} label={item => item.title} placeholder="Dodaj temat" onPick={item => {
                     const [chosen, direction] = kind.split("|") as [RelationKind, Relation["direction"]];
                     const known = values.relations.some(relation => relation.topicId === item.id && relation.kind === chosen && relation.direction === direction);
                     if (!known) set({ relations: [...values.relations, { topicId: item.id, kind: chosen, direction }] });
@@ -245,7 +245,7 @@ export function TopicForm({ details, letter, board, contracts, onCancel, onSaved
             </div>
         </fieldset>
         <Problem error={error} clash={now && clash.map(describe)} />
-        <Buttons busy={busy} error={error} label={topic ? "Zapisz sprawę" : "Dodaj sprawę"} disabled={!values.title.trim() || !contractId} onCancel={onCancel} />
+        <Buttons busy={busy} error={error} label={topic ? "Zapisz temat" : "Dodaj temat"} disabled={!values.title.trim() || !contractId} onCancel={onCancel} />
     </Form>;
 }
 
@@ -253,13 +253,13 @@ export function CloseForm({ topic, onCancel, onSaved, onStale }: Done & { topic:
     const start = { basis: "" };
     const { values, version, set, busy, error, save } = useEditor(start, topic.version, () => start, onStale);
     async function submit() {
-        if (await save(requestId => topicsApi.closeTopic(topic.id, { basis: values.basis, version, requestId }))) onSaved("Zamknięto sprawę.");
+        if (await save(requestId => topicsApi.closeTopic(topic.id, { basis: values.basis, version, requestId }))) onSaved("Zamknięto temat.");
     }
-    return <Form title="Zamknij sprawę" onSubmit={() => void submit()}>
+    return <Form title="Zamknij temat" onSubmit={() => void submit()}>
         <Field label="Podstawa zamknięcia"><textarea className="form-control" rows={2} required maxLength={500} autoFocus placeholder="dokument albo decyzja" value={values.basis} onChange={event => set({ basis: event.target.value })} /></Field>
-        <p className={"tw-mt-ps-4 " + muted}>Zamknięcie nie zamyka spraw PS. Sprawę można otworzyć ponownie.</p>
+        <p className={"tw-mt-ps-4 " + muted}>Zamknięcie nie zamyka spraw PS. Temat można otworzyć ponownie.</p>
         <Problem error={error} />
-        <Buttons busy={busy} error={error} label="Zamknij sprawę" disabled={!values.basis.trim()} onCancel={onCancel} />
+        <Buttons busy={busy} error={error} label="Zamknij temat" disabled={!values.basis.trim()} onCancel={onCancel} />
     </Form>;
 }
 
@@ -282,20 +282,20 @@ export function TakeTopic({ topic, onDone, onStale }: { topic: Pick<TopicRecord,
             try { await topicsApi.updateTopic(topic.id, { leadPersonId: me, version, requestId }); return {}; }
             catch (e) {
                 if ((e as { status?: number }).status !== 409) throw e;
-                // Wersja rośnie po każdej zmianie sprawy; o pierwszeństwie rozstrzyga dopiero pole prowadzącego.
+                // Wersja rośnie po każdej zmianie tematu; o pierwszeństwie rozstrzyga dopiero pole prowadzącego.
                 const { topic: now } = await topicsApi.details(topic.id);
-                if (now.closedAt) return { other: `Sprawa „${topic.title}” jest już zamknięta.` };
-                if (now.leadPersonId) return now.leadPersonId === me ? {} : { other: `Sprawę „${topic.title}” prowadzi już ${now.leadName}.` };
+                if (now.closedAt) return { other: `Temat „${topic.title}” jest już zamknięty.` };
+                if (now.leadPersonId) return now.leadPersonId === me ? {} : { other: `Temat „${topic.title}” prowadzi już ${now.leadName}.` };
                 if (now.version === version) throw e;
                 version = now.version;
             }
         }
     }
-    return me ? <ActionButton label="Biorę tę sprawę" name={`Biorę tę sprawę: ${topic.title}`} className={button.outline + " tw-shrink-0 tw-whitespace-nowrap"} send={take} onStale={onStale}
-        onSaved={({ other }) => onDone(other ?? `Prowadzisz sprawę „${topic.title}”.`)} /> : null;
+    return me ? <ActionButton label="Biorę ten temat" name={`Biorę ten temat: ${topic.title}`} className={button.outline + " tw-shrink-0 tw-whitespace-nowrap"} send={take} onStale={onStale}
+        onSaved={({ other }) => onDone(other ?? `Prowadzisz temat „${topic.title}”.`)} /> : null;
 }
 
-/** Pismo z kolejki trafia do istniejącej sprawy albo zakłada nową. */
+/** Pismo z kolejki trafia do istniejącego tematu albo zakłada nowy. */
 export function AssignLetter({ letter, board, onNew, onCancel, onSaved, onStale }: Omit<Done, "onSaved"> & {
     letter: BoardLetter; board: Board; onNew: () => void; onSaved: (topicId: number) => void;
 }) {
@@ -306,16 +306,16 @@ export function AssignLetter({ letter, board, onNew, onCancel, onSaved, onStale 
     async function submit() {
         if (await save(() => topicsApi.setItem(topicId, { kind: "letter", id: letter.id, assigned: true }))) onSaved(topicId);
     }
-    return <Form title="Przypisz pismo do sprawy" onSubmit={() => void submit()}>
+    return <Form title="Przypisz pismo do tematu" onSubmit={() => void submit()}>
         <p>{letterLabel(letter)}</p>
         <p className="tw-flex tw-gap-ps-12"><Outside href={letter.documentUrl}>Dokument</Outside><Outside href={letter.folderUrl}>Folder</Outside></p>
-        <Field label="Sprawa"><select className="form-select" value={topicId || ""} onChange={event => setTopicId(Number(event.target.value))}>
-            <option value="">{groups.length ? "Wybierz sprawę" : "Projekt nie ma jeszcze spraw"}</option>
+        <Field label="Temat"><select className="form-select" value={topicId || ""} onChange={event => setTopicId(Number(event.target.value))}>
+            <option value="">{groups.length ? "Wybierz temat" : "Projekt nie ma jeszcze tematów"}</option>
             {groups.map(({ contract, topics }) => <optgroup key={contract.id} label={contractName(contract)}>{topics.map(topic => <option key={topic.id} value={topic.id}>{topic.title}</option>)}</optgroup>)}
         </select></Field>
         <Problem error={error} />
         <Buttons busy={busy} error={error} label="Przypisz" disabled={!topicId} onCancel={onCancel}>
-            <button type="button" className={button.outline + " tw-mr-auto"} disabled={busy} onClick={onNew}>Nowa sprawa z tego pisma</button>
+            <button type="button" className={button.outline + " tw-mr-auto"} disabled={busy} onClick={onNew}>Nowy temat z tego pisma</button>
         </Buttons>
     </Form>;
 }

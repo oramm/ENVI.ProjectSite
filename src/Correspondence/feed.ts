@@ -14,7 +14,7 @@ export type Criteria = {
     mine?: boolean; onlyLetters?: boolean;
     statuses?: string[]; entityIds?: number[]; documentation?: "APPROVED" | "REMAINING";
     related?: { kind: FeedRow["kind"]; id: number; mode: RelatedMode };
-    /** Sprawy z tablicy: jedna sprawa albo stan przypisania. Wiersze niosą wtedy `topics`. */
+    /** Tematy z tablicy: jeden temat albo stan przypisania. Wiersze niosą wtedy `topics`. */
     topicId?: number; topics?: "ALL" | "ANY" | "NONE";
 };
 /** Pismo w postaci z rejestru: na nim działają edycja, podpis, eksport i usuwanie. */
@@ -33,7 +33,7 @@ export type DispatchInfo = Pick<DispatchSummary, "state" | "copyState" | "mailbo
     deletedAt?: string | null; deletedBy?: number; deletedByName?: string | null;
 };
 export type Delivery = { attempt?: number; mailboxId?: number } & Pick<DispatchSummary, "id" | "state" | "copyState" | "sentAt">;
-/** Dlaczego pozycja jest w sprawie: przypisana wprost, dotyczy jej pisma, ta sama rozmowa, odpowiedź na jej pismo, wspólna sprawa rejestrowa. */
+/** Dlaczego pozycja jest w temacie: przypisana wprost, dotyczy jego pisma, ta sama rozmowa, odpowiedź na jego pismo, wspólna sprawa rejestrowa. */
 export type RowTopic = { id: number; title: string; contractId: number; closed: boolean; by: "DIRECT" | "LETTER" | "THREAD" | "REPLY" | "CASE" };
 type Identity = { id: number; date: string; topics?: RowTopic[] };
 export type LetterRow = Identity & {

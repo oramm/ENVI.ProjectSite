@@ -1,4 +1,4 @@
-/** Filtry i układ list ekranu. Kolumnę, pilność, termin sprawy i uwagi liczy serwer (boardRules.ts). */
+/** Filtry i układ list ekranu. Kolumnę, pilność, termin tematu i uwagi liczy serwer (boardRules.ts). */
 import type { Board, BoardLetter, BoardTopic, Step } from "./topicsApi";
 
 export type Filter = "all" | "mine" | "waiting" | "overdue";
@@ -9,7 +9,7 @@ export type Scope = { filter: Filter; lead: Lead; me?: number };
 /** Otwarty krok albo pismo, na które mamy odpowiedzieć do podanego dnia. */
 export type Item = {
     key: string; contractId: number; topicId: number | null;
-    /** Jedno pismo bywa w kilku sprawach; `topicId` to ta, którą otwiera kliknięcie w wiersz. */
+    /** Jedno pismo bywa w kilku tematach; `topicId` to ten, który otwiera kliknięcie w wiersz. */
     topicIds: number[]; date: string | null; text: string;
     who: string; whoKey: string; personId: number | null; ours: boolean;
     /** Krok czeka na wcześniejszy ruch, więc nie ma zaległości. */
@@ -22,7 +22,7 @@ const stepItem = (step: Step): Item => ({
     whoKey: step.personId ? "p" + step.personId : step.entityId ? "e" + step.entityId : "n" + step.performerName.trim().toLowerCase(),
     personId: step.personId, ours: step.personId !== null, later: step.conditionText !== null, remindedAt: step.remindedAt, step,
 });
-/** Na pismo odpowiada osoba z kroku założonego z tego pisma, a bez takiego kroku prowadzący sprawę. */
+/** Na pismo odpowiada osoba z kroku założonego z tego pisma, a bez takiego kroku prowadzący temat. */
 function letterItem(letter: BoardLetter, board: Board): Item {
     const step = board.steps.find(item => item.sourceLetterId === letter.id && item.personId && item.conditionText === null);
     const topic = board.topics.find(item => item.leadPersonId && letter.topicIds.includes(item.id));
@@ -33,7 +33,7 @@ function letterItem(letter: BoardLetter, board: Board): Item {
         whoKey: personId ? "p" + personId : "envi", personId, ours: true, later: false, remindedAt: null, letter,
     };
 }
-/** Wszystkie otwarte ruchy, także pisma bez terminu odpowiedzi (te widać tylko w sprawie). */
+/** Wszystkie otwarte ruchy, także pisma bez terminu odpowiedzi (te widać tylko w temacie). */
 export const allItems = (board: Board): Item[] => [...board.steps.map(stepItem), ...board.replyLetters.map(letter => letterItem(letter, board))];
 export const boardItems = (board: Board): Item[] =>
     allItems(board).filter(item => item.step || item.date)
@@ -50,7 +50,7 @@ export function visibleTopics(board: Board, { filter, lead, me }: Scope): BoardT
 }
 export function visibleItems(board: Board, { filter, lead, me }: Scope): Item[] {
     const topics = new Map(board.topics.map(topic => [topic.id, topic]));
-    // Przy wybranym prowadzącym wspólne pismo otwiera jego sprawę, a nie pierwszą z brzegu.
+    // Przy wybranym prowadzącym wspólne pismo otwiera jego temat, a nie pierwszy z brzegu.
     const own = (item: Item) => lead === undefined ? item : { ...item, topicId: item.topicIds.find(id => ledBy(topics.get(id), lead)) ?? null };
     return boardItems(board).map(own).filter(item => (lead === undefined || item.topicId) && (filter === "mine" ? item.personId === me
         : filter === "waiting" ? !item.ours
@@ -71,13 +71,13 @@ export const workload = (board: Board, me: number) => ({
     moves: visibleTopics(board, { filter: "mine", lead: undefined, me }).length,
     tasks: board.tasks.filter(task => task.ownerId === me).length,
 });
-/** Kto ma teraz ruch w sprawie. */
+/** Kto ma teraz ruch w temacie. */
 export const movers = (board: Board, topicId: number) =>
     [...new Set(allItems(board).filter(item => !item.later && item.topicIds.includes(topicId)).map(item => item.who))];
 
 /**
  * Najpierw zespół ENVI, potem strony zewnętrzne; w obu od największej liczby zaległości.
- * `led`: sprawy pokazane także wtedy, gdy ich prowadzący nie ma w nich żadnego wiersza, np. bez kroku i daty.
+ * `led`: tematy pokazane także wtedy, gdy ich prowadzący nie ma w nich żadnego wiersza, np. bez kroku i daty.
  */
 export function groupByPerson(items: Item[], today: string, led: BoardTopic[] = []) {
     const groups = new Map<string, { key: string; name: string; ours: boolean; personId: number | null; late: number; items: Item[]; led: BoardTopic[] }>();

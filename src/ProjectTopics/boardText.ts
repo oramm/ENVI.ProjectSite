@@ -1,4 +1,4 @@
-/** Teksty ekranu „Sprawy projektów”: daty, nazwy powiązań, historia zdaniami i polecenia dla agenta. */
+/** Teksty ekranu „Tematy projektów”: daty, nazwy powiązań, historia zdaniami i polecenia dla agenta. */
 import { plural } from "../Correspondence/feedText";
 import type { BoardContract, DueKind, Relation, RelationKind, Step, TopicEvent, TopicRecord } from "./topicsApi";
 
@@ -35,10 +35,10 @@ export const counted = {
     letters: (n: number) => plural(n, "pismo", "pisma", "pism"),
     mails: (n: number) => plural(n, "mail", "maile", "maili"),
     notes: (n: number) => plural(n, "notatka", "notatki", "notatek"),
-    topics: (n: number) => plural(n, "sprawa", "sprawy", "spraw"),
-    openTopics: (n: number) => plural(n, "otwarta sprawa", "otwarte sprawy", "otwartych spraw"),
-    leads: (n: number) => plural(n, "sprawę", "sprawy", "spraw"),
-    inTopics: (n: number) => plural(n, "sprawie", "sprawach", "sprawach"),
+    topics: (n: number) => plural(n, "temat", "tematy", "tematów"),
+    openTopics: (n: number) => plural(n, "otwarty temat", "otwarte tematy", "otwartych tematów"),
+    leads: (n: number) => plural(n, "temat", "tematy", "tematów"),
+    inTopics: (n: number) => plural(n, "temacie", "tematach", "tematach"),
     tasks: (n: number) => plural(n, "stare zadanie", "stare zadania", "starych zadań"),
     contracts: (n: number) => plural(n, "umowa", "umowy", "umów"),
     projects: (n: number) => plural(n, "projekt", "projekty", "projektów"),
@@ -49,14 +49,14 @@ export const counted = {
 
 export const contractName = (c: Pick<BoardContract, "ourId" | "number" | "name" | "alias">) => [c.ourId || c.number, c.alias || c.name].filter(Boolean).join(" · ");
 
-/** Nazwa powiązania czytana od tej sprawy (`out`) i od drugiej strony (`in`). */
+/** Nazwa powiązania czytana od tego tematu (`out`) i od drugiej strony (`in`). */
 export const RELATIONS: Record<RelationKind, { out: string; in: string }> = {
     "odpowiedz-na": { out: "odpowiedź na", in: "ma odpowiedź w" },
-    "wymaga": { out: "wymaga", in: "potrzebna dla" },
+    "wymaga": { out: "wymaga", in: "potrzebny dla" },
     "czeka-na-odpowiedz": { out: "czeka na odpowiedź", in: "ma dać odpowiedź dla" },
     "warunek-dla": { out: "warunek dla", in: "zależy od" },
-    "blokuje": { out: "blokuje", in: "zablokowana przez" },
-    "zastapiony-przez": { out: "zastąpiona przez", in: "zastępuje" },
+    "blokuje": { out: "blokuje", in: "zablokowany przez" },
+    "zastapiony-przez": { out: "zastąpiony przez", in: "zastępuje" },
     "wspolne-pismo": { out: "wspólne pismo", in: "wspólne pismo" },
 };
 export const relationName = ({ kind, direction }: Pick<Relation, "kind" | "direction">) => RELATIONS[kind][direction];
@@ -75,16 +75,16 @@ function topicChange(before: TopicRecord, after: TopicRecord, leads: Map<number,
     const parts = [
         before.title !== after.title && `Zmieniono nazwę z „${before.title}”`,
         !same(before.summary, after.summary) && "Zmieniono opis",
-        before.leadPersonId !== lead && (!lead ? "Nikt już nie prowadzi sprawy" : leads.has(lead) ? `Sprawę prowadzi ${leads.get(lead)}` : "Zmieniono prowadzącego"),
+        before.leadPersonId !== lead && (!lead ? "Nikt już nie prowadzi tematu" : leads.has(lead) ? `Temat prowadzi ${leads.get(lead)}` : "Zmieniono prowadzącego"),
         added("letterIds") && `Dodano ${counted.letters(added("letterIds"))}`,
         removed("letterIds") && `Odłączono ${counted.letters(removed("letterIds"))}`,
         added("mailIds") && `Dodano ${counted.mails(added("mailIds"))}`,
         removed("mailIds") && `Odłączono ${counted.mails(removed("mailIds"))}`,
         !same(before.caseIds, after.caseIds) && "Zmieniono sprawy PS",
-        !same(before.relations, after.relations) && "Zmieniono powiązania z innymi sprawami",
+        !same(before.relations, after.relations) && "Zmieniono powiązania z innymi tematami",
         !same(before.noteInfo, after.noteInfo) && "Uzupełniono analizy w Second Brain",
     ].filter(Boolean);
-    return parts.join(". ") || (before.checkedAt !== after.checkedAt ? "Sprawdzono stan sprawy" : "Uzupełniono sprawę");
+    return parts.join(". ") || (before.checkedAt !== after.checkedAt ? "Sprawdzono stan tematu" : "Uzupełniono temat");
 }
 function stepChange(before: Step, after: Step, today: string) {
     const parts = [
@@ -99,16 +99,16 @@ function stepChange(before: Step, after: Step, today: string) {
 /** Jedno zdanie o zdarzeniu z historii. `leads`: nazwiska znane ekranowi (historia trzyma tylko numery osób). */
 export function eventText({ kind, before, after }: TopicEvent, today: string, leads = new Map<number, string>()): string {
     switch (kind) {
-        case "TOPIC_CREATED": return "Założono sprawę";
+        case "TOPIC_CREATED": return "Założono temat";
         case "TOPIC_UPDATED": return topicChange(before, after, leads);
-        case "TOPIC_CLOSED": return `Zamknięto sprawę: ${after.closedBasis}`;
-        case "TOPIC_REOPENED": return "Otwarto sprawę ponownie";
+        case "TOPIC_CLOSED": return `Zamknięto temat: ${after.closedBasis}`;
+        case "TOPIC_REOPENED": return "Otwarto temat ponownie";
         case "STEP_CREATED": return `Nowy krok: ${after.action} (${after.performerName}${after.dueDate ? `, do ${shortDay(after.dueDate, today)}` : ""})`;
         case "STEP_DONE": return after.outcome || `Wykonano: ${after.action}`;
         case "STEP_VOIDED": return `Krok nieaktualny: ${after.action}${after.outcome ? `. ${after.outcome}` : ""}`;
         case "STEP_REOPENED": return `Krok znów otwarty: ${after.action}`;
         case "STEP_UPDATED": return stepChange(before, after, today);
-        default: return "Zmieniono sprawę";
+        default: return "Zmieniono temat";
     }
 }
 
@@ -116,11 +116,11 @@ const RULES = "PS trzyma stan (kroki, terminy, na kogo czekamy), notatka w Secon
 type Named = { ourId: string; name?: string | null; alias?: string | null };
 const projectName = (project: Named) => [project.ourId, project.alias || project.name].filter(Boolean).join(" · ");
 export const topicPrompt = (topic: { id: number; title: string }, project: Named) =>
-    `Sprawdź i kontynuuj sprawę „${topic.title}” w projekcie ${projectName(project)}. To sprawa nr ${topic.id} na tablicy „Sprawy projektów” w PS (GET /v2/topics/${topic.id}).
-Przeczytaj jej kroki, pisma i historię, a potem folder i pocztę od ostatniej zmiany. Zaproponuj następny krok albo zamknięcie z podstawą.
+    `Sprawdź i kontynuuj temat „${topic.title}” w projekcie ${projectName(project)}. To temat nr ${topic.id} na tablicy „Tematy projektów” w PS (GET /v2/topics/${topic.id}).
+Przeczytaj jego kroki, pisma i historię, a potem folder i pocztę od ostatniej zmiany. Zaproponuj następny krok albo zamknięcie z podstawą.
 ${RULES}`;
 export const projectPrompt = (project: Named) =>
-    `Przejrzyj projekt ${projectName(project)} na tablicy „Sprawy projektów” w PS (GET /v2/topics/board?projects=${encodeURIComponent(project.ourId)}).
-Sprawdź nowe pisma i pocztę, przypisz wpływy do spraw i wskaż sprawy bez kroku albo po terminie. Zacznij od najpilniejszej.
+    `Przejrzyj projekt ${projectName(project)} na tablicy „Tematy projektów” w PS (GET /v2/topics/board?projects=${encodeURIComponent(project.ourId)}).
+Sprawdź nowe pisma i pocztę, przypisz wpływy do tematów i wskaż tematy bez kroku albo po terminie. Zacznij od najpilniejszego.
 ${RULES}`;
 export const claudeLink = (prompt: string) => `claude://code/new?q=${encodeURIComponent(prompt)}`;

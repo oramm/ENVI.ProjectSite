@@ -8,7 +8,7 @@ const step = (id: number, over: Partial<Step>): Step => ({
     id, contractId: 1, topicId: 1, action: `krok ${id}`, personId: null, entityId: null, partyName: null, performerName: "Wodrem", dueDate: null, conditionText: null, dueKind: null,
     sourceText: null, sourceLetterId: null, sourceLetterNumber: null, status: "OPEN", doneAt: null, outcome: null, remindedAt: null, version: 1, ...over,
 });
-const topic = (id: number, over: Partial<BoardTopic>) => ({ id, contractId: 1, title: `sprawa ${id}`, leadPersonId: 7, column: "ours", overdue: false, ...over }) as BoardTopic;
+const topic = (id: number, over: Partial<BoardTopic>) => ({ id, contractId: 1, title: `temat ${id}`, leadPersonId: 7, column: "ours", overdue: false, ...over }) as BoardTopic;
 const board = {
     today, weekEnd: "2026-12-27",
     topics: [topic(1, { overdue: true }), topic(2, { column: "waiting", leadPersonId: null }), topic(3, { column: "both", leadPersonId: 8, leadName: "Olga" }), topic(4, { column: "check" })],
@@ -24,7 +24,7 @@ const board = {
 const topics = (scope: Parameters<typeof visibleTopics>[1]) => visibleTopics(board, scope).map(item => item.id);
 const items = (scope: Parameters<typeof visibleItems>[1]) => visibleItems(board, scope).map(item => item.key);
 
-it("filtry spraw: mój ruch, czekamy, po terminie i prowadzący, także nikt", () => {
+it("filtry tematów: mój ruch, czekamy, po terminie i prowadzący, także nikt", () => {
     expect(topics({ filter: "all", lead: undefined })).toEqual([1, 2, 3, 4]);
     // Krok czekający na warunek nie jest jeszcze moim ruchem.
     expect(topics({ filter: "mine", lead: undefined, me: 7 })).toEqual([1, 3]);
@@ -33,7 +33,7 @@ it("filtry spraw: mój ruch, czekamy, po terminie i prowadzący, także nikt", (
     expect(topics({ filter: "all", lead: null })).toEqual([2]);
     expect(topics({ filter: "mine", lead: 8, me: 7 })).toEqual([3]);
 });
-it("filtry kroków: krok z warunkiem nie jest zaległy, krok bez sprawy znika przy wybranym prowadzącym", () => {
+it("filtry kroków: krok z warunkiem nie jest zaległy, krok bez tematu znika przy wybranym prowadzącym", () => {
     expect(items({ filter: "overdue", lead: undefined })).toEqual(["s1"]);
     expect(items({ filter: "waiting", lead: undefined })).toEqual(["s2", "s5"]);
     expect(items({ filter: "all", lead: null })).toEqual(["s2"]);
@@ -54,7 +54,7 @@ it("grupuje po dacie z granicą w niedzielę i po osobach z zespołem na począt
     expect(groupByPerson(boardItems(board), today).map(group => [group.name, group.ours, group.late]))
         .toEqual([["Anna", true, 1], ["Olga", true, 0], ["Gmina", false, 0], ["Wodrem", false, 0]]);
 });
-it("obciążenie liczy sprawy prowadzone i te z ruchem osobno, a sprawa bez kroku i daty zostaje u prowadzącego", () => {
+it("obciążenie liczy tematy prowadzone i te z ruchem osobno, a temat bez kroku i daty zostaje u prowadzącego", () => {
     const full = { ...board, tasks: [{ id: 1, ownerId: 7 }, { id: 2, ownerId: 8 }] } as Board;
     // Anna prowadzi 1 i 4, ruch ma w 1 i 3; krok z warunkiem w 4 to jeszcze nie ruch.
     expect(workload(full, 7)).toEqual({ led: 2, moves: 2, tasks: 1 });
@@ -64,7 +64,7 @@ it("obciążenie liczy sprawy prowadzone i te z ruchem osobno, a sprawa bez krok
     expect(groups.map(group => [group.name, group.led.map(item => item.id)])).toEqual([["Anna", []], ["Jan", [5]], ["Olga", []], ["Gmina", []], ["Wodrem", []]]);
     expect([movers(board, 3), movers(board, 4)]).toEqual([["Anna", "Olga"], []]);
 });
-it("wspólne pismo ma jeden wiersz, ale filtr prowadzącego i ruch widzą każdą jego sprawę", () => {
+it("wspólne pismo ma jeden wiersz, ale filtr prowadzącego i ruch widzą każdy jego temat", () => {
     const shared = { ...board, steps: [], topics: [topic(1, { leadName: "Anna" }), topic(3, { leadPersonId: 8, leadName: "Olga" })],
         replyLetters: [{ ...board.replyLetters[0], topicIds: [1, 3] }] } as Board;
     const rows = (lead?: number) => visibleItems(shared, { filter: "all", lead }).map(item => [item.key, item.topicId]);
@@ -73,7 +73,7 @@ it("wspólne pismo ma jeden wiersz, ale filtr prowadzącego i ruch widzą każd�
 });
 it("odmienia liczby i podaje daty po polsku, w czasie polskim", () => {
     expect([1, 2, 5, 12, 22, 0].map(counted.letters)).toEqual(["1 pismo", "2 pisma", "5 pism", "12 pism", "22 pisma", "0 pism"]);
-    expect([1, 3, 9].map(counted.openTopics)).toEqual(["1 otwarta sprawa", "3 otwarte sprawy", "9 otwartych spraw"]);
+    expect([1, 3, 9].map(counted.openTopics)).toEqual(["1 otwarty temat", "3 otwarte tematy", "9 otwartych tematów"]);
     expect(["2026-12-22", today, "2026-12-24", "2027-01-04", "2026-12-20"].map(day => distance(day, today))).toEqual(["1 dzień po terminie", "dziś", "za 1 dzień", "za 12 dni", "3 dni po terminie"]);
     expect([shortDay("2027-01-04", today), shortDay("2025-01-04", today)]).toEqual(["4 sty", "4 sty 2025"]);
     expect([weekRange("2026-12-27"), weekRange("2027-01-03")]).toEqual(["21–27 grudnia", "28 grudnia – 3 stycznia"]);

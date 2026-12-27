@@ -20,7 +20,7 @@ const DEFAULT_TAB = "timesSummary";
 
 /**
  * Godziny zespołu, dawny Scrumboard (następca arkuszy Google).
- * Omawianie umów przeszło do Sprawy projektów → Planowanie; dawna zakładka „Aktualny Sprint”
+ * Omawianie umów przeszło do ekranu Tematy projektów → Planowanie; dawna zakładka „Aktualny Sprint”
  * (CurrentSprintTab) jest na razie ukryta razem z „Resetuj omówienie”, bo zerowała to samo planowanie.
  * Urlopy mieszkały tu jako piąta zakładka - wyprowadzone do Biuro → Urlopy,
  * bo to sprawa kadrowa, nie scrumowa. Trasy backendu zostały pod /scrumboard/*.

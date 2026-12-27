@@ -167,7 +167,7 @@ export function DictationProvider({ project, board, onShow, children }: React.Pr
     const value = useMemo<Dictation>(() => {
         const projectOf = new Map(board?.contracts.map(contract => [contract.id, contract.projectOurId]));
         return { job, speech, total, start: actions.start, stop: actions.stop, places: ourId => [{ key: "p", label: "Cały projekt" },
-            ...(board?.topics ?? []).filter(topic => projectOf.get(topic.contractId) === ourId).map(topic => ({ key: "t" + topic.id, label: `Sprawa: ${topic.title}` }))] };
+            ...(board?.topics ?? []).filter(topic => projectOf.get(topic.contractId) === ourId).map(topic => ({ key: "t" + topic.id, label: `Temat: ${topic.title}` }))] };
     }, [job, speech, total, board]);
     return <DictationContext.Provider value={value}>
         {children}

@@ -25,7 +25,7 @@ import { useBoard } from "./useBoard";
 import "../Correspondence/FeedScreen.css";
 
 const FILTERS = [["", "all", "Wszystkie"], ["moj-ruch", "mine", "Mój ruch"], ["czekamy", "waiting", "Czekamy"], ["po-terminie", "overdue", "Po terminie"]] as const;
-/** Piętra panelu mieszkają w adresie: umowa › sprawa › pismo albo mail, osobno wszystkie notatki projektu. */
+/** Piętra panelu mieszkają w adresie: umowa › temat › pismo albo mail, osobno wszystkie notatki projektu. */
 const NO_PANEL = { umowa: undefined, pisma: undefined, sprawa: undefined, pismo: undefined, notatki: undefined };
 /** Formularz otwarty w panelu; nie ma go w adresie. */
 type Side = { kind: "new"; letter?: BoardLetter } | { kind: "assign"; letter: BoardLetter } | { kind: "step" | "done"; step: Step };
@@ -83,7 +83,7 @@ export function TopicsScreen() {
         const own = asked.current;
         asked.current = false;
         if (url.toString() === params.toString()) return;
-        // Pismo otwiera się nad sprawą, więc jej formularz zostaje; znika dopiero z inną sprawą, widokiem albo projektem.
+        // Pismo otwiera się nad tematem, więc jego formularz zostaje; znika dopiero z innym tematem, widokiem albo projektem.
         if (!own && (side || ["projekt", "widok", "sprawa"].some(key => url.get(key) !== params.get(key)))) {
             if (!leave()) { setUrl(params); return; }
             setSide(undefined);
@@ -91,7 +91,7 @@ export function TopicsScreen() {
         setParams(url);
     }, [url]);
 
-    useEffect(() => { document.title = "Sprawy projektów"; }, []);
+    useEffect(() => { document.title = "Tematy projektów"; }, []);
     const firstFavorite = favoriteIds[0];
     useEffect(() => { if (!planning && !view && !projectId && firstFavorite) change({ projekt: firstFavorite }, true); }, [planning, view, projectId, firstFavorite]);
 
@@ -137,7 +137,7 @@ export function TopicsScreen() {
         change(itemKey ? { pismo: undefined } : { sprawa: undefined });
     }
     function show(next: string) {
-        // Otwarta sprawa z innego projektu zabiera ze sobą swoją tablicę.
+        // Otwarty temat z innego projektu zabiera ze sobą swoją tablicę.
         const contract = board?.contracts.find(item => item.id === board.topics.find(topic => topic.id === selected)?.contractId);
         go({ widok: next, ...(!next && contract && { projekt: contract.projectOurId }) });
     }
@@ -170,11 +170,11 @@ export function TopicsScreen() {
     const panelProject = shownContract?.projectOurId ?? projectId;
     // Każde piętro zostaje zamontowane pod następnym, więc powrót trafia w ten sam wiersz i przewinięcie.
     const floors = side ? [] : [
-        allNotes && { key: "notes", label: "Notatki projektu", node: <PanelFrame title="Notatki projektu" context={`${projectId} · cały projekt i jego sprawy`} onClose={closePanel}>
+        allNotes && { key: "notes", label: "Notatki projektu", node: <PanelFrame title="Notatki projektu" context={`${projectId} · cały projekt i jego tematy`} onClose={closePanel}>
             <Notes key={projectId} project={projectId} place="p" label="Cały projekt" onTopic={id => openTopic(id)} /></PanelFrame> },
         contractId && { key: "contract-" + contractId, label: "", node: <ContractItems key={contractId} contractId={contractId} name={shownContract && contractName(shownContract)} items={items} onClose={closePanel}
             show={params.get("pisma") ?? ""} onShow={key => change({ pisma: SHOW.some(([known]) => known === key) ? key : undefined }, true)} /> },
-        selected && { key: `topic-${selected}|${editNow}`, label: topicContract?.title ?? "Sprawa", node: <TopicPanel id={selected} board={board} today={today} startEditing={editNow} items={items} onOpen={id => openTopic(id)}
+        selected && { key: `topic-${selected}|${editNow}`, label: topicContract?.title ?? "Temat", node: <TopicPanel id={selected} board={board} today={today} startEditing={editNow} items={items} onOpen={id => openTopic(id)}
             onContract={(id, loose) => openContract(id, loose ? "bez-sprawy" : undefined)} onNotes={openNotes} onChanged={() => { setNotice(""); reload(); }} onClose={closePanel} formOpen={closeForm} /> },
         itemKey && { key: itemKey, label: itemRow ? rowName(itemRow) : "Pismo lub mail", node: <ItemPreview itemKey={itemKey} known={itemRow} notice={sendNotice} items={items} onNoticeClose={clearNotice} onClose={closePanel}
             onRow={row => { rows.current.set(row.key, row); redraw(n => n + 1); }} /> },
@@ -236,20 +236,20 @@ export function TopicsScreen() {
     const project = projectId ? favorite ?? { id: 0, ourId: projectId, ...board?.projects.find(item => item.ourId === projectId) } : null;
 
     const needsFavorites = view ? !whole : !projectId;
-    const state = error?.status === 403 ? <div className="feed-empty" role="alert"><h2>Brak uprawnień</h2><p>Nie masz dostępu do spraw tego projektu. Może go nadać administrator.</p></div>
-        : error && !board ? <div className="feed-empty" role="alert"><h2>Nie udało się wczytać spraw</h2><p>{error.status && error.status < 500 ? error.message : "Sprawdź połączenie i spróbuj ponownie."}</p>
+    const state = error?.status === 403 ? <div className="feed-empty" role="alert"><h2>Brak uprawnień</h2><p>Nie masz dostępu do tematów tego projektu. Może go nadać administrator.</p></div>
+        : error && !board ? <div className="feed-empty" role="alert"><h2>Nie udało się wczytać tematów</h2><p>{error.status && error.status < 500 ? error.message : "Sprawdź połączenie i spróbuj ponownie."}</p>
             <div><button type="button" className={button.primary} onClick={reload}>Ponów</button></div></div>
         : favorites.items && !favorites.items.length && needsFavorites ? <div className="feed-empty"><h2>Nie masz ulubionych projektów</h2>
             <p>{view ? "Ten widok zbiera kroki z ulubionych projektów. Otwórz projekt na tablicy i oznacz go gwiazdką." : "Wybierz projekt powyżej. Gwiazdka obok pola doda go do ulubionych i następnym razem otworzy się od razu."}</p>
             {view && <div><button type="button" className={button.primary} onClick={() => show("")}>Przejdź do tablicy</button> <button type="button" className={button.outline} onClick={() => go({ zakres: "wszystkie" })}>Pokaż wszystkie projekty</button></div>}</div>
-        : !board && !(favorites.error && !favorites.items && needsFavorites) ? <p role="status" className="feed-empty">Wczytuję sprawy…</p> : null;
+        : !board && !(favorites.error && !favorites.items && needsFavorites) ? <p role="status" className="feed-empty">Wczytuję tematy…</p> : null;
 
-    const sidePanel = side && board && (side.kind === "new" ? <PanelFrame title="Nowa sprawa" onClose={closePanel}>
+    const sidePanel = side && board && (side.kind === "new" ? <PanelFrame title="Nowy temat" onClose={closePanel}>
         <TopicForm board={board} letter={side.letter} contracts={board.contracts.filter(contract => !side.letter || contract.projectOurId === projectOf.get(side.letter.contractId))}
-            onCancel={closePanel} onStale={reload} onSaved={topic => savedTopic(topic.id, "Dodano sprawę.")} /></PanelFrame>
-        : side.kind === "assign" ? <PanelFrame title="Pismo bez sprawy" onClose={closePanel}>
+            onCancel={closePanel} onStale={reload} onSaved={topic => savedTopic(topic.id, "Dodano temat.")} /></PanelFrame>
+        : side.kind === "assign" ? <PanelFrame title="Pismo bez tematu" onClose={closePanel}>
             <AssignLetter letter={side.letter} board={board} onNew={() => setSide({ kind: "new", letter: side.letter })} onCancel={closePanel} onStale={reload} onSaved={id => savedTopic(id, "Przypisano pismo.")} /></PanelFrame>
-        : <PanelFrame title="Krok umowy bez sprawy" context={(() => { const contract = board.contracts.find(item => item.id === side.step.contractId); return contract && contractName(contract); })()} onClose={closePanel}>
+        : <PanelFrame title="Krok umowy bez tematu" context={(() => { const contract = board.contracts.find(item => item.id === side.step.contractId); return contract && contractName(contract); })()} onClose={closePanel}>
             {(() => {
                 const form = { onCancel: closePanel, onStale: reload, onSaved: (message: string) => { reload(); dirty.current = false; setSide(undefined); setNotice(message); } };
                 return side.kind === "done" ? <DoneForm step={side.step} today={today} {...form} /> : <StepForm step={side.step} contractId={side.step.contractId} letters={[]} {...form} />;
@@ -258,13 +258,13 @@ export function TopicsScreen() {
     return <DirtyContext.Provider value={dirty}><AgentProvider value={{ choice: agent, setChoice: setAgent, denied: access.state === "denied" }}>
         <main ref={split as React.RefObject<HTMLElement> as React.RefObject<HTMLDivElement>} className={"feed-split tw-font-ps tw-text-ps-text" + (panelKey ? " open" : "")}
             style={{ "--feed-top": top + "px", "--feed-panel": width + "%" } as React.CSSProperties}><DictationProvider project={panelProject} board={board} onShow={(ourId, place) => { if (place === "p") openNotes(ourId); else openTopic(Number(place.slice(1))); }}>
-            <section ref={list} className="feed-pane tw-bg-ps-surface-subtle" aria-label="Sprawy projektów" onFocus={event => { if (event.target.dataset.topic || !panelKey) before.current = event.target; }}>
+            <section ref={list} className="feed-pane tw-bg-ps-surface-subtle" aria-label="Tematy projektów" onFocus={event => { if (event.target.dataset.topic || !panelKey) before.current = event.target; }}>
                 {planning && notice && <p role="status" className="feed-message">{notice}</p>}
                 {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} open={open} take={take} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} onLeave={() => go({ widok: undefined })}
                     onProject={(ourId, replace) => { if (replace) change({ projekt: ourId }, true); else go({ ...NO_PANEL, projekt: ourId }); }} /> : <>
                 <div className="feed-tools tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface !tw-px-[24px]">
                     <div className="feed-line">
-                        <ScreenTitle title="Sprawy projektów" />
+                        <ScreenTitle title="Tematy projektów" />
                         <ViewSwitch view={view} onChange={show} />
                         <span className="push feed-muted">{longDay(today)}</span>
                         <button type="button" className={button.outline} onClick={() => go({ ...NO_PANEL, widok: "planowanie", projekt: undefined, filtr: undefined, prowadzi: undefined })}>Planowanie</button>

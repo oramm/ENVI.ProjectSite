@@ -17,7 +17,7 @@ it.each([
 ])("%s należy do działu %s", (path, section) => expect(menuSection(path)).toBe(section));
 
 it("nagłówek jest ostatnim członem ścieżki", () => {
-    expect(trail("/projectTopics", "Planowanie", "Sprawy projektów")).toEqual(["Start", "Kontrakty", "Sprawy projektów", "Planowanie"]);
+    expect(trail("/projectTopics", "Planowanie", "Tematy projektów")).toEqual(["Start", "Kontrakty", "Tematy projektów", "Planowanie"]);
     expect(screen.getByRole("heading", { level: 1, name: "Planowanie" })).toBeVisible();
 });
 

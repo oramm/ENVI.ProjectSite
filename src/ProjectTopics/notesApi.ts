@@ -11,10 +11,10 @@ export type Note = {
     version: number; createdAt: string; updatedAt: string; photoIds: number[];
 };
 type NotePage = { notes: Note[]; total: number; speech: boolean };
-/** Miejsce notatki: „p” = projekt, „c12” = umowa, „t3” = sprawa. */
+/** Miejsce notatki: „p” = projekt, „c12” = umowa, „t3” = temat. */
 export type PlaceKey = string;
 export type PlaceOption = { key: PlaceKey; label: string };
-/** Na liście projektu: "topics" = tylko notatki ze spraw, "project" = tylko pozostałe. */
+/** Na liście projektu: "topics" = tylko notatki z tematów, "project" = tylko pozostałe. */
 export type Only = "" | "project" | "topics";
 
 const url = (path: string) => `${MainSetup.serverUrl}v2/notes${path}`;
@@ -33,7 +33,7 @@ export const notesApi = {
     transcribe: (audio: Blob) => send<{ text: string }>("/transcription", { method: "POST", credentials: "include", headers: { "Content-Type": audio.type }, body: audio }),
 };
 
-/* --- Wspólny odczyt: notatka zapisana w sprawie pojawia się też na liście projektu. --- */
+/* --- Wspólny odczyt: notatka zapisana w temacie pojawia się też na liście projektu. --- */
 const watchers = new Set<(moved: boolean) => void>();
 /** Notatka doszła, znikła albo zmieniła miejsce, więc zmieniają się też liczby na tablicy. */
 export const notesChanged = () => watchers.forEach(watcher => watcher(true));

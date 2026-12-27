@@ -41,7 +41,7 @@ const nameOf = (project: PlanningProject) => project.alias?.trim() || project.na
 
 export function PlanningView({ projectId, board, onRetry, selected, allClosed, onAllClosed, open, take, onProject, onLeave }: {
     projectId: string; board?: Board; selected?: number; allClosed: boolean; onAllClosed: () => void; open: Open; take: Take;
-    /** Podane, gdy odczyt spraw projektu się nie udał. */
+    /** Podane, gdy odczyt tematów projektu się nie udał. */
     onRetry?: () => void;
     onProject: (ourId: string, replace?: boolean) => void; onLeave: () => void;
 }) {
@@ -110,7 +110,7 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
     return <div className="tw-pb-[32px]">
         <div className="tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface tw-px-[24px] tw-py-ps-16">
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-12">
-                <ScreenTitle title="Planowanie" parent={<button type="button" className="feed-link" onClick={onLeave}>Sprawy projektów</button>} />
+                <ScreenTitle title="Planowanie" parent={<button type="button" className="feed-link" onClick={onLeave}>Tematy projektów</button>} />
                 <span className={muted}>{longDay(data.day)}</span>
                 <span className="push" />
                 <b className="tw-text-ps-xl tw-font-ps-semibold" role="status">Omówione {doneOfAll} z {all.length}</b>
@@ -161,7 +161,7 @@ function Project({ project, whole, names, view, onView, jump, filtered, next, bo
     const [reason, setReason] = useState<string>();
     const { contracts } = project;
     const hidden = whole.contracts.length - contracts.length;
-    // Bez wyboru osób to dokładnie ta sama tablica co w „Sprawach projektów”; z wyborem zostają umowy tych osób.
+    // Bez wyboru osób to dokładnie ta sama tablica co w „Tematach projektów”; z wyborem zostają umowy tych osób.
     const board = useMemo(() => {
         if (!fullBoard || !hidden) return fullBoard;
         const ids = new Set(contracts.map(contract => contract.id));
@@ -190,7 +190,7 @@ function Project({ project, whole, names, view, onView, jump, filtered, next, bo
             <p className={"!tw-mt-ps-4 " + muted}>{last ? `Ostatnio omawiany ${shortDay(last, board?.today)}` : "Nie ma zapisu wcześniejszego omówienia"}</p>
             {hidden > 0 && <p className={"!tw-mt-ps-4 " + muted}>Poza wyborem osób: {counted.contracts(hidden)}</p>}
             <div className="tw-mt-ps-12"><ViewSwitch view={view} onChange={onView} /></div>
-            {!board && (onRetry ? <p role="alert" className="feed-due !tw-mt-ps-8">Nie udało się wczytać spraw projektu. <button type="button" className="feed-link" onClick={onRetry}>Ponów</button></p> : <p className={"!tw-mt-ps-8 " + muted}>Wczytuję sprawy…</p>)}
+            {!board && (onRetry ? <p role="alert" className="feed-due !tw-mt-ps-8">Nie udało się wczytać tematów projektu. <button type="button" className="feed-link" onClick={onRetry}>Ponów</button></p> : <p className={"!tw-mt-ps-8 " + muted}>Wczytuję tematy…</p>)}
         </div>
         {board && <div className="tw-mx-[-24px]">{!view ? <TopicsBoard key={contracts.map(contract => contract.id).join()} board={board} scope={ALL} selected={selected} open={openers} allClosed={allClosed} onAllClosed={onAllClosed}
             planning={{ contractIds: contracts.map(contract => contract.id), jump, coordinator: id => coordinator(contracts.find(item => item.id === id)), actions: id => { const contract = contracts.find(item => item.id === id); return contract && actions(contract); } }} />

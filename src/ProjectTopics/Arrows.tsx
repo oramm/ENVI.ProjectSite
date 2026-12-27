@@ -27,7 +27,7 @@ function route(wrap: HTMLElement, from: string, targets: Target[]) {
     };
     const source = find(from);
     const grid = source?.closest("[data-grid]");
-    // W jednej kolumnie nie ma przerw na linie; powiązania zostają w panelu sprawy.
+    // W jednej kolumnie nie ma przerw na linie; powiązania zostają w panelu tematu.
     if (!source || !grid || getComputedStyle(grid).gridTemplateColumns.split(" ").length < 3) return { lines, labels };
     const card = rect(source);
     const start = place(source);
@@ -82,7 +82,7 @@ function route(wrap: HTMLElement, from: string, targets: Target[]) {
     return { lines, labels };
 }
 
-/** Strzałki klikniętej sprawy. Leżą pod kafelkami i nie przechwytują kliknięć; to samo mówi słowami panel sprawy. */
+/** Strzałki klikniętego tematu. Leżą pod kafelkami i nie przechwytują kliknięć; to samo mówi słowami panel tematu. */
 export function Arrows({ from, targets }: { from: string; targets: Target[] }) {
     const layer = useRef<HTMLDivElement>(null);
     const [{ lines, labels }, setDrawn] = useState<ReturnType<typeof route>>({ lines: [], labels: [] });
