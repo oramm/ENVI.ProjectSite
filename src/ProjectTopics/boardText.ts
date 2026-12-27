@@ -41,7 +41,6 @@ export const counted = {
     tasks: (n: number) => plural(n, "stare zadanie", "stare zadania", "starych zadań"),
     contracts: (n: number) => plural(n, "umowa", "umowy", "umów"),
     projects: (n: number) => plural(n, "projekt", "projekty", "projektów"),
-    steps: (n: number) => plural(n, "otwarty krok", "otwarte kroki", "otwartych kroków"),
     relations: (n: number) => plural(n, "powiązanie", "powiązania", "powiązań"),
     moves: (n: number) => plural(n, "ruch", "ruchy", "ruchów"),
     items: (n: number) => plural(n, "krok lub odpowiedź", "kroki i odpowiedzi", "kroków i odpowiedzi"),

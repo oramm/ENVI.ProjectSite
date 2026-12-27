@@ -77,8 +77,10 @@ export function ByPerson({ board, scope, selected, onOpen, ...take }: Props & Ta
     const names = useNames(board);
     const topics = visibleTopics(board, scope);
     const unled = topics.filter(topic => !topic.leadPersonId);
-    // Wybrany filtr pyta o ruchy; bez własnego wiersza może tu być tylko moja sprawa z odpowiedzią bez terminu.
-    const groups = groupByPerson(visibleItems(board, scope), today, scope.filter === "all" ? topics : scope.filter === "mine" ? topics.filter(topic => topic.leadPersonId === scope.me) : []);
+    const items = visibleItems(board, scope);
+    const shown = new Set(items.flatMap(item => item.topicIds));
+    // Wybrany filtr pyta o ruchy; bez wiersza zostaje w „Mój ruch” tylko sprawa z odpowiedzią bez terminu.
+    const groups = groupByPerson(items, today, scope.filter === "all" ? topics : scope.filter === "mine" ? topics.filter(topic => !shown.has(topic.id)) : []);
     // Po wzięciu ostatniej sprawy sekcja znika razem z fokusem, więc przejmuje go cały widok.
     const root = useRef<HTMLDivElement>(null);
     const hadUnled = useRef(false);

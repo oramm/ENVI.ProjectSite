@@ -225,7 +225,7 @@ export function TopicsScreen() {
     const shownItems = board && view ? visibleItems(board, scope) : [];
     const count = (ids: (number | undefined)[]) => new Set(ids).size;
     const projectOf = new Map(board?.contracts.map(contract => [contract.id, contract.projectOurId]));
-    const summary = !board ? "" : view ? `${counted.steps(shownItems.length)} · ${counted.projects(new Set([...shownItems, ...(view === "osoby" ? visibleTopics(board, scope) : [])].map(item => projectOf.get(item.contractId))).size)}`
+    const summary = !board ? "" : view ? `${counted.items(shownItems.length)} · ${counted.projects(new Set([...shownItems, ...(view === "osoby" ? visibleTopics(board, scope) : [])].map(item => projectOf.get(item.contractId))).size)}`
         : `${counted.openTopics(shownTopics.length)} · ${counted.contracts(count(shownTopics.map(topic => topic.contractId)))}`;
     const favorite = favorites.items?.find(item => item.ourId === projectId);
     const project = projectId ? favorite ?? { id: 0, ourId: projectId, ...board?.projects.find(item => item.ourId === projectId) } : null;

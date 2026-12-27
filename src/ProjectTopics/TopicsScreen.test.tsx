@@ -354,10 +354,11 @@ it("wzięcie sprawy obok otwartego formularza nie kasuje wpisanego tekstu", asyn
 });
 it("według osób: pismo wspólne dla dwóch spraw prowadzi do obu, a sprawa z odpowiedzią bez terminu zostaje w „Mój ruch”", async () => {
     let due: string | null = "2026-12-24";
+    let second: object = { leadPersonId: 7, leadName: "Anna Próbna" };
     answer = path => {
         if (!path.includes("/board")) return;
         const base = makeBoard("PR.1");
-        return Response.json({ ...base, steps: [], topics: [base.topics[0], { ...base.topics[1], title: "Druga", leadPersonId: 7, leadName: "Anna Próbna" }],
+        return Response.json({ ...base, steps: [], topics: [base.topics[0], { ...base.topics[1], title: "Druga", ...second }],
             replyLetters: [{ id: 9, contractId: 10, number: "PZ 1", responseDueDate: due, topicIds: [1, 2] }] });
     };
     await open("/?widok=osoby");
@@ -370,4 +371,8 @@ it("według osób: pismo wspólne dla dwóch spraw prowadzi do obu, a sprawa z o
     const again = await screen.findByRole("region", { name: "Anna Próbna" });
     expect(within(again).getByRole("button", { name: "Zmiana terminu" })).toBeVisible();
     expect(within(again).getByRole("button", { name: "Druga" })).toBeVisible();
+    // Druga sprawa może mieć innego prowadzącego, a ruch w niej dalej jest mój.
+    second = { leadPersonId: 8, leadName: "Adam Ewa" };
+    await click(button(/^Moje projekty/));
+    expect(within(await screen.findByRole("region", { name: "Adam Ewa" })).getByRole("button", { name: "Druga" })).toBeVisible();
 });
