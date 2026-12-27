@@ -15,7 +15,7 @@ export type TopicRecord = TopicFields & { caseIds: number[]; letterIds: number[]
 export type TopicRow = TopicFields & { leadName: string | null };
 export type BoardTopic = TopicRow & {
     column: "ours" | "waiting" | "both" | "check";
-    dueDate: string | null; overdue: boolean; letterCount: number; relationCount: number; replyLetterIds: number[];
+    dueDate: string | null; overdue: boolean; letterCount: number; noteCount: number; relationCount: number; replyLetterIds: number[];
 };
 export type Step = {
     id: number; contractId: number; topicId: number | null; action: string; personId: number | null; entityId: number | null; partyName: string | null;

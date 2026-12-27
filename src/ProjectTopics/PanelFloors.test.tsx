@@ -9,7 +9,7 @@ const today = "2026-12-23";
 const contract = { id: 10, projectOurId: "PR.1", ourId: "PR.IK.01", number: "1", name: "Umowa", alias: null, gdFolderUrl: null, fidmanUrl: null, chatUrl: null, urgent: null };
 const topic = (id: number, title: string) => ({ id, contractId: 10, title, summary: "Opis", leadPersonId: null, leadName: null, noteInfo: null, checkedAt: null, closedAt: null, closedBasis: null, version: 2, createdAt: today, updatedAt: today });
 const board = { today, weekEnd: "2026-12-27", projects: [{ ourId: "PR.1", name: "Pierwszy", alias: null }], contracts: [contract], steps: [], relations: [], replyLetters: [], tasks: [], closedTopics: [], olderClosedCount: 0, notices: [],
-    topics: [topic(1, "Zmiana terminu"), topic(2, "Roszczenie")].map(item => ({ ...item, column: "check", dueDate: null, overdue: false, letterCount: 1, relationCount: 0, replyLetterIds: [] })) };
+    topics: [topic(1, "Zmiana terminu"), topic(2, "Roszczenie")].map(item => ({ ...item, column: "check", dueDate: null, overdue: false, letterCount: 1, noteCount: 0, relationCount: 0, replyLetterIds: [] })) };
 const mail = (id: number, subject: string, topics: object[] = []) => ({ kind: "mail", key: "mail:" + id, id, date: today + "T10:00:00.000Z", messagesInThread: 1, topics,
     mail: { subject, from: "a@example.org", snippet: "", direction: "IN", mailboxId: 5 }, context: { projectOurId: "PR.1" } });
 let rows: any[];

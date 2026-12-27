@@ -16,10 +16,10 @@ const Section = ({ title, action, children }: React.PropsWithChildren<{ title: s
         <div className="tw-flex tw-min-h-ps-compact tw-items-center tw-justify-between"><h3 className="tw-text-ps-md tw-font-ps-semibold">{title}</h3>{action}</div>{children}</section>;
 const row = "tw-mt-ps-10 tw-grid tw-grid-cols-[62px_minmax(0,1fr)_auto] tw-items-start tw-gap-x-ps-10";
 
-export function TopicPanel({ id, board, today, startEditing, items, onOpen, onContract, onChanged, onClose, formOpen }: {
+export function TopicPanel({ id, board, today, startEditing, items, onOpen, onContract, onNotes, onChanged, onClose, formOpen }: {
     id: number; board?: Board; today: string; startEditing?: boolean; items: Items; onOpen: (id: number) => void;
     /** Pisma i maile umowy; `loose` od razu pokazuje te bez sprawy. */
-    onContract: (id: number, loose?: boolean) => void; onChanged: () => void; onClose: () => void;
+    onContract: (id: number, loose?: boolean) => void; onNotes: (project: string) => void; onChanged: () => void; onClose: () => void;
     /** Ekran zamyka klawiszem Esc najpierw formularz, potem panel. */
     formOpen: React.MutableRefObject<(() => void) | undefined>;
 }) {
@@ -113,8 +113,8 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
             {!active.length && !replies.length && <p className="!tw-mt-ps-8">Nikt nie ma teraz ruchu. Dodaj krok albo zamknij sprawę.</p>}
             {later.map(step => <p key={step.id} className="!tw-mt-ps-10"><span className="tw-text-ps-text-secondary">{step.personId ? "Potem ruch ma" : "Po naszym ruchu czekamy na"}</span> <b>{step.performerName}</b>: {step.action}</p>)}
         </Section>}
-        <Section title="Notatki robocze"><div className="tw-mt-ps-8"><Notes project={contract.projectOurId} place={"t" + topic.id} short={3} options={[
-            { key: "t" + topic.id, label: `Sprawa · ${topic.title}` }, { key: "c" + contract.id, label: `Umowa · ${contractName(contract)}` }, { key: "p", label: `Projekt · ${contract.projectOurId}` }]} /></div></Section>
+        <Section title="Notatki tej sprawy" action={<button type="button" className={link + " tw-text-ps-sm"} onClick={() => onNotes(contract.projectOurId)}>Wszystkie notatki projektu</button>}>
+            <div className="tw-mt-ps-8"><Notes project={contract.projectOurId} place={"t" + topic.id} label={topic.title} short={3} /></div></Section>
         <Section title="Terminy sprawy" action={!closed && <button type="button" className={button.outline} onClick={() => start({ kind: "step" })}>Dodaj krok</button>}>
             {edit?.kind === "step" && <div className="tw-mt-ps-10"><StepForm key={("step" in edit && edit.step?.id) || "new"} step={"step" in edit ? edit.step : undefined} contractId={contract.id} topicId={topic.id} letters={letters} {...form} /></div>}
             {!steps.length && <p className={muted}>Sprawa nie ma jeszcze kroków.</p>}

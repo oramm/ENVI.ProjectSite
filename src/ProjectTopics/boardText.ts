@@ -34,6 +34,7 @@ export const humanDates = (text: string, today: string) => text.replace(/\b\d{4}
 export const counted = {
     letters: (n: number) => plural(n, "pismo", "pisma", "pism"),
     mails: (n: number) => plural(n, "mail", "maile", "maili"),
+    notes: (n: number) => plural(n, "notatka", "notatki", "notatek"),
     topics: (n: number) => plural(n, "sprawa", "sprawy", "spraw"),
     openTopics: (n: number) => plural(n, "otwarta sprawa", "otwarte sprawy", "otwartych spraw"),
     leads: (n: number) => plural(n, "sprawę", "sprawy", "spraw"),

@@ -16,8 +16,8 @@ let links: { fidmanUrl: string | null; chatUrl: string | null };
 let step: ReturnType<typeof makeStep>;
 const makeBoard = (project: string) => ({
     today, weekEnd: "2026-12-27", projects: [{ ourId: project, name: `Projekt ${project}`, alias: null }], contracts: [contract(project), ...planning.projects.filter(item => item.ourId === project).flatMap(item => item.contracts).filter((item: any) => item.id !== 10).map((item: any) => ({ ...contract(project), ...item }))],
-    topics: [{ ...record, title: project === "PR.2" ? "Sprawa drugiego projektu" : record.title, column: "ours", dueDate: "2026-12-22", overdue: true, letterCount: 2, relationCount: 0, replyLetterIds: [] },
-        { ...record, id: 2, title: "Bez kroku", leadPersonId: null, leadName: null, column: "check", dueDate: null, overdue: false, letterCount: 1, relationCount: 0, replyLetterIds: [] }],
+    topics: [{ ...record, title: project === "PR.2" ? "Sprawa drugiego projektu" : record.title, column: "ours", dueDate: "2026-12-22", overdue: true, letterCount: 2, noteCount: 0, relationCount: 0, replyLetterIds: [] },
+        { ...record, id: 2, title: "Bez kroku", leadPersonId: null, leadName: null, column: "check", dueDate: null, overdue: false, letterCount: 1, noteCount: 0, relationCount: 0, replyLetterIds: [] }],
     steps: [step], relations: [], replyLetters: [], tasks: [], closedTopics: [], olderClosedCount: 0, notices: [],
 });
 let favorites: object[];

@@ -10,8 +10,10 @@ import MainSetup from "../React/MainSetupReact";
 import { useSbAccess } from "../SecondBrain/sbAccessApi";
 import { contractName, counted, longDay, warsawDay } from "./boardText";
 import { Filter, Item, Lead, Scope, visibleItems, visibleTopics } from "./boardView";
+import { DictationProvider } from "./Dictation";
 import { ContractItems, ItemPreview, SHOW, useItems } from "./ItemList";
 import { Notes } from "./Notes";
+import { useNotesChanged } from "./notesApi";
 import { PlanningView } from "./PlanningView";
 import { ByDate, ByPerson, Take } from "./StepLists";
 import { AssignLetter, DoneForm, StepForm, TopicForm } from "./TopicForms";
@@ -60,6 +62,8 @@ export function TopicsScreen() {
     const [closedOf, setClosedOf] = useState("");
     const allClosed = !view && !!projectId && closedOf === projectId;
     const { data: board, error, reload } = useBoard(view ? whole ? ["all"] : favoriteIds : projectId ? [projectId] : [], allClosed);
+    // Kafelek pokazuje liczbę swoich notatek.
+    useNotesChanged(moved => { if (moved) reload(); });
     const today = board?.today ?? warsawDay(new Date());
     const [agent, setAgent] = useStored("ps-topics-agent", "claude");
     const access = useSbAccess(true);
@@ -137,8 +141,10 @@ export function TopicsScreen() {
         const contract = board?.contracts.find(item => item.id === board.topics.find(topic => topic.id === selected)?.contractId);
         go({ widok: next, ...(!next && contract && { projekt: contract.projectOurId }) });
     }
+    /** Lista notatek należy do projektu z adresu, więc cudzy projekt otwiera się razem ze swoją tablicą. */
+    const openNotes = (ourId = projectId) => go({ ...NO_PANEL, notatki: "1", ...(ourId !== projectId && { projekt: ourId, widok: undefined }) });
     const open: Open = {
-        topic: openTopic, feed: openContract, notes: () => { if (leave()) { setSide(undefined); change({ ...NO_PANEL, notatki: "1" }); } }, create: () => openSide({ kind: "new" }), assign: letter => openSide({ kind: "assign", letter }),
+        topic: openTopic, feed: openContract, notes: () => openNotes(), create: () => openSide({ kind: "new" }), assign: letter => openSide({ kind: "assign", letter }),
         item: (item: Item, done) => {
             if (item.topicId) openTopic(item.topicId);
             else if (item.letter) openSide({ kind: "assign", letter: item.letter });
@@ -164,13 +170,12 @@ export function TopicsScreen() {
     const panelProject = shownContract?.projectOurId ?? projectId;
     // Każde piętro zostaje zamontowane pod następnym, więc powrót trafia w ten sam wiersz i przewinięcie.
     const floors = side ? [] : [
-        allNotes && { key: "notes", label: "Notatki robocze", node: <PanelFrame title="Notatki robocze" context={projectId} onClose={closePanel}>{board && <Notes project={projectId} place="p" options={[
-            { key: "p", label: `Projekt · ${projectId}` }, ...board.contracts.map(contract => ({ key: "c" + contract.id, label: `Umowa · ${contractName(contract)}` })),
-            ...board.topics.map(topic => ({ key: "t" + topic.id, label: `Sprawa · ${topic.title}` }))]} />}</PanelFrame> },
+        allNotes && { key: "notes", label: "Notatki projektu", node: <PanelFrame title="Notatki projektu" context={`${projectId} · cały projekt i jego sprawy`} onClose={closePanel}>
+            <Notes key={projectId} project={projectId} place="p" label="Cały projekt" onTopic={id => openTopic(id)} /></PanelFrame> },
         contractId && { key: "contract-" + contractId, label: "", node: <ContractItems key={contractId} contractId={contractId} name={shownContract && contractName(shownContract)} items={items} onClose={closePanel}
             show={params.get("pisma") ?? ""} onShow={key => change({ pisma: SHOW.some(([known]) => known === key) ? key : undefined }, true)} /> },
         selected && { key: `topic-${selected}|${editNow}`, label: topicContract?.title ?? "Sprawa", node: <TopicPanel id={selected} board={board} today={today} startEditing={editNow} items={items} onOpen={id => openTopic(id)}
-            onContract={(id, loose) => openContract(id, loose ? "bez-sprawy" : undefined)} onChanged={() => { setNotice(""); reload(); }} onClose={closePanel} formOpen={closeForm} /> },
+            onContract={(id, loose) => openContract(id, loose ? "bez-sprawy" : undefined)} onNotes={openNotes} onChanged={() => { setNotice(""); reload(); }} onClose={closePanel} formOpen={closeForm} /> },
         itemKey && { key: itemKey, label: itemRow ? rowName(itemRow) : "Pismo lub mail", node: <ItemPreview itemKey={itemKey} known={itemRow} notice={sendNotice} items={items} onNoticeClose={clearNotice} onClose={closePanel}
             onRow={row => { rows.current.set(row.key, row); redraw(n => n + 1); }} /> },
     ].filter((floor): floor is { key: string; label: string; node: JSX.Element } => !!floor);
@@ -252,7 +257,7 @@ export function TopicsScreen() {
 
     return <DirtyContext.Provider value={dirty}><AgentProvider value={{ choice: agent, setChoice: setAgent, denied: access.state === "denied" }}>
         <main ref={split as React.RefObject<HTMLElement> as React.RefObject<HTMLDivElement>} className={"feed-split tw-font-ps tw-text-ps-text" + (panelKey ? " open" : "")}
-            style={{ "--feed-top": top + "px", "--feed-panel": width + "%" } as React.CSSProperties}>
+            style={{ "--feed-top": top + "px", "--feed-panel": width + "%" } as React.CSSProperties}><DictationProvider project={panelProject} board={board} onShow={(ourId, place) => { if (place === "p") openNotes(ourId); else openTopic(Number(place.slice(1))); }}>
             <section ref={list} className="feed-pane tw-bg-ps-surface-subtle" aria-label="Sprawy projektów" onFocus={event => { if (event.target.dataset.topic || !panelKey) before.current = event.target; }}>
                 {planning && notice && <p role="status" className="feed-message">{notice}</p>}
                 {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} open={open} take={take} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} onLeave={() => go({ widok: undefined })}
@@ -303,6 +308,6 @@ export function TopicsScreen() {
                         onFocus={event => { floorFocus.current.set(floor.key, event.target as HTMLElement); }}>{floor.node}</div>)}</div>
                 </>}
             </aside>}
-        </main>
+        </DictationProvider></main>
     </AgentProvider></DirtyContext.Provider>;
 }

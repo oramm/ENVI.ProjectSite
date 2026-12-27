@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Arrows, Target } from "./Arrows";
 import { contractName, counted, distance, humanDates, projectPrompt, relationName, shortDay, weekRange, warsawDay } from "./boardText";
 import { allItems, boardItems, groupByDate, Item, Scope, visibleTopics } from "./boardView";
-import { Notes } from "./Notes";
+import { isRecording, MicButton, useDictation } from "./Dictation";
 import type { Board, BoardContract, BoardLetter, BoardTopic } from "./topicsApi";
 import { AgentButton, box, button, ContractLink, ContractLinks, link, Move, muted, Outside, Tag, useStored } from "./ui";
 
 export type Open = {
     topic: (id: number, edit?: boolean) => void; item: (item: Item, done?: boolean) => void;
     assign: (letter: BoardLetter) => void; create: () => void;
-    /** Pisma i maile całej umowy; wszystkie notatki projektu. */
+    /** Pisma i maile całej umowy; notatki projektu. */
     feed: (contractId: number) => void; notes: () => void;
 };
 const COLUMNS = [["ours", "Nasz ruch", "success"], ["both", "Nasz ruch i czekamy", "neutral"], ["waiting", "Czekamy", "warning"]] as const;
@@ -18,7 +18,8 @@ const arrow = (folded: boolean) => <span aria-hidden="true" className="tw-inline
 const surface = "tw-relative tw-z-[1] tw-bg-ps-surface-subtle";
 const due = (day: string, today: string) => `${shortDay(day, today)} · ${distance(day, today)}`;
 
-function Card({ topic, items, today, selected, related, onOpen }: { topic: BoardTopic; items: Item[]; today: string; selected: boolean; related: boolean; onOpen: () => void }) {
+function Card({ topic, project, items, today, selected, related, onOpen }: { topic: BoardTopic; project: string; items: Item[]; today: string; selected: boolean; related: boolean; onOpen: () => void }) {
+    const recording = isRecording(useDictation().job, project, "t" + topic.id);
     const active = items.filter(item => !item.later);
     // Osoba z krokiem mówi więcej niż samo pismo do odpowiedzi.
     const ours = active.find(item => item.ours && item.step) ?? active.find(item => item.ours);
@@ -28,8 +29,8 @@ function Card({ topic, items, today, selected, related, onOpen }: { topic: Board
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-ps-8 tw-gap-y-ps-4"><Move ours={item.ours} /><b className="tw-font-ps-semibold">{item.who}</b></div>
         <p className="!tw-mt-ps-4">{item.text}{item.date && item.date !== topic.dueDate && <span className={muted}> · do {shortDay(item.date, today)}</span>}</p>
     </div>;
-    return <article data-anchor={"topic-" + topic.id} className={"tw-relative tw-z-[1] tw-flex tw-min-w-0 tw-flex-col tw-gap-ps-8 tw-rounded-ps-md tw-border tw-border-solid tw-p-ps-12 hover:tw-border-ps-primary "
-        + (selected ? "tw-border-ps-primary tw-bg-ps-primary-subtle tw-shadow-[0_0_0_1px_var(--ps-primary)]" : related ? "tw-border-ps-relation tw-bg-ps-surface tw-shadow-[0_0_0_1px_var(--ps-relation)]" : "tw-border-ps-border tw-bg-ps-surface tw-shadow-ps-surface")}>
+    return <article data-anchor={"topic-" + topic.id} className={"tw-relative tw-z-[1] tw-flex tw-min-w-0 tw-flex-col tw-gap-ps-8 tw-rounded-ps-md tw-border tw-border-solid tw-p-ps-12 " + (recording ? "" : "hover:tw-border-ps-primary ")
+        + (recording ? "tw-border-ps-danger tw-bg-ps-surface tw-shadow-[0_0_0_1px_var(--ps-danger)]" : selected ? "tw-border-ps-primary tw-bg-ps-primary-subtle tw-shadow-[0_0_0_1px_var(--ps-primary)]" : related ? "tw-border-ps-relation tw-bg-ps-surface tw-shadow-[0_0_0_1px_var(--ps-relation)]" : "tw-border-ps-border tw-bg-ps-surface tw-shadow-ps-surface")}>
         <h3 className="tw-text-ps-lg tw-font-ps-semibold tw-leading-ps-tight">
             <button type="button" data-topic={topic.id} aria-expanded={selected} onClick={onOpen}
                 className={link + " tw-font-ps-semibold after:tw-absolute after:tw-inset-0 after:tw-content-['']"}>{topic.title}</button></h3>
@@ -39,12 +40,12 @@ function Card({ topic, items, today, selected, related, onOpen }: { topic: Board
         {!active.length && <p className={muted}>{items.length ? "Wszystkie kroki czekają na wcześniejszy ruch" : "Bez otwartego kroku"}</p>}
         <footer className="tw-mt-ps-4 tw-flex tw-flex-col tw-gap-ps-8">
             {topic.dueDate && <div><Tag tone={topic.overdue ? "error" : "neutral"}>Termin {due(topic.dueDate, today)}</Tag></div>}
-            <div className={"tw-flex tw-flex-wrap tw-gap-x-ps-8 " + muted}>
+            <div className={"tw-flex tw-items-end tw-gap-ps-8 " + muted}><div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-gap-x-ps-8">
                 {topic.leadName ? <span>Prowadzi {topic.leadName}</span> : <span className="tw-font-ps-medium tw-text-ps-danger">Nikt nie prowadzi</span>}
-                <span className="push tw-whitespace-nowrap">{counted.letters(topic.letterCount)}</span>
+                <span className="push tw-whitespace-nowrap">{topic.noteCount > 0 && <><b className="tw-font-ps-semibold tw-text-ps-text">{counted.notes(topic.noteCount)}</b> · </>}{counted.letters(topic.letterCount)}</span>
                 {topic.relationCount > 0 && <span className="tw-whitespace-nowrap tw-font-ps-semibold tw-text-ps-relation-fg" title={counted.relations(topic.relationCount)}>
                     <span aria-hidden="true">↔ {topic.relationCount}</span><span className="visually-hidden">{counted.relations(topic.relationCount)}</span></span>}
-            </div>
+            </div><span className="tw-relative tw-z-[1] tw-my-[-4px] tw-flex"><MicButton project={project} place={"t" + topic.id} label={topic.title} /></span></div>
         </footer>
     </article>;
 }
@@ -80,10 +81,10 @@ const ColumnHeads = ({ topics }: { topics: BoardTopic[] }) => <div className={"t
     <h3 key={column} className="tw-flex tw-items-center tw-gap-ps-8 tw-text-ps-base tw-font-ps-semibold">{name}<Tag tone={tone}>{topics.filter(item => item.column === column).length}</Tag></h3>)}</div>;
 
 /** Kafelki spraw jednej umowy. */
-function ContractCards({ topics, byTopic, today, selected, links, onOpen }: {
-    topics: BoardTopic[]; byTopic: Map<number, Item[]>; today: string; selected?: number; links: { id: number }[]; onOpen: (id: number) => void;
+function ContractCards({ topics, project, byTopic, today, selected, links, onOpen }: {
+    topics: BoardTopic[]; project: string; byTopic: Map<number, Item[]>; today: string; selected?: number; links: { id: number }[]; onOpen: (id: number) => void;
 }) {
-    const card = (item: BoardTopic) => <Card key={item.id} topic={item} items={byTopic.get(item.id) ?? []} today={today} selected={item.id === selected}
+    const card = (item: BoardTopic) => <Card key={item.id} topic={item} project={project} items={byTopic.get(item.id) ?? []} today={today} selected={item.id === selected}
         related={links.some(other => other.id === item.id)} onOpen={() => onOpen(item.id)} />;
     const check = topics.filter(item => item.column === "check");
     return <>
@@ -138,6 +139,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
     board: Board; scope: Scope; selected?: number; open: Open; allClosed: boolean; onAllClosed: () => void; planning?: PlanningMode;
 }) {
     const { today } = board;
+    const { total } = useDictation();
     const [termsOn, setTerms] = useStored("ps-topics-deadlines", "");
     const [folded, setFolded] = useState<ReadonlySet<number>>(() => new Set(planning && board.contracts.map(contract => contract.id)));
     const root = useRef<HTMLDivElement>(null);
@@ -188,7 +190,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
                 {planning && <div className="tw-flex tw-basis-full tw-flex-wrap tw-items-center tw-gap-x-ps-10 tw-gap-y-ps-4 tw-pl-[16px]"><span className={surface + " " + muted}>{planning.coordinator(contract.id)}</span>{urgent}</div>}
             </div>
             {!isFolded && planning && !own.length && <p className={"!tw-mt-ps-8 tw-pl-[16px] " + muted}>Brak otwartych spraw w tej umowie.</p>}
-            {!isFolded && <ContractCards topics={own} byTopic={byTopic} today={today} selected={topic?.id} links={links} onOpen={open.topic} />}
+            {!isFolded && <ContractCards topics={own} project={contract.projectOurId} byTopic={byTopic} today={today} selected={topic?.id} links={links} onOpen={open.topic} />}
         </section>;
     };
     const loose = board.steps.filter(step => !step.topicId);
@@ -199,14 +201,13 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10">
             {!planning && <h2 className="tw-text-ps-xl tw-font-ps-semibold">{project?.alias || project?.name}</h2>}
             <span className="push" />
+            {project && <MicButton wide project={project.ourId} place="p" label="Cały projekt" />}
+            {total !== undefined && <button type="button" className={button.outline} onClick={open.notes}>Notatki · {total}</button>}
             {!planning && <button type="button" className={button.primary} onClick={open.create}>+ Nowa sprawa</button>}
             {project && <AgentButton small label="Przejrzyj projekt" prompt={projectPrompt(project)} />}
             {!termsOn && <button type="button" className={button.plain} onClick={() => setTerms("1")}>Pokaż terminy · {dated.length}</button>}
             {contracts.length > 0 && <button type="button" className={link} onClick={() => setFolded(new Set(allFolded ? [] : contracts.map(contract => contract.id)))}>{allFolded ? "Rozwiń wszystkie" : "Zwiń wszystkie"}</button>}
         </div>
-        {!planning && project && <div className="tw-mt-ps-12 tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-pb-ps-12"><Notes project={project.ourId} place="p" short={2} onAll={open.notes} options={[
-            { key: "p", label: `Projekt · ${project.ourId}` }, ...board.contracts.map(contract => ({ key: "c" + contract.id, label: `Umowa · ${contractName(contract)}` })),
-            ...board.topics.map(item => ({ key: "t" + item.id, label: `Sprawa · ${item.title}` }))]} /></div>}
         <div className={"tw-relative tw-mt-ps-16 tw-flex tw-flex-col md:tw-flex-row " + (terms && topic ? "tw-gap-[64px]" : "tw-gap-[24px]")}>
             {terms && <Terms board={board} items={dated} selected={topic?.id} open={open} onHide={() => setTerms("")} />}
             <div className="tw-min-w-0 tw-flex-1">

@@ -1,15 +1,16 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCamera, faMicrophone, faStop } from "@fortawesome/free-solid-svg-icons";
+import { faCamera } from "@fortawesome/free-solid-svg-icons";
 import React, { useRef, useState } from "react";
 import { formatStamp } from "../Correspondence/feedText";
 import MainSetup from "../React/MainSetupReact";
-import { canRecord, isTidying, MAX_NOTES, MAX_SECONDS, Note, notesApi, notesChanged, photoUrl, PlaceKey, placeOf, PlaceOption, shrinkPhoto, useDraft, useNotes, useRecorder } from "./notesApi";
+import { longDay, warsawDay } from "./boardText";
+import { MicButton, useDictation } from "./Dictation";
+import { isTidying, MAX_NOTES, Note, notesApi, notesChanged, Only, photoUrl, PlaceKey, placeOf, PlaceOption, shrinkPhoto, useDraft, useNotes } from "./notesApi";
 import { useSave } from "./topicsApi";
 import { button, link, muted } from "./ui";
 
 const MAX_PHOTOS = 4;
 const PAGE = 50;
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 const iconButton = "tw-inline-flex tw-h-[40px] tw-w-[40px] tw-shrink-0 tw-items-center tw-justify-center tw-rounded-ps-field tw-border-0 disabled:tw-text-ps-disabled-text ";
 
 const PlaceSelect = ({ value, options, onChange, disabled }: { value: PlaceKey; options: PlaceOption[]; onChange: (key: PlaceKey) => void; disabled?: boolean }) =>
@@ -17,18 +18,14 @@ const PlaceSelect = ({ value, options, onChange, disabled }: { value: PlaceKey; 
         className="tw-max-w-[min(100%,320px)] tw-truncate tw-rounded-ps-field tw-border-0 tw-bg-transparent tw-py-ps-4 tw-text-ps-sm tw-text-ps-link">
         {options.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}</select>;
 
-function Capture({ project, place, options, speech }: { project: string; place: PlaceKey; options: PlaceOption[]; speech: boolean }) {
-    const { draft, change, append, saved } = useDraft(`${project}|${place}`, place);
+/** Notatka trafia tam, gdzie ktoś ją pisze: do otwartej sprawy albo do całego projektu. */
+function Capture({ project, place, label }: { project: string; place: PlaceKey; label: string }) {
+    const { draft, change, saved } = useDraft(`${project}|${place}`, place);
     const { error, save } = useSave(notesChanged);
     const busy = !!draft.saving;
-    const recorder = useRecorder(append);
     const [problem, setProblem] = useState("");
     const file = useRef<HTMLInputElement>(null);
-    // Zapamiętane miejsce mogło zniknąć z listy, np. sprawę zamknięto.
-    const chosen = options.some(option => option.key === draft.place) ? draft.place : place;
-    const recording = recorder.state === "recording";
-    const waiting = recording || recorder.state === "sending";
-    const message = recorder.message || error?.message || problem;
+    const message = error?.message || problem;
 
     async function addPhotos(files: File[]) {
         setProblem(files.length + draft.photos.length > MAX_PHOTOS ? `Do notatki można dodać najwyżej ${MAX_PHOTOS} zdjęcia.` : "");
@@ -41,39 +38,33 @@ function Capture({ project, place, options, speech }: { project: string; place: 
     }
     async function submit() {
         change({ saving: true });
-        const done = await save(requestId => notesApi.create(project, { ...draft, place: chosen, text: draft.text.trim() }, requestId));
+        const done = await save(requestId => notesApi.create(project, { ...draft, place, text: draft.text.trim() }, requestId));
         if (done) saved(draft.text); else change({ saving: false });
         if (done) notesChanged();
     }
     return <form aria-label="Nowa notatka" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-ps-8">
             <textarea className="form-control tw-min-w-[150px] tw-flex-1" rows={Math.min(8, Math.max(1, draft.text.split("\n").length, Math.ceil(draft.text.length / 80)))} maxLength={10000}
-                aria-label="Notatka robocza" placeholder="Zapisz notatkę…" value={draft.text} disabled={busy} onChange={event => change({ text: event.target.value })}
+                aria-label="Notatka robocza" placeholder="Napisz notatkę…" value={draft.text} disabled={busy} onChange={event => change({ text: event.target.value })}
                 onKeyDown={event => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) event.currentTarget.form?.requestSubmit(); }} />
             <input ref={file} hidden type="file" accept="image/*" multiple aria-label="Wybierz zdjęcia"
                 onChange={event => { const files = [...event.target.files ?? []]; event.target.value = ""; if (files.length) void addPhotos(files); }} />
             <button type="button" className={iconButton + "tw-bg-transparent tw-text-ps-text-secondary hover:tw-bg-ps-primary-subtle"} aria-label="Dodaj zdjęcie" title="Dodaj zdjęcie"
                 disabled={busy || draft.photos.length >= MAX_PHOTOS} onClick={() => file.current?.click()}><FontAwesomeIcon icon={faCamera} /></button>
-            {speech && canRecord() && <button type="button" aria-label={recording ? "Zakończ nagranie" : "Dyktuj"} title={recording ? "Zakończ nagranie" : "Dyktuj"} aria-pressed={recording}
-                className={iconButton + (recording ? "tw-bg-ps-error-bg tw-text-ps-danger" : "tw-bg-ps-primary-subtle tw-text-ps-link")}
-                disabled={busy || recorder.state === "sending"} onClick={recording ? recorder.stop : recorder.start}><FontAwesomeIcon icon={recording ? faStop : faMicrophone} /></button>}
-            <button type="submit" className={button.primary + " tw-min-h-[40px]"} disabled={busy || waiting || (!draft.text.trim() && !draft.photos.length)}>{busy ? "Zapisuję…" : error?.retry ? "Ponów zapis" : "Zapisz"}</button>
+            <MicButton project={project} place={place} label={label} />
+            <button type="submit" className={button.primary + " tw-min-h-[40px]"} disabled={busy || (!draft.text.trim() && !draft.photos.length)}>{busy ? "Zapisuję…" : error?.retry ? "Ponów zapis" : "Zapisz"}</button>
         </div>
         {draft.photos.length > 0 && <ul className="tw-mt-ps-8 tw-flex tw-list-none tw-flex-wrap tw-gap-ps-8 tw-p-0">{draft.photos.map((photo, index) => <li key={index} className="tw-flex tw-items-center tw-gap-ps-4">
             <img src={photo} alt={`Zdjęcie ${index + 1} do notatki`} className="tw-h-[44px] tw-w-[58px] tw-rounded-ps-field tw-object-cover" />
             <button type="button" className={link + " tw-text-ps-sm"} aria-label={`Usuń zdjęcie ${index + 1}`} onClick={() => change({ photos: draft.photos.filter((_, other) => other !== index) })}>Usuń</button></li>)}</ul>}
-        <div className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-items-center tw-gap-x-ps-12">
-            <PlaceSelect value={chosen} options={options} disabled={busy} onChange={key => change({ place: key })} />
-            <span className={muted}>Widzi tylko zespół ENVI.</span>
-            {waiting && <span role="status" className="tw-text-ps-sm tw-font-ps-semibold">{recording ? `Nagrywam ${clock(recorder.seconds)} z ${clock(MAX_SECONDS)}` : "Zamieniam nagranie na tekst…"}</span>}
-        </div>
-        {message && <p role="alert" className="panel-warn tw-mt-ps-8">{message}
-            {recorder.state === "failed" && <> <button type="button" className={link} onClick={recorder.retry}>Wyślij nagranie ponownie</button> <button type="button" className={link} onClick={recorder.discard}>Porzuć nagranie</button></>}</p>}
+        <p className={"tw-mt-ps-4 " + muted}>Widzi tylko zespół ENVI.</p>
+        {message && <p role="alert" className="panel-warn tw-mt-ps-8">{message}</p>}
     </form>;
 }
 
 const LONG = 280;
-function NoteRow({ note, project, options, place }: { note: Note; project: string; options: PlaceOption[]; place: PlaceKey }) {
+/** `day`: nagłówek nad pierwszą notatką dnia; na liście projektu każda notatka mówi też, czego dotyczy. */
+function NoteRow({ note, project, options, day, whole, onTopic }: { note: Note; project: string; options: PlaceOption[]; day?: string; whole: boolean; onTopic?: (id: number) => void }) {
     // Poprawka jest szkicem jak nowa notatka, więc przeżywa zamknięcie panelu.
     const { draft, change, clear } = useDraft(`edit|${note.id}`, placeOf(note));
     const [removing, setRemoving] = useState(false);
@@ -83,17 +74,19 @@ function NoteRow({ note, project, options, place }: { note: Note; project: strin
     const mode = draft.version ? "edit" : removing ? "remove" : undefined;
     const mine = note.personId === MainSetup.currentUser?.enviId;
     const long = note.body.length > LONG || note.body.split("\n").length > 4;
-    const where = note.topicTitle ? `Sprawa · ${note.topicTitle}` : note.contractName ? `Umowa · ${note.contractName}` : `Projekt · ${note.projectOurId}`;
+    const where = note.topicTitle ? `Sprawa: ${note.topicTitle}` : note.contractName ? `Umowa: ${note.contractName}` : "Cały projekt";
     const places = options.some(option => option.key === placeOf(note)) ? options : [{ key: placeOf(note), label: where }, ...options];
 
     async function run(action: () => Promise<unknown>) {
         change({ saving: true });
         if (await save(action)) { clear(); notesChanged(); } else change({ saving: false });
     }
+    const badge = "tw-mt-ps-4 tw-inline-block tw-max-w-full tw-truncate tw-rounded-full tw-border-0 tw-px-ps-10 tw-py-ps-2 tw-text-left tw-text-ps-sm tw-font-ps-semibold ";
     return <li className="tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-py-ps-8 last:tw-border-b-0">
+        {day && <h3 className="!tw-mb-ps-8 !tw-mt-ps-8 tw-text-ps-sm tw-font-ps-semibold tw-text-ps-text-secondary">{day}</h3>}
         <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-ps-8">
             <b className="tw-text-ps-sm">{note.personName}</b>
-            <span className={muted}>{formatStamp(note.createdAt)}{note.isByAgent && " · przez agenta"}{isTidying(note) && <span role="status"> · porządkuję zapis…</span>}</span>
+            <span className={muted}>{whole ? formatStamp(note.createdAt).split(", ")[1] : formatStamp(note.createdAt)}{note.isByAgent && " · przez agenta"}{isTidying(note) && <span role="status"> · porządkuję zapis…</span>}</span>
             {mine && !mode && <span className="push tw-flex tw-gap-ps-10 tw-text-ps-sm">
                 <button type="button" className={link} onClick={() => change({ text: note.body, place: placeOf(note), version: note.version })}>Popraw</button>
                 <button type="button" className={link} onClick={() => setRemoving(true)}>Usuń</button></span>}
@@ -104,29 +97,45 @@ function NoteRow({ note, project, options, place }: { note: Note; project: strin
                 <span className="push" /><button type="button" className={button.plain} disabled={busy} onClick={clear}>Anuluj</button>
                 <button type="submit" className={button.primary} disabled={busy || (!draft.text.trim() && !note.photoIds.length)}>{busy ? "Zapisuję…" : "Zapisz"}</button></div>
         </form> : <>
-            <p className={"tw-whitespace-pre-wrap" + (long && !open ? " tw-line-clamp-3" : "")}>{note.body}</p>
+            <p className={"tw-whitespace-pre-wrap" + (long && !open ? " tw-line-clamp-3" : "") + (isTidying(note) ? " note-tidying" : "")}>{note.body}</p>
             {note.photoIds.length > 0 && <div className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-gap-ps-8">{note.photoIds.map((id, index) => <a key={id} href={photoUrl(note, id)} target="_blank" rel="noreferrer">
                 <img src={photoUrl(note, id)} alt={`Zdjęcie ${index + 1} do notatki`} loading="lazy" className="tw-h-[66px] tw-w-[88px] tw-rounded-ps-field tw-object-cover" /></a>)}</div>}
         </>}
         {mode === "remove" && <p role="alert" className="panel-warn tw-mt-ps-4">Usunąć notatkę na zawsze? <button type="button" className={link + " tw-text-ps-danger"} disabled={busy} onClick={() => void run(() => notesApi.remove(note.id))}>Usuń</button>{" "}
             <button type="button" className={link} disabled={busy} onClick={() => setRemoving(false)}>Zostaw</button></p>}
         {error && <p role="alert" className="panel-warn tw-mt-ps-4">{error.current ? "Ta notatka zmieniła się w międzyczasie. Twój tekst został, zapis zastąpi nowszą wersję." : error.message}</p>}
-        {!mode && <p className={"tw-flex tw-gap-ps-8 " + muted}>{placeOf(note) !== place && <span>{where}</span>}
-            {long && <button type="button" className={link + " tw-text-ps-sm"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Zwiń" : "Rozwiń"}</button>}</p>}
+        {!mode && long && <button type="button" className={link + " tw-block tw-text-ps-sm"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Zwiń" : "Rozwiń"}</button>}
+        {!mode && whole && (note.topicId && onTopic ? <button type="button" title={where} className={badge + "tw-bg-ps-primary-subtle tw-text-ps-link hover:tw-underline"} onClick={() => onTopic(note.topicId!)}>{where}</button>
+            : <span title={where} className={badge + "tw-bg-ps-neutral-bg tw-text-ps-text-secondary"}>{where}</span>)}
     </li>;
 }
 
-/** Pole notatki i ostatnie wpisy miejsca razem ze wszystkim, co leży pod nim. `onAll` otwiera pełną listę gdzie indziej. */
-export function Notes({ project, place, options, short, onAll }: { project: string; place: PlaceKey; options: PlaceOption[]; short?: number; onAll?: () => void }) {
+const FILTERS: [Only, string][] = [["", "Wszystkie"], ["project", "O całym projekcie"], ["topics", "W sprawach"]];
+function dayName(stamp: string) {
+    const day = warsawDay(stamp);
+    return day === warsawDay(new Date()) ? "Dzisiaj" : day === warsawDay(new Date(Date.now() - 86_400_000)) ? "Wczoraj" : longDay(day);
+}
+
+/** Notatki jednej sprawy albo całego projektu; lista projektu zbiera też notatki ze wszystkich jego spraw. */
+export function Notes({ project, place, label, short, onTopic }: { project: string; place: PlaceKey; label: string; short?: number; onTopic?: (id: number) => void }) {
+    const whole = place === "p";
     const [limit, setLimit] = useState(short ?? PAGE);
-    const { data, error, reload } = useNotes(project, place, limit);
-    if (error?.status === 403) return null;
+    const [only, setOnly] = useState<Only>("");
+    const { data, error, reload } = useNotes(project, place, limit, only);
+    const { places, speech } = useDictation();
+    if (error?.status === 403) return whole ? <p>Nie masz dostępu do notatek tego projektu.</p> : null;
+    const days = data?.notes.map(note => dayName(note.createdAt)) ?? [];
     return <div>
-        <Capture key={project + place} project={project} place={place} options={options} speech={data?.speech ?? false} />
+        <Capture key={project + place} project={project} place={place} label={label} />
+        {whole && <div className="tw-mt-ps-12 tw-flex tw-flex-wrap tw-gap-ps-6" role="group" aria-label="Które notatki">{FILTERS.map(([key, name]) => <button key={key} type="button" aria-pressed={key === only} onClick={() => setOnly(key)}
+            className={"tw-rounded-full tw-border tw-border-solid tw-px-ps-12 tw-py-ps-4 tw-text-ps-sm " + (key === only ? "tw-border-ps-primary tw-bg-ps-primary-subtle tw-font-ps-semibold tw-text-ps-link" : "tw-border-ps-border tw-bg-ps-surface tw-text-ps-text hover:tw-bg-ps-surface-hover")}>{name}</button>)}</div>}
         {error && <p role="alert" className="panel-warn tw-mt-ps-8">Nie udało się wczytać notatek. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
-        <ul aria-label="Notatki robocze" className="tw-mb-0 tw-list-none tw-p-0">{data?.notes.map(note => <NoteRow key={note.id} note={note} project={project} options={options} place={place} />)}</ul>
+        {!data && !error && <p className={"tw-mt-ps-8 " + muted}>Wczytuję notatki…</p>}
+        {data && !data.notes.length && <p className={"tw-mt-ps-8 " + muted}>{only ? "Brak takich notatek." : speech ? "Jeszcze nic. Kliknij mikrofon i powiedz, co się wydarzyło." : "Jeszcze nic."}</p>}
+        <ul aria-label="Notatki robocze" className="tw-mb-0 tw-list-none tw-p-0">{data?.notes.map((note, index) => <NoteRow key={note.id} note={note} project={project} options={places(project)} whole={whole} onTopic={onTopic}
+            day={whole && days[index] !== days[index - 1] ? days[index] : undefined} />)}</ul>
         {data && data.notes.length >= MAX_NOTES && data.total > MAX_NOTES ? <p className={"tw-mt-ps-8 " + muted}>Widać {MAX_NOTES} najnowszych notatek z {data.total}.</p>
-            : data && data.total > data.notes.length && <button type="button" className={link + " tw-mt-ps-8 tw-text-ps-sm"} onClick={onAll ?? (() => setLimit(limit < PAGE ? PAGE : limit + PAGE))}>
-            {limit < PAGE ? `Wszystkie notatki (${data.total})` : `Pokaż starsze (${data.total - data.notes.length})`}</button>}
+            : data && data.total > data.notes.length && <button type="button" className={link + " tw-mt-ps-8 tw-text-ps-sm"} onClick={() => setLimit(limit < PAGE ? PAGE : limit + PAGE)}>
+            {`Pokaż starsze (${data.total - data.notes.length})`}</button>}
     </div>;
 }

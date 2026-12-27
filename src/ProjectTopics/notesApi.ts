@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { json } from "../Correspondence/correspondenceApi";
 import MainSetup from "../React/MainSetupReact";
 import ToolsFetch from "../React/Tools/ToolsFetch";
@@ -14,6 +14,8 @@ type NotePage = { notes: Note[]; total: number; speech: boolean };
 /** Miejsce notatki: „p” = projekt, „c12” = umowa, „t3” = sprawa. */
 export type PlaceKey = string;
 export type PlaceOption = { key: PlaceKey; label: string };
+/** Na liście projektu: "topics" = tylko notatki ze spraw, "project" = tylko pozostałe. */
+export type Only = "" | "project" | "topics";
 
 const url = (path: string) => `${MainSetup.serverUrl}v2/notes${path}`;
 const send = <T,>(path: string, init: RequestInit): Promise<T> => ToolsFetch.fetchJsonWithSafeError(url(path), { ...init, cache: "no-store" });
@@ -22,9 +24,9 @@ export const placeOf = (note: Note): PlaceKey => note.topicId ? "t" + note.topic
 export const photoUrl = (note: Note, photoId: number) => url(`/${note.id}/photos/${photoId}`);
 
 export const notesApi = {
-    list: (project: string, place: PlaceKey, limit: number, signal?: AbortSignal) =>
-        send<NotePage>("?" + new URLSearchParams({ ...Object.fromEntries(Object.entries(target(project, place)).map(([key, value]) => [key, String(value)])), limit: String(limit) }), { ...json("GET"), signal }),
-    create: (project: string, { place, text, photos }: Draft, requestId: string) =>
+    list: (project: string, place: PlaceKey, limit: number, only: Only = "", signal?: AbortSignal) =>
+        send<NotePage>("?" + new URLSearchParams({ ...Object.fromEntries(Object.entries(target(project, place)).map(([key, value]) => [key, String(value)])), limit: String(limit), ...(only && { only }) }), { ...json("GET"), signal }),
+    create: (project: string, { place, text, photos }: Pick<Draft, "place" | "text" | "photos">, requestId: string) =>
         send<Note>("", json("POST", { ...target(project, place), body: text, ...(photos.length && { photos: photos.map(photo => photo.split(",")[1]) }), requestId })),
     update: (id: number, project: string, { place, text, version }: Draft) => send<Note>("/" + id, json("PUT", { ...target(project, place), body: text.trim(), version })),
     remove: (id: number) => send<{ id: number }>("/" + id, json("DELETE")),
@@ -32,22 +34,30 @@ export const notesApi = {
 };
 
 /* --- Wspólny odczyt: notatka zapisana w sprawie pojawia się też na liście projektu. --- */
-const watchers = new Set<() => void>();
-export const notesChanged = () => watchers.forEach(reload => reload());
+const watchers = new Set<(moved: boolean) => void>();
+/** Notatka doszła, znikła albo zmieniła miejsce, więc zmieniają się też liczby na tablicy. */
+export const notesChanged = () => watchers.forEach(watcher => watcher(true));
+/** Zmieniła się tylko treść. */
+export const noteTidied = () => watchers.forEach(watcher => watcher(false));
+export function useNotesChanged(onChange: (moved: boolean) => void) {
+    const latest = useRef(onChange);
+    latest.current = onChange;
+    useEffect(() => {
+        const watcher = (moved: boolean) => latest.current(moved);
+        watchers.add(watcher);
+        return () => { watchers.delete(watcher); };
+    }, []);
+}
 const FRESH = 60_000;
 /** Najwięcej, ile serwer oddaje naraz (MAX_PAGE w NoteController). */
 export const MAX_NOTES = 2000;
 export const isTidying = (note: Note) => note.tidyState === "PENDING" && Date.now() - Date.parse(note.updatedAt) < FRESH;
 
-export function useNotes(project: string, place: PlaceKey, limit: number) {
-    const read = useRead<NotePage>(`${project}|${place}`, signal => notesApi.list(project, place, limit, signal));
+export function useNotes(project: string, place: PlaceKey, limit: number, only: Only = "") {
+    const read = useRead<NotePage>(project && `${project}|${place}|${only}`, signal => notesApi.list(project, place, limit, only, signal));
     const reload = useRef(read.reload);
     reload.current = read.reload;
-    useEffect(() => {
-        const watcher = () => reload.current();
-        watchers.add(watcher);
-        return () => { watchers.delete(watcher); };
-    }, []);
+    useNotesChanged(() => reload.current());
     // Więcej notatek doczytujemy na tej samej liście, bez czyszczenia ekranu.
     const loaded = useRef(limit);
     useEffect(() => { if (loaded.current !== limit) { loaded.current = limit; reload.current(); } }, [limit]);
@@ -92,12 +102,15 @@ function writeDraft(key: string, next: Draft) {
     } catch { /* jw. */ }
     listeners.forEach(listener => listener());
 }
+export function appendDraft(key: string, place: PlaceKey, text: string) {
+    const now = readDraft(key, place);
+    writeDraft(key, { ...now, text: [now.text.trimEnd(), text].filter(Boolean).join("\n") });
+}
 export function useDraft(key: string, place: PlaceKey) {
     const draft = useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener); }; }, () => readDraft(key, place));
     return {
         draft,
         change: (next: Partial<Draft>) => writeDraft(key, { ...readDraft(key, place), ...next }),
-        append: (text: string) => { const now = readDraft(key, place); writeDraft(key, { ...now, text: [now.text.trimEnd(), text].filter(Boolean).join("\n") }); },
         clear: () => writeDraft(key, { place, text: "", photos: [] }),
         /** Zapisany tekst znika; to, co w trakcie zapisu dopisało dyktowanie, zostaje. */
         saved: (sent: string) => { const { text } = readDraft(key, place); writeDraft(key, { place, text: text.startsWith(sent.trimEnd()) ? text.slice(sent.trimEnd().length).trim() : text, photos: [] }); },
@@ -115,73 +128,4 @@ export async function shrinkPhoto(file: File): Promise<string> {
     canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
     image.close();
     return canvas.toDataURL("image/jpeg", 0.8);
-}
-
-/* --- Nagranie --- */
-export const MAX_SECONDS = 300;
-export const canRecord = () => typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
-type Recording = { state: "idle" | "recording" | "sending" | "failed"; seconds: number; message?: string };
-
-/** Nagranie jest w pamięci karty tylko do chwili, gdy wróci tekst; po błędzie sieci można je wysłać jeszcze raz. */
-export function useRecorder(onText: (text: string) => void) {
-    const [status, setStatus] = useState<Recording>({ state: "idle", seconds: 0 });
-    const recorder = useRef<MediaRecorder>();
-    const audio = useRef<Blob>();
-    const alive = useRef(false);
-    const asking = useRef(false);
-    const deliver = useRef(onText);
-    deliver.current = onText;
-    // Zamknięcie panelu kończy nagranie, a tekst i tak trafia do szkicu.
-    useEffect(() => {
-        alive.current = true;
-        return () => { alive.current = false; if (recorder.current?.state === "recording") recorder.current.stop(); };
-    }, []);
-
-    async function upload() {
-        setStatus(now => ({ state: "sending", seconds: now.seconds }));
-        try {
-            const { text } = await notesApi.transcribe(audio.current!);
-            audio.current = undefined;
-            if (text) deliver.current(text);
-            setStatus({ state: "idle", seconds: 0, message: text ? undefined : "W nagraniu nie słychać mowy." });
-        } catch (error) {
-            setStatus(now => ({ state: "failed", seconds: now.seconds, message: (error as Error).message }));
-        }
-    }
-    async function start() {
-        if (asking.current) return;
-        asking.current = true;
-        let stream: MediaStream;
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        } catch {
-            return setStatus({ state: "idle", seconds: 0, message: "Przeglądarka nie dała dostępu do mikrofonu. Zezwól na mikrofon w ustawieniach strony." });
-        } finally {
-            asking.current = false;
-        }
-        // Zgoda przyszła po zamknięciu panelu: nikt nie widzi, że mikrofon działa.
-        if (!alive.current) return stream.getTracks().forEach(track => track.stop());
-        const current = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 });
-        const parts: Blob[] = [];
-        const began = Date.now();
-        const timer = setInterval(() => {
-            const seconds = Math.floor((Date.now() - began) / 1000);
-            if (seconds >= MAX_SECONDS && current.state === "recording") current.stop();
-            else setStatus({ state: "recording", seconds });
-        }, 500);
-        current.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
-        current.onstop = () => {
-            clearInterval(timer);
-            stream.getTracks().forEach(track => track.stop());
-            audio.current = new Blob(parts, { type: current.mimeType || "audio/webm" });
-            void upload();
-        };
-        recorder.current = current;
-        current.start();
-        setStatus({ state: "recording", seconds: 0 });
-    }
-    return {
-        ...status, start: () => void start(), stop: () => recorder.current?.stop(), retry: () => void upload(),
-        discard: () => { audio.current = undefined; setStatus({ state: "idle", seconds: 0 }); },
-    };
 }
