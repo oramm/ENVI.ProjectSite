@@ -22,10 +22,8 @@ export default class MainSetup {
 
     static serverUrl = window.location.href.includes("localhost")
         ? "http://localhost:3000/"
-        : // Proba na iPhonie: ps.envi.com.pl/?proba-api laczy sie z adresem w tej samej domenie. Znika po przelaczeniu wszystkich.
-          window.location.search.includes("proba-api")
-          ? "https://api.envi.com.pl/"
-          : "https://erp-envi.herokuapp.com/";
+        : // Ta sama domena co ps.envi.com.pl: iPhone odrzuca ciasteczko sesji z obcej domeny (herokuapp.com).
+          "https://api.envi.com.pl/";
 
     static get isDevEnvironment() {
         return this.serverUrl.includes("localhost") || this.serverUrl.includes("127.0.0.1");

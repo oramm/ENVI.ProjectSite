@@ -30,7 +30,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Forms:** react-hook-form 7.x + yup 1.x validation
 - **Auth:** Google OAuth (@react-oauth/google 0.9.x)
 - **Build:** Webpack 5.75 + ts-loader 9.x
-- **Backend API:** Node.js/Express (separate repo) at `https://erp-envi.herokuapp.com/` or `http://localhost:3000/`
+- **Backend API:** Node.js/Express (separate repo) at `https://api.envi.com.pl/` (Heroku app `erp-envi`) or `http://localhost:3000/`
 
 ## Architecture Overview
 
