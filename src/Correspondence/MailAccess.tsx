@@ -1,13 +1,17 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import MainSetup from "../React/MainSetupReact";
-import { fetchAccess, mailRoles } from "./feed";
+import { FeedPage, FeedRow, fetchAccess, mailRoles } from "./feed";
 
 type Access = "loading" | "error" | "denied" | number;
+/** Pierwsza strona listy dla danych kryteriów. */
+export type KeptPage = { key: string; rows: FeedRow[]; page: FeedPage };
 const MailAccess = createContext<{
     revision: number; access: Access; draftCount?: number;
     refresh: () => void;
     beginRead: () => { report: (count?: number, total?: number) => void; stale: () => boolean };
     refreshFailed: boolean;
+    /** Ostatnio widziane listy: pokazują się od razu, a świeże dane przychodzą w tle. Pusty wpis = lista właśnie się czyta. Żyje tyle co zalogowana osoba. */
+    kept?: Map<string, KeptPage | undefined>;
 }>({ revision: 0, access: "denied", refresh: () => {}, beginRead: () => ({ report: () => {}, stale: () => false }), refreshFailed: false });
 
 export const useMailAccess = () => useContext(MailAccess);
@@ -27,6 +31,7 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
     const [draftCount, setDraftCount] = useState<number>();
     const [revision, setRevision] = useState(0);
     const [refreshFailed, setRefreshFailed] = useState(false);
+    const [kept] = useState(() => new Map<string, KeptPage | undefined>());
     const generation = useRef(0);
     const accepted = useRef(0);
     const refresh = useCallback(() => {
@@ -68,7 +73,7 @@ export function MailAccessProvider({ children }: React.PropsWithChildren) {
         return () => controller.abort();
     }, [allowed, revision, beginRead]);
 
-    return <MailAccess.Provider value={{ revision, draftCount, access: allowed ? access : "denied", refresh, beginRead, refreshFailed }}>
+    return <MailAccess.Provider value={{ revision, draftCount, access: allowed ? access : "denied", refresh, beginRead, refreshFailed, kept }}>
         {children}
     </MailAccess.Provider>;
 }

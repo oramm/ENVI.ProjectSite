@@ -12,6 +12,7 @@ import InvoiceDetails from "../../Erp/InvoicesList/InvoiceDetails/InvoiceDetails
 import InvoicePdfPreview from "../../Erp/InvoicesList/InvoiceDetails/InvoicePdfPreview";
 import InvoicesSearch from "../../Erp/InvoicesList/InvoicesSearch";
 import { MailAccessProvider } from "../../Correspondence/MailAccess";
+import { WarmLists } from "../../Correspondence/useFeed";
 import { FeedScreen } from "../../Correspondence/FeedScreen";
 import { MailboxesPage } from "../../Mailboxes/MailboxesPage";
 import { mailRoles } from "../../Correspondence/feed";
@@ -217,6 +218,7 @@ function AppRoutes() {
     return (
         <HashRouter basename={rootPath}>
             <MailAccessProvider key={MainSetup.currentUserOrNull?.systemEmail}>
+            <WarmLists />
             <MainMenu />
             {/* Dobre rady zasłaniają za dużo ekranu na telefonie/w aplikacji - tylko desktop */}
             {!isMobileOrAppView() && <GoodTipToast />}

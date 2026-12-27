@@ -194,13 +194,14 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
         queue: view === "QUEUE",
         setReviewed: async (row, reviewed) => {
             setError("");
+            if (reviewed && view === "QUEUE") feed.drop(row.key);
             try {
                 await setReviewed(row, reviewed);
                 setNotice(reviewed ? <>Oznaczono jako przejrzane dla wszystkich: {rowSubject(row)}. <button type="button" className="feed-link" onClick={() => actions.setReviewed!(row, false)}>Cofnij</button></>
                     : "Pozycja wróciła do „Do przejrzenia”.");
                 if (reviewed) forget(row);
                 reload();
-            } catch (e) { setError(dispatchError(e)); }
+            } catch (e) { setError(dispatchError(e)); reload(); }
         },
         removeDraft: async row => {
             if (row.kind !== "dispatch" || !window.confirm("Przenieść szkic do kosza? Możesz go przywrócić przez 30 dni.")) return;

@@ -8,6 +8,7 @@ import { MailAccessProvider, useMailAccess } from "./MailAccess";
 import { MailboxStatus } from "../Mailboxes/MailboxStatus";
 import { FeedScreen } from "./FeedScreen";
 import { LettersMenu } from "./LettersMenu";
+import { WarmLists } from "./useFeed";
 import { dispatchApi } from "./dispatchApi";
 
 const date = "2026-12-19T13:05:00Z";
@@ -1068,4 +1069,42 @@ it("osoba bez własnych projektów widzi, że ogląda wszystkie", async () => {
     show();
     await waitFor(() => expect(screen.getByRole("button", { name: "Moje projekty" })).toBeDisabled());
     expect(screen.getByRole("button", { name: "Wszystkie projekty" })).toHaveAttribute("aria-pressed", "true");
+});
+
+// --- Listy od razu ---
+
+it("wczytane wcześniej listy widać bez czekania na serwer, a świeże dane przychodzą w tle", async () => {
+    const fresh = { ...message, mail: { ...mail, subject: "Nowy temat" } };
+    let answer: Promise<unknown> = Promise.resolve(page([waiting], { attentionCount: 1 }));
+    serve({ "/correspondenceFeed": () => answer });
+    const app = (open: boolean) => <MemoryRouter initialEntries={["/letters"]}><MailAccessProvider><WarmLists />{open && <FeedScreen />}</MailAccessProvider></MemoryRouter>;
+    const view = render(app(false));
+    await waitFor(() => expect(queries.map(query => [query.filter, query.direction])).toEqual([["ATTENTION", undefined], ["ALL", undefined], ["ALL", "IN"], ["ALL", "OUT"], ["DRAFTS", undefined]]));
+    await act(async () => { await answer; });
+    let reply!: (value: unknown) => void;
+    answer = new Promise(resolve => { reply = resolve; });
+    view.rerender(app(true));
+    // Bez `await`: serwer jeszcze nie odpowiedział.
+    expect(title("mail:1201")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Wszystkie" }));
+    expect(title("mail:1201")).toBeVisible();
+    expect(screen.queryByText("Szukam…")).toBeNull();
+    await act(async () => { reply(page([fresh])); });
+    expect(await screen.findByText("Nowy temat")).toBeVisible();
+});
+
+it("„Przejrzane” zdejmuje pozycję przed odpowiedzią serwera, a po błędzie ona wraca", async () => {
+    let fail!: () => void;
+    serve({
+        "/correspondenceFeed": () => page([waiting], { attentionCount: 1 }),
+        "/correspondenceMessages/1201/review": () => new Promise(resolve => { fail = () => resolve(Response.json({ errorMessage: "Brak dostępu" }, { status: 403 })); }),
+    });
+    show();
+    await screen.findByRole("button", { name: "Do przejrzenia (1)" });
+    fireEvent.click(rowOf("mail:1201").getByRole("button", { name: /^Przejrzane/ }));
+    expect(title("mail:1201")).toBeNull();
+    expect(screen.getByRole("button", { name: "Do przejrzenia (0)" })).toBeVisible();
+    await act(async () => { fail(); });
+    await waitFor(() => expect(title("mail:1201")).toBeVisible());
+    expect(screen.getByRole("alert")).toBeVisible();
 });
