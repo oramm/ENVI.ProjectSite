@@ -1,13 +1,13 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Dropdown } from "react-bootstrap";
+import { Alert, Dropdown, Form } from "react-bootstrap";
 import { FieldValues, useForm } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { IncomingLetterAddNewModalButton, OurLetterAddNewModalButton } from "../Letters/LettersList/Modals/LetterModalButtons";
 import { formatDate } from "../Letters/LettersList/LetterRowContent";
 import MainSetup from "../React/MainSetupReact";
 import { psButtonClass } from "../View/psAppearance";
-import { fetchSyncStatus, formatSyncTime, MailboxSyncStatus, setMessageHidden, syncLabel, syncMailboxes } from "./correspondenceApi";
+import { fetchSyncStatus, formatSyncTime, MailboxSyncStatus, setAutoSync, setMessageHidden, syncLabel, syncMailboxes } from "./correspondenceApi";
 import CorrespondencePage from "./CorrespondencePage";
 import { Dispatch, dispatchApi, dispatchError, ReplyKind } from "./dispatchApi";
 import { DispatchEditor, LeaveDraft } from "./DispatchEditor";
@@ -74,17 +74,32 @@ function Resizer({ width, setWidth }: { width: number; setWidth: (width: number)
         }}><i /></div>;
 }
 
-/** Które skrzynki serwer pobiera sam i kiedy ostatnio. */
-function MailboxesMenu({ boxes, onOpen }: { boxes: MailboxSyncStatus[]; onOpen: () => void }) {
+/** Które skrzynki serwer pobiera sam i kiedy ostatnio; administrator i kierownik ENVI tu to przełączają. */
+function MailboxesMenu({ boxes, onOpen }: { boxes: MailboxSyncStatus[]; onOpen: () => Promise<unknown> }) {
+    const canSwitch = MainSetup.isRoleAllowed(MainSetup.ADMIN_PANEL_ROLES);
+    const [saving, setSaving] = useState<number>();
+    const [failed, setFailed] = useState<{ id: number; message: string }>();
+    async function toggle(box: MailboxSyncStatus) {
+        if (saving !== undefined) return;
+        setSaving(box.id);
+        setFailed(undefined);
+        try { await setAutoSync(box.id, !box.autoSync); await onOpen(); }
+        catch (error) { setFailed({ id: box.id, message: error instanceof Error ? error.message : "Nie udało się zapisać zmiany." }); }
+        finally { setSaving(undefined); }
+    }
     const auto = boxes.filter(box => box.autoSync);
     const runs = auto.map(box => box.lastSuccessAt).filter((run): run is string => !!run).sort();
-    return <Dropdown align="end" onToggle={open => { if (open) onOpen(); }}>
+    return <Dropdown align="end" onToggle={open => { if (open) void onOpen(); }}>
         <Dropdown.Toggle as="button" type="button" bsPrefix="feed-link feed-boxes">
             Pobierane automatycznie: {auto.length} z {boxes.length}{runs.length > 0 && ` · ${formatSyncTime(new Date(runs[0]))}`}
         </Dropdown.Toggle>
         <Dropdown.Menu className="feed-menu" as="ul" aria-label="Pobieranie poczty">
-            {[...boxes].sort((a, b) => Number(!!b.autoSync) - Number(!!a.autoSync)).map(box => <li key={box.id}>
-                <b>{box.address}</b><div className="feed-muted">{syncLabel(box)}</div>
+            {boxes.map(box => <li key={box.id}>
+                <b>{box.address}</b>{box.projectOurId && <span className="feed-muted"> · {box.projectOurId}</span>}
+                <div className="feed-muted">{syncLabel(box)}</div>
+                {canSwitch && <Form.Check type="switch" id={`auto-sync-${box.id}`} label="Pobieraj automatycznie" aria-label={`Pobieraj automatycznie ${box.address}`}
+                    checked={!!box.autoSync} aria-busy={saving === box.id} onChange={() => void toggle(box)} />}
+                {failed?.id === box.id && <div className="feed-due" role="alert">{failed.message}</div>}
                 {box.error && <div className="feed-due">Błąd: {box.error}</div>}
             </li>)}
         </Dropdown.Menu>
@@ -429,7 +444,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
                 <div className="feed-line">
                     <ScreenTitle title="Pisma" />
                     <span className="push" />
-                    {mail && !!boxes?.length && <MailboxesMenu boxes={boxes} onOpen={() => void readBoxes()} />}
+                    {mail && !!boxes?.length && <MailboxesMenu boxes={boxes} onOpen={readBoxes} />}
                     {mail && <button type="button" className="feed-button" disabled={syncing} onClick={() => void synchronize()}>{syncing ? "Odświeżam…" : "Odśwież pocztę"}</button>}
                     {!readOnly && <Dropdown align="end">
                         <Dropdown.Toggle as="button" type="button" bsPrefix="feed-button primary" data-pomoc="letter-add">+ Dodaj</Dropdown.Toggle>

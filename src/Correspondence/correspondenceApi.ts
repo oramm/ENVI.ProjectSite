@@ -23,6 +23,9 @@ export const syncLabel = ({ autoSync, lastSuccessAt }: MailboxSyncStatus) =>
     (autoSync ? "Poczta pobierana automatycznie" : "Poczta pobierana tylko po kliknięciu „Odśwież pocztę”")
     + (lastSuccessAt ? `, ostatnio ${formatSyncTime(new Date(lastSuccessAt))}` : ", jeszcze nie pobrana w całości");
 
+export const setAutoSync = (mailboxId: number, autoSync: boolean): Promise<unknown> =>
+    ToolsFetch.fetchJsonWithSafeError(`${MainSetup.serverUrl}mailboxes/${mailboxId}/autoSync`, json("PUT", { autoSync }));
+
 export interface SyncResult {
     mailboxes: MailboxSyncStatus[];
     remaining: number;

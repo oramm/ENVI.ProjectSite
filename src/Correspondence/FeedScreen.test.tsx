@@ -1004,11 +1004,43 @@ it("„Odśwież pocztę” po błędzie stanu skrzynek przywraca odpowiadanie",
 });
 
 it("pokazuje, które skrzynki serwer pobiera sam, a które tylko na kliknięcie", async () => {
+    role("ENVI_EMPLOYEE");
     showRows([], { "/correspondence/status": () => ({ mailboxes: [
         { id: 2, address: "reczna@example.org", autoSync: false, lastSuccessAt: null },
         { id: 6, address: "sama@example.org", autoSync: true, lastSuccessAt: new Date(2026, 0, 5, 21, 7).toISOString(), error: "Logowanie odrzucone" }] }) });
     fireEvent.click(await screen.findByText("Pobierane automatycznie: 1 z 2 · 5.01.2026 21:07"));
     const items = within(screen.getByLabelText("Pobieranie poczty")).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("sama@example.orgPoczta pobierana automatycznie, ostatnio 5.01.2026 21:07Błąd: Logowanie odrzucone");
-    expect(items[1]).toHaveTextContent("reczna@example.orgPoczta pobierana tylko po kliknięciu „Odśwież pocztę”, jeszcze nie pobrana w całości");
+    expect(items[1]).toHaveTextContent("sama@example.orgPoczta pobierana automatycznie, ostatnio 5.01.2026 21:07Błąd: Logowanie odrzucone");
+    expect(items[0]).toHaveTextContent("reczna@example.orgPoczta pobierana tylko po kliknięciu „Odśwież pocztę”, jeszcze nie pobrana w całości");
+});
+
+it("kierownik ENVI włącza automatyczne pobieranie skrzynki, a odmowę serwera widzi przy niej", async () => {
+    role("ENVI_MANAGER");
+    let autoSync = false;
+    let refuse = true;
+    const fetch = showRows([], {
+        "/correspondence/status": () => ({ mailboxes: [{ id: 4, address: "nysa@example.org", projectOurId: "NYS", autoSync, lastSuccessAt: null }] }),
+        "/mailboxes/4/autoSync": init => {
+            if (refuse) return Response.json({ errorMessage: "Skrzynka nie ma hasła od PS." }, { status: 409 });
+            autoSync = JSON.parse(String(init?.body)).autoSync;
+            return {};
+        },
+    });
+    fireEvent.click(await screen.findByText("Pobierane automatycznie: 0 z 1"));
+    const toggle = () => screen.getByLabelText("Pobieraj automatycznie nysa@example.org");
+    fireEvent.click(toggle());
+    expect(await screen.findByText("Skrzynka nie ma hasła od PS.")).toBeVisible();
+    expect(toggle()).not.toBeChecked();
+    refuse = false;
+    fireEvent.click(toggle());
+    await waitFor(() => expect(toggle()).toBeChecked());
+    expect(screen.getByText("Pobierane automatycznie: 1 z 1")).toBeVisible();
+    expect(fetch.mock.calls.filter(([url, init]) => url.endsWith("/mailboxes/4/autoSync") && init?.method === "PUT")).toHaveLength(2);
+});
+
+it("pracownik widzi stan pobierania bez przełącznika", async () => {
+    role("ENVI_EMPLOYEE");
+    showRows([], { "/correspondence/status": () => ({ mailboxes: [{ id: 4, address: "nysa@example.org", autoSync: true, lastSuccessAt: null }] }) });
+    fireEvent.click(await screen.findByText("Pobierane automatycznie: 1 z 1"));
+    expect(screen.queryByLabelText(/^Pobieraj automatycznie/)).toBeNull();
 });
