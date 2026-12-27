@@ -334,6 +334,9 @@ export default function MainMenu() {
                                                     Dostęp do Second Brain
                                                 </NavDropdown.Item>
                                             )}
+                                            <NavDropdown.Item as={Link} to="/admin/aiModels" className={isActive("/admin/aiModels")}>
+                                                Modele AI
+                                            </NavDropdown.Item>
                                             <NavDropdown.Item as={Link} to="/admin/softwareLicenses" className={isActive("/admin/softwareLicenses")}>
                                                 Licencje
                                             </NavDropdown.Item>

@@ -35,6 +35,7 @@ import StaffMembersSearch from "../../Admin/StaffMembers/StaffMembersSearch";
 import TypesTreeView from "../../Admin/TypesTree/TypesTreeView";
 import SkillsDictionarySearch from "../../Admin/SkillsDictionary/SkillsDictionarySearch";
 import ContractRangesSearch from "../../Admin/ContractRanges/ContractRangesSearch";
+import AiModelsPage from "../../Admin/AiModels/AiModelsPage";
 import GusEntitiesPage from "../../Admin/GusEntities/GusEntitiesPage";
 import BankSyncSearch from "../../Erp/BankSyncList/BankSyncSearch";
 import CostInvoicesSearch from "../../Erp/CostInvoicesList/CostInvoicesSearch";
@@ -260,6 +261,7 @@ function AppRoutes() {
                         też ENVI_EMPLOYEE. Musi odpowiadać bramce /admin w backendzie. */}
                     <Route element={<ProtectedRoute allowedRoles={MainSetup.ADMIN_PANEL_ROLES} />}>
                         <Route path="/admin/sbAccess" element={<SbAccessManagePage title="Dostęp do Second Brain" />} />
+                        <Route path="/admin/aiModels" element={<AiModelsPage title="Modele AI" />} />
                         <Route path="/admin/cars" element={<CarsSearch title="Samochody" />} />
                         <Route path="/admin/softwareLicenses" element={<SoftwareLicensesSearch title="Licencje" />} />
                         <Route

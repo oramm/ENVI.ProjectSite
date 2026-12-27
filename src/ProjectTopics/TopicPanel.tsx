@@ -4,6 +4,7 @@ import { PanelFrame } from "../Correspondence/PanelFrame";
 import { contractName, distance, eventText, relationName, shortDay, topicPrompt, warsawDay } from "./boardText";
 import { ActionButton, CloseForm, DoneForm, StepForm, TopicForm } from "./TopicForms";
 import { Board, Step, topicsApi } from "./topicsApi";
+import { Notes } from "./Notes";
 import { AgentButton, button, ContractLink, ContractLinks, link, Move, muted, Outside, Tag } from "./ui";
 import { useTopic } from "./useBoard";
 
@@ -99,6 +100,8 @@ export function TopicPanel({ id, board, today, startEditing, onOpen, onChanged, 
             {!active.length && !replies.length && <p className="!tw-mt-ps-8">Nikt nie ma teraz ruchu. Dodaj krok albo zamknij sprawę.</p>}
             {later.map(step => <p key={step.id} className="!tw-mt-ps-10"><span className="tw-text-ps-text-secondary">{step.personId ? "Potem ruch ma" : "Po naszym ruchu czekamy na"}</span> <b>{step.performerName}</b>: {step.action}</p>)}
         </Section>}
+        <Section title="Notatki robocze"><div className="tw-mt-ps-8"><Notes project={contract.projectOurId} place={"t" + topic.id} short={3} options={[
+            { key: "t" + topic.id, label: `Sprawa · ${topic.title}` }, { key: "c" + contract.id, label: `Umowa · ${contractName(contract)}` }, { key: "p", label: `Projekt · ${contract.projectOurId}` }]} /></div></Section>
         <Section title="Terminy sprawy" action={!closed && <button type="button" className={button.outline} onClick={() => start({ kind: "step" })}>Dodaj krok</button>}>
             {edit?.kind === "step" && <div className="tw-mt-ps-10"><StepForm key={("step" in edit && edit.step?.id) || "new"} step={"step" in edit ? edit.step : undefined} contractId={contract.id} topicId={topic.id} letters={letters} {...form} /></div>}
             {!steps.length && <p className={muted}>Sprawa nie ma jeszcze kroków.</p>}

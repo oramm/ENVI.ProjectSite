@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Arrows, Target } from "./Arrows";
 import { contractName, counted, distance, humanDates, projectPrompt, relationName, shortDay, weekRange, warsawDay } from "./boardText";
 import { allItems, boardItems, groupByDate, Item, Scope, visibleTopics } from "./boardView";
+import { Notes } from "./Notes";
 import type { Board, BoardContract, BoardLetter, BoardTopic } from "./topicsApi";
 import { AgentButton, box, button, ContractLink, ContractLinks, link, Move, muted, Outside, Tag, useStored } from "./ui";
 
@@ -201,6 +202,9 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
             {!termsOn && <button type="button" className={button.plain} onClick={() => setTerms("1")}>Pokaż terminy · {dated.length}</button>}
             {contracts.length > 0 && <button type="button" className={link} onClick={() => setFolded(new Set(allFolded ? [] : contracts.map(contract => contract.id)))}>{allFolded ? "Rozwiń wszystkie" : "Zwiń wszystkie"}</button>}
         </div>
+        {!planning && project && <div className="tw-mt-ps-12 tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-pb-ps-12"><Notes project={project.ourId} place="p" short={2} options={[
+            { key: "p", label: `Projekt · ${project.ourId}` }, ...board.contracts.map(contract => ({ key: "c" + contract.id, label: `Umowa · ${contractName(contract)}` })),
+            ...board.topics.map(item => ({ key: "t" + item.id, label: `Sprawa · ${item.title}` }))]} /></div>}
         <div className={"tw-relative tw-mt-ps-16 tw-flex tw-flex-col md:tw-flex-row " + (terms && topic ? "tw-gap-[64px]" : "tw-gap-[24px]")}>
             {terms && <Terms board={board} items={dated} selected={topic?.id} open={open} onHide={() => setTerms("")} />}
             <div className="tw-min-w-0 tw-flex-1">

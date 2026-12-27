@@ -33,6 +33,7 @@ const fetch = vi.fn(async (url: string, init?: RequestInit) => {
         for (const item of planning.projects.flatMap(project => project.contracts)) if (body?.contractIds.includes(item.id)) Object.assign(item, { state: body.state, note: body.note ?? null });
         return Response.json(planning);
     }
+    if (/v2\/notes$/.test(path)) return Response.json({ notes: [], total: 0, speech: false });
     if (path.endsWith("/v2/favorite-projects")) return Response.json(favorites);
     if (path.endsWith("/v2/topics/board")) return Response.json(makeBoard(searchParams.get("projects")!.split(",")[0]));
     if (/v2\/topics\/\d+$/.test(path)) return Response.json({ topic: { ...record, caseIds: [], letterIds: [], relations: [] }, contract: contract("PR.1"), steps: [step], letters: [], cases: [], relations: [], history: [] });
