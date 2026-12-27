@@ -278,17 +278,18 @@ export function ActionButton<T>({ label, name, send, onSaved, onStale, className
 export function TakeTopic({ topic, onDone, onStale }: { topic: Pick<TopicRecord, "id" | "title" | "version">; onDone: (message: string) => void; onStale: () => void }) {
     const me = MainSetup.currentUser?.enviId;
     async function take(requestId: string): Promise<{ other?: string }> {
-        const save = (version: number) => topicsApi.updateTopic(topic.id, { leadPersonId: me, version, requestId });
-        try { await save(topic.version); }
-        catch (e) {
-            if ((e as { status?: number }).status !== 409) throw e;
-            // Wersja rośnie po każdej zmianie sprawy; o pierwszeństwie rozstrzyga dopiero pole prowadzącego.
-            const { topic: now } = await topicsApi.details(topic.id);
-            if (now.closedAt) return { other: `Sprawa „${topic.title}” jest już zamknięta.` };
-            if (now.leadPersonId && now.leadPersonId !== me) return { other: `Sprawę „${topic.title}” prowadzi już ${now.leadName}.` };
-            if (!now.leadPersonId) await save(now.version);
+        for (let { version } = topic; ;) {
+            try { await topicsApi.updateTopic(topic.id, { leadPersonId: me, version, requestId }); return {}; }
+            catch (e) {
+                if ((e as { status?: number }).status !== 409) throw e;
+                // Wersja rośnie po każdej zmianie sprawy; o pierwszeństwie rozstrzyga dopiero pole prowadzącego.
+                const { topic: now } = await topicsApi.details(topic.id);
+                if (now.closedAt) return { other: `Sprawa „${topic.title}” jest już zamknięta.` };
+                if (now.leadPersonId) return now.leadPersonId === me ? {} : { other: `Sprawę „${topic.title}” prowadzi już ${now.leadName}.` };
+                if (now.version === version) throw e;
+                version = now.version;
+            }
         }
-        return {};
     }
     return me ? <ActionButton label="Biorę tę sprawę" name={`Biorę tę sprawę: ${topic.title}`} className={button.outline + " tw-shrink-0 tw-whitespace-nowrap"} send={take} onStale={onStale}
         onSaved={({ other }) => onDone(other ?? `Prowadzisz sprawę „${topic.title}”.`)} /> : null;

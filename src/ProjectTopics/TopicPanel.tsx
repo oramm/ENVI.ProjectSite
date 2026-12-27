@@ -42,7 +42,9 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
 
     const { topic, contract, steps, letters, cases, relations, history } = data;
     const refresh = () => { reload(); onChanged(); };
-    const saved = (message: string) => { setEdit(undefined); setNotice(message); refresh(); };
+    /** Zapis obok otwartego formularza zostawia jego tekst; dopiero zapis formularza go zamyka. */
+    const done = (message: string) => { setNotice(message); refresh(); };
+    const saved = (message: string) => { setEdit(undefined); done(message); };
     const form = { onCancel: cancel, onSaved: saved, onStale: refresh };
     const start = (next: Edit) => {
         if (edit && dirty.current && !window.confirm(UNSAVED)) return;
@@ -78,7 +80,7 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
                 {step.conditionText && <div className={muted}>dopiero gdy: {step.conditionText}</div>}
                 {step.remindedAt && isOpen && <div className={muted}>Przypomnienie: mail wysłany {shortDay(warsawDay(step.remindedAt), today)}</div>}
                 {!closed && <div className="tw-mt-ps-2 tw-flex tw-flex-wrap tw-gap-ps-12 tw-text-ps-sm">{isOpen ? <button type="button" className={link} aria-label={`Zmień krok: ${step.action}`} onClick={() => start({ kind: "step", step })}>Zmień</button>
-                    : <ActionButton className={link} label="Cofnij" onSaved={() => saved("Krok jest znów otwarty.")} onStale={refresh}
+                    : <ActionButton className={link} label="Cofnij" onSaved={() => done("Krok jest znów otwarty.")} onStale={refresh}
                         send={requestId => topicsApi.updateStep(step.id, { status: "OPEN", version: step.version, requestId })} />}</div>}
             </div>
             {!isOpen ? <Tag tone={step.status === "DONE" ? "success" : "neutral"}>{step.status === "DONE" ? "wykonano" : "nieaktualny"}</Tag>
@@ -92,15 +94,14 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
             {closed && <p className="panel-warn !tw-mb-0">Zamknięta {shortDay(warsawDay(topic.closedAt!), today)}. Podstawa: {topic.closedBasis}</p>}
             <div className="tw-flex tw-items-start tw-justify-between tw-gap-ps-10">
                 <p>{topic.leadName ? <>Prowadzi <b>{topic.leadName}</b></> : <span className="tw-text-ps-danger">Nikt nie prowadzi</span>}</p>
-                <span className="push" />{!closed && !topic.leadPersonId && <TakeTopic topic={topic} onDone={saved} onStale={refresh} />}
+                <span className="push" />{!closed && !topic.leadPersonId && <TakeTopic topic={topic} onDone={done} onStale={refresh} />}
                 {!closed && board && <button type="button" className={button.plain + " tw-shrink-0"} onClick={() => start({ kind: "topic" })}>Zmień sprawę</button>}</div>
             {topic.summary ? <p className="tw-whitespace-pre-wrap">{topic.summary}</p> : <p className={muted}>Brak opisu.</p>}
             {cases.map(item => <p key={item.id} className={muted}>Sprawa w PS · <b>{[item.displayNumber, item.typeName, item.name].filter(Boolean).join(" · ")}</b> <Outside href={item.folderUrl}>Folder</Outside></p>)}
             <p className="tw-flex tw-flex-wrap tw-gap-x-ps-12 tw-gap-y-ps-4"><ContractLink id={contract.id}>Szczegóły kontraktu</ContractLink><button type="button" className={link + " tw-text-ps-sm"} onClick={() => onContract(contract.id)}>Pisma i maile umowy</button><ContractLinks contract={contract} /></p>
         </div>}
         {!closed && <section aria-label="Agent" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
-            <AgentButton label="Sprawdź i kontynuuj sprawę" prompt={topicPrompt(topic, project)} />
-            <p className={"!tw-mt-ps-8 " + muted}>Agent przeczyta pisma i kroki i zaproponuje następny krok. Zapisze po Twojej zgodzie i niczego nie wyśle.</p>
+            <AgentButton label="Sprawdź i kontynuuj sprawę" prompt={topicPrompt(topic, project)} hint="Agent przeczyta pisma i kroki i zaproponuje następny krok. Zapisze po Twojej zgodzie i niczego nie wyśle." />
         </section>}
         {!closed && <Section title="Ruch w sprawie">
             {edit?.kind === "done" && <div className="tw-mt-ps-10"><DoneForm key={edit.step.id} step={edit.step} today={today} {...form} /></div>}

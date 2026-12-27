@@ -187,7 +187,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
                 {planning && <span className={surface + " tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10 tw-pl-ps-8"}>{planning.actions(contract.id)}</span>}
                 {planning && <div className="tw-flex tw-basis-full tw-flex-wrap tw-items-center tw-gap-x-ps-10 tw-gap-y-ps-4 tw-pl-[16px]"><span className={surface + " " + muted}>{planning.coordinator(contract.id)}</span>{urgent}</div>}
             </div>
-            {!isFolded && planning && !own.length && <p className={"!tw-mt-ps-8 tw-pl-[16px] " + muted}>Brak prowadzonych spraw w tej umowie.</p>}
+            {!isFolded && planning && !own.length && <p className={"!tw-mt-ps-8 tw-pl-[16px] " + muted}>Brak otwartych spraw w tej umowie.</p>}
             {!isFolded && <ContractCards topics={own} byTopic={byTopic} today={today} selected={topic?.id} links={links} onOpen={open.topic} />}
         </section>;
     };
@@ -212,12 +212,12 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
             <div className="tw-min-w-0 tw-flex-1">
                 {topics.length > 0 && <ColumnHeads topics={topics} />}
                 {!topics.length && <div className={box + " tw-grid tw-justify-items-start tw-gap-ps-8 tw-p-ps-24"}>
-                    <h3 className="tw-text-ps-xl tw-font-ps-semibold">{noProjectTopics ? "Brak prowadzonych spraw" : "Żadna sprawa nie pasuje do filtrów"}</h3>
+                    <h3 className="tw-text-ps-xl tw-font-ps-semibold">{noProjectTopics ? "Brak otwartych spraw" : "Żadna sprawa nie pasuje do filtrów"}</h3>
                     <p>{!noProjectTopics ? "Zmień filtr albo osobę prowadzącą." : unassigned.length ? "Są jednak pisma, które czekają na odpowiedź. Przypisz je poniżej do nowej sprawy." : "Nie ma też pism wymagających odpowiedzi."}</p>
                     {noProjectTopics && <a className={button.outline + " tw-no-underline"} href="#/projects">Pokaż projekty w PS</a>}
                 </div>}
                 {contracts.map(section)}
-                {quiet.length > 0 && topics.length > 0 && <p className={"!tw-mt-ps-20 " + muted}>Bez {scope.filter === "all" && scope.lead === undefined ? "prowadzonych spraw" : "spraw w tym filtrze"}: {quiet.map(contractName).join("; ")}</p>}
+                {quiet.length > 0 && topics.length > 0 && <p className={"!tw-mt-ps-20 " + muted}>Bez {scope.filter === "all" && scope.lead === undefined ? "otwartych spraw" : "spraw w tym filtrze"}: {quiet.map(contractName).join("; ")}</p>}
                 <div className="tw-relative tw-z-[1] tw-mt-[32px] tw-grid tw-gap-ps-16 lg:tw-grid-cols-2">
                     <Queue title="Pisma jeszcze nie na tablicy" items={unassigned} empty="Wszystkie pisma do odpowiedzi mają swoją sprawę.">{letter => <>
                         <span><b>{letter.number || "bez numeru"}</b> · {letter.description}{letter.registrationDate && ` · wpłynęło ${shortDay(letter.registrationDate, today)}`}{letter.responseDueDate && ` · odpowiedź do ${shortDay(letter.responseDueDate, today)}`}</span>

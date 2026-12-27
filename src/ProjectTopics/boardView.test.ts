@@ -64,9 +64,16 @@ it("obciążenie liczy sprawy prowadzone i te z ruchem osobno, a sprawa bez krok
     expect(groups.map(group => [group.name, group.led.map(item => item.id)])).toEqual([["Anna", []], ["Jan", [5]], ["Olga", []], ["Gmina", []], ["Wodrem", []]]);
     expect([movers(board, 3), movers(board, 4)]).toEqual([["Anna", "Olga"], []]);
 });
+it("wspólne pismo ma jeden wiersz, ale filtr prowadzącego i ruch widzą każdą jego sprawę", () => {
+    const shared = { ...board, steps: [], topics: [topic(1, { leadName: "Anna" }), topic(3, { leadPersonId: 8, leadName: "Olga" })],
+        replyLetters: [{ ...board.replyLetters[0], topicIds: [1, 3] }] } as Board;
+    const rows = (lead?: number) => visibleItems(shared, { filter: "all", lead }).map(item => [item.key, item.topicId]);
+    expect([rows(), rows(7), rows(8), rows(9)]).toEqual([[["l9", 1]], [["l9", 1]], [["l9", 3]], []]);
+    expect(visibleTopics(shared, { filter: "mine", lead: undefined, me: 7 }).map(item => item.id)).toEqual([1, 3]);
+});
 it("odmienia liczby i podaje daty po polsku, w czasie polskim", () => {
     expect([1, 2, 5, 12, 22, 0].map(counted.letters)).toEqual(["1 pismo", "2 pisma", "5 pism", "12 pism", "22 pisma", "0 pism"]);
-    expect([1, 3, 9].map(counted.ledTopics)).toEqual(["1 prowadzona sprawa", "3 prowadzone sprawy", "9 prowadzonych spraw"]);
+    expect([1, 3, 9].map(counted.openTopics)).toEqual(["1 otwarta sprawa", "3 otwarte sprawy", "9 otwartych spraw"]);
     expect(["2026-12-22", today, "2026-12-24", "2027-01-04", "2026-12-20"].map(day => distance(day, today))).toEqual(["1 dzień po terminie", "dziś", "za 1 dzień", "za 12 dni", "3 dni po terminie"]);
     expect([shortDay("2027-01-04", today), shortDay("2025-01-04", today)]).toEqual(["4 sty", "4 sty 2025"]);
     expect([weekRange("2026-12-27"), weekRange("2027-01-03")]).toEqual(["21–27 grudnia", "28 grudnia – 3 stycznia"]);

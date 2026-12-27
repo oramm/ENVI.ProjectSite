@@ -194,7 +194,7 @@ function Project({ project, whole, names, view, onView, jump, filtered, next, bo
         </div>
         {board && <div className="tw-mx-[-24px]">{!view ? <TopicsBoard key={contracts.map(contract => contract.id).join()} board={board} scope={ALL} selected={selected} open={openers} allClosed={allClosed} onAllClosed={onAllClosed}
             planning={{ contractIds: contracts.map(contract => contract.id), jump, coordinator: id => coordinator(contracts.find(item => item.id === id)), actions: id => { const contract = contracts.find(item => item.id === id); return contract && actions(contract); } }} />
-            : view === "daty" ? <ByDate board={board} scope={ALL} selected={selected} onOpen={openers.item} /> : <ByPerson board={board} scope={ALL} selected={selected} onOpen={openers.item} {...take} />}</div>}
+            : view === "daty" ? <ByDate board={board} scope={ALL} selected={selected} onOpen={openers.item} onTopic={take.onTopic} /> : <ByPerson board={board} scope={ALL} selected={selected} onOpen={openers.item} {...take} />}</div>}
         {(view || !board) && <ul aria-label="Umowy projektu" className={box + " tw-list-none tw-px-[24px] tw-py-ps-8 " + (board ? "" : "!tw-mt-ps-16")}>{contracts.map(contract =>
             <li key={contract.id} className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-10 tw-py-ps-8"><b className="tw-min-w-0 tw-flex-1 tw-font-ps-semibold">{contractName(contract)}</b><span className={muted}>{coordinator(contract)}</span>{actions(contract)}</li>)}</ul>}
         {error && <p role="alert" className="panel-warn !tw-mt-ps-12">{error.retry ? "Nie udało się zapisać. Spróbuj ponownie." : error.message}</p>}

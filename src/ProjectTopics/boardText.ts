@@ -35,7 +35,7 @@ export const counted = {
     letters: (n: number) => plural(n, "pismo", "pisma", "pism"),
     mails: (n: number) => plural(n, "mail", "maile", "maili"),
     topics: (n: number) => plural(n, "sprawa", "sprawy", "spraw"),
-    ledTopics: (n: number) => plural(n, "prowadzona sprawa", "prowadzone sprawy", "prowadzonych spraw"),
+    openTopics: (n: number) => plural(n, "otwarta sprawa", "otwarte sprawy", "otwartych spraw"),
     leads: (n: number) => plural(n, "sprawę", "sprawy", "spraw"),
     inTopics: (n: number) => plural(n, "sprawie", "sprawach", "sprawach"),
     tasks: (n: number) => plural(n, "stare zadanie", "stare zadania", "starych zadań"),
@@ -44,7 +44,7 @@ export const counted = {
     steps: (n: number) => plural(n, "otwarty krok", "otwarte kroki", "otwartych kroków"),
     relations: (n: number) => plural(n, "powiązanie", "powiązania", "powiązań"),
     moves: (n: number) => plural(n, "ruch", "ruchy", "ruchów"),
-    open: (n: number) => plural(n, "otwarty", "otwarte", "otwartych"),
+    items: (n: number) => plural(n, "krok lub odpowiedź", "kroki i odpowiedzi", "kroków i odpowiedzi"),
 };
 
 export const contractName = (c: Pick<BoardContract, "ourId" | "number" | "name" | "alias">) => [c.ourId || c.number, c.alias || c.name].filter(Boolean).join(" · ");

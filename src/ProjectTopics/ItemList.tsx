@@ -28,6 +28,7 @@ export type Items = {
     board?: Board;
     /** Rośnie po każdej zmianie, żeby otwarte listy wczytały się ponownie. */
     revision: number;
+    refresh: () => void;
 };
 
 export function useItems({ board, open, leave, onOpen, onGone, onChanged, openTopic }: {
@@ -77,7 +78,7 @@ export function useItems({ board, open, leave, onOpen, onGone, onChanged, openTo
         removed: (_, text) => { onGone(); changed(text); },
     };
     const items: Items = {
-        actions, openTopic, board, revision,
+        actions, openTopic, board, revision, refresh: () => setRevision(n => n + 1),
         assign: (row, topicId, assigned) => void run(async () => {
             await topicsApi.setItem(topicId, { kind: row.kind as "letter" | "mail", id: row.id, assigned });
             const title = board?.topics.find(topic => topic.id === topicId)?.title ?? row.topics?.find(topic => topic.id === topicId)?.title;

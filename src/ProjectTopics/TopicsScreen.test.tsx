@@ -73,7 +73,7 @@ it("bez projektu w adresie otwiera pierwszy ulubiony jednym odczytem tablicy", a
     expect(address).toBe("?projekt=PR.1");
     expect(boards()).toHaveLength(1);
     expect(screen.getByText("Termin 22 gru · 1 dzień po terminie")).toBeVisible();
-    expect(screen.getByText("2 prowadzone sprawy · 1 umowa")).toBeVisible();
+    expect(screen.getByText("2 otwarte sprawy · 1 umowa")).toBeVisible();
     // Sprawa bez ruchu jest widoczna osobno.
     expect(screen.getByText("Do sprawdzenia")).toBeVisible();
     expect(button("Bez kroku")).toBeVisible();
@@ -177,12 +177,13 @@ it.each([[403, "Brak uprawnień"], [500, "Nie udało się wczytać spraw"]])("od
     await click(button("Ponów"));
     expect(await screen.findByRole("button", { name: "Zmiana terminu" })).toBeVisible();
 });
-it("osoba bez dostępu do agenta widzi wyłączony przycisk z wyjaśnieniem", async () => {
+it("osoba bez dostępu do agenta widzi zamiast przycisku jedno wyjaśnienie", async () => {
     answer = path => path.endsWith("/access") ? new Response("{}", { status: 403 }) : undefined;
     await open("/?projekt=PR.1&sprawa=1");
     const panel = within(await screen.findByRole("region", { name: "Agent" }));
-    expect(panel.getByRole("button", { name: "Sprawdź i kontynuuj sprawę" })).toBeDisabled();
-    expect(panel.getByText(/Nie masz dostępu do agenta/)).toBeVisible();
+    expect(await panel.findByText(/Nie masz dostępu do agenta/)).toBeVisible();
+    expect(panel.queryByText("Sprawdź i kontynuuj sprawę")).toBeNull();
+    expect(panel.queryByText(/Agent przeczyta/)).toBeNull();
 });
 
 it("planowanie: zaczyna od pierwszego nieomówionego, odkłada z powodem i wraca do odłożonego na końcu", async () => {
@@ -338,4 +339,35 @@ it("inny formularz w tej samej sprawie nie kasuje niezapisanego tekstu bez pytan
     confirm.mockReturnValue(true);
     await click(button("Zamknij sprawę"));
     expect(field).not.toBeInTheDocument();
+});
+it("wzięcie sprawy obok otwartego formularza nie kasuje wpisanego tekstu", async () => {
+    let lead: object = { leadPersonId: null, leadName: null };
+    answer = (path, method) => {
+        if (method === "PUT") lead = {};
+        return /topics\/1$/.test(path) && method === "GET" ? Response.json({ topic: { ...record, ...lead, caseIds: [], letterIds: [], relations: [] }, contract: contract("PR.1"), steps: [step], letters: [], cases: [], relations: [], history: [] }) : undefined;
+    };
+    const field = await editStep();
+    await click(within(screen.getByRole("complementary")).getByRole("button", { name: "Biorę tę sprawę: Zmiana terminu" }));
+    expect(await screen.findByText("Prowadzisz sprawę „Zmiana terminu”.")).toBeVisible();
+    expect(field).toBeVisible();
+    expect(field).toHaveValue("Mój tekst");
+});
+it("według osób: pismo wspólne dla dwóch spraw prowadzi do obu, a sprawa z odpowiedzią bez terminu zostaje w „Mój ruch”", async () => {
+    let due: string | null = "2026-12-24";
+    answer = path => {
+        if (!path.includes("/board")) return;
+        const base = makeBoard("PR.1");
+        return Response.json({ ...base, steps: [], topics: [base.topics[0], { ...base.topics[1], title: "Druga", leadPersonId: 7, leadName: "Anna Próbna" }],
+            replyLetters: [{ id: 9, contractId: 10, number: "PZ 1", responseDueDate: due, topicIds: [1, 2] }] });
+    };
+    await open("/?widok=osoby");
+    const card = await screen.findByRole("region", { name: "Anna Próbna" });
+    await click(within(card).getByRole("button", { name: "Druga" }));
+    expect(address).toContain("sprawa=2");
+    due = null;
+    await click(button("Mój ruch"));
+    await click(button("Wszystkie projekty"));
+    const again = await screen.findByRole("region", { name: "Anna Próbna" });
+    expect(within(again).getByRole("button", { name: "Zmiana terminu" })).toBeVisible();
+    expect(within(again).getByRole("button", { name: "Druga" })).toBeVisible();
 });

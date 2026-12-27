@@ -96,7 +96,7 @@ const AgentContext = createContext<Agent>({ choice: "claude", setChoice: () => {
 export const AgentProvider = AgentContext.Provider;
 
 /** Otwiera rozmowę z agentem na komputerze osoby. Claude Code ma adres z treścią, dla Codexa kopiujemy polecenie. */
-export function AgentButton({ label, prompt, small }: { label: string; prompt: string; small?: boolean }) {
+export function AgentButton({ label, prompt, small, hint }: { label: string; prompt: string; small?: boolean; hint?: string }) {
     const { choice, setChoice, denied } = useContext(AgentContext);
     const [message, setMessage] = useState("");
     const [draft, setDraft] = useState("");
@@ -110,6 +110,7 @@ export function AgentButton({ label, prompt, small }: { label: string; prompt: s
             setDraft(prompt);
         }
     }
+    if (denied && !small) return <p className={muted}>Nie masz dostępu do agenta. Może go nadać administrator. Kroki i pisma prowadzisz tu samodzielnie.</p>;
     const look = small ? button.outline : button.primary;
     return <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8">
         {denied ? <button type="button" className={look} disabled>{label}</button>
@@ -118,7 +119,7 @@ export function AgentButton({ label, prompt, small }: { label: string; prompt: s
         {!denied && <select className="feed-button" aria-label="Program agenta" value={choice} onChange={event => { setChoice(event.target.value); setMessage(""); setDraft(""); }}>
             <option value="claude">Claude Code</option><option value="codex">Codex</option>
         </select>}
-        {denied && !small && <p className={"tw-basis-full " + muted}>Nie masz dostępu do agenta. Może go nadać administrator. Kroki i pisma prowadzisz tu samodzielnie.</p>}
+        {hint && <p className={"tw-basis-full " + muted}>{hint}</p>}
         {message && <p role="status" className={"tw-basis-full " + muted}>{message}</p>}
         {draft && <textarea className="form-control" aria-label="Polecenie dla agenta" readOnly rows={5} value={draft} />}
     </div>;

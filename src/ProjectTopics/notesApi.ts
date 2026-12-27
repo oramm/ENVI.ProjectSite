@@ -35,6 +35,8 @@ export const notesApi = {
 const watchers = new Set<() => void>();
 export const notesChanged = () => watchers.forEach(reload => reload());
 const FRESH = 60_000;
+/** Najwięcej, ile serwer oddaje naraz (MAX_PAGE w NoteController). */
+export const MAX_NOTES = 2000;
 export const isTidying = (note: Note) => note.tidyState === "PENDING" && Date.now() - Date.parse(note.updatedAt) < FRESH;
 
 export function useNotes(project: string, place: PlaceKey, limit: number) {
@@ -49,13 +51,13 @@ export function useNotes(project: string, place: PlaceKey, limit: number) {
     // Więcej notatek doczytujemy na tej samej liście, bez czyszczenia ekranu.
     const loaded = useRef(limit);
     useEffect(() => { if (loaded.current !== limit) { loaded.current = limit; reload.current(); } }, [limit]);
-    const { data } = read;
+    const { data, error } = read;
     useEffect(() => {
-        if (!data?.notes.some(note => note.tidyState === "PENDING")) return;
-        // Po awarii modelu serwer ponawia sam, przez godzinę; wtedy wystarczy zaglądać rzadko.
-        const timer = setTimeout(() => reload.current(), data.notes.some(isTidying) ? 3000 : FRESH);
+        if (error?.status === 403 || !data?.notes.some(note => note.tidyState === "PENDING")) return;
+        // Po awarii modelu serwer ponawia sam, przez godzinę; wtedy i po błędzie sieci wystarczy zaglądać rzadko.
+        const timer = setTimeout(() => reload.current(), !error && data.notes.some(isTidying) ? 3000 : FRESH);
         return () => clearTimeout(timer);
-    }, [data]);
+    }, [data, error]);
     return read;
 }
 

@@ -3,7 +3,7 @@ import { faCamera, faMicrophone, faStop } from "@fortawesome/free-solid-svg-icon
 import React, { useRef, useState } from "react";
 import { formatStamp } from "../Correspondence/feedText";
 import MainSetup from "../React/MainSetupReact";
-import { canRecord, isTidying, MAX_SECONDS, Note, notesApi, notesChanged, photoUrl, PlaceKey, placeOf, PlaceOption, shrinkPhoto, useDraft, useNotes, useRecorder } from "./notesApi";
+import { canRecord, isTidying, MAX_NOTES, MAX_SECONDS, Note, notesApi, notesChanged, photoUrl, PlaceKey, placeOf, PlaceOption, shrinkPhoto, useDraft, useNotes, useRecorder } from "./notesApi";
 import { useSave } from "./topicsApi";
 import { button, link, muted } from "./ui";
 
@@ -125,7 +125,8 @@ export function Notes({ project, place, options, short, onAll }: { project: stri
         <Capture key={project + place} project={project} place={place} options={options} speech={data?.speech ?? false} />
         {error && <p role="alert" className="panel-warn tw-mt-ps-8">Nie udało się wczytać notatek. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
         <ul aria-label="Notatki robocze" className="tw-mb-0 tw-list-none tw-p-0">{data?.notes.map(note => <NoteRow key={note.id} note={note} project={project} options={options} place={place} />)}</ul>
-        {data && data.total > data.notes.length && <button type="button" className={link + " tw-mt-ps-8 tw-text-ps-sm"} onClick={onAll ?? (() => setLimit(limit < PAGE ? PAGE : limit + PAGE))}>
+        {data && data.notes.length >= MAX_NOTES && data.total > MAX_NOTES ? <p className={"tw-mt-ps-8 " + muted}>Widać {MAX_NOTES} najnowszych notatek z {data.total}.</p>
+            : data && data.total > data.notes.length && <button type="button" className={link + " tw-mt-ps-8 tw-text-ps-sm"} onClick={onAll ?? (() => setLimit(limit < PAGE ? PAGE : limit + PAGE))}>
             {limit < PAGE ? `Wszystkie notatki (${data.total})` : `Pokaż starsze (${data.total - data.notes.length})`}</button>}
     </div>;
 }

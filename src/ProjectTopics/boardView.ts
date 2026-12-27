@@ -8,7 +8,9 @@ export type Scope = { filter: Filter; lead: Lead; me?: number };
 
 /** Otwarty krok albo pismo, na które mamy odpowiedzieć do podanego dnia. */
 export type Item = {
-    key: string; contractId: number; topicId: number | null; date: string | null; text: string;
+    key: string; contractId: number; topicId: number | null;
+    /** Jedno pismo bywa w kilku sprawach; `topicId` to ta, którą otwiera kliknięcie w wiersz. */
+    topicIds: number[]; date: string | null; text: string;
     who: string; whoKey: string; personId: number | null; ours: boolean;
     /** Krok czeka na wcześniejszy ruch, więc nie ma zaległości. */
     later: boolean;
@@ -16,7 +18,7 @@ export type Item = {
 };
 
 const stepItem = (step: Step): Item => ({
-    key: "s" + step.id, contractId: step.contractId, topicId: step.topicId, date: step.dueDate, text: step.action, who: step.performerName,
+    key: "s" + step.id, contractId: step.contractId, topicId: step.topicId, topicIds: step.topicId ? [step.topicId] : [], date: step.dueDate, text: step.action, who: step.performerName,
     whoKey: step.personId ? "p" + step.personId : step.entityId ? "e" + step.entityId : "n" + step.performerName.trim().toLowerCase(),
     personId: step.personId, ours: step.personId !== null, later: step.conditionText !== null, remindedAt: step.remindedAt, step,
 });
@@ -26,7 +28,7 @@ function letterItem(letter: BoardLetter, board: Board): Item {
     const topic = board.topics.find(item => item.leadPersonId && letter.topicIds.includes(item.id));
     const personId = step?.personId ?? topic?.leadPersonId ?? null;
     return {
-        key: "l" + letter.id, contractId: letter.contractId, topicId: letter.topicIds[0] ?? null, date: letter.responseDueDate,
+        key: "l" + letter.id, contractId: letter.contractId, topicId: letter.topicIds[0] ?? null, topicIds: letter.topicIds, date: letter.responseDueDate,
         text: `Odpowiedź na pismo ${letter.number || "bez numeru"}`, who: (step ? step.performerName : topic?.leadName) || "ENVI, osoba niewskazana",
         whoKey: personId ? "p" + personId : "envi", personId, ours: true, later: false, remindedAt: null, letter,
     };
@@ -41,14 +43,16 @@ export const isLate = (item: Item, today: string) => !item.later && !!item.date 
 const ledBy = (topic: BoardTopic | undefined, lead: Lead) => lead === undefined || (!!topic && topic.leadPersonId === lead);
 
 export function visibleTopics(board: Board, { filter, lead, me }: Scope): BoardTopic[] {
-    const mine = new Set(allItems(board).filter(item => item.personId === me && !item.later).flatMap(item => item.letter?.topicIds ?? item.topicId));
+    const mine = new Set(allItems(board).filter(item => item.personId === me && !item.later).flatMap(item => item.topicIds));
     return board.topics.filter(topic => ledBy(topic, lead) && (filter === "mine" ? mine.has(topic.id)
         : filter === "waiting" ? topic.column === "waiting" || topic.column === "both"
         : filter === "overdue" ? topic.overdue : true));
 }
 export function visibleItems(board: Board, { filter, lead, me }: Scope): Item[] {
     const topics = new Map(board.topics.map(topic => [topic.id, topic]));
-    return boardItems(board).filter(item => ledBy(topics.get(item.topicId!), lead) && (filter === "mine" ? item.personId === me
+    // Przy wybranym prowadzącym wspólne pismo otwiera jego sprawę, a nie pierwszą z brzegu.
+    const own = (item: Item) => lead === undefined ? item : { ...item, topicId: item.topicIds.find(id => ledBy(topics.get(id), lead)) ?? null };
+    return boardItems(board).map(own).filter(item => (lead === undefined || item.topicId) && (filter === "mine" ? item.personId === me
         : filter === "waiting" ? !item.ours
         : filter === "overdue" ? isLate(item, board.today) : true));
 }
@@ -69,7 +73,7 @@ export const workload = (board: Board, me: number) => ({
 });
 /** Kto ma teraz ruch w sprawie. */
 export const movers = (board: Board, topicId: number) =>
-    [...new Set(allItems(board).filter(item => !item.later && (item.letter?.topicIds ?? [item.topicId]).includes(topicId)).map(item => item.who))];
+    [...new Set(allItems(board).filter(item => !item.later && item.topicIds.includes(topicId)).map(item => item.who))];
 
 /**
  * Najpierw zespół ENVI, potem strony zewnętrzne; w obu od największej liczby zaległości.
@@ -89,7 +93,7 @@ export function groupByPerson(items: Item[], today: string, led: BoardTopic[] = 
     for (const topic of led) {
         if (!topic.leadPersonId) continue;
         const own = group("p" + topic.leadPersonId, topic.leadName ?? "", true, topic.leadPersonId);
-        if (!own.items.some(item => (item.letter?.topicIds ?? [item.topicId]).includes(topic.id))) own.led.push(topic);
+        if (!own.items.some(item => item.topicIds.includes(topic.id))) own.led.push(topic);
     }
     return [...groups.values()].sort((a, b) => Number(b.ours) - Number(a.ours) || Number(a.key === "envi") - Number(b.key === "envi") || b.late - a.late || a.name.localeCompare(b.name, "pl"));
 }

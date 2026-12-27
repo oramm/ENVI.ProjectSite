@@ -145,7 +145,7 @@ export function TopicsScreen() {
             else openSide({ kind: done ? "done" : "step", step: item.step! });
         },
     };
-    const take: Take = { onTopic: id => openTopic(id), onStale: reload, onTaken: message => { setNotice(message); reload(); } };
+    const take: Take = { onTopic: id => openTopic(id), onStale: reload, onTaken: message => { setNotice(message); reload(); items.refresh(); } };
     const savedTopic = (id: number, message: string) => { reload(); dirty.current = false; openTopic(id); setNotice(message); };
 
     // --- Piętra panelu ---
@@ -225,8 +225,8 @@ export function TopicsScreen() {
     const shownItems = board && view ? visibleItems(board, scope) : [];
     const count = (ids: (number | undefined)[]) => new Set(ids).size;
     const projectOf = new Map(board?.contracts.map(contract => [contract.id, contract.projectOurId]));
-    const summary = !board ? "" : view ? `${counted.steps(shownItems.length)} · ${counted.projects(new Set(shownItems.map(item => projectOf.get(item.contractId))).size)}`
-        : `${counted.ledTopics(shownTopics.length)} · ${counted.contracts(count(shownTopics.map(topic => topic.contractId)))}`;
+    const summary = !board ? "" : view ? `${counted.steps(shownItems.length)} · ${counted.projects(new Set([...shownItems, ...(view === "osoby" ? visibleTopics(board, scope) : [])].map(item => projectOf.get(item.contractId))).size)}`
+        : `${counted.openTopics(shownTopics.length)} · ${counted.contracts(count(shownTopics.map(topic => topic.contractId)))}`;
     const favorite = favorites.items?.find(item => item.ourId === projectId);
     const project = projectId ? favorite ?? { id: 0, ourId: projectId, ...board?.projects.find(item => item.ourId === projectId) } : null;
 
@@ -284,7 +284,7 @@ export function TopicsScreen() {
                 </div>
                 {notice && <p role="status" className="feed-message">{notice}</p>}
                 {error && board && error.status !== 403 && <p role="alert" className="feed-message feed-due">Nie udało się odświeżyć tablicy, widzisz poprzedni stan. <button type="button" className="feed-link" onClick={reload}>Ponów</button></p>}
-                {state ?? (board && (view === "daty" ? <ByDate board={board} scope={scope} selected={selected} onOpen={open.item} />
+                {state ?? (board && (view === "daty" ? <ByDate board={board} scope={scope} selected={selected} onOpen={open.item} onTopic={take.onTopic} />
                     : view === "osoby" ? <ByPerson board={board} scope={scope} selected={selected} onOpen={open.item} {...take} />
                     : <TopicsBoard key={projectId} board={board} scope={scope} selected={side ? undefined : selected} open={open} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} />))}
                 </>}
