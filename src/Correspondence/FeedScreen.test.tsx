@@ -235,19 +235,19 @@ it("nowe szukanie zeruje kursor, starsza strona nie dubluje wierszy", async () =
         expect(last().dateFrom).toBeTruthy();
     }
     fireEvent.click(screen.getByRole("button", { name: /^Robocze/ }));
-    await waitFor(() => expect(last()).toEqual({ filter: "DRAFTS", searchText: "odbiór" }));
+    await waitFor(() => expect(last()).toEqual({ filter: "DRAFTS", searchText: "odbiór", mine: true }));
     expect(screen.queryByText(/^Utworzono: od/)).toBeNull();
 });
 
 it("filtry maili, ukryte i kosz są w panelu filtrów; brak wyników podpowiada wyjście", async () => {
     serve({ "/correspondenceFeed": () => page([], { attentionCount: 4 }) });
     show();
+    fireEvent.click(await screen.findByRole("button", { name: "Wszystkie" }));
     await screen.findByText("Nic nie znaleziono");
     fireEvent.click(screen.getByText("Filtry (1)"));
     fireEvent.click(screen.getByLabelText("Tylko maile bez pisma"));
-    fireEvent.click(screen.getByLabelText("Tylko wymagające reakcji (4)"));
     fireEvent.click(screen.getByText("Szukaj"));
-    await waitFor(() => expect(last()).toMatchObject({ filter: "ATTENTION", withoutLetter: true }));
+    await waitFor(() => expect(last()).toMatchObject({ filter: "ALL", withoutLetter: true }));
     fireEvent.click(await screen.findByText("Szukaj we wszystkich datach"));
     await waitFor(() => expect(last().dateFrom).toBeUndefined());
     fireEvent.click(screen.getByText("Ukryte maile"));
@@ -255,7 +255,7 @@ it("filtry maili, ukryte i kosz są w panelu filtrów; brak wyników podpowiada 
     fireEvent.click(screen.getByText("Kosz szkiców"));
     await waitFor(() => expect(last().filter).toBe("TRASH"));
     fireEvent.click(screen.getByRole("button", { name: /Wróć do wszystkich/ }));
-    await waitFor(() => expect(last().filter).toBe("ATTENTION"));
+    await waitFor(() => expect(last().filter).toBe("ALL"));
 });
 
 it("filtr kontraktu ma nazwę na polu wyboru i trafia do zapytania", async () => {
@@ -313,7 +313,7 @@ it("poniżej 960 px panel zajmuje ekran, bez uchwytu i z wyborem zakresu w liśc
     window.innerWidth = 390;
     try {
         show();
-        expect(await screen.findByRole("combobox", { name: "Zakres" })).toHaveValue("ALL");
+        expect(await screen.findByRole("combobox", { name: "Zakres" })).toHaveValue("QUEUE");
         await open("letter:1201");
         expect(await heading("Pismo K-1")).toHaveFocus();
         expect(screen.queryByRole("separator")).toBeNull();
@@ -1003,44 +1003,69 @@ it("„Odśwież pocztę” po błędzie stanu skrzynek przywraca odpowiadanie",
     expect((await menu("mail:1201")).names).toContain("Odpowiedz");
 });
 
-it("pokazuje, które skrzynki serwer pobiera sam, a które tylko na kliknięcie", async () => {
-    role("ENVI_EMPLOYEE");
-    showRows([], { "/correspondence/status": () => ({ mailboxes: [
-        { id: 2, address: "reczna@example.org", autoSync: false, lastSuccessAt: null },
-        { id: 6, address: "sama@example.org", autoSync: true, lastSuccessAt: new Date(2026, 0, 5, 21, 7).toISOString(), error: "Logowanie odrzucone" }] }) });
-    fireEvent.click(await screen.findByText("Pobierane automatycznie: 1 z 2 · 5.01.2026 21:07"));
-    const items = within(screen.getByLabelText("Pobieranie poczty")).getAllByRole("listitem");
-    expect(items[1]).toHaveTextContent("sama@example.orgPoczta pobierana automatycznie, ostatnio 5.01.2026 21:07Błąd: Logowanie odrzucone");
-    expect(items[0]).toHaveTextContent("reczna@example.orgPoczta pobierana tylko po kliknięciu „Odśwież pocztę”, jeszcze nie pobrana w całości");
+it("pokazuje godzinę pobrania i błędy tylko oglądanych projektów", async () => {
+    const fetch = showRows([], { "/correspondence/status": init => ({ mailboxes: JSON.parse(String(init?.body)).mine ? [
+        { id: 5, address: "zepsuta@example.org", autoSync: true, lastSuccessAt: new Date(2026, 0, 2, 8, 0).toISOString(), error: "Logowanie odrzucone" },
+        { id: 6, address: "sama@example.org", autoSync: true, lastSuccessAt: new Date(2026, 0, 5, 21, 7).toISOString() }] : [...boxes, { id: 9, address: "cudza@example.org", error: "x" }] }) });
+    expect(await screen.findByText("Poczta pobrana 5.01.2026 21:07")).toBeVisible();
+    expect(screen.getByText("Poczta się nie pobiera: zepsuta@example.org (Logowanie odrzucone).")).toBeVisible();
+    expect(screen.queryByText(/cudza/)).toBeNull();
+    fireEvent.click(screen.getByText("Odśwież pocztę"));
+    await waitFor(() => expect(JSON.parse(String(fetch.mock.calls.find(([url]) => url.endsWith("/sync"))![1]!.body))).toEqual({ mine: true }));
 });
 
-it("kierownik ENVI włącza automatyczne pobieranie skrzynki, a odmowę serwera widzi przy niej", async () => {
-    role("ENVI_MANAGER");
-    let autoSync = false;
-    let refuse = true;
-    const fetch = showRows([], {
-        "/correspondence/status": () => ({ mailboxes: [{ id: 4, address: "nysa@example.org", projectOurId: "NYS", autoSync, lastSuccessAt: null }] }),
-        "/mailboxes/4/autoSync": init => {
-            if (refuse) return Response.json({ errorMessage: "Skrzynka nie ma hasła od PS." }, { status: 409 });
-            autoSync = JSON.parse(String(init?.body)).autoSync;
-            return {};
-        },
+// --- Do przejrzenia ---
+
+const waiting = { ...message, attention: true };
+it("zaczyna od kolejki z licznikiem, a „Przejrzane” zdejmuje pozycję i da się cofnąć", async () => {
+    let done = false;
+    const fetch = serve({
+        "/correspondenceFeed": () => page(done ? [] : [waiting, { ...letter, attention: true }], { attentionCount: done ? 1 : 2 }),
+        "/correspondenceMessages/1201/review": () => { done = true; return {}; },
+        "/correspondenceMessages/1201/unreview": () => { done = false; return {}; },
     });
-    fireEvent.click(await screen.findByText("Pobierane automatycznie: 0 z 1"));
-    const toggle = () => screen.getByLabelText("Pobieraj automatycznie nysa@example.org");
-    fireEvent.click(toggle());
-    expect(await screen.findByText("Skrzynka nie ma hasła od PS.")).toBeVisible();
-    expect(toggle()).not.toBeChecked();
-    refuse = false;
-    fireEvent.click(toggle());
-    await waitFor(() => expect(toggle()).toBeChecked());
-    expect(screen.getByText("Pobierane automatycznie: 1 z 1")).toBeVisible();
-    expect(fetch.mock.calls.filter(([url, init]) => url.endsWith("/mailboxes/4/autoSync") && init?.method === "PUT")).toHaveLength(2);
+    show();
+    expect(await screen.findByRole("button", { name: "Do przejrzenia (2)" })).toHaveAttribute("aria-pressed", "true");
+    expect(listQueries()[0]).toEqual({ filter: "ATTENTION", mine: true });
+    expect(rowOf("letter:1201").getByRole("button", { name: /^Przejrzane/ })).toBeVisible();
+    fireEvent.click(rowOf("mail:1201").getByRole("button", { name: /^Przejrzane/ }));
+    expect(await screen.findByText(/Oznaczono jako przejrzane dla wszystkich: Termin wizji/)).toBeVisible();
+    await waitFor(() => expect(title("mail:1201")).toBeNull());
+    expect(screen.getByRole("button", { name: "Do przejrzenia (1)" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Cofnij" }));
+    await waitFor(() => expect(title("mail:1201")).toBeVisible());
+    expect(fetch.mock.calls.filter(([url]) => /review$/.test(url)).map(([url]) => url.split("/").pop())).toEqual(["review", "unreview"]);
 });
 
-it("pracownik widzi stan pobierania bez przełącznika", async () => {
-    role("ENVI_EMPLOYEE");
-    showRows([], { "/correspondence/status": () => ({ mailboxes: [{ id: 4, address: "nysa@example.org", autoSync: true, lastSuccessAt: null }] }) });
-    fireEvent.click(await screen.findByText("Pobierane automatycznie: 1 z 1"));
-    expect(screen.queryByLabelText(/^Pobieraj automatycznie/)).toBeNull();
+it("na pełnej liście widać, kto przejrzał, i można to cofnąć z menu", async () => {
+    showRows([{ ...message, mail: { ...mail, reviewedAt: date, reviewedByName: "Jan Test" } }]);
+    fireEvent.click(await screen.findByRole("button", { name: "Wszystkie" }));
+    await waitFor(() => expect(last().filter).toBe("ALL"));
+    expect(await screen.findByText(/Przejrzane 19-12-2026, 14:05, Jan Test/)).toBeVisible();
+    expect((await menu("mail:1201")).names).toContain("Cofnij „Przejrzane”");
+});
+
+it("szukanie z kolejki przechodzi do wszystkich pozycji", async () => {
+    show();
+    await waitFor(() => expect(last().filter).toBe("ATTENTION"));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "wizja" } });
+    fireEvent.click(screen.getByText("Szukaj"));
+    await waitFor(() => expect(last()).toMatchObject({ filter: "ALL", searchText: "wizja" }));
+});
+
+it("„Tylko pisma” i „Wszystkie projekty” zmieniają listę od razu", async () => {
+    show();
+    fireEvent.click(await screen.findByLabelText("Tylko pisma"));
+    await waitFor(() => expect(last()).toEqual({ filter: "ATTENTION", onlyLetters: true, mine: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Wszystkie projekty" }));
+    await waitFor(() => expect(last()).toEqual({ filter: "ATTENTION", onlyLetters: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Moje projekty" }));
+    await waitFor(() => expect(last().mine).toBe(true));
+});
+
+it("osoba bez własnych projektów widzi, że ogląda wszystkie", async () => {
+    serve({ "/correspondenceFeed": () => page([message], { mineEmpty: true }) });
+    show();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Moje projekty" })).toBeDisabled());
+    expect(screen.getByRole("button", { name: "Wszystkie projekty" })).toHaveAttribute("aria-pressed", "true");
 });

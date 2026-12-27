@@ -17,7 +17,7 @@ const day = (iso: string) => iso.split("-").reverse().join(".");
 /** Ustawione filtry szczegółowe: opis dla użytkownika i pola, które czyści krzyżyk. */
 export function activeFilters(values: FieldValues): { label: string; fields: string[] }[] {
     const { creationDateFrom: from, creationDateTo: to, statuses, _project, _entities, _contract, _case,
-        approvedDocumentationFilter: documentation, withoutLetter, attention } = values;
+        approvedDocumentationFilter: documentation, withoutLetter } = values;
     const names = (_entities || []).map((entity: { name: string }) => entity.name).join(", ");
     return [
         { label: (from || to) && `Utworzono: ${[from && `od ${day(from)}`, to && `do ${day(to)}`].filter(Boolean).join(" ")}`,
@@ -30,7 +30,6 @@ export function activeFilters(values: FieldValues): { label: string; fields: str
         { label: documentation && `Dokumentacja: ${documentation === "APPROVED" ? "zatwierdzona" : "pozostałe"}`,
             fields: ["approvedDocumentationFilter"] },
         { label: withoutLetter && "Tylko maile bez pisma", fields: ["withoutLetter"] },
-        { label: attention && "Tylko wymagające reakcji", fields: ["attention"] },
     ].filter(filter => filter.label);
 }
 

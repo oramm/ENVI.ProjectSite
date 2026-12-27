@@ -328,6 +328,9 @@ export default function MainMenu() {
                                             <NavDropdown.Item as={Link} to="/admin/staffMembers" className={isActive("/admin/staffMembers")}>
                                                 Personel i uprawnienia
                                             </NavDropdown.Item>
+                                            <NavDropdown.Item as={Link} to="/admin/mailboxes" className={isActive("/admin/mailboxes")}>
+                                                Skrzynki poczty
+                                            </NavDropdown.Item>
                                             {/* Serwer i tak odmówi bez uprawnienia; pozycja menu to tylko wygoda. */}
                                             {sbAccess.access?.canManage === true && (
                                                 <NavDropdown.Item as={Link} to="/admin/sbAccess" className={isActive("/admin/sbAccess")}>

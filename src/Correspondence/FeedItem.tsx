@@ -11,7 +11,7 @@ import { LetterStatusBadge } from "../View/Resultsets/CommonComponents";
 import { psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
 import { DeliveryBadges } from "./DeliveryBadges";
 import type { ReplyKind } from "./dispatchApi";
-import { DispatchInfo, FeedRow, LetterRow, RegisterLetter, rowDelivery } from "./feed";
+import { DispatchInfo, FeedRow, LetterRow, RegisterLetter, reviewedOf, rowDelivery } from "./feed";
 import { RowPlace } from "./FeedContext";
 import { eventLabel, formatStamp, isApproved, isSent, letterNumber, plural, rowName, rowSubject, senderName } from "./feedText";
 
@@ -32,6 +32,9 @@ export type FeedActions = {
     replyToLetter: (row: LetterRow) => void;
     reply: (row: FeedRow, mailId: number, mailboxId: number, kind: ReplyKind) => void;
     setHidden: (row: FeedRow, hidden: boolean) => void;
+    /** Lista „Do przejrzenia”: „Przejrzane” stoi przy każdej pozycji. */
+    queue?: boolean;
+    setReviewed?: (row: FeedRow, reviewed: boolean) => void;
     removeDraft?: (row: FeedRow) => void;
     changed: (message?: string) => void;
     /** Pozycji już nie ma, więc jej panel się zamyka. */
@@ -74,7 +77,7 @@ export function LetterStatusEdit({ item, status = item.status, onChanged, childr
     </span>;
 }
 
-export function RowPills({ row, actions }: { row: FeedRow; actions: Pick<FeedActions, "readOnly" | "changed"> }) {
+export function RowPills({ row, actions }: { row: FeedRow; actions: Pick<FeedActions, "readOnly" | "changed" | "queue"> }) {
     const delivery = rowDelivery(row);
     if (row.kind === "letter") {
         const { item, letter } = row;
@@ -96,7 +99,7 @@ export function RowPills({ row, actions }: { row: FeedRow; actions: Pick<FeedAct
     }
     return <>
         {delivery ? <DeliveryBadges delivery={delivery} /> : <Pill>{row.mail.direction === "IN" ? "Odebrany" : "Wychodzący"}</Pill>}
-        {row.attention && <Pill tone="attention">Wymaga reakcji</Pill>}
+        {row.attention && !actions.queue && <Pill tone="attention">Do przejrzenia</Pill>}
         {row.hiddenAt && <Pill>Ukryty</Pill>}
     </>;
 }
@@ -150,6 +153,8 @@ function RowMeta({ row }: { row: FeedRow }) {
             deletedAt && "Przywróć do " + formatStamp(new Date(Date.parse(deletedAt) + 30 * 86400000).toISOString()),
             aboutLetter(dispatch), dispatch.author, dispatch.isByAgent ? "przygotował agent" : "");
     }
+    const { reviewedAt, reviewedByName } = reviewedOf(row);
+    if (reviewedAt) parts.push(`Przejrzane ${formatStamp(reviewedAt)}${reviewedByName ? ", " + reviewedByName : ""}`);
     return <div className="feed-muted">{parts.filter(Boolean).map((part, index) =>
         <React.Fragment key={index}>{index > 0 && " · "}{part}</React.Fragment>)}</div>;
 }
@@ -164,6 +169,14 @@ const Open = ({ url, children }: React.PropsWithChildren<{ url?: string }>) =>
 
 const Related = ({ row, actions }: { row: FeedRow; actions: FeedActions }) => actions.related ? <Item onClick={() => actions.related!(row)}>Pokaż powiązane</Item> : null;
 
+/** Cofnąć może każdy, kto widzi pozycję: decyzja jest wspólna. */
+function ReviewItem({ row, actions }: { row: Extract<FeedRow, { kind: "letter" | "mail" }>; actions: FeedActions }) {
+    const { setReviewed } = actions;
+    if (!actions.mail || !setReviewed) return null;
+    if (row.attention) return <Item onClick={() => setReviewed(row, true)}>Przejrzane</Item>;
+    return reviewedOf(row).reviewedAt ? <Item onClick={() => setReviewed(row, false)}>Cofnij „Przejrzane”</Item> : null;
+}
+
 function LetterMenu({ row, actions }: { row: LetterRow; actions: FeedActions }) {
     const { item } = row;
     const isOur = !!row.letter.isOur;
@@ -176,6 +189,7 @@ function LetterMenu({ row, actions }: { row: LetterRow; actions: FeedActions }) 
         {isOur && (sent ? write : actions.mail && <Item onClick={() => actions.sendLetter(row)}>Wyślij mailem</Item>)}
         {!isOur && common && <RespondToLetterButton {...common} onAdded={letter => actions.changed(`Dodano pismo ${letterNumber(letter.number)}.`)} />}
         {!isOur && actions.mail && <Item onClick={() => actions.replyToLetter(row)}>Odpowiedz mailem</Item>}
+        <ReviewItem row={row} actions={actions} />
         <Related row={row} actions={actions} />
         <Open url={documentUrl(row)}>Otwórz dokument</Open>
         {(!isOur || !sent) && write}
@@ -203,6 +217,7 @@ function MailMenu({ row, actions }: { row: Extract<FeedRow, { kind: "mail" }>; a
             <Item onClick={() => reply("REPLY_ALL")}>Odpowiedz wszystkim</Item>
             <Item onClick={() => reply("FORWARD")}>Przekaż</Item>
         </>}
+        <ReviewItem row={row} actions={actions} />
         <Related row={row} actions={actions} />
         {!row.context?.case && <Item onClick={() => actions.select(row, true)}>Przypisz do sprawy</Item>}
         {row.delivery && <Item onClick={() => actions.openDispatch(row.delivery!.id, row)}>Szczegóły wysyłki</Item>}
@@ -269,6 +284,8 @@ export function FeedItem({ row, selected, relatedCount, actions, timeline, place
             </div>}
         </div>
         <div className="feed-actions">
+            {actions.queue && actions.setReviewed && !timeline && row.kind !== "dispatch" && row.attention &&
+                <button type="button" className={psButtonClass("outline-primary")} aria-label={"Przejrzane: " + name} title="Znika z „Do przejrzenia” wszystkim" onClick={() => actions.setReviewed!(row, true)}>Przejrzane</button>}
             {row.kind === "letter" && !!row.letter.isOur && actions.mail && (delivery?.state === "TO_CLARIFY"
                 ? <button type="button" className={psButtonClass("outline-primary")} onClick={() => actions.openDispatch(delivery.id, row)}>Sprawdź wynik</button>
                 : isApproved(row.letter.status) && (!delivery || delivery.state === "DRAFT") &&

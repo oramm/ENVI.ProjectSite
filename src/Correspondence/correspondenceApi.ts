@@ -34,7 +34,7 @@ export interface SyncResult {
 }
 
 /** Zawężenie ekranu (skrzynka, projekt, kontrakt): ten sam zakres dla stanu i synchronizacji. */
-export type MailboxScope = { mailboxId?: number; projectOurId?: string; contractId?: number };
+export type MailboxScope = { mailboxId?: number; projectOurId?: string; contractId?: number; mine?: boolean };
 
 export type LetterOption = { id: number; number: string | number; description?: string; isOur: boolean };
 export function mailboxLetters(scope: MailMessageData["_mailbox"]) {
@@ -97,7 +97,7 @@ export const setMessageLetter = (id: number, letterId: number, unlink = false) =
 export const confirmSent = (id: number, letterId: number, locationId: number, mailboxId?: number) =>
     ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/confirmSent`, json("POST", mailboxId ? { letterId, locationId, mailboxId } : { letterId, locationId }));
 
-const scopeBody = ({ mailboxId, projectOurId, contractId }: MailboxScope) => ({ mailboxId, projectOurId, contractId });
+const scopeBody = ({ mailboxId, projectOurId, contractId, mine }: MailboxScope) => ({ mailboxId, projectOurId, contractId, mine });
 
 /** Pobiera nową pocztę tylko skrzynek widocznych w zawężeniu ekranu. */
 export const syncMailboxes = (scope: MailboxScope = {}): Promise<SyncResult> =>

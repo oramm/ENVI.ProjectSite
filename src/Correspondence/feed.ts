@@ -10,6 +10,8 @@ export type RelatedMode = "CASE" | "DIRECT";
 export type Criteria = {
     filter?: FeedFilter; searchText?: string; projectOurId?: string; contractId?: number; caseId?: number;
     direction?: "IN" | "OUT"; dateFrom?: string; dateTo?: string; withoutLetter?: boolean;
+    /** „Moje projekty”: przypisane i ulubione, listę zna serwer. */
+    mine?: boolean; onlyLetters?: boolean;
     statuses?: string[]; entityIds?: number[]; documentation?: "APPROVED" | "REMAINING";
     related?: { kind: FeedRow["kind"]; id: number; mode: RelatedMode };
     /** Sprawy z tablicy: jedna sprawa albo stan przypisania. Wiersze niosą wtedy `topics`. */
@@ -18,7 +20,9 @@ export type Criteria = {
 /** Pismo w postaci z rejestru: na nim działają edycja, podpis, eksport i usuwanie. */
 export type RegisterLetter = OurLetterContract | IncomingLetterContract;
 export type RowContext = { projectOurId?: string | null; contract?: OurContract | OtherContract; case?: Case; attachmentCount?: number };
-type Mail = { to?: string | null; cc?: string | null; regardingLetterNumber?: string | null; regardingLetterId?: number | null; subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
+/** Kto i kiedy zdjął pozycję z „Do przejrzenia” wszystkim. */
+type Reviewed = { reviewedAt?: string | null; reviewedByName?: string | null };
+type Mail = Reviewed & { to?: string | null; cc?: string | null; regardingLetterNumber?: string | null; regardingLetterId?: number | null; subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
 export type DispatchInfo = Pick<DispatchSummary, "state" | "copyState" | "mailboxId" | "letterId" | "subject"> & {
     fromAddress?: string; caseName?: string | null; caseNumber?: number | string | null;
     contractNumber?: string | null; contractName?: string | null;
@@ -34,7 +38,8 @@ export type RowTopic = { id: number; title: string; contractId: number; closed: 
 type Identity = { id: number; date: string; topics?: RowTopic[] };
 export type LetterRow = Identity & {
     key: string; kind: "letter";
-    letter: { number: string | number | null; description?: string | null; status?: string | null; isOur: boolean | number };
+    attention?: true;
+    letter: Reviewed & { number: string | number | null; description?: string | null; status?: string | null; isOur: boolean | number };
     delivery?: Delivery;
     envelope?: Mail & Identity;
     draftCount?: number;
@@ -49,7 +54,9 @@ export type FeedRow = LetterRow | (Identity & { key: string; context?: RowContex
 export type Cursor = Pick<Identity, "id" | "date"> & { kind: FeedRow["kind"] };
 export type FeedPage = {
     rows: FeedRow[]; nextCursor: Cursor | null; total: number; myDraftCount?: number; draftCount?: number;
-    attentionCount?: number; relatedCounts?: Record<RelatedMode, number>;
+    attentionCount?: number;
+    /** Osoba nie ma własnych projektów, więc „Moje projekty” pokazały wszystkie. */
+    mineEmpty?: true; relatedCounts?: Record<RelatedMode, number>;
 };
 
 export function fetchFeed(criteria: Criteria & { cursor?: Cursor } = {}, signal?: AbortSignal): Promise<FeedPage> {
@@ -65,6 +72,12 @@ function detail<T>(path: string, signal: AbortSignal): Promise<T> {
 
 export const fetchAccess = (signal: AbortSignal) => detail<{ myDraftCount?: number; draftCount?: number }>("access", signal);
 export const fetchLetter = (id: number, signal: AbortSignal) => detail<LetterRow>("letters/" + id, signal);
+
+export const reviewedOf = (row: FeedRow): Reviewed => row.kind === "letter" ? row.letter : row.kind === "mail" ? row.mail : {};
+
+/** „Przejrzane” działa dla wszystkich; mail obejmuje cały wątek do tej wiadomości. */
+export const setReviewed = (row: FeedRow, reviewed: boolean): Promise<unknown> => ToolsFetch.fetchJsonWithSafeError(
+    `${MainSetup.serverUrl}${row.kind === "letter" ? "correspondenceFeed/letters" : "correspondenceMessages"}/${row.id}/${reviewed ? "review" : "unreview"}`, json("POST"));
 
 export function rowDelivery(row: FeedRow): Delivery | undefined {
     if (row.kind !== "dispatch" || row.delivery) return row.delivery;

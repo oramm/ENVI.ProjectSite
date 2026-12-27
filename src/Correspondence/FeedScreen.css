@@ -25,12 +25,10 @@
 .feed-button.primary { border-color: var(--ps-primary); color: var(--ps-link); font-weight: 600; }
 .feed-button.primary::after { display: inline-block; margin-left: .1rem; content: ""; border-top: .3em solid; border-inline: .3em solid transparent; }
 .feed-link { border: 0; padding: 4px 0; background: transparent; color: var(--ps-link); }
-.feed-boxes { font-size: .8125rem; }
-.feed-boxes::after { display: inline-block; margin-left: .35rem; vertical-align: .15em; content: ""; border-top: .3em solid; border-inline: .3em solid transparent; }
-.feed-boxes + .feed-menu { width: min(380px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; }
-.feed-boxes + .feed-menu li { padding: 7px 14px; }
-.feed-boxes + .feed-menu .feed-due { font-size: .8125rem; }
 .feed-link:hover { text-decoration: underline; color: var(--ps-link-hover); }
+
+.feed-scope { display: flex; flex-wrap: wrap; gap: 8px; }
+.feed-only { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
 /* Szukanie i filtry */
 /* Szerokość liczy się od listy, nie od okna: panel obok ją zwęża. Warstwa trzyma podpowiedzi nad wierszami. */
@@ -80,7 +78,7 @@
     .feed-query .feed-project { flex: 1 0 100%; }
 }
 @container feed-tools (max-width: 420px) {
-    .feed-project { flex: 1 1 0; min-width: 0; }
+    .feed-project { flex: 1 1 200px; min-width: 0; }
     .feed-project-field { flex: 1; width: auto; min-width: 0; }
     .feed-project-field .form-control { font-size: 1rem; }
     .feed-star { min-width: 44px; }

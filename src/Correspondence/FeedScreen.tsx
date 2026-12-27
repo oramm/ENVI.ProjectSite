@@ -1,23 +1,23 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Dropdown, Form } from "react-bootstrap";
+import { Alert, Dropdown } from "react-bootstrap";
 import { FieldValues, useForm } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { IncomingLetterAddNewModalButton, OurLetterAddNewModalButton } from "../Letters/LettersList/Modals/LetterModalButtons";
 import { formatDate } from "../Letters/LettersList/LetterRowContent";
 import MainSetup from "../React/MainSetupReact";
 import { psButtonClass } from "../View/psAppearance";
-import { fetchSyncStatus, formatSyncTime, MailboxSyncStatus, setAutoSync, setMessageHidden, syncLabel, syncMailboxes } from "./correspondenceApi";
+import { fetchSyncStatus, formatSyncTime, MailboxSyncStatus, setMessageHidden, syncMailboxes } from "./correspondenceApi";
 import CorrespondencePage from "./CorrespondencePage";
 import { Dispatch, dispatchApi, dispatchError, ReplyKind } from "./dispatchApi";
 import { DispatchEditor, LeaveDraft } from "./DispatchEditor";
 import { NewMessage } from "./DraftActions";
-import { FeedRow, fetchFeed, LetterRow, RegisterLetter, RelatedMode, rowDelivery } from "./feed";
+import { FeedRow, fetchFeed, LetterRow, mailRoles, RegisterLetter, RelatedMode, rowDelivery, setReviewed } from "./feed";
 import { PanelPlace, projectOf } from "./FeedContext";
 import { FeedActions, FeedItem } from "./FeedItem";
 import { RowPreview, SendNotice, SendProblem } from "./FeedPanel";
 import { defaultFilters, FeedTools, hasDates, rememberFilters, savedFilters, toCriteria, View } from "./FeedTools";
-import { isApproved, isSent, letterNumber, plural, relatedTo } from "./feedText";
+import { isApproved, isSent, letterNumber, plural, relatedTo, rowSubject } from "./feedText";
 import { useMailAccess } from "./MailAccess";
 import { OpenDispatch, PanelFrame, Resizer, usePanelWidth } from "./PanelFrame";
 import type { Project } from "./ProjectBar";
@@ -48,36 +48,10 @@ type Panel = { row?: FeedRow } & (
     | { kind: "notice"; row: LetterRow; problem: SendProblem }
 );
 
-/** Które skrzynki serwer pobiera sam i kiedy ostatnio; administrator i kierownik ENVI tu to przełączają. */
-function MailboxesMenu({ boxes, onOpen }: { boxes: MailboxSyncStatus[]; onOpen: () => Promise<unknown> }) {
-    const canSwitch = MainSetup.isRoleAllowed(MainSetup.ADMIN_PANEL_ROLES);
-    const [saving, setSaving] = useState<number>();
-    const [failed, setFailed] = useState<{ id: number; message: string }>();
-    async function toggle(box: MailboxSyncStatus) {
-        if (saving !== undefined) return;
-        setSaving(box.id);
-        setFailed(undefined);
-        try { await setAutoSync(box.id, !box.autoSync); await onOpen(); }
-        catch (error) { setFailed({ id: box.id, message: error instanceof Error ? error.message : "Nie udało się zapisać zmiany." }); }
-        finally { setSaving(undefined); }
-    }
-    const auto = boxes.filter(box => box.autoSync);
-    const runs = auto.map(box => box.lastSuccessAt).filter((run): run is string => !!run).sort();
-    return <Dropdown align="end" onToggle={open => { if (open) void onOpen(); }}>
-        <Dropdown.Toggle as="button" type="button" bsPrefix="feed-link feed-boxes">
-            Pobierane automatycznie: {auto.length} z {boxes.length}{runs.length > 0 && ` · ${formatSyncTime(new Date(runs[0]))}`}
-        </Dropdown.Toggle>
-        <Dropdown.Menu className="feed-menu" as="ul" aria-label="Pobieranie poczty">
-            {boxes.map(box => <li key={box.id}>
-                <b>{box.address}</b>{box.projectOurId && <span className="feed-muted"> · {box.projectOurId}</span>}
-                <div className="feed-muted">{syncLabel(box)}</div>
-                {canSwitch && <Form.Check type="switch" id={`auto-sync-${box.id}`} label="Pobieraj automatycznie" aria-label={`Pobieraj automatycznie ${box.address}`}
-                    checked={!!box.autoSync} aria-busy={saving === box.id} onChange={() => void toggle(box)} />}
-                {failed?.id === box.id && <div className="feed-due" role="alert">{failed.message}</div>}
-                {box.error && <div className="feed-due">Błąd: {box.error}</div>}
-            </li>)}
-        </Dropdown.Menu>
-    </Dropdown>;
+/** Kiedy ostatnio pobrano pocztę oglądanych projektów. Najstarsza godzina ze sprawnych skrzynek; niesprawne są nazwane osobno. */
+function lastFetched(boxes: MailboxSyncStatus[]) {
+    const runs = boxes.flatMap(box => box.autoSync && !box.error && box.lastSuccessAt ? [box.lastSuccessAt] : []).sort();
+    return runs.length ? "Poczta pobrana " + formatSyncTime(new Date(runs[0])) : "";
 }
 
 function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatchId?: number }) {
@@ -87,9 +61,11 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const navigate = useNavigate();
     const narrow = useNarrow();
 
-    const [applied, setApplied] = useState<FieldValues>(() => ({ ...savedFilters(), ...(folder === "ATTENTION" && { attention: true }) }));
+    const [applied, setApplied] = useState<FieldValues>(() => savedFilters());
     const form = useForm<FieldValues>({ defaultValues: applied });
-    const [view, setView] = useState<View>(folder === "DRAFTS" || folder === "HIDDEN" || folder === "TRASH" ? folder : "ALL");
+    const [picked, setView] = useState<View | undefined>(folder === "DRAFTS" || folder === "HIDDEN" || folder === "TRASH" || folder === "ALL" ? folder : folder === "ATTENTION" ? "QUEUE" : undefined);
+    // Bez wskazanej zakładki zaczynamy od kolejki, chyba że osoba wraca do wyszukiwania albo nie ma poczty.
+    const view = picked ?? (MainSetup.isRoleAllowed(mailRoles) && access !== "denied" && access !== "error" && !applied.searchText?.trim() ? "QUEUE" : "ALL");
     const criteria = useMemo(() => toCriteria(applied, view), [applied, view]);
     const feed = useFeed(criteria);
     const [related, setRelated] = useState<{ row: FeedRow; mode: RelatedMode }>();
@@ -101,7 +77,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const [width, setWidth] = usePanelWidth("ps-letters-panel", 43);
     const leave = useRef<LeaveDraft>();
     const [blocked, setBlocked] = useState<{ next: () => unknown; kept?: boolean }>();
-    const [notice, setNotice] = useState("");
+    const [notice, setNotice] = useState<React.ReactNode>("");
     const [error, setError] = useState("");
     const starting = useRef<string>();
     // Odpowiedź serwera przychodzi po czasie, więc porównujemy ją z panelem otwartym teraz.
@@ -118,16 +94,28 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const readBoxes = () => fetchSyncStatus().then(result => { setBoxes(result.mailboxes); setBoxError(""); })
         .catch(() => setBoxError("Nie udało się odczytać stanu skrzynek."));
     useEffect(() => { if (mail) void readBoxes(); }, [mail]);
+    // Pełna lista wyżej wskazuje nadawców; ta mówi o poczcie oglądanych projektów, a przy „Wszystkich” o projektach osoby.
+    const [ownBoxes, setOwnBoxes] = useState<MailboxSyncStatus[]>([]);
+    const [checked, setChecked] = useState(0);
+    const { projectOurId, contractId } = criteria;
+    useEffect(() => {
+        if (!mail) return;
+        let current = true;
+        fetchSyncStatus(projectOurId || contractId ? { projectOurId, contractId } : { mine: true }).then(result => { if (current) setOwnBoxes(result.mailboxes); })
+            .catch(() => { /* Brak odpowiedzi zgłasza już odczyt pełnej listy. */ });
+        return () => { current = false; };
+    }, [mail, projectOurId, contractId, checked]);
+    const broken = ownBoxes.filter(box => box.error);
     async function synchronize() {
         setSyncing(true);
         setNotice("");
         try {
-            const { projectOurId, contractId } = criteria;
-            const result = await syncMailboxes({ projectOurId, contractId });
+            const result = await syncMailboxes({ projectOurId, contractId, mine: criteria.mine });
             const failed = result.mailboxes.filter(box => box.error).map(box => box.address);
             if (failed.length) setNotice("Błąd synchronizacji: " + failed.join(", "));
             else if (result.remaining > (result.held ?? 0)) setNotice("Kliknij „Odśwież pocztę” ponownie, aby pobrać pozostałą pocztę.");
             void readBoxes();
+            setChecked(n => n + 1);
             reload();
         } catch { setNotice("Nie udało się zsynchronizować poczty."); }
         finally { setSyncing(false); }
@@ -202,6 +190,17 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
                 forget(row);
                 reload();
             } catch (e) { setError((e as Error).message); }
+        },
+        queue: view === "QUEUE",
+        setReviewed: async (row, reviewed) => {
+            setError("");
+            try {
+                await setReviewed(row, reviewed);
+                setNotice(reviewed ? <>Oznaczono jako przejrzane dla wszystkich: {rowSubject(row)}. <button type="button" className="feed-link" onClick={() => actions.setReviewed!(row, false)}>Cofnij</button></>
+                    : "Pozycja wróciła do „Do przejrzenia”.");
+                if (reviewed) forget(row);
+                reload();
+            } catch (e) { setError(dispatchError(e)); }
         },
         removeDraft: async row => {
             if (row.kind !== "dispatch" || !window.confirm("Przenieść szkic do kosza? Możesz go przywrócić przez 30 dni.")) return;
@@ -315,22 +314,27 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const top = useSplitTop(split);
 
     function search(values: FieldValues) {
+        // Szukanie w samej kolejce ukryłoby załatwione pisma i maile.
+        if (view === "QUEUE" && values.searchText?.trim() && values.searchText.trim() !== applied.searchText?.trim()) setView("ALL");
         setApplied({ ...values });
         rememberFilters(values);
         setNotice("");
         back();
         feed.reload();
     }
-    /** Projekt zmienia listę od razu. Tekst i filtry czekające na „Szukaj” zostają w polach. */
-    function pickProject(project: Project | null) {
-        const choose = (values: FieldValues) => ({ _project: project,
-            ...(project && values._contract && values._contract._project?.ourId !== project.ourId && { _contract: null, _case: null }) });
+    /** Zmienia listę od razu. Tekst i filtry czekające na „Szukaj” zostają w polach. */
+    function apply(choose: (values: FieldValues) => FieldValues) {
         Object.entries(choose(form.getValues())).forEach(([name, value]) => form.setValue(name, value));
         const next = { ...applied, ...choose(applied) };
         setApplied(next);
         rememberFilters(next);
         setNotice("");
     }
+    function pickProject(project: Project | null) {
+        apply((values: FieldValues) => ({ _project: project,
+            ...(project && values._contract && values._contract._project?.ourId !== project.ourId && { _contract: null, _case: null }) }));
+    }
+    const pickScope = (mine: boolean) => apply(() => ({ mine, _project: null, _contract: null, _case: null }));
     function reset(values: FieldValues) {
         form.reset(values);
         search(values);
@@ -340,6 +344,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const senderPlace = { projectId: chosen?.id, projectOurId: chosen?.ourId, contractId: applied._contract?.id };
     const { searchText, creationDateFrom: from, creationDateTo: to } = applied;
     const range = hasDates(view) && (from || to) ? ` utworzonych${from ? " od " + formatDate(from) : ""}${to ? " do " + formatDate(to) : ""}` : "";
+    const own = criteria.mine && !feed.page?.mineEmpty;
 
     const results = (source: typeof feed, timeline: boolean) => <FeedResults source={source} timeline={timeline}>{item =>
         <FeedItem key={item.key} row={live(item)} selected={isSelected(item) || (!!openId && !anySelected && item.key === row?.key)}
@@ -359,7 +364,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
                 <div className="feed-line">
                     <ScreenTitle title="Pisma" />
                     <span className="push" />
-                    {mail && !!boxes?.length && <MailboxesMenu boxes={boxes} onOpen={readBoxes} />}
+                    {mail && <span className="feed-muted">{lastFetched(ownBoxes)}</span>}
                     {mail && <button type="button" className="feed-button" disabled={syncing} onClick={() => void synchronize()}>{syncing ? "Odświeżam…" : "Odśwież pocztę"}</button>}
                     {!readOnly && <Dropdown align="end">
                         <Dropdown.Toggle as="button" type="button" bsPrefix="feed-button primary" data-pomoc="letter-add">+ Dodaj</Dropdown.Toggle>
@@ -370,8 +375,9 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
                         </Dropdown.Menu>
                     </Dropdown>}
                 </div>
-                <FeedTools form={form} applied={applied} view={view} setView={next => { setView(next); setNotice(""); }} onSearch={search} onProject={pickProject} onReset={() => reset(defaultFilters())}
-                    mail={mail} draftCount={draftCount ?? feed.page?.draftCount} attentionCount={feed.page?.attentionCount} narrow={narrow} />
+                <FeedTools form={form} applied={applied} view={view} setView={next => { setView(next); setNotice(""); }} onSearch={search} onProject={pickProject} onScope={pickScope}
+                    onOnlyLetters={onlyLetters => apply(() => ({ onlyLetters, ...(onlyLetters && { withoutLetter: false }) }))} onReset={() => reset(defaultFilters())}
+                    mail={mail} draftCount={draftCount ?? feed.page?.draftCount} attentionCount={feed.page?.attentionCount} mineEmpty={feed.page?.mineEmpty} narrow={narrow} />
             </div>
             {related && <div className="feed-tools">
                 <div><button type="button" className="feed-link feed-back" onClick={back}>← Wróć do wyników</button></div>
@@ -385,16 +391,18 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
             {access === "error" && <p role="alert" className="feed-message">Nie udało się sprawdzić dostępu do poczty. Widzisz same pisma. <button type="button" className="feed-button" onClick={retryAccess}>Ponów</button></p>}
             {refreshFailed && mail && <p role="alert" className="feed-message">Nie udało się odświeżyć licznika szkiców. <button type="button" className="feed-button" onClick={retryAccess}>Ponów</button></p>}
             {boxError && <p role="alert" className="feed-message">{boxError}</p>}
+            {mail && broken.length > 0 && <p role="status" className="feed-message feed-due">Poczta się nie pobiera: {broken.slice(0, 3).map(box => `${box.address} (${box.error})`).join(", ")}{broken.length > 3 && ` i ${broken.length - 3} innych`}.</p>}
             {error && <p role="alert" className="feed-message text-danger">{error}</p>}
             {notice && <p role="status" className="feed-message">{notice}</p>}
             {view === "TRASH" && !related && <p className="feed-message">Szkic można przywrócić przez 30 dni od usunięcia.</p>}
             <div hidden={!!related}>
                 {results(feed, false)}
                 {!feed.busy && !feed.error && !feed.outdated && !feed.rows.length && <div className="feed-empty">
-                    <h2>Nic nie znaleziono</h2>
-                    <p>Brak pism i maili{searchText?.trim() ? ` dla „${searchText.trim()}”` : ""}{applied._project ? ` w projekcie ${applied._project.ourId}` : ""}{range}.</p>
+                    <h2>{view === "QUEUE" ? "Nic nie czeka na przejrzenie" : "Nic nie znaleziono"}</h2>
+                    <p>Brak pism i maili{searchText?.trim() ? ` dla „${searchText.trim()}”` : ""}{applied._project ? ` w projekcie ${applied._project.ourId}` : own ? " w Twoich projektach" : ""}{range}.</p>
                     <div className="feed-line">
-                        {range && <button type="button" className={psButtonClass("primary")} onClick={() => reset({ ...applied, creationDateFrom: "", creationDateTo: "" })}>Szukaj we wszystkich datach</button>}
+                        {own && <button type="button" className={psButtonClass("primary")} onClick={() => pickScope(false)}>Pokaż wszystkie projekty</button>}
+                        {range && <button type="button" className={psButtonClass(own ? "outline-primary" : "primary")} onClick={() => reset({ ...applied, creationDateFrom: "", creationDateTo: "" })}>Szukaj we wszystkich datach</button>}
                         <button type="button" className="feed-button" onClick={() => reset(defaultFilters())}>Wyczyść filtry</button>
                     </div>
                 </div>}

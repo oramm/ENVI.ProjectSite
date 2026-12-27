@@ -134,7 +134,7 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
     // Kierunek tylko z aktywnych polozen w ogladanej skrzynce i tylko gdy jednoznaczny.
     const directions = new Set(appearance !== "ps" ? [] : (message.locations ?? []).filter(l => !l.deletedAt && (!mailboxId || l.mailboxId === mailboxId)).map(l => l.direction));
     const statusPills = appearance !== "ps" ? [] : [
-        needsAction && ["attention", "Wymaga reakcji"],
+        needsAction && ["attention", "Do przejrzenia"],
         directions.size === 1 && directions.has("IN") && ["received", "Odebrana"],
         directions.size === 1 && directions.has("OUT") && ["neutral", "Wychodząca"],
     ].filter((item): item is [keyof typeof psTone, string] => !!item);

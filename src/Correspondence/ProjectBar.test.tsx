@@ -69,7 +69,7 @@ it("inny projekt zabiera kontrakt i sprawę jeszcze przed zapytaniem, zgodny kon
     expect(queries().some(query => query.projectOurId === "PR.2" && query.contractId)).toBe(false);
 });
 
-it("skrót włącza projekt, a drugie kliknięcie i krzyżyk wracają do wszystkich", async () => {
+it("skrót włącza projekt, a drugie kliknięcie i krzyżyk wracają do moich projektów", async () => {
     await open({}, 2);
     await click(shortcuts()[0]);
     expect(shortcuts()[0]).toHaveAttribute("aria-pressed", "true");
@@ -77,7 +77,8 @@ it("skrót włącza projekt, a drugie kliknięcie i krzyżyk wracają do wszystk
     await click(shortcuts()[0]);
     expect(lastQuery().projectOurId).toBeUndefined();
     await click(shortcuts()[1]);
-    await click(screen.getByRole("button", { name: "Pokaż wszystkie projekty" }));
+    await click(screen.getByRole("button", { name: "Pokaż moje projekty" }));
+    expect(lastQuery()).toMatchObject({ mine: true });
     expect(lastQuery().projectOurId).toBeUndefined();
     expect(field()).toHaveValue("");
 });

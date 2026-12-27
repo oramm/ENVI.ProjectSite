@@ -95,13 +95,13 @@ describe("MessageView", () => {
         mocks.fetchThread.mockResolvedValue([{ ...base, locations: [{ mailboxId: 1, folder: "INBOX", direction: "IN" }] }]);
         const first = view("ps", true);
         expect(await screen.findByText("Odebrana")).toHaveClass("tw-bg-ps-status-received-bg");
-        expect(screen.getByText("Wymaga reakcji")).toHaveClass("tw-bg-ps-status-attention-bg");
+        expect(screen.getByText("Do przejrzenia")).toHaveClass("tw-bg-ps-status-attention-bg");
         first.unmount();
         mocks.fetchThread.mockResolvedValue([{ ...base, locations: [{ mailboxId: 1, folder: "INBOX", direction: "IN" }, { mailboxId: 1, folder: "SENT", direction: "OUT" }] }]);
         view("ps");
         await screen.findByText("Temat");
         expect(screen.queryByText("Odebrana")).not.toBeInTheDocument();
         expect(screen.queryByText("Wysłana")).not.toBeInTheDocument();
-        expect(screen.queryByText("Wymaga reakcji")).not.toBeInTheDocument();
+        expect(screen.queryByText("Do przejrzenia")).not.toBeInTheDocument();
     });
 });

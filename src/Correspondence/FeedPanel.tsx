@@ -18,6 +18,12 @@ import { useMailAccess } from "./MailAccess";
 import { MessageView } from "./MessageView";
 import { PanelFrame } from "./PanelFrame";
 
+/** W panelu tak samo jak na liście: po przeczytaniu nie trzeba wracać do wiersza. */
+function ReviewButton({ row, actions }: { row: FeedRow; actions: FeedActions }) {
+    return actions.mail && actions.setReviewed && row.kind !== "dispatch" && row.attention
+        ? <button type="button" className="panel-ghost link" title="Znika z „Do przejrzenia” wszystkim" onClick={() => actions.setReviewed!(row, true)}>Przejrzane</button> : null;
+}
+
 type PreviewProps = { row: FeedRow; actions: FeedActions; relatedCount?: number; onClose: () => void };
 const driveUrl = (id: string) => "https://drive.google.com/open?id=" + encodeURIComponent(id);
 const primary = () => psButtonClass("primary") + " panel-send";
@@ -123,6 +129,7 @@ function LetterPreview({ row, actions, relatedCount, onClose }: PreviewProps & {
     return <PanelFrame title={"Pismo " + letterNumber(letter.number)} context={<PanelPlace row={row} />} onClose={onClose} footer={<>
         {main}
         {actions.mail && <button type="button" className={main ? "panel-ghost link" : primary()} onClick={() => actions.writeAbout(row)}>Napisz o piśmie</button>}
+        <ReviewButton row={row} actions={actions} />
         {actions.related && <button type="button" className="panel-ghost link push" onClick={() => actions.related!(row)}>Pokaż powiązane{relatedCount != null && ` (${relatedCount})`}</button>}
     </>}>
         <div className="feed-line"><RowPills row={row} actions={actions} /></div>
@@ -176,7 +183,7 @@ function MailPreview({ row, actions, assignCase, onClose }: PreviewProps & { row
     const [footer, setFooter] = useState<HTMLElement | null>(null);
     const { mail, delivery } = row;
     return <PanelFrame title={mail.direction === "IN" ? "Mail od: " + senderName(mail.from) : "Mail wychodzący"} context={<PanelPlace row={row} />} onClose={onClose}
-        footer={<div className="panel-actions" ref={setFooter} />}>
+        footer={<><div className="panel-actions" ref={setFooter} /><ReviewButton row={row} actions={actions} /></>}>
         {row.hiddenAt && <p className="feed-muted">Ukryto {formatStamp(row.hiddenAt)}{row.hiddenByName && `, ${row.hiddenByName}`}</p>}
         {delivery && <MailDelivery delivery={delivery} mailId={row.id} open={() => actions.openDispatch(delivery.id, row)} />}
         <MessageView messageId={row.id} viewedMailboxId={delivery?.state !== "SENDING" ? delivery?.mailboxId ?? mail.mailboxId : mail.mailboxId}

@@ -41,9 +41,9 @@ it("zwinięte filtry pokazują wybór przywrócony po powrocie, a lista szuka z 
 it("krzyżyk usuwa filtr i od razu szuka; kontrakt zabiera ze sobą sprawę", async () => {
     open({ creationDateFrom: "2026-09-23", creationDateTo: "", _contract: contract, _case: letterCase });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Usuń filtr Kontrakt/ })); });
-    await waitFor(() => expect(lastQuery()).toEqual({ filter: "ALL", dateFrom: "2026-09-23" }));
+    await waitFor(() => expect(lastQuery()).toEqual({ filter: "ALL", dateFrom: "2026-09-23", mine: true }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Usuń filtr Utworzono/ })); });
-    await waitFor(() => expect(lastQuery()).toEqual({ filter: "ALL" }));
+    await waitFor(() => expect(lastQuery()).toEqual({ filter: "ALL", mine: true }));
     expect(screen.queryByRole("button", { name: /Usuń filtr/ })).toBeNull();
     expect(screen.getByText("Filtry")).toBeVisible();
 });

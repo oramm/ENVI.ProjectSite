@@ -13,6 +13,7 @@ import InvoicePdfPreview from "../../Erp/InvoicesList/InvoiceDetails/InvoicePdfP
 import InvoicesSearch from "../../Erp/InvoicesList/InvoicesSearch";
 import { MailAccessProvider } from "../../Correspondence/MailAccess";
 import { FeedScreen } from "../../Correspondence/FeedScreen";
+import { MailboxesPage } from "../../Mailboxes/MailboxesPage";
 import { mailRoles } from "../../Correspondence/feed";
 import { TopicsScreen } from "../../ProjectTopics/TopicsScreen";
 
@@ -275,6 +276,7 @@ function AppRoutes() {
                         {/* GUS-4b: przebieg porównania słownika podmiotów z rejestrem GUS i pięć list
                             do sprzątania. Bramka roli musi odpowiadać adminPanelGuard w backendzie -
                             trasy /entities/gus/sweep i /entities/gus/report stoją za nią. */}
+                        <Route path="/admin/mailboxes" element={<MailboxesPage title="Skrzynki poczty" />} />
                         <Route path="/admin/gusEntities" element={<GusEntitiesPage title="Podmioty w GUS" />} />
                     </Route>
                     <Route element={<ProtectedRoute allowedRoles={MainSetup.STAFF_ROLES} />}>
