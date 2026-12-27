@@ -183,6 +183,11 @@ h3.panel-subject { margin: 8px 0 14px; }
 .mail-line { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 36px; }
 .mail-line > :first-child { color: var(--ps-sb-muted); font-size: .8125rem; }
 .mail-line input { width: 100%; min-width: 0; padding: 6px 0; border: 0; background: transparent; text-overflow: ellipsis; }
+.mail-address { position: relative; min-width: 0; }
+.mail-address .dropdown-menu { top: 100%; left: 0; width: max-content; min-width: min(320px, 100%); max-width: 100%; max-height: 320px; overflow-y: auto; }
+.mail-address [role="option"] { padding: 6px 12px; cursor: pointer; overflow-wrap: anywhere; }
+.mail-address [role="option"][aria-selected="true"] { background: var(--ps-surface-hover); }
+.mail-address [role="option"] small { display: block; color: var(--ps-sb-muted); }
 .mail-sheet textarea { display: block; width: 100%; padding: 14px 0 0; border: 0; background: transparent; resize: none; overflow: hidden; field-sizing: content; }
 .feed-split .mail-sheet :is(input, textarea):focus-visible { outline-width: 2px; outline-offset: 2px; border-radius: 1px; }
 .mail-sheet textarea.panel-subject { margin-top: 10px; padding: 20px 0 4px; border-top: 1px solid var(--ps-border); }
@@ -227,6 +232,7 @@ h3.panel-subject { margin: 8px 0 14px; }
     .feed-split .panel-ghost { min-width: 44px; }
     .mail-line { min-height: 44px; }
     .mail-line input, .mail-body { font-size: 1rem; }
+    .mail-address [role="option"] { min-height: 44px; }
 }
 /* Przeglądarka bez dopasowania pola do treści dostaje przewijane pole. */
 @supports not (field-sizing: content) {

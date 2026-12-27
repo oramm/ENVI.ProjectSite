@@ -29,6 +29,8 @@ export function useDispatch(initial: Dispatch) {
     const [error, setError] = useState("");
     const [conflict, setConflict] = useState(false);
     const [pollError, setPollError] = useState("");
+    /** Osoba jest w połowie adresu: zapis dopiero po jego dokończeniu albo wyjściu z pola. */
+    const [held, hold] = useState(false);
     const dirty = Object.keys(changes).length > 0;
     const locked = !!busy || dirty || conflict;
     const editable = draft.state === "DRAFT";
@@ -113,10 +115,10 @@ export function useDispatch(initial: Dispatch) {
         }, true);
     }
     useEffect(() => {
-        if (!editable || !dirty || busy || error) return;
+        if (!editable || !dirty || busy || error || held) return;
         const timer = setTimeout(saveText, 1000);
         return () => clearTimeout(timer);
-    }, [changes, draft, busy, error]);
+    }, [changes, draft, busy, error, held]);
 
     // Następny odczyt dopiero po poprzednim. Rozstrzygnięcie unieważnia starszy odczyt.
     useEffect(() => {
@@ -161,7 +163,7 @@ export function useDispatch(initial: Dispatch) {
         return true;
     }
     return {
-        flush, filesRevision, detached,
+        flush, hold, filesRevision, detached,
         /** Po konflikcie tekst jest już tylko w kopii do ręcznego przeniesienia, ponowienie zapisu nic nie da. */
         kept: !!recovery && !dirty,
         // Bufor czyścimy wprost: przy zamykaniu panelu efekt już się nie wykona.

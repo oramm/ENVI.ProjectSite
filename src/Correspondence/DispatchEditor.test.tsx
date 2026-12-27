@@ -67,6 +67,27 @@ describe("DispatchEditor", () => {
         expect(screen.queryByLabelText("Temat")).toBeNull();
     });
 
+    it("zapis czeka, aż adres będzie dokończony, a przecinek zostaje pod kursorem", async () => {
+        await open();
+        const loaded = http.mock.calls.length;
+        change("Do", "a@example.org, kow");
+        await tick(5000);
+        expect(http).toHaveBeenCalledTimes(loaded);
+        const to = [...draft.to, { name: "", address: "kowal@example.org" }];
+        answer({ ...draft, version: 5, to });
+        answer({ ...catalog, version: 5 });
+        change("Do", "a@example.org, kowal@example.org, ");
+        await tick(1100);
+        expect(payload(loaded)).toMatchObject({ to: "a@example.org, kowal@example.org" });
+        expect(screen.getByLabelText("Do")).toHaveValue("a@example.org, kowal@example.org, ");
+        change("Do", "a@example.org, kowal@example.org, now");
+        await tick(3000);
+        const before = http.mock.calls.filter(([, init]) => init?.method === "PUT").length;
+        fireEvent.blur(screen.getByLabelText("Do"));
+        await tick(1100);
+        expect(http.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(before + 1);
+    });
+
     it("409 z PARTIAL zachowuje bufor po odświeżeniu i pozwala wrócić bez PUT", async () => {
         await open();
         const current = { ...draft, state: "TO_CLARIFY", clarifyReason: "PARTIAL", copyState: "OK", version: 8, attempt: 1,

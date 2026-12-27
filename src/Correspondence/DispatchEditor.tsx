@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, Button, Form, Spinner } from "react-bootstrap";
 import { fetchThread, LetterOption, mailboxLetters } from "./correspondenceApi";
 import { Dispatch, dispatchApi, dispatchError, DispatchFiles, LetterSummary, TextChanges } from "./dispatchApi";
+import { AddressInput, addressText } from "./AddressInput";
 import { DraftLinks } from "./DraftLinks";
 import { DispatchAttachments, hasChangedFiles } from "./DispatchAttachments";
 import { SentActions } from "./SentActions";
@@ -57,7 +58,7 @@ function LoadDispatch(props: LoadedProps) {
 }
 
 function addressList(items: Dispatch["to"]) {
-    return items.map(a => a.name ? `${JSON.stringify(a.name)} <${a.address}>` : a.address).join(", ");
+    return items.map(addressText).join(", ");
 }
 
 function panelTitle({ kind, letter, regardingLetter }: Dispatch) {
@@ -72,7 +73,7 @@ function sendEffect({ letterId, regardingLetterId }: Dispatch) {
 }
 
 function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscarded, leave, onLoaded, context }: LoadedProps & { initial: Dispatch }) {
-    const { flush, kept, filesRevision, detached, discard, draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
+    const { hold, flush, kept, filesRevision, detached, discard, draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         pollError, resume, save, send, resolve, copy } = useDispatch(initial);
     const { refresh: refreshCount } = useMailAccess();
     useEffect(() => { refreshCount(); }, [draft.id, editable, conflict, refreshCount]);
@@ -133,6 +134,8 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
     const text = (name: keyof TextChanges) => changes[name] ?? (name === "to" || name === "cc" ? addressList(draft[name]) : draft[name]);
     const input = (name: keyof TextChanges) => ({ id: name, value: text(name), readOnly,
         onChange: (e: { target: { value: string } }) => edit({ [name]: e.target.value }) });
+    const addressInput = (name: "to" | "cc") => ({ id: name, value: text(name), readOnly, hold, mailboxId: draft.mailboxId, taken: `${text("to")},${text("cc")},${draft.fromAddress}`,
+        onChange: (value: string) => edit({ [name]: value }) });
     const ccVisible = showCc || !!text("cc");
     const disabled = locked || deleting;
     const status = busy === "save" ? "Zapisuję…" : dirty ? "Niezapisane zmiany" : savedAt ? `Zapisano ${savedAt}` : "Szkic";
@@ -188,10 +191,10 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
             </article> : <div className="mail-sheet">
                 <div className="mail-line"><span>Od</span><span>{draft.fromName} &lt;{draft.fromAddress}&gt;</span></div>
                 <div className="mail-line"><label htmlFor="to">Do</label>
-                    <input {...input("to")} title="Adresy oddziel przecinkami. Łącznie do 150 adresatów." />
+                    <AddressInput {...addressInput("to")} title="Wpisz kilka liter nazwiska, firmy albo adresu. Łącznie do 150 adresatów." />
                     {!ccVisible && <button type="button" className="panel-ghost link" onClick={() => setShowCc(true)}>+ DW</button>}
                 </div>
-                {ccVisible && <div className="mail-line"><label htmlFor="cc">DW</label><input {...input("cc")} autoFocus={showCc} /></div>}
+                {ccVisible && <div className="mail-line"><label htmlFor="cc">DW</label><AddressInput {...addressInput("cc")} autoFocus={showCc} /></div>}
                 <textarea {...input("subject")} aria-label="Temat" placeholder="Temat" rows={1} maxLength={200} className="panel-subject"
                     onChange={e => edit({ subject: e.target.value.replace(/[\r\n]+/g, " ") })} />
                 <textarea {...input("bodyText")} aria-label="Treść wiadomości" placeholder="Treść wiadomości" rows={6} className="mail-body" />

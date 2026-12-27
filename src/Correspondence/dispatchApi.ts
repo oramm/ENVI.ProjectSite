@@ -46,7 +46,7 @@ export interface DispatchFiles {
     hint: string;
 }
 
-type Address = { name: string; address: string };
+export type Address = { name: string; address: string };
 export type AttemptOutcome = NonNullable<DispatchSummary["clarifyReason"]> | "ACCEPTED" | "PRE_FAILURE";
 export interface Dispatch extends DispatchSummary {
     letter: LetterSummary | null;
@@ -109,7 +109,11 @@ export function dispatchError(error: unknown) {
 const request = <T>(path: string, method = "GET", data?: object): Promise<T> =>
     ToolsFetch.fetchJsonWithSafeError(MainSetup.serverUrl + path, { ...json(method, data), cache: "no-store" });
 
+/** Adres z PS albo z poczty; `boxes` = ile razy wystąpił w której skrzynce. */
+export type BookEntry = Address & { note: string; boxes: Record<number, number> };
+
 export const dispatchApi = {
+    addresses: () => request<BookEntry[]>("mailDispatchAddresses"),
     boxes: () => request<DispatchBox[]>("mailDispatchBoxes"),
     restore: (id: number, version: number) => request<Dispatch>(`mailDispatches/${id}/restore`, "POST", { version }),
     list: (letterId?: number) => request<DispatchSummary[]>("mailDispatches", "POST", { letterId }),
