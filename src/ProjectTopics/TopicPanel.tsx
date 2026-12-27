@@ -4,7 +4,7 @@ import { PanelFrame } from "../Correspondence/PanelFrame";
 import { contractName, distance, eventText, relationName, shortDay, topicPrompt, warsawDay } from "./boardText";
 import { ActionButton, CloseForm, DoneForm, StepForm, TopicForm } from "./TopicForms";
 import { Board, Step, topicsApi } from "./topicsApi";
-import { AgentButton, button, link, Move, muted, Outside, Tag } from "./ui";
+import { AgentButton, button, ContractLink, ContractLinks, link, Move, muted, Outside, Tag } from "./ui";
 import { useTopic } from "./useBoard";
 
 type Edit = { kind: "topic" | "step" | "close" } | { kind: "done"; step: Step } | { kind: "step"; step?: Step };
@@ -83,7 +83,7 @@ export function TopicPanel({ id, board, today, startEditing, onOpen, onChanged, 
                 {!closed && board && <button type="button" className={button.plain + " tw-shrink-0"} onClick={() => start({ kind: "topic" })}>Zmień sprawę</button>}</div>
             {topic.summary ? <p className="tw-whitespace-pre-wrap">{topic.summary}</p> : <p className={muted}>Brak opisu.</p>}
             {cases.map(item => <p key={item.id} className={muted}>Sprawa w PS · <b>{[item.displayNumber, item.typeName, item.name].filter(Boolean).join(" · ")}</b> <Outside href={item.folderUrl}>Folder</Outside></p>)}
-            <p className="tw-flex tw-gap-ps-12"><Outside href={`#/contract/${contract.id}`}>Kontrakt w PS</Outside><Outside href={contract.gdFolderUrl}>Dysk</Outside></p>
+            <p className="tw-flex tw-gap-ps-12"><ContractLink id={contract.id}>Szczegóły kontraktu</ContractLink><ContractLinks contract={contract} /></p>
         </div>}
         {!closed && <section aria-label="Agent" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
             <AgentButton label="Sprawdź i kontynuuj sprawę" prompt={topicPrompt(topic, project)} />

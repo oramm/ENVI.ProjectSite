@@ -1,13 +1,10 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { RecordPicker } from "../Correspondence/RecordPicker";
 import { contractName, DUE_KINDS, RELATIONS, relationName, shortDay } from "./boardText";
 import { changes, rebase } from "./boardView";
 import { Board, BoardLetter, BoardTopic, CaseOption, DueKind, EntityOption, LetterOption, lookups, PersonOption, Relation, RelationKind, Step, StepInput, TopicDetails,
     TopicInput, TopicRecord, topicsApi, useSave } from "./topicsApi";
-import { button, link, muted, Outside } from "./ui";
-
-/** Ekran pyta o niezapisany tekst, zanim zamknie formularz. */
-export const DirtyContext = createContext<React.MutableRefObject<boolean>>({ current: false });
+import { button, DirtyContext, link, muted, Outside } from "./ui";
 
 /**
  * Formularz jednego rekordu. Wersja jest z chwili otwarcia, więc odświeżenie tablicy w tle nie ukryje cudzej zmiany;

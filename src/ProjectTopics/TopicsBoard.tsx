@@ -3,7 +3,7 @@ import { Arrows, Target } from "./Arrows";
 import { contractName, counted, distance, humanDates, projectPrompt, relationName, shortDay, weekRange, warsawDay } from "./boardText";
 import { allItems, boardItems, groupByDate, Item, Scope, visibleTopics } from "./boardView";
 import type { Board, BoardContract, BoardLetter, BoardTopic } from "./topicsApi";
-import { AgentButton, box, button, link, Move, muted, Outside, Tag, useStored } from "./ui";
+import { AgentButton, box, button, ContractLink, ContractLinks, link, Move, muted, Outside, Tag, useStored } from "./ui";
 
 export type Open = {
     topic: (id: number, edit?: boolean) => void; item: (item: Item, done?: boolean) => void;
@@ -11,6 +11,7 @@ export type Open = {
 };
 const COLUMNS = [["ours", "Nasz ruch", "success"], ["both", "Nasz ruch i czekamy", "neutral"], ["waiting", "Czekamy", "warning"]] as const;
 const grid = "tw-grid tw-grid-cols-1 tw-items-start tw-gap-x-[24px] tw-gap-y-[32px] md:tw-grid-cols-3";
+const arrow = (folded: boolean) => <span aria-hidden="true" className="tw-inline-block tw-w-[16px] tw-text-ps-text-secondary">{folded ? "▸" : "▾"}</span>;
 const surface = "tw-relative tw-z-[1] tw-bg-ps-surface-subtle";
 const due = (day: string, today: string) => `${shortDay(day, today)} · ${distance(day, today)}`;
 
@@ -172,9 +173,11 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
         return <section key={contract.id} aria-label={contractName(contract)} className="tw-mt-ps-20">
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-ps-10 tw-gap-y-ps-4">
                 <h3 data-anchor={"contract-" + contract.id} className={surface + " tw-min-w-0 tw-pr-ps-8 tw-text-ps-md tw-font-ps-semibold"}>
-                    <button type="button" className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-font-ps-semibold tw-text-ps-text" aria-expanded={!isFolded} onClick={() => fold(contract.id)}>
-                        <span aria-hidden="true" className="tw-inline-block tw-w-[16px] tw-text-ps-text-secondary">{isFolded ? "▸" : "▾"}</span>{contractName(contract)}</button></h3>
-                <span className={surface + " tw-flex tw-gap-ps-10 tw-pr-ps-8"}><Outside href={`#/contract/${contract.id}`}>Kontrakt w PS</Outside><Outside href={contract.gdFolderUrl}>Dysk</Outside></span>
+                    {planning ? <button type="button" className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-font-ps-semibold tw-text-ps-text" aria-expanded={!isFolded} onClick={() => fold(contract.id)}>
+                        {arrow(isFolded)}{contractName(contract)}</button>
+                        : <><button type="button" className="tw-border-0 tw-bg-transparent tw-p-0" aria-expanded={!isFolded} aria-label={`${isFolded ? "Rozwiń" : "Zwiń"} umowę ${contractName(contract)}`} onClick={() => fold(contract.id)}>{arrow(isFolded)}</button>
+                            <ContractLink id={contract.id} className="tw-font-ps-semibold tw-text-ps-text tw-no-underline hover:tw-text-ps-link hover:tw-underline">{contractName(contract)}</ContractLink></>}</h3>
+                <span className={surface + " tw-flex tw-gap-ps-10 tw-pr-ps-8"}>{planning && <Outside href={`#/contract/${contract.id}`}>Kontrakt w PS</Outside>}<ContractLinks contract={contract} /></span>
                 <i className="tw-h-[1px] tw-min-w-[12px] tw-flex-1 tw-bg-ps-border" />
                 {!planning && urgent}
                 <span className={surface + " tw-pl-ps-8 " + muted}>{counted.topics(own.length)}</span>

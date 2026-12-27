@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { psButtonClass, psTone } from "../View/psAppearance";
 import { claudeLink } from "./boardText";
+import type { BoardContract } from "./topicsApi";
+
+/** Czy otwarty formularz ma niezapisany tekst; ekran pyta, zanim go porzuci. */
+export const DirtyContext = createContext<React.MutableRefObject<boolean>>({ current: false });
+export const UNSAVED = "Masz niezapisany tekst. Porzucić go?";
 
 export const link = "tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-font-ps-medium tw-text-ps-link tw-no-underline hover:tw-underline";
 export const muted = "tw-text-ps-sm tw-text-ps-text-secondary";
@@ -22,6 +28,18 @@ export const Move = ({ ours }: { ours: boolean }) => <Tag tone={ours ? "success"
 
 export const Outside = ({ href, children }: React.PropsWithChildren<{ href: string | null }>) =>
     href ? <a className={link + " tw-whitespace-nowrap tw-text-ps-sm"} href={href} target="_blank" rel="noreferrer">{children}</a> : null;
+
+/** Miejsca umowy poza tablicą. Czego nie przypisano w PS, tego nie ma na ekranie. */
+export const ContractLinks = ({ contract }: { contract: Pick<BoardContract, "fidmanUrl" | "chatUrl" | "gdFolderUrl"> }) => <>
+    <Outside href={contract.fidmanUrl}>FIDman</Outside><Outside href={contract.chatUrl}>Czat</Outside><Outside href={contract.gdFolderUrl}>Dysk</Outside></>;
+
+/** Szczegóły umowy w PS; stamtąd wraca się w to samo miejsce tablicy. */
+export function ContractLink({ id, className, children }: React.PropsWithChildren<{ id: number; className?: string }>) {
+    const { pathname, search } = useLocation();
+    const dirty = useContext(DirtyContext);
+    return <Link to={`/contract/${id}`} state={{ from: pathname + search }} className={className ?? link + " tw-whitespace-nowrap tw-text-ps-sm"}
+        onClick={event => { if (dirty.current && !event.ctrlKey && !event.metaKey && !window.confirm(UNSAVED)) event.preventDefault(); }}>{children}</Link>;
+}
 
 /** Wybór zapamiętany w tej przeglądarce; bez pamięci działa do końca wizyty. */
 export function useStored(key: string, initial: string) {

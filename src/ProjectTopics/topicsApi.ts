@@ -25,6 +25,7 @@ export type Step = {
 };
 export type BoardContract = {
     id: number; projectOurId: string; ourId: string | null; number: string | null; name: string; alias: string | null; gdFolderUrl: string | null;
+    fidmanUrl: string | null; chatUrl: string | null;
     urgent: { count: number; date: string; label: string; topicId: number | null } | null;
 };
 export type BoardLetter = {

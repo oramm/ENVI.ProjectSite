@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import MainSetup from "../React/MainSetupReact";
 import { TopicsScreen } from "./TopicsScreen";
@@ -11,7 +11,8 @@ const makeStep = (over: object = {}) => ({
     sourceText: null, sourceLetterId: null, sourceLetterNumber: null, status: "OPEN", doneAt: null, outcome: null, remindedAt: null, version: 3, ...over,
 });
 const record = { id: 1, contractId: 10, title: "Zmiana terminu", summary: "Opis", leadPersonId: 7, leadName: "Anna Próbna", noteInfo: null, checkedAt: null, closedAt: null, closedBasis: null, version: 2, createdAt: today, updatedAt: today };
-const contract = (project: string) => ({ id: 10, projectOurId: project, ourId: "PR.IK.01", number: "1", name: "Umowa inżyniera", alias: null, gdFolderUrl: null, urgent: null });
+const contract = (project: string) => ({ id: 10, projectOurId: project, ourId: "PR.IK.01", number: "1", name: "Umowa inżyniera", alias: null, gdFolderUrl: null, ...links, urgent: null });
+let links: { fidmanUrl: string | null; chatUrl: string | null };
 let step: ReturnType<typeof makeStep>;
 const makeBoard = (project: string) => ({
     today, weekEnd: "2026-12-27", projects: [{ ourId: project, name: `Projekt ${project}`, alias: null }], contracts: [contract(project), ...planning.projects.filter(item => item.ourId === project).flatMap(item => item.contracts).filter((item: any) => item.id !== 10).map((item: any) => ({ ...contract(project), ...item }))],
@@ -44,10 +45,12 @@ const boards = () => fetch.mock.calls.filter(([url]) => url.includes("/board"));
 const click = (element: HTMLElement) => act(async () => { fireEvent.click(element); });
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 let address = "";
-const Address = () => { const { search } = useLocation(); address = decodeURIComponent(search); return null; };
-const open = (path: string) => act(async () => { render(<MemoryRouter initialEntries={[path]}><TopicsScreen /><Address /></MemoryRouter>); });
+let place: { pathname: string; from?: string };
+const Address = () => { const { search, pathname, state } = useLocation(); address = decodeURIComponent(search); place = { pathname, from: state?.from }; return null; };
+const open = (path: string) => act(async () => { render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/contract/:id" element={null} /><Route path="*" element={<TopicsScreen />} /></Routes><Address /></MemoryRouter>); });
 
 beforeEach(() => {
+    links = { fidmanUrl: null, chatUrl: null };
     step = makeStep();
     favorites = [{ id: 1, ourId: "PR.1", name: "Pierwszy" }, { id: 2, ourId: "PR.2", name: "Drugi" }];
     const item = (id: number, state: string | null = null) => ({ id, ourId: null, number: String(id), name: `Umowa ${id}`, alias: null, state, note: null, lastDiscussed: "2026-12-14",
@@ -84,6 +87,19 @@ it("widok, filtr i otwarta sprawa są w adresie i działają z odnośnika", asyn
     await click(button("Według daty"));
     expect(address).toContain("widok=daty");
     expect(boards().pop()![0]).toContain("projects=PR.1,PR.2");
+});
+it("nazwa umowy otwiera szczegóły z drogą powrotną, strzałka zwija, a brak przypisania nie zostawia odnośnika", async () => {
+    links = { fidmanUrl: "https://nowy.fidman.eu/#/contract/7", chatUrl: null };
+    await open("/projectTopics?projekt=PR.1&filtr=moj-ruch");
+    const name = await screen.findByRole("link", { name: "PR.IK.01 · Umowa inżyniera" });
+    expect(screen.getByRole("link", { name: "FIDman" })).toHaveAttribute("href", links.fidmanUrl);
+    expect(screen.queryByRole("link", { name: "Czat" })).toBeNull();
+    await click(button("Zwiń umowę PR.IK.01 · Umowa inżyniera"));
+    expect(screen.queryByRole("button", { name: "Zmiana terminu" })).toBeNull();
+    await click(button("Rozwiń umowę PR.IK.01 · Umowa inżyniera"));
+    expect(button("Zmiana terminu")).toBeVisible();
+    await click(name);
+    expect(place).toEqual({ pathname: "/contract/10", from: "/projectTopics?projekt=PR.1&filtr=moj-ruch" });
 });
 it("spóźniona odpowiedź poprzedniego projektu nie nadpisuje bieżącego", async () => {
     let late!: (response: Response) => void;

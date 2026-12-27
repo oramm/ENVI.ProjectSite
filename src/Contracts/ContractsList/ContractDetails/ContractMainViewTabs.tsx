@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
-import { Alert, Button, Tab, Tabs } from "react-bootstrap";
-import { useParams } from "react-router-dom";
+import { Alert, Button, Container, Tab, Tabs } from "react-bootstrap";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
 import { SpinnerBootstrap } from "../../../View/Resultsets/CommonComponents";
@@ -15,8 +15,12 @@ import Tasks from "./Tasks/Tasks";
 
 export function ContractMainViewTabs() {
     const { id } = useParams();
+    const from = useLocation().state?.from;
     if (!id) throw new Error("Nie znaleziono id w adresie url");
-    return <ContractTabs key={id} id={id} />;
+    return <>
+        {typeof from === "string" && from.startsWith("/projectTopics") && <Container className="tw-mb-ps-8 tw-font-ps"><Link to={from}>← Wróć do spraw projektów</Link></Container>}
+        <ContractTabs key={id} id={id} />
+    </>;
 }
 
 type Contract = OurContract | OtherContract;

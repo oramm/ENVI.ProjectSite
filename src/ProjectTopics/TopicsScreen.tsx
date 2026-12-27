@@ -10,11 +10,11 @@ import { contractName, counted, longDay, warsawDay } from "./boardText";
 import { Filter, Item, Lead, Scope, visibleItems, visibleTopics } from "./boardView";
 import { PlanningView } from "./PlanningView";
 import { ByDate, ByPerson } from "./StepLists";
-import { AssignLetter, DirtyContext, DoneForm, StepForm, TopicForm } from "./TopicForms";
+import { AssignLetter, DoneForm, StepForm, TopicForm } from "./TopicForms";
 import { TopicPanel } from "./TopicPanel";
 import { Open, TopicsBoard } from "./TopicsBoard";
 import type { BoardLetter, Step } from "./topicsApi";
-import { AgentProvider, button, useStored, VIEWS, ViewSwitch } from "./ui";
+import { AgentProvider, button, DirtyContext, UNSAVED, useStored, VIEWS, ViewSwitch } from "./ui";
 import { useBoard } from "./useBoard";
 import "../Correspondence/FeedScreen.css";
 
@@ -54,7 +54,7 @@ export function TopicsScreen() {
     const [notice, setNotice] = useState("");
     const dirty = useRef(false);
     const closeForm = useRef<() => void>();
-    const leave = () => !dirty.current || window.confirm("Masz niezapisany tekst. Porzucić go?");
+    const leave = () => !dirty.current || window.confirm(UNSAVED);
 
     useEffect(() => { document.title = "Sprawy projektów"; }, []);
     const firstFavorite = favoriteIds[0];
