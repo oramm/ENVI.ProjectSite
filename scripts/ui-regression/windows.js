@@ -25,7 +25,7 @@ const screens = [
     { id: "topics", hash: "#/projectTopics", mark: b("Planowanie") },
     { id: "mileage", hash: "#/mileage", mark: b("/Kilometrówka/", { role: "heading" }) },
     { id: "mileage-vehicle", hash: "#/mileage/{mileageVehicleId}" },
-    { id: "visits", hash: "#/visits", mark: b("Moje wizyty") },
+    { id: "visits", hash: "#/visits", mark: b("Otwórz wizyty w FIDmanie") },
     { id: "entities", hash: "#/entities", list: true },
     { id: "persons", hash: "#/persons", list: true },
     { id: "person", hash: "#/person/{profilePersonId}" },
@@ -262,7 +262,6 @@ const uncovered = [
     ["Strona /public/experience-update/:token", "wymaga jednorazowego odnosnika z maila"],
     ["Kilometrowka: zawartosc", "lokalnie ekran pokazuje komunikat o braku danych (409)"],
     ["/admin/systemUsers", "tylko przekierowanie na /admin/staffMembers"],
-    ["SiteVisits: okna i edytor zdjec", "modul przechodzi do FIDmana; sprawdzany tylko ekran wejsciowy (bez /visits/list, /visits/admin, /visits/:contractId)"],
 ].map(([what, why]) => ({ what, why }));
 
 module.exports = { screens, windows, uncovered };

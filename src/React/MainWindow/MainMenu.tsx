@@ -3,7 +3,7 @@ import { faCircleUser } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React from "react";
 import Pomoc from "../../Pomoc/Pomoc";
-import { Badge, Container, Nav, Navbar, NavDropdown } from "../../View/ui";
+import { Container, Nav, Navbar, NavDropdown } from "../../View/ui";
 import { Link, useLocation } from "react-router-dom";
 import MainController from "../MainControllerReact";
 import MainSetup from "../MainSetupReact";
@@ -57,10 +57,8 @@ export default function MainMenu() {
         return () => { observer.disconnect(); document.body.style.removeProperty("--envi-pomoc-top"); };
     }, [currentUser?.systemEmail]);
 
-    // Wizyty na budowie - rola 1/2 albo flaga StaffMembers.CanLogSiteVisits.
     // Użytkownik zewnętrzny ma od serwera tylko pisma - o moduły flagowe nie pytamy (403).
     const asksModules = !!currentUser && !MainSetup.LETTERS_READ_ONLY_ROLES.includes(currentUser.systemRoleName);
-    const visitsAccess = useModuleAccess("site-visits/access", asksModules);
     // Kilometrówka - flaga StaffMembers.IsDriver. Pracownicy ENVI mają ją domyślnie,
     // pracownik kontraktowy nie.
     const mileageAccess = useModuleAccess("mileage/access", asksModules);
@@ -140,14 +138,6 @@ export default function MainMenu() {
                                     <NavDropdown.Item as={Link} to="/contracts/znwu" className={isActive("/contracts/znwu")}>
                                         ZNWU
                                     </NavDropdown.Item>
-                                    {visitsAccess && (
-                                        <NavDropdown.Item as={Link} to="/visits" className={isActive("/visits")}>
-                                            Wizyty na budowie{" "}
-                                            <Badge bg="info" text="light">
-                                                nowe
-                                            </Badge>
-                                        </NavDropdown.Item>
-                                    )}
                                 </NavDropdown>
                             )}
                             <LettersMenu key={currentUser.systemEmail} />

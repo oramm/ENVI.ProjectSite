@@ -58,7 +58,7 @@ import ScrumboardMainView from "../../Scrumboard/ScrumboardMainView";
 import VacationsPage from "../../Vacations/VacationsPage";
 import ProtectedRoute from "../ProtectedRoute";
 import MileagePage from "../../Mileage/MileagePage";
-import SiteVisitsPage from "../../SiteVisits/SiteVisitsPage";
+import VisitsMovedPage from "./VisitsMovedPage";
 import PettyCashEntryPage from "../../Erp/PettyCash/PettyCashEntryPage";
 import Dashboard from "./Content/Dashboard/Dashboard";
 import SbAccessManagePage from "../../SecondBrain/SbAccessManagePage";
@@ -81,11 +81,21 @@ function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [isReady, setIsReady] = useState(false);
     const [isPublicProfileSubmissionRoute, setIsPublicProfileSubmissionRoute] = useState(false);
+    const [isVisitsRoute, setIsVisitsRoute] = useState(false);
     const [errorMessage, setErrorMessage] = useState("" as string | null);
     const currentUser = MainSetup.currentUserOrNull;
 
     useEffect(() => {
         async function fetchData() {
+            // Bez logowania: stara ikona ma od razu powiedzieć, gdzie są wizyty.
+            if (matchesVisitsRoute(window.location.hash)) {
+                // Wyjście na inny adres PS (np. wpisany w pasku) uruchamia zwykły start.
+                window.addEventListener("hashchange", () => window.location.reload(), { once: true });
+                setIsVisitsRoute(true);
+                setIsReady(true);
+                return;
+            }
+
             if (matchesPublicProfileSubmissionRoute(window.location.hash)) {
                 setIsPublicProfileSubmissionRoute(true);
                 setIsReady(true);
@@ -140,6 +150,10 @@ function App() {
                 <SpinnerBootstrap />
             </Container>
         );
+    }
+
+    if (isVisitsRoute) {
+        return <VisitsMovedPage />;
     }
 
     if (isPublicProfileSubmissionRoute) {
@@ -230,6 +244,7 @@ function AppRoutes() {
                         o dostępie rozstrzyga bramka roli przy oknie docelowym, nie ta linia. */}
                     <Route path="/admin/systemUsers" element={<Navigate to="/admin/staffMembers" replace />} />
                     <Route path="/public/experience-update/:token" element={<PublicProfileSubmissionPage />} />
+                    <Route path="/visits/*" element={<VisitsMovedPage />} />
                     <Route path="/letters" element={<FeedScreen />} />
                     {/* Poczta projektów: role zakresowe bez poczty (pracownik kontraktowy, klient) jej nie mają. */}
                     <Route element={<ProtectedRoute allowedRoles={mailRoles} />}>
@@ -238,7 +253,7 @@ function AppRoutes() {
                     </Route>
                     {/* Widoki kontraktowe - także dla ról zakresowych (pracownik kontraktowy, klient).
                         Backend zawęża im dane do przypisanych projektów, więc widzą te same ekrany, ale
-                        mniej rekordów. Dostęp do kilometrówki i rejestrowania wizyt rozstrzyga dodatkowo
+                        mniej rekordów. Dostęp do kilometrówki rozstrzyga dodatkowo
                         flaga w StaffMembers. */}
                     <Route element={<ProtectedRoute allowedRoles={MainSetup.CONTRACT_SCOPED_ROLES} />}>
                         <Route path="/contracts" element={<ContractsSearch title={"Rejestr kontraktów"} />} />
@@ -251,15 +266,7 @@ function AppRoutes() {
                         <Route path="/tasksGlobal" element={<TasksGlobal />} />
                         <Route path="/mileage" element={<MileagePage />} />
                         <Route path="/mileage/:vehicleId" element={<MileagePage />} />
-                        <Route path="/visits" element={<SiteVisitsPage />} />
-                        <Route path="/visits/list" element={<SiteVisitsPage />} />
-                        <Route path="/visits/:contractId" element={<SiteVisitsPage />} />
                         <Route path="/entities" element={<EntitiesSearch title="Podmioty" />} />
-                    </Route>
-                    {/* Przegląd cudzych wizyt: pracownicy ENVI widzą wszystkie, klient - tylko
-                        z przypisanych projektów (zawęża backend). */}
-                    <Route element={<ProtectedRoute allowedRoles={MainSetup.VISITS_OVERVIEW_ROLES} />}>
-                        <Route path="/visits/admin" element={<SiteVisitsPage />} />
                     </Route>
                     {/* Panel administracyjny - węższy niż STAFF_ROLES, bo ten obejmuje
                         też ENVI_EMPLOYEE. Musi odpowiadać bramce /admin w backendzie. */}
@@ -353,6 +360,10 @@ function PublicAppRoutes() {
 
 function matchesPublicProfileSubmissionRoute(hash: string): boolean {
     return /^#\/public\/experience-update\/[^/?#]+\/?$/.test(hash);
+}
+
+function matchesVisitsRoute(hash: string): boolean {
+    return /^#\/visits(?:[/?]|$)/.test(hash);
 }
 
 export async function renderApp() {

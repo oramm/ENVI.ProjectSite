@@ -18,7 +18,6 @@ import {
     faEllipsisV,
     faEllipsisH,
     faListCheck,
-    faLocationDot,
     faFilePdf,
     faFileSignature,
     faFileArrowUp,
@@ -230,10 +229,6 @@ export function PermissionsIconButton({ layout, onClick }: SpecificIconButtonPro
 export function MenuExpandIconButton({ layout, onClick, expanded }: SpecificIconButtonProps & { expanded?: boolean }) {
     const icon = layout === "vertical" ? faEllipsisV : faEllipsisH;
     return <IconButton expanded={expanded} label="Więcej działań" icon={icon} layout={layout} onClick={onClick} />;
-}
-
-export function MapIconButton({ layout, onClick }: SpecificIconButtonProps) {
-    return <IconButton label="Pokaż na mapie" icon={faLocationDot} layout={layout} onClick={onClick} />;
 }
 
 export function InvoiceStatusBadge({ status }: { status: string }) {

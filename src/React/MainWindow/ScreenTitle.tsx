@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 
 /** Działy menu głównego i adresy ich ekranów: z tego podświetla się menu i powstaje ścieżka nad ekranem. */
 const SECTIONS = {
-    Kontrakty: ["/contracts", "/contract", "/projectTopics", "/tasksGlobal", "/visits"],
+    Kontrakty: ["/contracts", "/contract", "/projectTopics", "/tasksGlobal"],
     Pisma: ["/letters", "/correspondence"],
     Oferty: ["/offers"],
     Faktury: ["/invoices", "/invoice", "/costInvoices", "/cost-invoice", "/bankSync"],

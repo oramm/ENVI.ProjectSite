@@ -19,7 +19,6 @@ const base = {
     isInScrum: true,
     hasCostInvoiceAccess: false,
     hasBankAccess: false,
-    canLogSiteVisits: false,
     canManageSbAccess: false,
     isActive: true,
 };

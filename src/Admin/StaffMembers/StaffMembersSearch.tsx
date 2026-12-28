@@ -192,11 +192,6 @@ export default function StaffMembersSearch({ title }: { title: string }) {
                         colMd: 1,
                     },
                     {
-                        header: "Wizyty",
-                        renderTdBody: (person: StaffMemberData) => <BoolCell value={person.canLogSiteVisits} />,
-                        colMd: 1,
-                    },
-                    {
                         header: "Aktywny",
                         renderTdBody: (person: StaffMemberData) => <BoolCell value={person.isActive} />,
                         colMd: 1,

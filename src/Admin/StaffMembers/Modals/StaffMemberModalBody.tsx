@@ -31,7 +31,6 @@ StaffMemberModalBody.initialValues = ({ initialData }: ModalBodyProps<StaffMembe
     isInScrum: !!initialData?.isInScrum,
     hasCostInvoiceAccess: !!initialData?.hasCostInvoiceAccess,
     hasBankAccess: !!initialData?.hasBankAccess,
-    canLogSiteVisits: !!initialData?.canLogSiteVisits,
     canManageSbAccess: !!initialData?.canManageSbAccess,
     isActive: initialData?.isActive ?? true,
 });
@@ -185,11 +184,6 @@ export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<
             <Form.Group controlId="hasBankAccess" className="tw-mt-4">
                 <Form.Check type="switch" label="Finanse firmy" {...register("hasBankAccess")} />
                 <Form.Text muted>Wyciągi bankowe i raporty finansowe firmy</Form.Text>
-            </Form.Group>
-
-            <Form.Group controlId="canLogSiteVisits" className="tw-mt-4">
-                <Form.Check type="switch" label="Wizyty na budowie" {...register("canLogSiteVisits")} />
-                <Form.Text muted>Rejestrowanie wizyt w aplikacji mobilnej.</Form.Text>
             </Form.Group>
 
             <Form.Group controlId="canManageSbAccess" className="tw-mt-4">

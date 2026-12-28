@@ -46,7 +46,6 @@ const ROW_FROM_SERVER = {
     isInScrum: false,
     hasCostInvoiceAccess: false,
     hasBankAccess: false,
-    canLogSiteVisits: false,
     canManageSbAccess: false,
     isActive: true,
     _personName: "Anna",
