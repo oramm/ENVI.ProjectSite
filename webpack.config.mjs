@@ -37,12 +37,12 @@ export default (env = {}) => ({
             },
             {
                 test: /\.css$/,
-                exclude: /Css[\\/]tailwind\.css$/,
+                exclude: /Css[\\/](ui|tailwind)\.css$/,
                 use: ['style-loader', 'css-loader'],
             },
             {
-                // Jedyny arkusz Tailwinda v3 dla calej aplikacji (patrz tailwind.config.cjs); PostCSS tylko dla niego, reszta CSS bez zmian.
-                test: /Css[\\/]tailwind\.css$/,
+                // Dwa arkusze Tailwinda (patrz tailwind.config.cjs); PostCSS tylko dla nich, reszta CSS bez zmian.
+                test: /Css[\\/](ui|tailwind)\.css$/,
                 use: ['style-loader', 'css-loader', 'postcss-loader'],
             },
             //{ test: /\.(png|jp(e*)g|svg|gif)$/, use: ['file-loader'], }
