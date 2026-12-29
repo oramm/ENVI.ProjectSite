@@ -79,6 +79,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
     ));
     const snapshot = useRef(initial);
+    const stored = useRef<FilterableTableSnapShot<LeafDataItemType>>();
     const appliedCriteria = useRef(initial.criteria);
     const isTree = initialSections !== undefined || !!sectionsFilterHandlers;
     const [{ objects, sections, dataRevision }, setData] = useState(() => ({
@@ -144,7 +145,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         // Tylko wybór wyprzedza zapis. Kryteria i wyniki pozostają ostatnią zapisaną parą.
         const { activeRowId, activeRowSectionId } = entry;
         snapshot.current = { ...snapshot.current, activeRowId, activeRowSectionId };
-        snapshot.current = writeSnapshot(snapshotName, entry, sameRows);
+        snapshot.current = stored.current = writeSnapshot(snapshotName, entry, sameRows);
         return snapshot.current;
     }
 
@@ -163,6 +164,9 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     function storeActiveRowId(id: number | string, sectionId = "") {
         setActiveRowId(id);
+        const { activeRowId, activeRowSectionId } = snapshot.current;
+        // Przycisk w wybranym wierszu nic tu nie zmienia, a ponowny zapis długiej listy trwa do 20 ms.
+        if (snapshot.current === stored.current && activeRowId === id && activeRowSectionId === sectionId) return;
         updateSnapshot({ activeRowId: id, activeRowSectionId: sectionId });
     }
 
