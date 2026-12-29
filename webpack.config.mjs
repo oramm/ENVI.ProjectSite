@@ -76,7 +76,8 @@ export default (env = {}) => ({
         },
     },
     devtool: env.WEBPACK_SERVE ? 'eval-cheap-module-source-map' : 'source-map',
-    mode: 'development',
+    mode: env.WEBPACK_SERVE ? 'development' : 'production',
+    performance: { hints: false }, // jedna paczka z założenia
     experiments: {
         topLevelAwait: true
     },
