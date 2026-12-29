@@ -70,7 +70,7 @@ function SheetButton({ url, label }: { url: string | null | undefined; label: st
             disabled={!url}
             title={url ? "Otwiera arkusz w nowej karcie" : "Adres arkusza nie jest skonfigurowany"}
         >
-            <FontAwesomeIcon icon={faUpRightFromSquare} className="tw-mr-2" />
+            <FontAwesomeIcon icon={faUpRightFromSquare} />
             {label}
         </Button>
     );

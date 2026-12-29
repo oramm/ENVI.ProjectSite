@@ -68,9 +68,9 @@ export default function DocumentScanPanel({
                 onClick={() => inputRef.current?.click()}
             >
                 {busy ? (
-                    <Spinner size="sm" animation="border" className="tw-mr-2" />
+                    <Spinner size="sm" animation="border" />
                 ) : (
-                    <FontAwesomeIcon icon={faCamera} className="tw-mr-2" />
+                    <FontAwesomeIcon icon={faCamera} />
                 )}
                 {busy ? "Odczytuję…" : "Wypełnij ze zdjęcia dokumentu"}
             </Button>

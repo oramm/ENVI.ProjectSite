@@ -68,7 +68,7 @@ export default function EnviPodpisPage() {
                     </div>
                     {!unavailable && (
                         <Button href={SigningApi.programDownloadUrl()} variant="primary" size="lg">
-                            <FontAwesomeIcon icon={faDownload} className="tw-mr-2" />
+                            <FontAwesomeIcon icon={faDownload} />
                             Pobierz ENVI Podpis
                         </Button>
                     )}

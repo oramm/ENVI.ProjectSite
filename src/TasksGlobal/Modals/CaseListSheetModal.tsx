@@ -290,9 +290,9 @@ export function CaseListSheetModal({
                     </Button>
                     <Button variant="success" disabled={!canGenerate} onClick={handleGenerate}>
                         {busy ? (
-                            <Spinner as="span" animation="border" size="sm" role="status" className="tw-mr-2" />
+                            <Spinner as="span" animation="border" size="sm" role="status" />
                         ) : (
-                            <FontAwesomeIcon icon={faListCheck} className="tw-mr-2" />
+                            <FontAwesomeIcon icon={faListCheck} />
                         )}
                         Generuj
                     </Button>

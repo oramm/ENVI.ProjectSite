@@ -131,7 +131,7 @@ export function EntityModalBody({ isEditing, initialData }: ModalBodyProps<Entit
                     >
                         {gusLoading ? (
                             <>
-                                <Spinner animation="border" size="sm" className="tw-mr-1" />
+                                <Spinner animation="border" size="sm" />
                                 Pobieranie...
                             </>
                         ) : (

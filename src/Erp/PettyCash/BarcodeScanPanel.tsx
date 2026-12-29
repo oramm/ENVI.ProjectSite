@@ -38,7 +38,7 @@ export default function BarcodeScanPanel({
     if (!active)
         return (
             <Button variant="outline-primary" onClick={() => setActive(true)}>
-                <FontAwesomeIcon icon={faCamera} className="tw-mr-2" />
+                <FontAwesomeIcon icon={faCamera} />
                 Skanuj potwierdzenia
             </Button>
         );
@@ -51,7 +51,7 @@ export default function BarcodeScanPanel({
                 <div className="tw-flex tw-justify-between tw-items-center tw-mb-2">
                     <span className="tw-font-ps-semibold">Skanowanie potwierdzeń</span>
                     <Button variant="outline-secondary" size="sm" onClick={() => setActive(false)}>
-                        <FontAwesomeIcon icon={faStop} className="tw-mr-2" />
+                        <FontAwesomeIcon icon={faStop} />
                         Zakończ
                     </Button>
                 </div>

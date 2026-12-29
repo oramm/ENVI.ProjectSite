@@ -8,6 +8,16 @@
 .feed-split :is(button, a, input, select, textarea, summary, .feed-resizer):focus-visible { outline: var(--ps-focus-width) solid var(--ps-focus); outline-offset: -1px; }
 .push { margin-left: auto; }
 
+/* Pola i komunikaty tego ekranu zachowują dotychczasowe miary; dokładniejsze reguły niżej je nadpisują. */
+.feed-split :where(.ui-form-control, .ui-form-select, .rbt-input, .ui-input-group-text) { min-height: 0; padding: 6px 12px; font-size: 1rem; }
+.feed-split :where(.ui-form-control, .ui-form-select, .rbt-input, .ui-input-group-text):where(:not(:focus, .focus, :disabled, .ui-is-valid, .ui-is-invalid)) { border-color: #dee2e6; }
+.feed-split :where(.ui-form-select) { padding-right: 36px; background-position: right .75rem center; background-size: 16px 12px; }
+.feed-split :where(.ui-input-group-text) { background-color: var(--ps-surface-subtle); line-height: 1.5; }
+.feed-split :where(.ui-alert) { padding: 1rem; border: 1px solid #c4c8cb; border-radius: 6px; line-height: inherit; }
+.feed-split :where(.ui-tone-alert-warning.ui-alert) { border-color: #ffe69c; }
+.feed-split :where(.ui-tone-error.ui-alert) { border-color: #f1aeb5; }
+.feed-split :where(.ui-tone-info.ui-alert) { border-color: #9eeaf9; }
+
 .feed-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .feed-muted { font-size: .8125rem; color: var(--ps-text-secondary); }
 .feed-muted b { color: var(--ps-text-label); font-weight: 600; }

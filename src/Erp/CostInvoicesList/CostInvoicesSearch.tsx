@@ -260,7 +260,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
         >
             {isSyncing ? (
                 <>
-                    <Spinner animation="border" size="sm" className="tw-mr-1" />
+                    <Spinner animation="border" size="sm" />
                     Synchronizacja...
                 </>
             ) : (
@@ -279,7 +279,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
         >
             {reparseLoading ? (
                 <>
-                    <Spinner animation="border" size="sm" className="tw-mr-1" />
+                    <Spinner animation="border" size="sm" />
                     Reparse...
                 </>
             ) : (

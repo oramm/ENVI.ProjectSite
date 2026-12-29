@@ -512,7 +512,6 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
                                         size="sm"
                                         role="status"
                                         aria-hidden="true"
-                                        className="tw-ml-2"
                                     />
                                 )}
                             </span>

@@ -533,7 +533,7 @@ export default function CorrectionModal({
                     <Button variant="primary" onClick={handleCreateCorrection} disabled={loading}>
                         {loading ? (
                             <>
-                                <Spinner animation="border" size="sm" className="tw-mr-2" />
+                                <Spinner animation="border" size="sm" />
                                 Tworzenie...
                             </>
                         ) : (

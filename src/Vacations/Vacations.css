@@ -223,7 +223,7 @@
 
 /* Weekend zawsze wyszarzony (także wewnątrz zakresu urlopu — nie liczy się do dni) */
 .vacation-weekend {
-    background-color: var(--ps-disabled-bg);
+    background-color: var(--ps-surface-muted);
     background-image: repeating-linear-gradient(
         45deg,
         rgba(0, 0, 0, 0.05) 0,

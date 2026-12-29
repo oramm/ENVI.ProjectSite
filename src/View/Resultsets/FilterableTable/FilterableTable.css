@@ -37,6 +37,11 @@
     background: transparent;
 }
 
+/* Sekcje mają własną strzałkę */
+.section-accordion .ui-accordion-button::after {
+    display: none;
+}
+
 .section-accordion .ui-accordion-item {
     border: 0;
     background: transparent;

@@ -719,7 +719,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         </Alert>
                         <div className="tw-flex tw-flex-wrap tw-mb-4" style={{ gap: "10px" }}>
                             <a className="ui-btn ui-btn-primary" href={SigningApi.programDownloadUrl()}>
-                                <FontAwesomeIcon icon={faDownload} className="tw-mr-2" />
+                                <FontAwesomeIcon icon={faDownload} />
                                 Pobierz program ENVI Podpis
                             </a>
                             <Button variant="outline-success" onClick={startJob}>

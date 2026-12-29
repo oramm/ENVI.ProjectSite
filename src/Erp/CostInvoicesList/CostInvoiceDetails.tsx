@@ -451,7 +451,7 @@ export default function CostInvoiceDetails() {
                     >
                         {whiteListChecking ? (
                             <>
-                                <Spinner animation="border" size="sm" className="tw-mr-1" />
+                                <Spinner animation="border" size="sm" />
                                 Weryfikacja...
                             </>
                         ) : (
@@ -600,7 +600,7 @@ export default function CostInvoiceDetails() {
                 <Button variant="primary" onClick={handleSave} disabled={saving}>
                     {saving ? (
                         <>
-                            <Spinner animation="border" size="sm" className="tw-mr-1" />
+                            <Spinner animation="border" size="sm" />
                             Zapisywanie...
                         </>
                     ) : (

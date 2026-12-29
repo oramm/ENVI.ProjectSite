@@ -144,7 +144,7 @@ export default function GusEntitiesPage({ title }: { title: string }) {
                 <Button variant="primary" onClick={handleSweep} disabled={sweeping}>
                     {sweeping ? (
                         <>
-                            <Spinner animation="border" size="sm" className="tw-mr-1" />
+                            <Spinner animation="border" size="sm" />
                             Sprawdzanie...
                         </>
                     ) : (

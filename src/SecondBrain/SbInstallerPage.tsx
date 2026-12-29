@@ -203,7 +203,7 @@ export default function SbInstallerPage() {
             {panelMode === "ask" && !result?.success && <Alert variant="light" className="tw-border-ps tw-border-solid tw-border-ps-border">
                 <p>Instalator wykrył na tym komputerze konto GitHub: <strong>{login}</strong>. Czy to Twoje konto?</p>
                 <Button variant="primary" disabled={linking} onClick={linkAccount}>
-                    {linking && <Spinner animation="border" size="sm" className="tw-mr-2" aria-label="Trwa powiązanie konta" />}
+                    {linking && <Spinner animation="border" size="sm" aria-label="Trwa powiązanie konta" />}
                     To moje konto
                 </Button>
             </Alert>}
@@ -227,7 +227,7 @@ export default function SbInstallerPage() {
                         {packageVersion && <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1">Wersja dostępna w PS: {packageVersion}</div>}
                     </div>
                     <Button href={PACKAGE_URL} variant="primary" size="lg">
-                        <FontAwesomeIcon icon={faDownload} className="tw-mr-2" />
+                        <FontAwesomeIcon icon={faDownload} />
                         Pobierz instalator
                     </Button>
                 </Card.Body>

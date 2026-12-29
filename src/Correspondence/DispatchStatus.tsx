@@ -52,7 +52,7 @@ export function DispatchStatus({ draft, disabled, resolve, copy }: {
         {!clarify && draft.state !== "SENT" && draft.resolutionNote && <p className="tw-whitespace-pre-wrap">{draft.resolutionNote}</p>}
         <DeliveryProof item={draft} />
         {draft.lastError && warn(draft.lastError, "tw-my-ps-8", true)}
-        {!!draft.attempts?.length && <details className="tw-text-ps-sm tw-my-1">
+        {!!draft.attempts?.length && <details className="tw-text-[.875em] tw-my-1">
             <summary>Historia prób wysyłki</summary>
             {draft.attempts.map(item => <div key={item.attempt}>
                 {formatTime(item.finishedAt ?? item.claimedAt)} · {item.outcome ? outcomes[item.outcome] : "brak zapisanego wyniku"}

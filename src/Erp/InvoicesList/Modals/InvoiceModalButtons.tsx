@@ -119,7 +119,7 @@ export function CopyButton({
             <span className="tw-inline-flex tw-items-center">
                 Kopiuj
                 {requestPending && (
-                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="tw-ml-2" />
+                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />
                 )}
             </span>
         </Button>{" "}

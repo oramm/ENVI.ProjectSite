@@ -228,7 +228,7 @@ export function EntityGusPanel({
                     >
                         {pending === "accept" ? (
                             <>
-                                <Spinner animation="border" size="sm" className="tw-mr-1" />
+                                <Spinner animation="border" size="sm" />
                                 Przyjmowanie...
                             </>
                         ) : (
@@ -238,7 +238,7 @@ export function EntityGusPanel({
                     <Button variant="outline-primary" size="sm" onClick={handleCheck} disabled={pending !== null}>
                         {pending === "check" ? (
                             <>
-                                <Spinner animation="border" size="sm" className="tw-mr-1" />
+                                <Spinner animation="border" size="sm" />
                                 Sprawdzanie...
                             </>
                         ) : (

@@ -429,7 +429,7 @@ export default function PublicProfileSubmissionPage() {
                             >
                                 {isSendingCode ? (
                                     <>
-                                        <Spinner animation="border" size="sm" className="tw-mr-2" />
+                                        <Spinner animation="border" size="sm" />
                                         Wysylanie...
                                     </>
                                 ) : (
@@ -465,7 +465,7 @@ export default function PublicProfileSubmissionPage() {
                                     >
                                         {isConfirmingCode ? (
                                             <>
-                                                <Spinner animation="border" size="sm" className="tw-mr-2" />
+                                                <Spinner animation="border" size="sm" />
                                                 Weryfikacja...
                                             </>
                                         ) : (
@@ -566,7 +566,7 @@ export default function PublicProfileSubmissionPage() {
                                     >
                                         {isSavingDraft ? (
                                             <>
-                                                <Spinner animation="border" size="sm" className="tw-mr-2" />
+                                                <Spinner animation="border" size="sm" />
                                                 Zapisywanie...
                                             </>
                                         ) : (
@@ -580,7 +580,7 @@ export default function PublicProfileSubmissionPage() {
                                     >
                                         {isSubmitting ? (
                                             <>
-                                                <Spinner animation="border" size="sm" className="tw-mr-2" />
+                                                <Spinner animation="border" size="sm" />
                                                 Wysylanie...
                                             </>
                                         ) : (
