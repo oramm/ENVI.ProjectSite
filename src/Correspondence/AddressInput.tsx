@@ -58,6 +58,8 @@ export function findAddresses(book: BookEntry[], typed: string, mailboxId: numbe
 }
 
 let loaded: { person?: string; at: number; book: Promise<BookEntry[]> } | undefined;
+/** Po dodaniu kontaktu: następne wejście w pole pobiera książkę od nowa. */
+export const forgetAddressBook = () => { loaded = undefined; };
 /** Jeden odczyt na osobę na 10 minut, bo kontakty przybywają z poczty; po błędzie następne wejście w pole próbuje znowu. */
 function loadBook() {
     const person = MainSetup.currentUserOrNull?.systemEmail;

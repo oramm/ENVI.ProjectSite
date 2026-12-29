@@ -175,6 +175,21 @@ h3.panel-subject { margin: 8px 0 14px; }
 .panel-mail strong { display: block; margin: 3px 0 1px; }
 .panel-box { display: grid; gap: 6px; margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--ps-border); border-radius: 8px; }
 .panel-warn { margin-bottom: 14px; padding: 12px 14px; border-radius: 6px; background: var(--ps-alert-warning-bg); color: var(--ps-alert-warning-fg); }
+/* Osoby z maila spoza kontaktów */
+.contact-new { margin-top: 6px; }
+.contact-new > .panel-ghost { margin-left: -9px; }
+.contact-new ul { margin: 2px 0 10px; padding: 0; border-bottom: 1px solid var(--ps-border); list-style: none; }
+.contact-new li { padding: 6px 0; border-top: 1px solid var(--ps-border); }
+.contact-new-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.contact-new-who { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+.contact-new-who > :is(strong, .feed-muted) { display: block; }
+.contact-new-similar { padding-left: 12px; border-left: 2px solid var(--ps-border-strong); }
+.contact-new-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(180px, 40%), 1fr)); gap: 10px 14px; margin: 8px 0 6px; padding: 14px; border-radius: 8px; background: var(--ps-surface-subtle); }
+.contact-new-form .wide { grid-column: 1 / -1; }
+.contact-new-form .wide > .panel-ghost { margin-left: -9px; white-space: normal; text-align: left; }
+.contact-new-form :is(label, .contact-new-label) { display: block; margin-bottom: 3px; color: var(--ps-text-label); font-size: .8125rem; }
+.contact-new-form input { width: 100%; min-height: 36px; padding: 5px 10px; border: 1px solid var(--ps-border-strong); border-radius: 6px; background: var(--ps-surface, #fff); }
+.contact-new-error { margin: 4px 0; color: var(--ps-danger); }
 .mail-content { font-size: .96875rem; line-height: 1.65; }
 .mail-content pre { max-width: 66ch; font: inherit; }
 

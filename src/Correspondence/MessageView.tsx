@@ -9,6 +9,7 @@ import { useMailAccess } from "./MailAccess";
 import { useOpenDispatch } from "./PanelFrame";
 import { FileKind } from "./DispatchAttachments";
 import { RecordPicker } from "./RecordPicker";
+import { ContactSuggestions } from "./ContactSuggestions";
 import { buildMailSrcDoc } from "./sanitizeMailHtml";
 import { createPortal } from "react-dom";
 import { PsAppearance, psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
@@ -246,6 +247,7 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
                 {message.cc && <><dt>DW</dt><dd>{message.cc}</dd></>}
                 {message._mailbox && <><dt>Skrzynka</dt><dd>{message._mailbox.address}</dd></>}
             </dl>
+            <ContactSuggestions key={message.id} messageId={message.id} />
             <h3 className="panel-subject">{message.subject || "(bez tematu)"}</h3>
             <div className="tw-flex tw-flex-wrap tw-gap-ps-6 tw-my-ps-8">
                 {statusPills.map(([tone, label]) => <span key={label} className={`${psStatusBase} ${psTone[tone]}`}>{label}</span>)}
