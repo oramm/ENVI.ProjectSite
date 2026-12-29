@@ -67,10 +67,11 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
 
     // React bubbluje syntetyczne eventy przez drzewo komponentów, nie DOM — klik w modalu
     // (Portal, poza wierszem w DOM) trafiłby tu mimo braku realnego zawierania.
+    // Klik w przycisk w komórce też wybiera wiersz: okno edycji zapisuje repository.currentItems[0].
+    // Ukryty przycisk wyboru woła onRowClick sam, a ukryty odnośnik tylko przechodzi do szczegółów.
     function isRealRowClick(e: React.SyntheticEvent) {
         const target = e.target as Element;
-        return e.currentTarget.contains(target) &&
-            !target.closest("button, a, input, select, textarea, [role='button']");
+        return e.currentTarget.contains(target) && !target.closest("[data-row-skip]");
     }
 
     return (
@@ -91,10 +92,10 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
                 <Col key={String(column.objectAttributeToShow || index)} {...getColSize(column)} xs={isActive ? 11 : 12} className="tw-min-w-0 tw-break-words">
                     {index === 0 && (
                         <>
-                            <button type="button" className="tw-sr-only" aria-label={`Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
+                            <button type="button" data-row-skip className="tw-sr-only" aria-label={`Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
                                 onClick={() => onRowClick(recordKey)} />
                             {details && (
-                                <Link to={details} state={{ repository }} aria-label={`Szczegóły wiersza ${dataObject.id}`}
+                                <Link to={details} data-row-skip state={{ repository }} aria-label={`Szczegóły wiersza ${dataObject.id}`}
                                     className="tw-sr-only focus-visible:tw-not-sr-only">
                                     Szczegóły
                                 </Link>

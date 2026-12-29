@@ -36,6 +36,16 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         expect(screen.getByText("tabela")).toBeInTheDocument();
     });
 
+    it("klik w przycisk w komórce niewybranego wiersza wybiera ten wiersz", () => {
+        const { repo } = mount(items(1, 2), {
+            tableStructure: [{ header: "Nazwa", renderTdBody: (item: Item) => <><span>{item.name}</span><button>Otwórz {item.id}</button></> }],
+        });
+        fireEvent.click(screen.getByText("Wpis 1"));
+        expect(repo.currentItems[0].id).toBe(1);
+        fireEvent.click(screen.getByText("Otwórz 2"));
+        expect(repo.currentItems[0].id).toBe(2);
+    });
+
     it("zapis A po wyborze B zachowuje wybór i menu B", async () => {
         let finish!: () => void;
         const { repo } = mount(items(1, 2), {
@@ -378,6 +388,6 @@ describe("FilterableTableRow – wygląd", () => {
         expect(screen.getByRole("button", { name: "Usuń" })).not.toHaveClass("ui-icon-btn-primary");
         fireEvent.click(toggle);
         expect(screen.queryByRole("button", { name: "Usuń" })).toBeNull();
-        expect(onRowClick).toHaveBeenCalledTimes(1);
+        expect(onRowClick).toHaveBeenLastCalledWith(record);
     });
 });
