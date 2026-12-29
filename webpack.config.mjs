@@ -35,6 +35,7 @@ export default (env = {}) => ({
                 },
                 exclude: /node_modules/,
             },
+            { test: /react-bootstrap-typeahead[\\/]es[\\/]components[\\/]Hint[\\/]Hint\.js$/, use: path.resolve(__dirname, 'scripts/typeahead-hint-loader.cjs') },
             {
                 test: /\.css$/,
                 exclude: /Css[\\/](ui|tailwind)\.css$/,
