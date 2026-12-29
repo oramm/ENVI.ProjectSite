@@ -2,7 +2,7 @@ import React from "react";
 import * as api from "./correspondenceApi";
 import * as feedApi from "./feed";
 import { act, cleanup, within, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, useLocation, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MailAccessProvider, useMailAccess } from "./MailAccess";
 import { MailboxStatus } from "../Mailboxes/MailboxStatus";
@@ -1107,4 +1107,27 @@ it("„Przejrzane” zdejmuje pozycję przed odpowiedzią serwera, a po błędzi
     await act(async () => { fail(); });
     await waitFor(() => expect(title("mail:1201")).toBeVisible());
     expect(screen.getByRole("alert")).toBeVisible();
+});
+
+it("otwiera pismo poza listą, reaguje na nowy link i przy zamknięciu usuwa tylko letterId", async () => {
+    function Links() {
+        return <Link to="/letters?letterId=22&keep=1">Adres{useLocation().search}</Link>;
+    }
+    serve({ "/correspondenceFeed": () => page([message]), "/letters/1201": () => letter,
+        "/letters/22": () => ({ ...letter, id: 22, key: "letter:22", item: { ...item, id: 22, number: "B" }, letter: { ...letter.letter, number: "B" } }) });
+    show("/letters?letterId=1201", <Links />);
+    await heading("Pismo K-1");
+    fireEvent.click(screen.getByText("Adres?letterId=1201"));
+    await heading("Pismo B");
+    await escape();
+    expect(await screen.findByText("Adres?keep=1")).toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(title(message.key)).toBeInTheDocument();
+});
+
+it.each(["abc", "0", "44"])("błędny link lub brak pisma %s pozostawia działającą listę", async id => {
+    showRows([letter], { "/letters/44": () => new Response(null, { status: 404 }) }, "/letters?letterId=" + id);
+    await screen.findByText(id === "44" ? /Nie udało się otworzyć pisma/ : /Nieprawidłowy numer identyfikacyjny/);
+    await open(letter.key);
+    await heading("Pismo K-1");
 });
