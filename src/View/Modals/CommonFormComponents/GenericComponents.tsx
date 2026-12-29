@@ -405,9 +405,9 @@ export function ValueInPLNInput({ showValidationInfo = true, name = "value" }: V
                                 const amount = event.clipboardData.getData("text").match(/(?<![\d,])(\d[\d\s.]*),(\d+)(?![\d,]|\.\d)/);
                                 if (!amount) return;
                                 event.preventDefault();
-                                setValue(name, Number(Number(`${amount[1].replace(/[\s.]/g, "")}.${amount[2]}`).toFixed(2)));
                                 const input = event.currentTarget;
-                                setTimeout(() => input.setSelectionRange(input.value.length, input.value.length));
+                                input.setRangeText(`${amount[1].replace(/[\s.]/g, "")}.${amount[2]}`, input.selectionStart ?? 0, input.selectionEnd ?? 0, "end");
+                                input.dispatchEvent(new Event("input", { bubbles: true }));
                             }}
                             decimalScale={2}
                             allowLeadingZeros={false}

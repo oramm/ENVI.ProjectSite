@@ -112,7 +112,8 @@ it("Profiler po wyszukaniu 536 rekordów rejestruje tylko zmienione wiersze", as
     });
     vi.spyOn(repo, "fetchItemsFromServerPOST").mockResolvedValue(records);
     click("Szukaj");
-    await screen.findByText("Wpis 536", {}, { timeout: 20000 });
+    // Szukanie tekstu po każdej porcji przegląda całą rosnącą listę i na obciążonym komputerze trwa dłużej niż jej rysowanie.
+    await waitFor(() => { if (rendered.length < records.length) throw new Error("Lista jeszcze się uzupełnia"); }, { timeout: 20000 });
     expect(rendered.splice(0)).toEqual(records.map(item => String(item.id)));
     click("Wpis 2");
     const first = rendered.splice(0);
