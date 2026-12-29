@@ -117,15 +117,15 @@ export function ProjectModalBody({ isEditing, initialData }: ModalBodyProps<Proj
                 <ErrorMessage errors={errors} name="comment" />
             </Form.Group>
             <Row>
-                <Form.Group as={Col} controlId="totalValue">
+                <Form.Group as={Col} xs={12} sm={4} controlId="totalValue">
                     <Form.Label>Wartość całkowita</Form.Label>
                     <ValueInPLNInput name="totalValue" />
                 </Form.Group>
-                <Form.Group as={Col} controlId="qualifiedValue">
+                <Form.Group as={Col} xs={12} sm={4} controlId="qualifiedValue">
                     <Form.Label>Wartość kwalifikowana</Form.Label>
                     <ValueInPLNInput name="qualifiedValue" />
                 </Form.Group>
-                <Form.Group as={Col} controlId="dotationValue">
+                <Form.Group as={Col} xs={12} sm={4} controlId="dotationValue">
                     <Form.Label>Wartość dofinansowania</Form.Label>
                     <ValueInPLNInput name="dotationValue" />
                 </Form.Group>

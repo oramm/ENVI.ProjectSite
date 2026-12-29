@@ -1,7 +1,7 @@
 import { useLatestRequest } from "../../../React/useLatestRequest";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Container, Card, Col, Row, Button, Alert, Placeholder } from "../../../View/ui";
-import { ContractsSettlementData, Invoice, OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
+import { ContractsSettlementData, Invoice, OurContract } from "../../../../Typings/bussinesTypes";
 import MainSetup from "../../../React/MainSetupReact";
 import Tools from "../../../React/Tools/Tools";
 import ToolsDate from "../../../React/Tools/ToolsDate";
@@ -13,7 +13,7 @@ import { InvoiceAddNewModalButton } from "../../../Erp/InvoicesList/Modals/Invoi
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
 
 export default function ContractOurDetails() {
-    const { contract, setContract, contractsRepository } = useContractDetails();
+    const { contract } = useContractDetails();
     const [settlemenData, setSettlemenData] = useState(undefined as ContractsSettlementData | undefined);
     const begin = useLatestRequest();
     const [externalUpdate, setExternalUpdate] = useState(0);
@@ -63,7 +63,7 @@ export default function ContractOurDetails() {
         const coordinatorName = contractTyped._manager
             ? `${contractTyped._manager.name} ${contractTyped._manager.surname}`
             : "Nie określono";
-        return <>{`Koordynator(ka): ${coordinatorName}`}</>;
+        return coordinatorName;
     }
 
     /**
@@ -243,7 +243,7 @@ export default function ContractOurDetails() {
                                         renderTdBody: (invoice: Invoice) => (
                                             <InvoiceStatusBadge status={invoice.status} />
                                         ),
-                                        colMd: 1,
+                                        colMd: 2,
                                     },
                                     {
                                         header: "Wysłano",

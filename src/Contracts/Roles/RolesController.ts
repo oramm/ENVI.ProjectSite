@@ -49,7 +49,5 @@ export const contractsRepository = new RepositoryReact<OurContract | OtherContra
 });
 
 export function isProjectRole(role: ContractRoleData | ProjectRoleData): role is ProjectRoleData {
-    if (!(role as ProjectRoleData)._project?.ourId && !(role as ContractRoleData)._contract?.id)
-        console.error("RoleData is not a ProjectRoleData nor ContractRoleData");
     return (role as ProjectRoleData)._project !== undefined;
 }

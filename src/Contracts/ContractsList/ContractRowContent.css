@@ -1,0 +1,22 @@
+/* Wiersz rejestru umów: wartości z zatwierdzonej makiety, te same co w rejestrze pism (LetterRowContent.tsx). */
+.contract-row { word-break: break-word; }
+.contract-row-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: .8rem; }
+.contract-row-id { font-size: .72rem; font-weight: 700; color: #6b7c73; text-transform: uppercase; letter-spacing: .05em; font-variant-numeric: tabular-nums; }
+.contract-row-arrow { color: #166243; font-weight: 700; }
+.contract-row-related { color: #3c4c44; }
+.contract-row-no-relation { color: #8f5406; }
+.contract-row-hero { font-size: 1.12rem; font-weight: 700; color: #16211c; line-height: 1.2; }
+.contract-row-hero-sep { color: #c7ccd1; font-weight: 400; }
+.contract-row-name { font-size: .92rem; font-weight: 400; color: #495057; }
+.contract-row-project { margin-left: auto; color: #6b7c73; font-size: .76rem; font-variant-numeric: tabular-nums; }
+.contract-row-under { color: #6b7c73; font-size: .76rem; }
+.contract-row-strong { color: #3c4c44; font-weight: 600; }
+.contract-row-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.contract-row-ranges { display: flex; flex-wrap: wrap; gap: 5px; }
+.contract-row-range { display: inline-block; padding: 1px 9px; border: 1px solid #e6ece9; border-radius: 999px; background-color: #f1f4f2; color: #3c4c44; font-size: .72rem; }
+.contract-row-dates { padding-left: 14px; border-left: 1px solid #e6ece9; }
+.contract-row-dates-head { margin-bottom: 3px; color: #94a49b; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.contract-row-dates-row { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; font-size: .78rem; }
+.contract-row-dates-key { color: #94a49b; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.contract-row-dates-value { color: #3c4c44; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.contract-row-overdue { color: #8f5406; font-weight: 600; }

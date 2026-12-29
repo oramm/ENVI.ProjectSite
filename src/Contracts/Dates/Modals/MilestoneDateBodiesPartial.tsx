@@ -9,7 +9,6 @@ import {
 
 export function ContractModalBodyStatus({ initialData }: ModalBodyProps<MilestoneDateData>) {
     const { setValue } = useFormContext();
-    console.log("initialData", initialData);
     useEffect(() => {
         setValue("_milestone._contract.status", initialData?._milestone?._contract?.status || "", {
             shouldValidate: true,
@@ -21,7 +20,6 @@ export function ContractModalBodyStatus({ initialData }: ModalBodyProps<Mileston
 
 export function MilestoneModalBodyStatus({ initialData }: ModalBodyProps<MilestoneDateData>) {
     const { setValue } = useFormContext();
-    console.log("initialData", initialData);
     useEffect(() => {
         setValue("_milestone.status", initialData?._milestone?.status || "", { shouldValidate: true });
     }, [initialData, setValue]);
