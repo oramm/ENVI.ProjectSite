@@ -459,7 +459,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                             />
                         ) : (
                             <>
-                                <p className="tekst-muted tw-text-ps-sm">
+                                <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                                     {objects && (paginated ? `Pokazano ${objects.length}` : `Znaleziono: ${objects.length} pozycji`)}
                                 </p>
                                 <ResultSetTable<LeafDataItemType>

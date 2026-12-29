@@ -43,7 +43,12 @@ interface InlineCreateDrawerProps<T extends RepositoryDataItem> {
     headerBadge?: ReactNode;
 }
 
-export function InlineCreateDrawer<T extends RepositoryDataItem>({
+/** Zamknięty panel nic nie rysuje: okno pisma ma ich cztery i każdy powtarzałby pracę przy każdej zmianie formularza. */
+export function InlineCreateDrawer<T extends RepositoryDataItem>(props: InlineCreateDrawerProps<T>) {
+    return props.show ? <OpenDrawer {...props} /> : null;
+}
+
+function OpenDrawer<T extends RepositoryDataItem>({
     show,
     onHide,
     title,
@@ -131,10 +136,10 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
             placement="end"
             backdrop={false}
             scroll={true}
-            // zIndex ponad warstwami okna (backdrop ~1050, modal ~1055), aby panel
+            // z-index ponad warstwami okna (backdrop ~1050, modal ~1055), aby panel
             // nie był przyciemniany przez backdrop pisma ANI nie był przez modal przechwytywany
             // (modal trapuje pointer-events). Dzięki temu host pozostaje widoczny, a panel klikalny.
-            style={{ width: 420, zIndex: 1060 }}
+            className="tw-w-[420px] tw-z-[1060]"
         >
             <ErrorBoundary>
                 <Form onSubmit={(e) => { e.stopPropagation(); formMethods.handleSubmit(handleSubmitRepository)(e); }}>
@@ -154,8 +159,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                             />
                             {errorMessage && (
                                 <Alert
-                                    style={{ whiteSpace: "pre-wrap" }}
-                                    className="tw-mt-4"
+                                    className="tw-mt-4 tw-whitespace-pre-wrap"
                                     variant="danger"
                                     onClose={() => setErrorMessage("")}
                                     dismissible

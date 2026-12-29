@@ -141,7 +141,8 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     shouldRetrieveDataBeforeEdit = false,
 }: GeneralModalProps<DataItemType>) {
     const [dataObjectFromServer, setDataObjectFromServer] = useState<DataItemType | undefined>(undefined);
-    const [isLoadingData, setIsLoadingData] = useState(false);
+    // Od pierwszego rysowania, żeby nie montować formularza tylko po to, by zaraz zastąpić go kręciołkiem.
+    const [isLoadingData, setIsLoadingData] = useState(show && shouldRetrieveDataBeforeEdit && isEditing && !!repository);
     /**
      * Rekord utworzony w poprzedniej próbie dodania. Gdy sam `addNewItem` przeszedł, a padło
      * dopiero domknięcie zapisu (`onAddNew` — np. PUT konta systemowego), modal zostaje otwarty
@@ -414,13 +415,13 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         return (
             <Container>
                 <FormProvider value={formMethods}>
-                    <ModalBodyComponent
+                    {/* useForm po zamontowaniu zawsze rysuje się drugi raz (isReady); pola dochodzą dopiero wtedy, więc rysują się raz */}
+                    {formMethods.formState.isReady && <ModalBodyComponent
                         {...{ ...modalBodyProps, initialData: dataObjectFromServer || modalBodyProps.initialData }}
-                    />
+                    />}
                     {errorMessage && (
                         <Alert
-                            style={{ whiteSpace: "pre-wrap" }}
-                            className="tw-mt-4"
+                            className="tw-mt-4 tw-whitespace-pre-wrap"
                             variant="danger"
                             onClose={() => setErrorMessage("")}
                             dismissible
@@ -475,7 +476,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
                     now={progressData.percent ?? 0}
                     label={`${progressData.percent ?? 0}%`}
                     variant="info"
-                    style={{ height: "0.6rem" }}
+                    className="tw-h-ps-10"
                 />
                 <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">{progressData.text}</div>
             </div>
@@ -490,7 +491,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
             </Alert>}{creationCompleted ? <Alert variant="success" role="status">{creationCompleted}</Alert> : renderFormBody()}</Modal.Body>
             <Modal.Footer>
                 <Row className="tw-w-full tw-items-center tw-text-right">
-                    <Col xs="12" sm="8" className="W-100">
+                    <Col xs="12" sm="8">
                         {!creationCompleted && renderProgressBar()}
                     </Col>
                     <Col className="tw-text-right">

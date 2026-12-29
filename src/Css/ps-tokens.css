@@ -18,6 +18,7 @@
     --ps-border: #dee2e6;
     --ps-border-strong: #ced4da;
     --ps-border-control: #555f69;
+    --ps-border-field: #adb5bd;
     --ps-border-width: 1px;
     --ps-disabled-bg: #e9ecef;
     --ps-disabled-text: var(--ps-text-label);
@@ -116,6 +117,8 @@
     --ps-shadow-menu: 0 4px 12px #0002;
     --ps-shadow-drawer: -5px 4px 14px #0002;
     --ps-shadow-dialog: 0 8px 24px rgba(0, 0, 0, 0.25);
+    --ps-backdrop: rgba(0, 0, 0, 0.5);
+    --ps-border-floating: rgba(0, 0, 0, 0.175);
 
     /* Fokus */
     --ps-focus: #164791;

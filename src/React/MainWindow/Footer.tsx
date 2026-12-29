@@ -17,7 +17,7 @@ const Footer: React.FC = () => {
                                 href="https://www.envi.com.pl"
                                 target="_blank"
                                 rel="noreferrer"
-                                style={{ textDecoration: "none" }}
+                                className="tw-no-underline"
                             >
                                 www.envi.com.pl
                             </a>

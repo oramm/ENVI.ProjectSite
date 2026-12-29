@@ -271,8 +271,7 @@ export function GoodTipToast({ delay = 5000 }: GoodTipToastProps) {
     return createPortal(
         <ToastContainer
             position="bottom-end"
-            className="tw-p-4 app-pomoc-margin"
-            style={{ zIndex: 1050, overflowX: "hidden", position: "fixed", right: 0, bottom: 0 }}
+            className="tw-p-4 tw-fixed tw-z-[1050] tw-overflow-x-hidden app-pomoc-margin"
         >
             <div ref={toastWrapperRef} className={`good-tip-toast-wrapper ${isVisible ? "is-open" : ""}`}>
                 <Toast

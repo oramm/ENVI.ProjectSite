@@ -212,7 +212,7 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
                             {"Szukaj "}
                             {!isReady && (
                                 <Spinner
-                                    className="ml-1"
+                                    className="tw-ml-1"
                                     as="span"
                                     animation="border"
                                     size="sm"

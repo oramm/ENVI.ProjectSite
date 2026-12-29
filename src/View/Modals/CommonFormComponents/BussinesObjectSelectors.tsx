@@ -1334,8 +1334,7 @@ function CaseEditableToken({
                 <FontAwesomeIcon
                     icon={faPencil}
                     size="xs"
-                    className="tw-mr-1"
-                    style={{ cursor: "pointer" }}
+                    className="tw-mr-1 tw-cursor-pointer"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={(e) => { e.stopPropagation(); onEdit(caseItem); }}
                     title="Edytuj sprawę"

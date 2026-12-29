@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import { Alert, Col, Row } from "../../../../View/ui";
 import MyData from "./MyData";
-//import News from "../News";
 import OffersCard from "./OffersCard";
 import MainSetup from "../../../MainSetupReact";
 import InvoicesCard from "./InvoicesCard";
@@ -62,14 +61,12 @@ export default function Dashboard() {
                     <MilestonesCard />
                 )}
 
-                {/* <UpcomingEvents /> */}
             </Col>
             <Col md={3} className="tw-mb-4">
                 <MyData className="tw-mb-4 tw-bg-ps-surface" />
                 {CYBER_SECURITY_ROLES.includes(currentUser.systemRoleName) && (
                     <CyberSecurityCard className="tw-mb-4 tw-bg-ps-surface" />
                 )}
-                {/* <News className="mb-3 bg-white" /> */}
             </Col>
         </Row>
     );

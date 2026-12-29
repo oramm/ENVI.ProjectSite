@@ -26,7 +26,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 
 export function ProgressBar() {
-    return <progress style={{ height: "5px" }} />;
+    return <progress className="tw-h-ps-5" />;
 }
 
 export function SpinnerBootstrap() {
@@ -84,7 +84,7 @@ export function SuccessToast({ header = "Sukces", message, show, onClose, bg }: 
     // Portal do body + pozycja fixed bottom-end — inaczej wewnątrz modala toast
     // pozycjonuje się względem modala (ląduje na środku ekranu), nie viewportu.
     return createPortal(
-        <ToastContainer position="bottom-end" className="tw-p-4" style={{ position: "fixed", zIndex: 9999 }}>
+        <ToastContainer position="bottom-end" className="tw-p-4 tw-fixed tw-z-[9999]">
             <Toast onClose={onClose} show={show} delay={5000} autohide bg={bg}>
                 <Toast.Header>
                     <strong className="tw-mr-auto">{header}</strong>

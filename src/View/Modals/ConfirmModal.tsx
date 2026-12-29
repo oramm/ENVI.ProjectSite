@@ -32,7 +32,7 @@ export default function ConfirmModal({ show, onClose, title, subtitle, prompt, o
             if (e instanceof Error) {
                 setErrorMessage(e.message);
             }
-            console.log(e);
+            console.error(e);
         }
         setIsWaiting(false);
     }

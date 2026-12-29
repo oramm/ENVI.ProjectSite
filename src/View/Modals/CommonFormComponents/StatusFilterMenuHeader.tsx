@@ -31,8 +31,7 @@ export function StatusFilterMenuHeader({
 
     return (
         <div
-            className="tw-px-4 tw-py-2 tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-sticky tw-top-0 tw-flex tw-items-center tw-gap-2 tw-flex-wrap"
-            style={{ zIndex: 5, backgroundColor: "var(--ps-surface-subtle)" }}
+            className="tw-px-4 tw-py-2 tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface-subtle tw-sticky tw-top-0 tw-z-[5] tw-flex tw-items-center tw-gap-2 tw-flex-wrap"
             onMouseDown={(e) => e.preventDefault()}
         >
             <FontAwesomeIcon icon={faFilter} className="tw-text-ps-text-secondary" size="sm" />
