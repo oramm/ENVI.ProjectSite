@@ -1,0 +1,268 @@
+// Spis ekranow i okien. Test tylko otwiera; opis elementu {role, name, icon, row, section, css, in, nth} wyjasnia lib.js (ui.find).
+//   screen: { id, hash, steps?, mark? }   steps = klikniecia po wejsciu; mark = element, ktory musi byc widoczny, zeby uklad ekranu byl gotowy
+//   window: { id, screen, steps?, each?, open, kind, shows?, back? }
+//     steps raz po wejsciu na ekran, each przed kazdym otwarciem (np. rozwiniecie menu), open = klikniecie, ktore mierzymy
+//     kind: dialog | menu | combo (podpowiedzi pola) | tab | panel (shows = co ma sie pokazac, back = co przywraca stan) | tip (dymek); perf: false = bez pomiaru czasu
+//   {klucz} w hash pochodzi z pliku rekordow poza repo. Zadnych nazw klientow ani numerow umow w tym pliku.
+const b = (name, more) => ({ name, ...more }), icon = (i, more) => ({ icon: i, ...more }), tab = (name) => ({ role: "tab", name });
+const SEARCH = b("Szukaj"), ROW = { row: 0 }, EDIT = icon("pencil"), LIST = [SEARCH, ROW];
+const HOME = { css: "#root div", name: "Moje Dane" };
+const nav = (name) => ({ in: "nav", role: "button", name });
+
+const screens = [
+    { id: "dashboard", hash: "#/", mark: HOME },
+    { id: "privacy", hash: "#/privacy" },
+    { id: "letters", hash: "#/letters", mark: SEARCH },
+    { id: "correspondence", hash: "#/correspondence", mark: SEARCH },
+    { id: "mail-draft", hash: "#/correspondence/dispatch/{dispatchId}", mark: b("Zamknij panel") },
+    { id: "contracts", hash: "#/contracts", list: true },
+    { id: "contract-dates", hash: "#/contracts/dates", list: true },
+    { id: "securities", hash: "#/contracts/znwu", list: true, steps: [b("Wyczyść"), ...LIST] },
+    { id: "roles", hash: "#/contracts/roles", list: true },
+    { id: "contract-other", hash: "#/contract/{contractId}", mark: tab("Zadania") },
+    { id: "contract-our", hash: "#/contract/{ourContractId}", mark: tab("Zadania") },
+    { id: "tasks", hash: "#/tasksGlobal", list: true },
+    { id: "topics", hash: "#/projectTopics", mark: b("Planowanie") },
+    { id: "mileage", hash: "#/mileage", mark: b("/Kilometrówka/", { role: "heading" }) },
+    { id: "mileage-vehicle", hash: "#/mileage/{mileageVehicleId}" },
+    { id: "visits", hash: "#/visits", mark: b("Moje wizyty") },
+    { id: "entities", hash: "#/entities", list: true },
+    { id: "persons", hash: "#/persons", list: true },
+    { id: "person", hash: "#/person/{profilePersonId}" },
+    { id: "invoices", hash: "#/invoices", list: true },
+    { id: "invoice-draft", hash: "#/invoice/{invoiceId}" },
+    { id: "invoice-ksef", hash: "#/invoice/{sentInvoiceId}" },
+    { id: "invoice-pdf", hash: "#/invoice/{invoiceId}/ksef/pdf-preview" },
+    { id: "cost-invoices", hash: "#/costInvoices", list: true },
+    { id: "cost-invoice", hash: "#/cost-invoice/{costInvoiceId}" },
+    { id: "bank", hash: "#/bankSync", mark: tab("Wyciągi") },
+    { id: "offers-main", hash: "#/offers", mark: SEARCH },
+    { id: "offers", hash: "#/offers/list", list: true },
+    { id: "offers-letters", hash: "#/offers/letters", list: true },
+    { id: "scrumboard", hash: "#/scrumboard", mark: tab("Moje zadania") },
+    { id: "vacations", hash: "#/vacations", mark: b("+ Dodaj urlop") },
+    { id: "petty-cash", hash: "#/pettyCash", mark: b("Dodaj list ręcznie") },
+    { id: "envi-podpis", hash: "#/enviPodpis", mark: b("/Podpis/", { role: "heading" }) },
+    { id: "sb-installer", hash: "#/sbInstaller", mark: tab("Instalator") },
+    { id: "admin-sb-access", hash: "#/admin/sbAccess", mark: b("Zaproś osobę") },
+    { id: "admin-ai-models", hash: "#/admin/aiModels", mark: b("/Modele AI/", { role: "heading" }) },
+    { id: "admin-cars", hash: "#/admin/cars", list: true },
+    { id: "admin-licenses", hash: "#/admin/softwareLicenses", list: true },
+    { id: "admin-absence-types", hash: "#/admin/absenceTypes", list: true },
+    { id: "admin-staff", hash: "#/admin/staffMembers", list: true },
+    { id: "admin-mailboxes", hash: "#/admin/mailboxes", mark: b("/^Wszystkie/") },
+    { id: "admin-gus", hash: "#/admin/gusEntities", mark: b("/Podmioty w GUS/", { role: "heading" }) },
+    { id: "admin-types", hash: "#/admin/typesTree", mark: b("Dodaj kamień milowy") },
+    { id: "admin-cities", hash: "#/admin/cities", list: true },
+    { id: "admin-skills", hash: "#/admin/skills", list: true },
+    { id: "admin-contract-ranges", hash: "#/admin/contractRanges", list: true },
+].map((s) => (s.list ? { mark: SEARCH, steps: LIST, ...s } : s)); // list: ekran z filtrem; pokazujemy go po wyszukaniu, z zaznaczonym wierszem
+
+// Skroty: kazdy wiersz to jedno okno. Kolejnosc argumentow: ekran, id, co kliknac, reszta.
+const dialog = (screen, id, open, more) => ({ id: `${screen}/${id}`, screen, open, kind: "dialog", ...more });
+const as = (kind) => (screen, id, open, more) => ({ id: `${screen}/${id}`, screen, open, kind, ...more });
+const menu = as("menu"), combo = as("combo"), view = as("tab"), panel = as("panel"), tip = as("tip");
+const CLOSE_PANEL = b("Zamknij panel"), DRAWER = (name, nth = 0) => b(name, { in: "dialog", nth });
+
+/** Element bez roli, rozpoznawany po tekscie: plakietka statusu, wartosc do edycji po kliknieciu. */
+const text = (name, nth = 0) => ({ css: "#root :not(:has(*))", name, nth }), MORE = icon("ellipsis-vertical");
+const TASKS = LIST, BUSY = [SEARCH, { row: 3 }], TENDER = { css: "#root button", name: "/^Kamień: 01 Przetarg/" }, CONTRACT = { section: 1 }, MILESTONE = { section: 2 }, CASE = { section: 3 };
+const MEETING = [tab("Spotkania"), { row: 1 }], PEOPLE = [{ css: "table tbody tr", nth: 1 }];
+
+const windows = [
+    // Menu gorne
+    ...["Kontrakty", "Oferty", "Faktury", "Kontakty", "Biuro"].map((name) => menu("dashboard", "menu-" + name.toLowerCase(), nav(name))),
+    menu("dashboard", "menu-uzytkownik", { css: "#user-nav-dropdown", in: "nav" }),
+
+    panel("dashboard", "grupa-kamieni", text("/^Po terminie$/"), { shows: text("Kamień:"), back: text("/^Po terminie$/") }),
+    dialog("dashboard", "status-kamienia", text("W trakcie"), { steps: [text("/^Po terminie$/")] }),
+
+    // Kontrakty
+    dialog("contracts", "nowa-umowa-envi", b("Rejestruj umowę ENVI")),
+    dialog("contracts", "nowa-umowa-zewnetrzna", b("Rejestruj umowę zewnętrzną")),
+    dialog("contracts", "edycja", EDIT, { steps: LIST }),
+    dialog("contracts", "podpis", icon("file-signature"), { steps: LIST }),
+    dialog("contracts", "wgraj-podpisany", icon("file-arrow-up"), { steps: LIST }),
+    dialog("contracts", "szuflada-zakres", DRAWER("+ Nowy zakres"), { steps: [...LIST, EDIT] }),
+    dialog("contracts", "szuflada-podmiot", DRAWER("+ Nowy podmiot"), { steps: [...LIST, EDIT] }),
+    combo("contracts", "podpowiedzi-w-oknie", { css: '[role="combobox"]', in: "dialog", nth: 1 }, { steps: [...LIST, EDIT] }),
+    panel("contracts", "wiecej-dzialan", MORE, { steps: LIST, shows: icon("trash"), back: MORE }),
+    dialog("contract-dates", "edycja", EDIT, { steps: LIST }),
+    dialog("contract-dates", "status", { css: "#root span", name: "Zakończony" }, { steps: [SEARCH] }),
+    dialog("securities", "nowe-gotowka", b("Dodaj ZNWU - gotówka")),
+    dialog("securities", "nowe-gwarancja", b("Dodaj ZNWU")),
+    dialog("securities", "edycja", EDIT, { steps: [b("Wyczyść"), ...LIST] }),
+    dialog("securities", "pole-w-wierszu", text("0,00"), { steps: [b("Wyczyść"), ...LIST] }),
+    dialog("roles", "nowa-projektowa", b("Dodaj rolę projektową")),
+    dialog("roles", "nowa-kontraktowa", b("Dodaj rolę kontraktową")),
+    dialog("roles", "edycja", EDIT, { steps: LIST }),
+    ...["Zadania", "Spotkania", "Korespondencja"].map((name) => view("contract-other", "zakladka-" + name.toLowerCase(), tab(name), { back: tab("Dane ogólne") })),
+    dialog("contract-other", "status", text("W trakcie")),
+    dialog("contract-other", "nazwa", text("Nazwa:")),
+    dialog("contract-other", "punkt-agendy-edycja", icon("pencil", { nth: 1 }), { steps: [...MEETING, text("Planowany")] }),
+    dialog("contract-other", "notatka-edycja", icon("pencil", { nth: 1 }), { steps: [...MEETING, icon("ellipsis")] }),
+    dialog("contract-other", "spotkanie-nowe", b("Dodaj spotkanie"), { steps: [tab("Spotkania")] }),
+    dialog("contract-other", "spotkanie-edycja", EDIT, { steps: MEETING }),
+    dialog("contract-other", "punkt-agendy-nowy", b("Dodaj punkt agendy"), { steps: MEETING }),
+    dialog("contract-other", "punkt-agendy-szuflada-sprawa", DRAWER("+ Nowa sprawa"), { steps: [...MEETING, b("Dodaj punkt agendy")] }),
+    tip("contract-our", "dymek-rozliczono", text("/^Rozliczono/"), { perf: false }), // dymek ma zamierzone opoznienie 250 ms
+    dialog("contract-our", "przenies", b("Przenieś kontrakt")),
+    dialog("contract-our", "czat-nowy", b("Załóż pokój czatu")),
+    dialog("contract-our", "czat-podepnij", b("Podepnij pokój czatu")),
+    dialog("contract-our", "faktura-nowa", b("Rejestruj fakturę")),
+
+    // Zadania i kamienie
+    dialog("tasks", "projekt-nowy", b("Dodaj projekt")),
+    dialog("tasks", "projekt-edycja", EDIT, { steps: TASKS }),
+    dialog("tasks", "projekt-spis-spraw", icon("list-check"), { steps: TASKS }),
+    dialog("tasks", "kamien-nowy", b("Dodaj kamień milowy"), { steps: [...TASKS, CONTRACT] }),
+    dialog("tasks", "kamien-edycja", icon("pencil", { in: MILESTONE }), { steps: [...TASKS, MILESTONE] }),
+    dialog("tasks", "kamien-przypiecia", b("Przypięcia"), { steps: [...TASKS, TENDER, icon("ellipsis")] }),
+    dialog("tasks", "kamien-polaczenie", b("Połącz kamienie"), { steps: [...TASKS, TENDER, icon("ellipsis")] }),
+    dialog("tasks", "zadanie-edycja", icon("pencil", { nth: -1 }), { steps: [...BUSY, { row: -1 }] }),
+    menu("tasks", "status-zadania", { css: '[role="button"]', name: "Backlog" }, { steps: BUSY }),
+    dialog("tasks", "sprawa-nowa", b("Dodaj sprawę"), { steps: [...TASKS, MILESTONE] }),
+    dialog("tasks", "zadanie-nowe", b("Dodaj zadanie"), { steps: [...TASKS, CASE] }),
+    dialog("tasks", "sprawa-edycja", { icon: "pencil", in: CASE }, { steps: [...TASKS, CASE] }),
+    menu("tasks", "status-kamienia", { css: '[role="button"][aria-expanded]', in: MILESTONE }, { steps: TASKS }),
+
+    // Tematy projektow
+    menu("topics", "ulubione", b("/^(Więcej|Ulubione)/")),
+    panel("topics", "nowy-temat", b("+ Nowy temat"), { shows: CLOSE_PANEL, back: CLOSE_PANEL }),
+    panel("topics", "karta-tematu", { css: "button[data-topic]" }, { shows: CLOSE_PANEL, back: CLOSE_PANEL }),
+    panel("topics", "przypisz-pismo", b("/^Przypisz pismo/"), { shows: CLOSE_PANEL, back: CLOSE_PANEL }),
+    panel("topics", "pisma-umowy", b("/^Pisma i maile umowy/"), { shows: CLOSE_PANEL, back: CLOSE_PANEL }),
+    panel("topics", "notatki", b("/^Notatki/"), { shows: CLOSE_PANEL, back: CLOSE_PANEL }),
+    panel("topics", "widok-planowanie", b("Planowanie"), { shows: b("/^Omówione/"), back: b("Tematy projektów") }),
+    panel("topics", "widok-daty", b("Według daty"), { shows: b("Wszystkie projekty"), back: b("Tablica") }),
+    panel("topics", "widok-osoby", b("Według osób"), { shows: b("Wszystkie projekty"), back: b("Tablica") }),
+
+    // Pisma i korespondencja
+    menu("letters", "dodaj", b("+ Dodaj")),
+    menu("letters", "ulubione", b("/^(Więcej|Ulubione)/")),
+    menu("letters", "akcje-pisma", b("/^Akcje: Pismo/")),
+    menu("letters", "akcje-maila", b("/^Akcje: Mail/")),
+    panel("letters", "filtry", b("/^Filtry/"), { shows: { css: "input[type=date]" }, back: b("/^Filtry/") }),
+    dialog("letters", "nowy-mail", b("Nowy mail"), { each: [b("+ Dodaj")] }),
+    dialog("letters", "pismo-wychodzace", b("Pismo wychodzące"), { each: [b("+ Dodaj")] }),
+    dialog("letters", "pismo-przychodzace", b("Pismo przychodzące"), { each: [b("+ Dodaj")] }),
+    dialog("letters", "edycja-pisma", b("Edytuj"), { each: [b("/^Akcje: Pismo/")] }),
+    dialog("letters", "odpowiedz-pismem", b("Odpowiedz pismem"), { each: [b("/^Akcje: Pismo/")] }),
+    dialog("letters", "status-pisma", b("Wymaga odpowiedzi")),
+    dialog("letters", "szuflada-sprawa", DRAWER("+ Nowa sprawa"), { steps: [b("/^Akcje: Pismo/"), b("Edytuj")] }),
+    dialog("letters", "szuflada-podmiot", DRAWER("+ Nowy podmiot"), { steps: [b("/^Akcje: Pismo/"), b("Edytuj")] }),
+    panel("letters", "podglad-pisma", { css: "#root li", name: "/^Pismo/" }, { shows: CLOSE_PANEL, back: CLOSE_PANEL }),
+    panel("letters", "szkic-maila", b("Edytuj szkic"), { steps: [{ view: "/^Robocze/" }], each: [b("/^Akcje: Mail/")], shows: CLOSE_PANEL, back: CLOSE_PANEL }),
+    panel("letters", "szczegoly-wysylki", b("Szczegóły wysyłki"), { each: [b("/^Akcje: Mail/")], shows: CLOSE_PANEL, back: CLOSE_PANEL }),
+    dialog("letters", "przywroc-szkic", b("Przywróć szkic do ponownej wysyłki"), { steps: [b("/^Akcje: Mail/"), b("Szczegóły wysyłki")] }),
+    tip("letters", "podpisy-pisma", b("/^podpisane/"), { steps: [{ view: "Wszystkie" }] }),
+
+    // Oferty
+    panel("offers", "zaproszenia", b("/^Oczekujące maile/"), { shows: b("Sprawdź pocztę"), back: b("/^Oczekujące maile/") }),
+    dialog("offers", "maile-do-sprawdzenia", b("Sprawdź pocztę"), { steps: [b("/^Oczekujące maile/")] }),
+    dialog("offers", "nowa-envi", b("Rejestruj ENVI")),
+    dialog("offers", "nowa-zewnetrzna", b("Rejestruj ofertę")),
+    dialog("offers", "edycja", EDIT, { steps: LIST }),
+    dialog("offers", "podpis", icon("file-signature"), { steps: LIST }),
+    dialog("offers", "wgraj-podpisany", icon("file-arrow-up"), { steps: LIST }),
+    dialog("offers", "status", { css: "#root span", name: "Czekamy na wynik" }, { steps: [SEARCH] }),
+    dialog("offers", "wadium-edycja", b("Edytuj wadium"), { steps: [b("Wyczyść"), SEARCH, { row: 0, has: "Wadium" }] }),
+    dialog("offers-letters", "nowe-wychodzace", b("Rejestruj wychodzące")),
+    dialog("offers-letters", "nowe-przychodzace", b("Rejestruj przychodzące")),
+    dialog("offers-letters", "edycja", EDIT, { steps: LIST }),
+    dialog("offers-letters", "podpis", icon("file-signature"), { steps: LIST }),
+    dialog("offers-letters", "szuflada-sprawa", DRAWER("+ Nowa sprawa"), { steps: [...LIST, EDIT] }),
+
+    // Faktury i bank
+    dialog("invoices", "nowa", b("Rejestruj fakturę")),
+    dialog("invoices", "edycja", EDIT, { steps: LIST }),
+    dialog("invoices", "kopia-potwierdzenie", icon("copy"), { steps: LIST }),
+    dialog("invoice-draft", "edycja", b("Edytuj Fakturę")),
+    dialog("invoice-draft", "seria", b("Utwórz serię")),
+    dialog("invoice-draft", "pozycja-nowa", b("Dodaj pozycję")),
+    dialog("invoice-draft", "pozycja-edycja", EDIT, { steps: [ROW] }),
+    dialog("cost-invoices", "pobierz-z-ksef", b("Pobierz z KSeF")),
+    dialog("bank", "wgraj-wyciag", b("/^Wgraj wyciąg/")),
+    dialog("bank", "przypisz-recznie", b("Przypisz ręcznie…")),
+    dialog("bank", "to-nie-zaplata", b("To nie zapłata faktury")),
+    ...["Wszystkie przelewy", "Wyciągi", "Duplikaty", "Wadium"].map((name) => view("bank", "zakladka-" + name.split(" ").at(-1).toLowerCase(), tab(name), { back: tab("/^Do decyzji/") })),
+
+    // Kontakty
+    dialog("entities", "nowy", b("Dodaj podmiot")),
+    dialog("entities", "edycja", EDIT, { steps: LIST }),
+    dialog("persons", "nowa", b("Dodaj osobę")),
+    dialog("persons", "edycja", EDIT, { steps: LIST }),
+    dialog("persons", "szuflada-podmiot", DRAWER("+ Nowy podmiot"), { steps: [b("Dodaj osobę")] }),
+    dialog("person", "import-cv", b("Importuj z CV")),
+    dialog("person", "specjalizacja-nowa", b("Dodaj specjalizację")),
+    dialog("person", "wyksztalcenie-nowe", b("Dodaj wykształcenie")),
+    dialog("person", "doswiadczenie-nowe", b("Dodaj doświadczenie")),
+    dialog("person", "doswiadczenie-edycja", EDIT, { steps: [ROW] }),
+
+    // Biuro
+    ...["Moje zadania", "Planowanie godzin"].map((name) => view("scrumboard", "zakladka-" + name.split(" ")[0].toLowerCase(), tab(name), { back: tab("Podsumowanie godzin") })),
+    dialog("scrumboard", "resetuj-czasy", b("Resetuj czasy")),
+    menu("scrumboard", "status-zadania", b("Backlog"), { steps: [tab("Moje zadania")] }),
+    dialog("vacations", "nowy-urlop", b("+ Dodaj urlop")),
+    panel("vacations", "widok-rok", b("Rok"), { shows: { css: "#root *", name: "mar" }, back: b("Miesiąc") }),
+    view("sb-installer", "zakladka-jak-dziala", tab("Jak to działa"), { back: tab("Instalator") }),
+    dialog("admin-sb-access", "zapros", b("Zaproś osobę")),
+    dialog("admin-sb-access", "hasla-wspolne", b("Hasła wspólne")),
+    dialog("admin-sb-access", "eag", b("Dostęp do EAG")),
+    dialog("admin-sb-access", "konflikty", b("Konflikty synchronizacji")),
+    dialog("admin-sb-access", "dopisz-skrzynke", b("Dopisz skrzynkę")),
+    dialog("admin-sb-access", "potwierdzenie-zmiany-hasel", b("Zmień hasła wszystkich skrzynek")),
+    dialog("admin-sb-access", "historia-osoby", b("Historia zmian"), { steps: PEOPLE }),
+    dialog("admin-sb-access", "udostepnij-haslo", b("Udostępnij hasło…"), { steps: PEOPLE }),
+    dialog("admin-cars", "nowy", b("Dodaj samochód")),
+    dialog("admin-cars", "edycja", EDIT, { steps: LIST }),
+    dialog("admin-licenses", "nowa", b("Dodaj licencję")),
+    dialog("admin-licenses", "edycja", EDIT, { steps: LIST }),
+    dialog("admin-licenses", "klucz", b("Pokaż klucz"), { steps: [SEARCH] }),
+    dialog("admin-absence-types", "nowy", b("Dodaj typ")),
+    dialog("admin-absence-types", "edycja", EDIT, { steps: LIST }),
+    dialog("admin-staff", "nowy-uzytkownik", b("Dodaj użytkownika")),
+    dialog("admin-staff", "edycja", EDIT, { steps: LIST }),
+    panel("admin-staff", "widok-dostepow", b("Kto ma do czego dostęp"), { shows: b("Wszystkie obszary"), back: b("Nadawanie uprawnień") }),
+    dialog("admin-staff", "uprawnienia-z-przegladu", b("Zmień uprawnienia"), { steps: [b("Kto ma do czego dostęp"), { css: "table button, li button, [role=row] button" }] }),
+    dialog("admin-gus", "podmiot", b("Otwórz")),
+    panel("admin-types", "legenda", b("/Legenda/"), { shows: b("▾ Legenda"), back: b("▾ Legenda") }),
+    panel("admin-types", "nieprzypisane", b("/Nieprzypisane typy/"), { shows: b("/^▾ Nieprzypisane typy/"), back: b("/^▾ Nieprzypisane typy/") }),
+    dialog("admin-types", "kamien-nowy", b("Dodaj kamień milowy")),
+    dialog("admin-types", "podepnij", b("Podepnij istniejący")),
+    dialog("admin-types", "sprawa-nowa", b("Dodaj typ sprawy")),
+    dialog("admin-cities", "nowe", b("Dodaj miasto")),
+    dialog("admin-cities", "edycja", EDIT, { steps: LIST }),
+    dialog("admin-skills", "nowa", b("Dodaj specjalizację")),
+    dialog("admin-skills", "edycja", EDIT, { steps: LIST }),
+    dialog("admin-contract-ranges", "nowy", b("Dodaj zakres kontraktu")),
+    dialog("admin-contract-ranges", "edycja", EDIT, { steps: LIST }),
+];
+
+// Czego test nie otwiera i dlaczego. Pozycja bez powodu to blad spisu.
+const uncovered = [
+    ["Potwierdzenia usuwania (przyciski i ikony „Usuń…”)", "test nie klika przyciskow, ktore cos usuwaja; ten sam ConfirmModal sprawdzaja: invoices/kopia-potwierdzenie, scrumboard/resetuj-czasy, admin-sb-access/potwierdzenie-zmiany-hasel"],
+    ["Offers/OffersList/Modals/SendOffer: „Wyślij mailem”, „Wyślij kolejną wersję mailem” i ich szuflada „+ Nowa osoba”", "przycisk nazywa sie Wyślij; ten sam GeneralModal i ta sama szuflada sa sprawdzone przy innych oknach"],
+    ["Erp/InvoicesList: wystawienie faktury, oznaczenie jako wyslana, korekta", "brak lokalnej faktury w odpowiednim stanie („Do zrobienia”, „Zrobiona”, z prawem do korekty); okna faktury sprawdzone na edycji"],
+    ["Erp/CostInvoicesList: ponowny odczyt faktur", "narzedzie wylaczone na serwerze"],
+    ["Offers: „Dodaj wadium”", "to samo okno co offers/wadium-edycja"],
+    ["Contracts/ContractsList/Modals/ContractStructureTree: wybor wspolnego kamienia", "wymaga wypelnienia nowej umowy projektem i typem"],
+    ["Contracts: odpiecie pokoju czatu", "wymaga umowy z podpietym pokojem Google Chat"],
+    ["Contracts: zadania w zakladce Zadania umowy", "lokalnie zakladka pokazuje komunikat zamiast listy; te same okna zadan sprawdzone na ekranie zadan"],
+    ["Contracts/ContractDetails/MeetingNotes", "ekran bez trasy, nieuzywany"],
+    ["Rozwijanie sekcji i wybor wiersza listy", "uzywane jako kroki przed oknami, bez osobnego pomiaru"],
+    ["Erp/PettyCash: dopisany wiersz listu, zdjecie dokumentu, skaner potwierdzen", "wiersz usuwa sie przyciskiem Usuń; zdjecie i skaner wymagaja pliku albo kamery"],
+    ["Correspondence/AttachmentPreview", "zalacznik pochodzi ze skrzynki albo z Dysku, a test nie ma do nich dostepu"],
+    ["Signing/GraphicPlacePicker", "wymaga pliku PDF z Dysku"],
+    ["Mailboxes/MailboxStatus, SecondBrain: wynik zmiany hasel", "okno pokazuje wynik zapisu"],
+    ["Admin/StaffMembers: zakonczenie wspolpracy", "potwierdzenie pojawia sie dopiero po kliknieciu Zatwierdź"],
+    ["Persons/PersonProfile: edycja specjalizacji i wyksztalcenia", "brak danych lokalnych; te same okna sprawdzone przy dodawaniu"],
+    ["Pomoc: przycisk i panel", "wylaczone na serwerze lokalnym (/pomoc/available)"],
+    ["React/MainWindow/Content/Dashboard/GoodTipToast", "losowy dymek z odliczaniem; test go chowa"],
+    ["Strona /public/experience-update/:token", "wymaga jednorazowego odnosnika z maila"],
+    ["Kilometrowka: zawartosc", "lokalnie ekran pokazuje komunikat o braku danych (409)"],
+    ["/admin/systemUsers", "tylko przekierowanie na /admin/staffMembers"],
+    ["SiteVisits: okna i edytor zdjec", "modul przechodzi do FIDmana; sprawdzany tylko ekran wejsciowy (bez /visits/list, /visits/admin, /visits/:contractId)"],
+].map(([what, why]) => ({ what, why }));
+
+module.exports = { screens, windows, uncovered };
