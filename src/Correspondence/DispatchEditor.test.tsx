@@ -67,20 +67,21 @@ describe("DispatchEditor", () => {
         expect(screen.queryByLabelText("Temat")).toBeNull();
     });
 
-    it("zapis czeka, aż adres będzie dokończony, a przecinek zostaje pod kursorem", async () => {
+    it("zapis czeka, aż adres będzie dokończony, a gotowy adres staje się pigułką", async () => {
         await open();
         const loaded = http.mock.calls.length;
-        change("Do", "a@example.org, kow");
+        change("Do", "kow");
         await tick(5000);
         expect(http).toHaveBeenCalledTimes(loaded);
         const to = [...draft.to, { name: "", address: "kowal@example.org" }];
         answer({ ...draft, version: 5, to });
         answer({ ...catalog, version: 5 });
-        change("Do", "a@example.org, kowal@example.org, ");
+        change("Do", "kowal@example.org, ");
         await tick(1100);
         expect(payload(loaded)).toMatchObject({ to: "a@example.org, kowal@example.org" });
-        expect(screen.getByLabelText("Do")).toHaveValue("a@example.org, kowal@example.org, ");
-        change("Do", "a@example.org, kowal@example.org, now");
+        expect(screen.getByLabelText("Do")).toHaveValue("");
+        expect(screen.getByRole("button", { name: "Usuń kowal@example.org" })).toBeVisible();
+        change("Do", "now");
         await tick(3000);
         const before = http.mock.calls.filter(([, init]) => init?.method === "PUT").length;
         fireEvent.blur(screen.getByLabelText("Do"));
@@ -146,7 +147,7 @@ describe("DispatchEditor", () => {
         await act(async () => { render(<MemoryRouter initialEntries={[window.location.hash.slice(1)]}>
             <Routes><Route path="/correspondence/dispatch/:id" element={<Editor />} /></Routes>
         </MemoryRouter>); });
-        expect(screen.getByLabelText("Do")).toHaveValue("anna@example.org");
+        expect(screen.getByRole("button", { name: "Usuń anna@example.org" })).toBeVisible();
         window.location.hash = "";
     });
 
