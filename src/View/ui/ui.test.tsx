@@ -121,6 +121,7 @@ it("szuflada nad oknem: własna nazwa, Tab krąży w górnej warstwie, Escape za
     const hideWindow = vi.fn(), hideDrawer = vi.fn();
     const layers = (drawer: boolean, list = false) => <Modal show onHide={hideWindow} enforceFocus={false}>
         <Modal.Header closeButton><Modal.Title>Pismo</Modal.Title></Modal.Header>
+        <input aria-label="Temat" />
         <Offcanvas show={drawer} scroll backdrop={false} onHide={hideDrawer}>
             <Offcanvas.Title>Nowa sprawa</Offcanvas.Title>
             <input aria-label="Nazwa" /><button>Zapisz</button>
@@ -138,6 +139,9 @@ it("szuflada nad oknem: własna nazwa, Tab krąży w górnej warstwie, Escape za
     expect(first).toHaveFocus();
     fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
     expect(last).toHaveFocus();
+    screen.getByLabelText("Temat").focus();
+    fireEvent.keyDown(document.activeElement!, { key: "Tab" });
+    expect(first).toHaveFocus();
 
     escape();
     expect(hideDrawer).not.toHaveBeenCalled();

@@ -30,14 +30,18 @@ function parse(raw: string | null): Record<string, unknown> {
 export const STORAGE_WARNING = "Zbyt dużo wyników. Zawęź kryteria wyszukiwania.";
 
 // Wybór wiersza nie zmienia wyników, więc nie składa całej listy od nowa (do ok. 25 ms przy 600 wierszach).
-const savedRows = new WeakMap<RepositoryDataItem[], string>();
+// Repozytorium podmienia rekordy w tej samej tablicy, więc zapamiętany tekst obowiązuje tylko dla tych samych rekordów.
+const savedRows = new WeakMap<RepositoryDataItem[], { rows: RepositoryDataItem[]; json: string }>();
 
 function serialize<T extends RepositoryDataItem>({ storedObjects, ...rest }: FilterableTableSnapShot<T>, sameRows: boolean) {
     const head = JSON.stringify(rest);
     if (!storedObjects) return head;
-    const rows = (sameRows && savedRows.get(storedObjects)) || JSON.stringify(storedObjects);
-    savedRows.set(storedObjects, rows);
-    return `${head.slice(0, -1)},"storedObjects":${rows}}`;
+    let saved = sameRows ? savedRows.get(storedObjects) : undefined;
+    if (saved?.rows.length !== storedObjects.length || saved.rows.some((row, index) => row !== storedObjects[index])) {
+        saved = { rows: [...storedObjects], json: JSON.stringify(storedObjects) };
+        savedRows.set(storedObjects, saved);
+    }
+    return `${head.slice(0, -1)},"storedObjects":${saved.json}}`;
 }
 
 // Jeden ostatni zakres pod historycznym kluczem. setItem zastępuje wpis atomowo.

@@ -36,16 +36,19 @@ const layers: React.RefObject<HTMLElement>[] = [];
 
 const focusable = "a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, iframe, [tabindex]";
 
-/** Tab krąży w oknie, w którym jest fokus, bo okna z `enforceFocus={false}` nie odbierają fokusu szufladom i listom spoza okna. */
+const tabStops = (layer: HTMLElement) =>
+    [...layer.querySelectorAll<HTMLElement>(focusable)].filter((stop) => stop.tabIndex >= 0 && (stop.checkVisibility?.() ?? true));
+
+/** Tab nie wychodzi z okien. Z okna pod szufladą (można w nim kliknąć pole) wraca za ostatnim polem do szuflady. */
 function keepTabInside(event: KeyboardEvent, top: HTMLElement) {
     const active = document.activeElement;
     const inside = active?.closest<HTMLElement>("[role='dialog']");
     if (event.defaultPrevented || (!inside && active !== document.body)) return;
-    const stops = [...(inside ?? top).querySelectorAll<HTMLElement>(focusable)].filter((stop) => stop.tabIndex >= 0 && (stop.checkVisibility?.() ?? true));
-    const [edge, next] = event.shiftKey ? [stops[0], stops[stops.length - 1]] : [stops[stops.length - 1], stops[0]];
-    if (inside && active !== edge && !(event.shiftKey && active === inside)) return;
+    const stops = tabStops(inside ?? top), back = event.shiftKey;
+    if (inside && active !== stops[back ? 0 : stops.length - 1] && !(back && active === inside)) return;
     event.preventDefault();
-    next?.focus();
+    const next = tabStops(top);
+    next[back ? next.length - 1 : 0]?.focus();
 }
 
 /** Wspólne zachowanie okna i szuflady: nazwa, Escape tylko dla górnej warstwy, Tab w środku. */

@@ -155,6 +155,13 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
      */
     const createdItemRef = useRef<DataItemType | null>(null);
 
+    /** Rekord, dla którego otwarto okno. Lista może w międzyczasie wskazać inny, a zapis ma trafić w ten. */
+    const openedItemRef = useRef<DataItemType | undefined>(isEditing ? repository?.currentItems[0] : undefined);
+    function editedItem(): DataItemType {
+        const current = repository.currentItems[0], opened = openedItemRef.current;
+        return { ...(opened && current?.id !== opened.id ? opened : current) };
+    }
+
     const [creationCompleted, setCreationCompleted] = useState("");
     const completedTaskMessage = useRef("");
     const [errorMessage, setErrorMessage] = useState("");
@@ -176,10 +183,9 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     useEffect(() => {
         setErrorMessage("");
         setProgressData({ text: "" });
-        async function fetchData() {
-            await loadDataObject();
-        }
-        fetchData();
+        let closed = false;
+        void loadDataObject(() => closed);
+        return () => { closed = true; };
     }, [show]);
 
     // Sprawdź repository przy pierwszym renderze
@@ -195,7 +201,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         }
     }, []);
 
-    async function loadDataObject() {
+    async function loadDataObject(isClosed: () => boolean) {
         if (!show || !shouldRetrieveDataBeforeEdit || !isEditing) return;
 
         if (!repository) {
@@ -229,10 +235,13 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
                     specialRetrieveActionRoute
                 )
             )[0];
+            // Okno zamknięto przed odpowiedzią: nie wolno podmienić rekordu, który jest teraz w edycji.
+            if (isClosed()) return;
             if (dataObjectFromServer) {
                 // ✅ Aktualizuj TYLKO currentItems i items w głównym repository
                 // (dla spójności danych, nie nadpisuj całej listy)
                 // Ensure currentItems contains the fetched object so edit handlers have access to its id
+                openedItemRef.current = dataObjectFromServer;
                 repository.currentItems = [dataObjectFromServer];
                 repository.replaceItemById(dataObjectFromServer.id, dataObjectFromServer);
             } else {
@@ -241,6 +250,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
 
             setDataObjectFromServer(dataObjectFromServer as DataItemType);
         } catch (error) {
+            if (isClosed()) return;
             ToolsFetch.sendClientErrorReport(error, {
                 repositoryName: repository?.name,
                 action: "GeneralModal_loadDataObject_fetch",
@@ -252,7 +262,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
                 setErrorMessage(error.message);
             }
         } finally {
-            setIsLoadingData(false);
+            if (!isClosed()) setIsLoadingData(false);
         }
     }
     async function handleSubmitRepository(data: FieldValues) {
@@ -309,7 +319,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     }
 
     async function handleEditWithFiles(data: FormData) {
-        const currentDataItem = { ...repository.currentItems[0] };
+        const currentDataItem = editedItem();
         appendContextData(currentDataItem, data);
 
         // dołącz oryginalne dane jako JSON-string
@@ -341,7 +351,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     }
 
     async function handleEditWithoutFiles(data: FieldValues) {
-        const currentDataItem = { ...repository.currentItems[0] };
+        const currentDataItem = editedItem();
         if (dirtyEdit && dirtyFields) {
             const edit = dirtyEdit(currentDataItem, data, Object.keys(dirtyFields), pendingFields.current);
             if (!edit.fields.length) return;

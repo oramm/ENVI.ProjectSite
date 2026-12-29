@@ -8,7 +8,7 @@
  * widział zamknięty modal i był przekonany, że zapisał.
  */
 import React from "react";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { useFormContext } from "./FormContext";
 import { GeneralModal } from "./GeneralModal";
@@ -218,6 +218,28 @@ describe("GeneralModal — błąd domknięcia zapisu trafia do paska błędu", (
             expect(screen.queryByRole('button',{name:'Spróbuj ponownie'})).toBeNull();
             expect(repository.addNewItem).not.toHaveBeenCalled();
         } finally {vi.unstubAllGlobals();}
+    });
+
+    it("spóźniona odpowiedź zamkniętego okna nie kieruje zapisu na inny rekord", async () => {
+        const answers: Record<number, (rows: RepositoryDataItem[]) => void> = {};
+        vi.spyOn(RepositoryReact.prototype, "loadItemsFromServerPOST").mockImplementation(((conditions: { id: number }[]) =>
+            new Promise(resolve => { answers[conditions[0].id] = resolve; })) as any);
+        const repository = makeRepositoryStub(), modal = (id: number, show = true) => <GeneralModal show={show} title="Umowa" isEditing
+            onClose={vi.fn()} onEdit={vi.fn()} repository={repository} ModalBodyComponent={ModalBodyStub} shouldRetrieveDataBeforeEdit
+            modalBodyProps={{ isEditing: true, initialData: { id } as RepositoryDataItem }} />;
+        repository.currentItems = [{ id: 1 }];
+        const { rerender } = render(modal(1));
+        rerender(modal(1, false));
+        repository.currentItems = [{ id: 2 }];
+        rerender(modal(2));
+        await act(async () => answers[2]([{ id: 2 }]));
+        await act(async () => answers[1]([{ id: 1 }]));
+        expect(repository.currentItems).toEqual([{ id: 2 }]);
+        repository.currentItems = [{ id: 3 }];
+        await submitForm();
+        await waitFor(() => expect(repository.editItem).toHaveBeenCalled());
+        expect(vi.mocked(repository.editItem).mock.calls[0][0]).toMatchObject({ id: 2 });
+        vi.restoreAllMocks();
     });
 
     it('opening a letter form keeps only field validation and silently checks a newly selected case',async()=>{

@@ -1,5 +1,7 @@
 import { confirmDelete, icon } from "./tests/actions";
 import React from "react";
+import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SectionNode } from "./Section";
@@ -97,6 +99,20 @@ describe("Section – akordeon i wybór w drzewie", () => {
         expect(toggle).toHaveAttribute("aria-expanded", "false");
         fireEvent.click(document.querySelector(".section-header")!);
         expect(toggle).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("okno otwarte z nagłówka: klik i dwuklik w jego polu nie ruszają sekcji ani ekranu", () => {
+        let address = "";
+        const Address = () => { address = useLocation().pathname; return null; };
+        const node = section(10, { isInAccordion: true, selectedObjectRoute: "/contract/",
+            title: <span>Grupa 10 <Address />{createPortal(<input aria-label="Nazwa" />, document.body)}</span> });
+        mount([], { initialSections: [node] });
+        fireEvent.click(screen.getByLabelText("Nazwa"));
+        fireEvent.doubleClick(screen.getByLabelText("Nazwa"));
+        expect(node.repository.currentItems).toEqual([]);
+        expect(address).toBe("/");
+        fireEvent.doubleClick(header(10)!);
+        expect(address).toBe("/contract/10");
     });
 
     it("lokalne zwijanie dzieci nie zmienia sąsiedniej gałęzi", () => {

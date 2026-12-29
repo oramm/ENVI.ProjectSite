@@ -117,6 +117,12 @@ type SectionHeaderProps<DataItemType extends RepositoryDataItem> = {
 /** Rozmiar i grubość tytułu maleją z poziomem sekcji (1, 2, dalsze). */
 const titleClasses = ["tw-text-ps-xl tw-font-ps-medium", "tw-text-ps-lg tw-font-ps-medium", "tw-text-ps-lg tw-font-ps-normal"];
 
+/** Zdarzenia z okna otwartego z nagłówka React też tu przekazuje, choć okno leży poza nim. */
+const isFromPortal = (event: React.MouseEvent) => !event.currentTarget.contains(event.target as Element);
+/** Przyciski nagłówka: menu, status, „Dodaj…”. */
+const isOnControl = (event: React.MouseEvent) =>
+    !!(event.target as Element).closest("a, button:not([data-section-toggle]), [role='button'], [role='menu'], [role='menuitem']");
+
 function SectionHeader<DataItemType extends RepositoryDataItem>({
     sectionNode,
     onClick,
@@ -133,11 +139,15 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
     const { selectedObjectRoute, dataItem } = sectionNode;
 
     function handleClick(event: React.MouseEvent<HTMLDivElement>) {
+        if (isFromPortal(event)) return;
         onClick(sectionNode);
-        // Przyciski nagłówka (menu, status, „Dodaj…”) i okna otwarte z niego nie zwijają sekcji.
-        const target = event.target as Element;
-        const control = target.closest("a, button:not([data-section-toggle]), [role='button'], [role='menu'], [role='menuitem']");
-        if (expanded !== undefined && !control && event.currentTarget.contains(target)) onToggle();
+        if (expanded !== undefined && !isOnControl(event)) onToggle();
+    }
+
+    function handleDoubleClick(event: React.MouseEvent<HTMLDivElement>) {
+        if (!selectedObjectRoute || isFromPortal(event) || isOnControl(event)) return;
+        const target = buildDetailsPath(selectedObjectRoute, dataItem.id);
+        if (target) navigate(target);
     }
 
     const hasCustomBorder = !!sectionNode.borderColor;
@@ -169,11 +179,7 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
         <div
             className={computedClassName}
             onClick={handleClick}
-            onDoubleClick={() => {
-                if (!selectedObjectRoute) return;
-                const target = buildDetailsPath(selectedObjectRoute, dataItem.id);
-                if (target) navigate(target);
-            }}
+            onDoubleClick={handleDoubleClick}
         >
             {/* Tytuł bywa z własnym przyciskiem (status), więc sam nie może być przyciskiem. Klik dochodzi do nagłówka. */}
             {expanded !== undefined && <button type="button" data-section-toggle className="tw-sr-only" aria-expanded={expanded} aria-labelledby={titleId} />}
