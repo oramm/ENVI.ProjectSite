@@ -59,6 +59,22 @@ it.each([
     expect(repo.currentItems[0]).toBe(fresh);
 });
 
+it("ołówek w wybranym spotkaniu nie zwija agendy i nie zapisuje wyboru drugi raz, a klik w wiersz zwija", async () => {
+    vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(async url =>
+        String(url).endsWith(meetingsRepository.actionRoutes.getRoute) ? [{ id: 5, name: "Rada 5", date: "2026-03-13" }] : []);
+    show(<Meetings />);
+    fireEvent.click(await screen.findByText("Rada 5"));
+    expect(await screen.findByText("Dodaj punkt agendy")).toBeInTheDocument();
+    const store = vi.spyOn(Storage.prototype, "setItem");
+    fireEvent.click(icon("pencil"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Dodaj punkt agendy")).toBeInTheDocument();
+    expect(meetingsRepository.currentItems[0].id).toBe(5);
+    expect(store.mock.calls.filter(([key]) => key.includes("meetings"))).toEqual([]);
+    fireEvent.click(screen.getAllByText("Rada 5")[0]);
+    expect(screen.queryByText("Dodaj punkt agendy")).not.toBeInTheDocument();
+});
+
 const contract = (id: number) => ({ id, name: "Umowa " + id, ourId: "IK" + id,
     _type: { isOur: true, name: "IK" }, _project: { ourId: "P" } });
 

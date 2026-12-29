@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Card, Row, Col } from "../../../../View/ui";
 import { MeetingData } from "../../../../../Typings/bussinesTypes";
 import { SpinnerBootstrap } from "../../../../View/Resultsets/CommonComponents";
@@ -37,8 +37,11 @@ export default function Meetings() {
         };
     }, [contract?.id]);
 
+    // Ołówek i menu w wierszu też wybierają wiersz, ale nie zwijają otwartej agendy.
+    const clickedAction = useRef(false);
     function handleRowClick(meeting: MeetingData) {
-        setSelectedMeeting(selectedMeeting?.id === meeting.id ? undefined : meeting);
+        if (selectedMeeting?.id !== meeting.id) setSelectedMeeting(meeting);
+        else if (!clickedAction.current) setSelectedMeeting(undefined);
     }
 
     if (!contract) {
@@ -56,7 +59,7 @@ export default function Meetings() {
                     <Row className="ui-g-3 tw-items-stretch">
                         <Col lg={4} className="tw-flex">
                             <Card className="tw-w-full tw-h-full tw-shadow-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface">
-                                <Card.Body className="tw-p-0">
+                                <Card.Body className="tw-p-0" onClickCapture={(e) => { clickedAction.current = !!(e.target as Element).closest('[role="group"]'); }}>
                                     <FilterableTable<MeetingData>
                                         id="meetings"
                                         title="Spotkania" embedded
