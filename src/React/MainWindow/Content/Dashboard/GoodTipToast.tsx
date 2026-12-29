@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Badge, Toast, ToastContainer } from "react-bootstrap";
+import { Badge, Toast, ToastContainer } from "../../../../View/ui";
 import { createPortal } from "react-dom";
 import { SystemRoleName } from "../../../../../Typings/bussinesTypes";
 import MainSetup from "../../../MainSetupReact";
@@ -271,10 +271,10 @@ export function GoodTipToast({ delay = 5000 }: GoodTipToastProps) {
     return createPortal(
         <ToastContainer
             position="bottom-end"
-            className="p-3 app-pomoc-margin"
+            className="tw-p-4 app-pomoc-margin"
             style={{ zIndex: 1050, overflowX: "hidden", position: "fixed", right: 0, bottom: 0 }}
         >
-            <div ref={toastWrapperRef} className={`good-tip-toast-wrapper ${isVisible ? "show" : "hide"}`}>
+            <div ref={toastWrapperRef} className={`good-tip-toast-wrapper ${isVisible ? "is-open" : ""}`}>
                 <Toast
                     onClose={() => setIsVisible(false)}
                     show={true}
@@ -283,14 +283,14 @@ export function GoodTipToast({ delay = 5000 }: GoodTipToastProps) {
                     onMouseLeave={() => setIsPaused(false)}
                 >
                     <Toast.Header closeButton={true}>
-                        <strong className="me-auto">Dobra rada</strong>
+                        <strong className="tw-mr-auto">Dobra rada</strong>
                         {tipCategoryLabel && (
-                            <Badge bg="secondary" text="light" pill className="ms-2 text-uppercase">
+                            <Badge bg="secondary" text="light" pill className="tw-ml-2 tw-uppercase">
                                 {tipCategoryLabel}
                             </Badge>
                         )}
                         {tip.isNew && (
-                            <Badge bg="info" text="light" pill className="ms-2">
+                            <Badge bg="info" text="light" pill className="tw-ml-2">
                                 nowe
                             </Badge>
                         )}

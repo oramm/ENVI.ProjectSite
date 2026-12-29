@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Card } from "react-bootstrap";
+import { Card } from "../../../../View/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronLeft, faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import "./CyberSecurityCard.css";
@@ -44,7 +44,7 @@ const tips: { title: string; text: React.ReactNode }[] = [
         title: "Strona roundcube.pl to nie nasza poczta",
         text: (
             <>
-                <span className="fw-semibold text-danger">Nigdy się tam nie loguj.</span> Wpisane tam hasło trafia w
+                <span className="tw-font-ps-semibold tw-text-ps-danger">Nigdy się tam nie loguj.</span> Wpisane tam hasło trafia w
                 cudze ręce. Jeżeli logowałeś się tam wcześniej, zmień hasło do poczty od razu.
             </>
         ),
@@ -76,11 +76,11 @@ export default function CyberSecurityCard({ className, style }: { className?: st
     return (
         <Card className={className} style={style}>
             <Card.Body>
-                <Card.Title className="mb-2" style={{ fontWeight: 600, fontSize: 18 }}>
+                <Card.Title className="tw-mb-2" style={{ fontWeight: 600, fontSize: 18 }}>
                     Cyberbezpieczeństwo ENVI
                 </Card.Title>
                 <div
-                    className="d-flex flex-column justify-content-center text-center"
+                    className="tw-flex tw-flex-col tw-justify-center tw-text-center"
                     style={{ minHeight: TIP_AREA_MIN_HEIGHT }}
                 >
                     {/* key przeladowuje wezel przy zmianie rady, dzieki temu animacja rusza od nowa */}
@@ -88,20 +88,20 @@ export default function CyberSecurityCard({ className, style }: { className?: st
                         key={index}
                         className={`cyber-security-tip ${direction > 0 ? "from-right" : "from-left"}`}
                     >
-                        <div className="fw-semibold small mb-1">{tip.title}</div>
-                        <div className="text-secondary small">{tip.text}</div>
+                        <div className="tw-font-ps-semibold tw-text-ps-sm tw-mb-1">{tip.title}</div>
+                        <div className="tw-text-ps-text-secondary tw-text-ps-sm">{tip.text}</div>
                     </div>
                 </div>
-                <div className="d-flex justify-content-between align-items-center mt-2">
+                <div className="tw-flex tw-justify-between tw-items-center tw-mt-2">
                     <button type="button" className="cyber-security-nav" onClick={() => move(-1)} aria-label="Poprzednia rada">
                         <FontAwesomeIcon icon={faChevronLeft} size="sm" />
                     </button>
-                    <div className="d-flex align-items-center" style={{ gap: 6 }}>
+                    <div className="tw-flex tw-items-center" style={{ gap: 6 }}>
                         {tips.map((item, itemIndex) => (
                             <button
                                 key={item.title}
                                 type="button"
-                                className={`cyber-security-dot${itemIndex === index ? " active" : ""}`}
+                                className={`cyber-security-dot${itemIndex === index ? " ui-active" : ""}`}
                                 onClick={() => goTo(itemIndex)}
                                 aria-label={`Rada ${itemIndex + 1}`}
                                 aria-current={itemIndex === index}

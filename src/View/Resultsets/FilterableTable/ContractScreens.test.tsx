@@ -55,7 +55,7 @@ it.each([
     show(element);
     await waitFor(() => expect(finish).toBeDefined());
     await act(async () => finish());
-    expect(screen.getByText(label).closest(".row")).toHaveClass("bg-primary");
+    expect(screen.getByText(label).closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     expect(repo.currentItems[0]).toBe(fresh);
 });
 
@@ -132,7 +132,7 @@ it("callback dodania faktury odświeża wiersze i licznik, zachowując wybór", 
     fireEvent.click(screen.getByText("Dodaj FV"));
     await screen.findByText("FV78");
     expect(screen.getByText("Znaleziono: 2 pozycji")).toBeInTheDocument();
-    expect(screen.getByText("FV77").closest(".row")).toHaveClass("bg-primary");
+    expect(screen.getByText("FV77").closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     expect(invoicesRepository.currentItems[0]).toBe(fresh);
 });
 

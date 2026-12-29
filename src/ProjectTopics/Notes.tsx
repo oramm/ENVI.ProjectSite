@@ -44,7 +44,7 @@ function Capture({ project, place, label }: { project: string; place: PlaceKey; 
     }
     return <form aria-label="Nowa notatka" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-ps-8">
-            <textarea className="form-control tw-min-w-[150px] tw-flex-1" rows={Math.min(8, Math.max(1, draft.text.split("\n").length, Math.ceil(draft.text.length / 80)))} maxLength={10000}
+            <textarea className="ui-form-control tw-min-w-[150px] tw-flex-1" rows={Math.min(8, Math.max(1, draft.text.split("\n").length, Math.ceil(draft.text.length / 80)))} maxLength={10000}
                 aria-label="Notatka robocza" placeholder="Napisz notatkę…" value={draft.text} disabled={busy} onChange={event => change({ text: event.target.value })}
                 onKeyDown={event => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) event.currentTarget.form?.requestSubmit(); }} />
             <input ref={file} hidden type="file" accept="image/*" multiple aria-label="Wybierz zdjęcia"
@@ -92,7 +92,7 @@ function NoteRow({ note, project, options, day, whole, onTopic }: { note: Note; 
                 <button type="button" className={link} onClick={() => setRemoving(true)}>Usuń</button></span>}
         </div>
         {mode === "edit" ? <form aria-label="Popraw notatkę" className="tw-mt-ps-4" onSubmit={event => { event.preventDefault(); void run(() => notesApi.update(note.id, project, { ...draft, version: error?.current?.version ?? draft.version })); }}>
-            <textarea className="form-control" aria-label="Treść notatki" autoFocus rows={Math.min(12, Math.max(3, Math.ceil(draft.text.length / 80)))} maxLength={10000} value={draft.text} disabled={busy} onChange={event => change({ text: event.target.value })} />
+            <textarea className="ui-form-control" aria-label="Treść notatki" autoFocus rows={Math.min(12, Math.max(3, Math.ceil(draft.text.length / 80)))} maxLength={10000} value={draft.text} disabled={busy} onChange={event => change({ text: event.target.value })} />
             <div className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8"><PlaceSelect value={draft.place} options={places} disabled={busy} onChange={key => change({ place: key })} />
                 <span className="push" /><button type="button" className={button.plain} disabled={busy} onClick={clear}>Anuluj</button>
                 <button type="submit" className={button.primary} disabled={busy || (!draft.text.trim() && !note.photoIds.length)}>{busy ? "Zapisuję…" : "Zapisz"}</button></div>

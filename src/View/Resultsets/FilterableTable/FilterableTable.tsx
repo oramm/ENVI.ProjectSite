@@ -1,6 +1,6 @@
 import { ScreenTitle } from "../../../React/MainWindow/ScreenTitle";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Card, Col, Container, Row } from "react-bootstrap";
+import { Alert, Card, Col, Container, Row } from "../../ui";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
@@ -36,7 +36,6 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
 function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     scope,
     snapshotScope,
-    appearance = "legacy",
     id,
     title,
     embedded,
@@ -376,7 +375,6 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     return (
         <FilterableTableProvider<LeafDataItemType>
             id={id}
-            appearance={appearance}
             objects={objects}
             dataRevision={dataRevision}
             activeRowId={activeRowId}
@@ -409,8 +407,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         >
             <Container>
                 {storageWarning && <Alert variant="danger" dismissible onClose={() => setStorageWarning(false)}>{STORAGE_WARNING}</Alert>}
-                <Row className="align-items-center">
-                    <Col>{title && (embedded ? <h2 className="h4">{title}</h2> : <TableTitle title={title} />)}</Col>
+                <Row className="tw-items-center">
+                    <Col>{title && (embedded ? <h2 className="tw-text-ps-xl tw-font-ps-semibold">{title}</h2> : <TableTitle title={title} />)}</Col>
                     {AddNewButtonComponents && (
                         <Col md="auto">
                             {AddNewButtonComponents.map((ButtonComponent, index) => (
@@ -426,13 +424,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                             <ToggleExpandButton
                                 expandTrigger={globalExpandTrigger}
                                 setExpandTrigger={setGlobalExpandTrigger}
-                                className="d-flex align-items-center justify-content-center me-3"
+                                className="tw-flex tw-items-center tw-justify-center tw-mr-4"
                             />
                         </Col>
                     )}
                 </Row>
                 {FilterBodyComponent && (
-                    <Row className="bg-light p-3 rounded-3 mb-3">
+                    <Row className="tw-bg-ps-surface-subtle tw-p-4 tw-rounded-ps-lg tw-mb-4">
                         <FilterPanel<LeafDataItemType>
                             requests={requests}
                             onSearchPending={incrementalRows && setSearchPending}
@@ -461,7 +459,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                             />
                         ) : (
                             <>
-                                <p className="tekst-muted small">
+                                <p className="tekst-muted tw-text-ps-sm">
                                     {objects && (paginated ? `Pokazano ${objects.length}` : `Znaleziono: ${objects.length} pozycji`)}
                                 </p>
                                 <ResultSetTable<LeafDataItemType>
@@ -495,7 +493,7 @@ function Sections<DataItemType extends RepositoryDataItem>({
             {sections.map((section) => {
                 // Determine if this is a "Card Section" (like Contract) or regular list
                 // If it has a border color, Section.tsx will render its own Card style wrapper.
-                // We should avoid wrapping it in an extra Bootstrap Card to prevent double margins/padding.
+                // We should avoid wrapping it in an extra Card to prevent double margins/padding.
                 const isSelfContainedCard = !!section.borderColor;
 
                 if (isSelfContainedCard) {
@@ -526,7 +524,7 @@ function Sections<DataItemType extends RepositoryDataItem>({
 }
 
 export function TableTitle({ title }: { title: string }) {
-    return <ScreenTitle title={title} className="mb-2" />;
+    return <ScreenTitle title={title} className="tw-mb-2" />;
 }
 
 function editNode<LeafDataItemType extends RepositoryDataItem>(

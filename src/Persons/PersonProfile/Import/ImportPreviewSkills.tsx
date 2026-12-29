@@ -1,5 +1,5 @@
 import React from "react";
-import { Form, Table } from "react-bootstrap";
+import { Form, Table } from "../../../View/ui";
 import { AiProfileSkill } from "../../../../Typings/bussinesTypes";
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
 export default function ImportPreviewSkills({ items, selectedIds, onToggle }: Props) {
     if (items.length === 0) return null;
     return (
-        <div className="mb-3">
+        <div className="tw-mb-4">
             <h6>Umiejetnosci ({items.length})</h6>
             <Table size="sm" bordered hover>
                 <thead>
@@ -25,7 +25,7 @@ export default function ImportPreviewSkills({ items, selectedIds, onToggle }: Pr
                 <tbody>
                     {items.map((item) => (
                         <tr key={item._tempId}>
-                            <td className="text-center">
+                            <td className="tw-text-center">
                                 <Form.Check
                                     checked={selectedIds.has(item._tempId)}
                                     onChange={() => onToggle(item._tempId)}

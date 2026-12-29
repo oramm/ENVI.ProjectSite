@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { Alert, Card } from "react-bootstrap";
+import { Alert, Card } from "../../../../View/ui";
 import { OurContract, Task } from "../../../../../Typings/bussinesTypes";
 import ToolsDate from "../../../../React/Tools/ToolsDate";
 import { SpinnerBootstrap, TaskStatusBadge } from "../../../../View/Resultsets/CommonComponents";
@@ -67,7 +67,7 @@ export default function Tasks() {
                     </>
                 )}
 
-                <p className="tekst-muted small">
+                <p className="tekst-muted tw-text-ps-sm">
                     {renderCoordinatorData()}
                     <br />
                     Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(contract._lastUpdated)}

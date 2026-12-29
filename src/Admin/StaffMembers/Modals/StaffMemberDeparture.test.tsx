@@ -108,8 +108,8 @@ describe("potwierdzenie odejścia osoby", () => {
         await submit();
         const confirm = await screen.findByRole("button", { name: "Wyłącz konto i zapisz" });
         expectNoSave();
-        expect(confirm.classList.contains("btn-danger")).toBe(true);
-        expect(screen.getByRole("alert").classList.contains("alert-warning")).toBe(true);
+        expect(confirm.classList.contains("ui-btn-danger")).toBe(true);
+        expect(screen.getByRole("alert").classList.contains("ui-tone-alert-warning")).toBe(true);
         fireEvent.click(confirm);
         await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
         expect(mocks.editItem).toHaveBeenCalledTimes(1);

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Form, Spinner } from "react-bootstrap";
+import { Form, Spinner } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ProjectData, PersonData } from "../../../../Typings/bussinesTypes";
 import { CHAT_MEMBERS_FIELD } from "./ChatMembersSelector";
@@ -114,7 +114,7 @@ export function ChatSpaceSelection() {
             : "Nazwa pokoju";
 
     return (
-        <Form.Group className="mt-3" controlId="_chatSpaceSelection" data-testid="chat-space-selection">
+        <Form.Group className="tw-mt-4" controlId="_chatSpaceSelection" data-testid="chat-space-selection">
             <Form.Label>Pokój Google Chat</Form.Label>
             <div>
                 <Form.Check
@@ -149,7 +149,7 @@ export function ChatSpaceSelection() {
             </div>
 
             {selection.mode === "new" && (
-                <div className="mt-2" data-testid="chat-space-new">
+                <div className="tw-mt-2" data-testid="chat-space-new">
                     <div>
                         <Form.Check
                             type="radio"
@@ -170,7 +170,7 @@ export function ChatSpaceSelection() {
                             onChange={() => writeNew("project", typedName)}
                         />
                     </div>
-                    <Form.Label className="mt-2" htmlFor="chatSpaceName">
+                    <Form.Label className="tw-mt-2" htmlFor="chatSpaceName">
                         Nazwa pokoju
                     </Form.Label>
                     <Form.Control
@@ -181,16 +181,16 @@ export function ChatSpaceSelection() {
                         placeholder={placeholder}
                         onChange={(e) => changeName(e.target.value)}
                     />
-                    <div className="text-muted small mt-1">
+                    <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">
                         Pokój powstanie po zapisie kontraktu; zaproszeni zostaną wybrane osoby oraz koordynator, administrator i Ty.
                     </div>
                 </div>
             )}
 
             {selection.mode === "existing" && (
-                <div className="mt-2" data-testid="chat-space-existing">
+                <div className="tw-mt-2" data-testid="chat-space-existing">
                     {spacesLoading ? (
-                        <div className="text-muted small d-flex align-items-center gap-1">
+                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-flex tw-items-center tw-gap-1">
                             <Spinner animation="border" size="sm" />
                             <span>Wczytuję pokoje…</span>
                         </div>

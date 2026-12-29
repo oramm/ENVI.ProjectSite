@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, Dropdown } from "react-bootstrap";
+import { Button, Dropdown } from "../ui";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
 import ConfirmModal from "./ConfirmModal";
 import { GeneralModal } from "./GeneralModal";
@@ -11,7 +11,6 @@ import {
     GeneralModalButtonButtonProps,
 } from "./ModalsTypes";
 import { DeleteIconButton, EditIconButton, CopyIconButton } from "../Resultsets/CommonComponents";
-import { psButtonClass } from "../psAppearance";
 
 type SetEditModal = React.Dispatch<React.SetStateAction<React.ReactElement | undefined>>;
 const EditHost = React.createContext<SetEditModal | undefined>(undefined);
@@ -140,37 +139,28 @@ function GeneraEditButton(buttonProps: GeneralModalButtonButtonProps & { onClick
         buttonCaption,
         buttonIsActive,
         buttonIsDisabled,
-        buttonSize = "sm",
+        buttonSize,
         buttonVariant = "outline-success",
         onClick,
         layout = "vertical",
-        appearance = "legacy",
     } = {
         ...buttonProps,
     };
     if (!buttonCaption) {
-        return <EditIconButton layout={layout} onClick={onClick} appearance={appearance} disabled={buttonIsDisabled} />;
+        return <EditIconButton layout={layout} onClick={onClick} disabled={buttonIsDisabled} />;
     }
-    const psClass = appearance === "ps" ? psButtonClass(buttonVariant, { active: buttonIsActive }) : undefined;
-    if (psClass)
-        return (
-            <button key={buttonCaption} type="button" className={psClass} disabled={buttonIsDisabled} onClick={onClick}>
-                {buttonCaption}
-            </button>
-        );
-    else
-        return (
-            <Button
-                key={buttonCaption}
-                variant={buttonVariant}
-                size={buttonSize}
-                active={buttonIsActive}
-                disabled={buttonIsDisabled}
-                onClick={onClick}
-            >
-                {buttonCaption}
-            </Button>
-        );
+    return (
+        <Button
+            key={buttonCaption}
+            variant={buttonVariant}
+            size={buttonSize}
+            active={buttonIsActive}
+            disabled={buttonIsDisabled}
+            onClick={onClick}
+        >
+            {buttonCaption}
+        </Button>
+    );
 }
 
 /** Wyświetla przycisk i przypięty do niego modal
@@ -198,11 +188,10 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
     buttonProps: {
         buttonCaption,
         buttonVariant = "outline-primary",
-        buttonSize = "sm",
+        buttonSize,
         buttonIsActive = false,
         buttonIsDisabled = false,
         "data-pomoc": pomocMarker,
-        appearance = "legacy",
         layout,
     },
 }: GeneralAddNewModalButtonProps<DataItemType>) {
@@ -214,22 +203,10 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
     function handleClose() {
         setShowForm(false);
     }
-    const psClass = appearance === "ps" ? psButtonClass(buttonVariant, { active: buttonIsActive }) : undefined;
     return (
         <>
             {layout === "menu" ? (
                 <Dropdown.Item as="button" type="button" data-pomoc={pomocMarker} onClick={handleOpen}>{buttonCaption}</Dropdown.Item>
-            ) : psClass ? (
-                <button
-                    data-pomoc={pomocMarker}
-                    key={buttonCaption}
-                    type="button"
-                    className={psClass}
-                    disabled={buttonIsDisabled}
-                    onClick={handleOpen}
-                >
-                    {buttonCaption}
-                </button>
             ) : (
                 <Button
                     data-pomoc={pomocMarker}
@@ -272,8 +249,7 @@ export function GeneralDeleteModalButton<DataItemType extends RepositoryDataItem
     buttonProps,
 }: GeneralDeleteModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
-    const { layout = "vertical", appearance = "legacy" } = { ...buttonProps };
-    const className = layout === "vertical" ? "icon icon-vertical" : "icon icon-horizontal";
+    const { layout = "vertical" } = { ...buttonProps };
     function handleOpen() {
         setShowForm(true);
     }
@@ -287,7 +263,7 @@ export function GeneralDeleteModalButton<DataItemType extends RepositoryDataItem
     }
     return (
         <>
-            <DeleteIconButton layout={layout} onClick={handleOpen} appearance={appearance} />
+            <DeleteIconButton layout={layout} onClick={handleOpen} />
 
             <ConfirmModal
                 onClose={handleClose}
@@ -307,7 +283,7 @@ export function GeneralCopyModalButton<DataItemType extends RepositoryDataItem>(
     buttonProps,
 }: GeneralCopyModalButtonProps<DataItemType>) {
     const [showForm, setShowForm] = useState(false);
-    const { layout = "vertical", appearance = "legacy" } = { ...buttonProps };
+    const { layout = "vertical" } = { ...buttonProps };
 
     function handleOpen() {
         setShowForm(true);
@@ -327,7 +303,7 @@ export function GeneralCopyModalButton<DataItemType extends RepositoryDataItem>(
 
     return (
         <>
-            <CopyIconButton layout={layout} onClick={handleOpen} appearance={appearance} />
+            <CopyIconButton layout={layout} onClick={handleOpen} />
 
             <ConfirmModal
                 onClose={handleClose}

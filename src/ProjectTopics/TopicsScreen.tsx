@@ -8,6 +8,7 @@ import { FavoriteProjects, ProjectPicker, useFavorites } from "../Correspondence
 import { useNarrow, useSplitTop } from "../Correspondence/splitLayout";
 import MainSetup from "../React/MainSetupReact";
 import { useSbAccess } from "../SecondBrain/sbAccessApi";
+import { hasOpenOverlay } from "../View/ui";
 import { contractName, counted, longDay, warsawDay } from "./boardText";
 import { Filter, Item, Lead, Scope, visibleItems, visibleTopics } from "./boardView";
 import { DictationProvider } from "./Dictation";
@@ -211,7 +212,7 @@ export function TopicsScreen() {
     } : undefined;
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
-            if (event.key !== "Escape" || !escape.current || document.querySelector(".modal.show, .dropdown-menu.show, .popover")) return;
+            if (event.key !== "Escape" || !escape.current || hasOpenOverlay()) return;
             event.preventDefault();
             escape.current();
         };

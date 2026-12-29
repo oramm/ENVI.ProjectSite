@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { mailInvitationsRepository, mailsToCheckRepository, offersRepository } from "../../OffersController";
-import { Button, Spinner } from "react-bootstrap";
+import { Button, Spinner } from "../../../../View/ui";
 import { SuccessToast } from "../../../../View/Resultsets/CommonComponents";
 import MailsToCheckList from "../MailsToCheckList";
 import { OurOfferAddNewModalButton } from "../../Modals/OfferModalButtons";

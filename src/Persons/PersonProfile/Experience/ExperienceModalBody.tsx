@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { PersonProfileExperienceV2Record } from "../../../../Typings/bussinesTypes";
@@ -28,7 +28,7 @@ export function ExperienceModalBody({ isEditing, initialData }: ModalBodyProps<P
 
     return (
         <>
-            <Form.Group controlId="organizationName" className="mb-3">
+            <Form.Group controlId="organizationName" className="tw-mb-4">
                 <Form.Label>Organizacja</Form.Label>
                 <Form.Control
                     type="text"
@@ -40,7 +40,7 @@ export function ExperienceModalBody({ isEditing, initialData }: ModalBodyProps<P
                 <ErrorMessage name="organizationName" errors={errors} />
             </Form.Group>
 
-            <Form.Group controlId="positionName" className="mb-3">
+            <Form.Group controlId="positionName" className="tw-mb-4">
                 <Form.Label>Stanowisko</Form.Label>
                 <Form.Control
                     type="text"
@@ -52,7 +52,7 @@ export function ExperienceModalBody({ isEditing, initialData }: ModalBodyProps<P
                 <ErrorMessage name="positionName" errors={errors} />
             </Form.Group>
 
-            <Form.Group controlId="description" className="mb-3">
+            <Form.Group controlId="description" className="tw-mb-4">
                 <Form.Label>Opis</Form.Label>
                 <Form.Control
                     as="textarea"
@@ -65,17 +65,17 @@ export function ExperienceModalBody({ isEditing, initialData }: ModalBodyProps<P
                 <ErrorMessage name="description" errors={errors} />
             </Form.Group>
 
-            <Form.Group controlId="dateFrom" className="mb-3">
+            <Form.Group controlId="dateFrom" className="tw-mb-4">
                 <Form.Label>Data od</Form.Label>
                 <Form.Control type="date" {...register("dateFrom")} />
             </Form.Group>
 
-            <Form.Group controlId="dateTo" className="mb-3">
+            <Form.Group controlId="dateTo" className="tw-mb-4">
                 <Form.Label>Data do</Form.Label>
                 <Form.Control type="date" {...register("dateTo")} />
             </Form.Group>
 
-            <Form.Group controlId="isCurrent" className="mb-3">
+            <Form.Group controlId="isCurrent" className="tw-mb-4">
                 <Form.Check
                     type="checkbox"
                     label="Obecne miejsce pracy"

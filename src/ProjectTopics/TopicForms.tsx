@@ -114,9 +114,9 @@ export function StepForm({ step, contractId, topicId = null, letters, onCancel, 
     const labels: Partial<Record<keyof StepValues, string>> = { action: "Co trzeba zrobić", dueDate: "Do kiedy", conditionText: "Dopiero gdy", sourceText: "Źródło", who: "Kto ma ruch", party: "Kto ma ruch" };
     const now = error?.current as Step | undefined;
     return <Form title={step ? "Zmień krok" : "Dodaj krok"} onSubmit={() => void submit()}>
-        <Field label="Co trzeba zrobić?"><textarea className="form-control" rows={2} maxLength={500} required autoFocus value={values.action} onChange={event => set({ action: event.target.value })} /></Field>
+        <Field label="Co trzeba zrobić?"><textarea className="ui-form-control" rows={2} maxLength={500} required autoFocus value={values.action} onChange={event => set({ action: event.target.value })} /></Field>
         <Field label="Kto ma ruch?">
-            <select className="form-select" required value={values.who} onChange={event => set({ who: event.target.value })}>
+            <select className="ui-form-select" required value={values.who} onChange={event => set({ who: event.target.value })}>
                 <option value="">{people.items ? "Wybierz osobę albo stronę" : "Wczytuję listę…"}</option>
                 <optgroup label="ENVI">{persons.map(person => <option key={person.id} value={"p" + person.id}>{person.name}</option>)}</optgroup>
                 <optgroup label="Strony umowy">{entities.map(entity => <option key={entity.id} value={"e" + entity.id}>{entity.name}</option>)}</optgroup>
@@ -124,20 +124,20 @@ export function StepForm({ step, contractId, topicId = null, letters, onCancel, 
             </select>
         </Field>
         <LookupProblem lists={[people, parties]} />
-        {values.who === "other" && <Field label="Nazwa strony"><input className="form-control" required maxLength={150} value={values.party} onChange={event => set({ party: event.target.value })} /></Field>}
+        {values.who === "other" && <Field label="Nazwa strony"><input className="ui-form-control" required maxLength={150} value={values.party} onChange={event => set({ party: event.target.value })} /></Field>}
         <div className="tw-grid tw-grid-cols-2 tw-gap-ps-12">
-            <Field label="Do kiedy?" optional><input type="date" className="form-control" value={values.dueDate} onChange={event => set({ dueDate: event.target.value })} /></Field>
-            <Field label="Jaki termin?" optional><select className="form-select" value={values.dueKind} onChange={event => set({ dueKind: event.target.value as DueKind | "" })}>
+            <Field label="Do kiedy?" optional><input type="date" className="ui-form-control" value={values.dueDate} onChange={event => set({ dueDate: event.target.value })} /></Field>
+            <Field label="Jaki termin?" optional><select className="ui-form-select" value={values.dueKind} onChange={event => set({ dueKind: event.target.value as DueKind | "" })}>
                 <option value="" />{Object.entries(DUE_KINDS).map(([kind, name]) => <option key={kind} value={kind}>{name}</option>)}
             </select></Field>
         </div>
-        <Field label="Skąd termin?" optional><input className="form-control" maxLength={300} placeholder="np. narada 18 grudnia, § 5 umowy" value={values.sourceText} onChange={event => set({ sourceText: event.target.value })} /></Field>
-        {(letters.length > 0 || values.sourceLetterId) && <Field label="Z pisma" optional><select className="form-select" value={values.sourceLetterId ?? ""} onChange={event => set({ sourceLetterId: Number(event.target.value) || null })}>
+        <Field label="Skąd termin?" optional><input className="ui-form-control" maxLength={300} placeholder="np. narada 18 grudnia, § 5 umowy" value={values.sourceText} onChange={event => set({ sourceText: event.target.value })} /></Field>
+        {(letters.length > 0 || values.sourceLetterId) && <Field label="Z pisma" optional><select className="ui-form-select" value={values.sourceLetterId ?? ""} onChange={event => set({ sourceLetterId: Number(event.target.value) || null })}>
             <option value="" />
             {values.sourceLetterId && !letters.some(item => item.id === values.sourceLetterId) && <option value={values.sourceLetterId}>{step?.sourceLetterNumber ?? "pismo źródłowe"}</option>}
             {letters.map(item => <option key={item.id} value={item.id}>{letterLabel(item)}</option>)}
         </select></Field>}
-        <Field label="Dopiero gdy…" optional><input className="form-control" maxLength={300} value={values.conditionText} onChange={event => set({ conditionText: event.target.value })} /></Field>
+        <Field label="Dopiero gdy…" optional><input className="ui-form-control" maxLength={300} value={values.conditionText} onChange={event => set({ conditionText: event.target.value })} /></Field>
         <p className={"tw-mt-ps-4 " + muted}>Krok z warunkiem czeka na wcześniejszy ruch i nie liczy się jako zaległy.</p>
         <Problem error={error} clash={now && clash.map(key => [labels[key] ?? "Pole", key === "who" || key === "party" ? now.performerName : String(stepValues(now)[key] ?? "")])} />
         <Buttons busy={busy} error={error} label={step ? "Zapisz krok" : "Dodaj krok"} disabled={!ready} onCancel={onCancel} />
@@ -153,8 +153,8 @@ export function DoneForm({ step, today, onCancel, onSaved, onStale }: Done & { s
     }
     return <Form title="Oznacz wykonanie" onSubmit={() => void finish("DONE")}>
         <p>{step.action} <span className={muted}>{step.performerName}{step.dueDate && `, termin ${shortDay(step.dueDate, today)}`}</span></p>
-        <Field label="Kiedy?"><input type="date" className="form-control" required max={today} value={values.doneAt} onChange={event => set({ doneAt: event.target.value })} /></Field>
-        <Field label="Co ustalono?" optional><input className="form-control" maxLength={500} autoFocus placeholder="jedno zdanie" value={values.outcome} onChange={event => set({ outcome: event.target.value })} /></Field>
+        <Field label="Kiedy?"><input type="date" className="ui-form-control" required max={today} value={values.doneAt} onChange={event => set({ doneAt: event.target.value })} /></Field>
+        <Field label="Co ustalono?" optional><input className="ui-form-control" maxLength={500} autoFocus placeholder="jedno zdanie" value={values.outcome} onChange={event => set({ outcome: event.target.value })} /></Field>
         <p className={"tw-mt-ps-4 " + muted}>To zdanie trafi do „Co się wydarzyło”. Temat pozostanie otwarty.</p>
         <Problem error={error} />
         <Buttons busy={busy} error={error} label="Zapisz wykonanie" onCancel={onCancel}>
@@ -216,12 +216,12 @@ export function TopicForm({ details, letter, board, contracts, onCancel, onSaved
         }
     };
     return <Form title={topic ? "Zmień temat" : "Nowy temat"} onSubmit={() => void submit()}>
-        <Field label="Nazwa tematu"><input className="form-control" required maxLength={200} autoFocus value={values.title} onChange={event => set({ title: event.target.value })} /></Field>
-        {!topic && <Field label="Umowa"><select className="form-select" required value={contractId || ""} onChange={event => setContractId(Number(event.target.value))}>
+        <Field label="Nazwa tematu"><input className="ui-form-control" required maxLength={200} autoFocus value={values.title} onChange={event => set({ title: event.target.value })} /></Field>
+        {!topic && <Field label="Umowa"><select className="ui-form-select" required value={contractId || ""} onChange={event => setContractId(Number(event.target.value))}>
             <option value="">Wybierz umowę</option>{contracts.map(item => <option key={item.id} value={item.id}>{contractName(item)}</option>)}
         </select></Field>}
-        <Field label="O co chodzi?" optional><textarea className="form-control" rows={3} maxLength={1000} value={values.summary} onChange={event => set({ summary: event.target.value })} /></Field>
-        <Field label="Kto prowadzi?" optional><select className="form-select" value={values.leadPersonId ?? ""} onChange={event => set({ leadPersonId: Number(event.target.value) || null })}>
+        <Field label="O co chodzi?" optional><textarea className="ui-form-control" rows={3} maxLength={1000} value={values.summary} onChange={event => set({ summary: event.target.value })} /></Field>
+        <Field label="Kto prowadzi?" optional><select className="ui-form-select" value={values.leadPersonId ?? ""} onChange={event => set({ leadPersonId: Number(event.target.value) || null })}>
             <option value="">Nikt</option>{leads.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
         </select></Field>
         <Picked label="Sprawy PS" ids={values.caseIds} options={cases.items} optionLabel={caseLabel} onChange={caseIds => set({ caseIds })}
@@ -233,7 +233,7 @@ export function TopicForm({ details, letter, board, contracts, onCancel, onSaved
             {values.relations.map(relation => <Chip key={`${relation.topicId}|${relation.kind}|${relation.direction}`} name={`${relationName(relation)}: ${titles.get(relation.topicId) ?? "temat nr " + relation.topicId}`}
                 onRemove={() => set({ relations: values.relations.filter(item => item !== relation) })} />)}
             <div className="tw-grid tw-grid-cols-2 tw-gap-ps-8">
-                <select className="form-select form-select-sm" aria-label="Rodzaj powiązania" value={kind} onChange={event => setKind(event.target.value)}>
+                <select className="ui-form-select ui-control-sm" aria-label="Rodzaj powiązania" value={kind} onChange={event => setKind(event.target.value)}>
                     {(Object.keys(RELATIONS) as RelationKind[]).flatMap(item => (item === "wspolne-pismo" ? ["out"] as const : ["out", "in"] as const)
                         .map(direction => <option key={item + direction} value={`${item}|${direction}`}>{RELATIONS[item][direction]}</option>))}
                 </select>
@@ -256,7 +256,7 @@ export function CloseForm({ topic, onCancel, onSaved, onStale }: Done & { topic:
         if (await save(requestId => topicsApi.closeTopic(topic.id, { basis: values.basis, version, requestId }))) onSaved("Zamknięto temat.");
     }
     return <Form title="Zamknij temat" onSubmit={() => void submit()}>
-        <Field label="Podstawa zamknięcia"><textarea className="form-control" rows={2} required maxLength={500} autoFocus placeholder="dokument albo decyzja" value={values.basis} onChange={event => set({ basis: event.target.value })} /></Field>
+        <Field label="Podstawa zamknięcia"><textarea className="ui-form-control" rows={2} required maxLength={500} autoFocus placeholder="dokument albo decyzja" value={values.basis} onChange={event => set({ basis: event.target.value })} /></Field>
         <p className={"tw-mt-ps-4 " + muted}>Zamknięcie nie zamyka spraw PS. Temat można otworzyć ponownie.</p>
         <Problem error={error} />
         <Buttons busy={busy} error={error} label="Zamknij temat" disabled={!values.basis.trim()} onCancel={onCancel} />
@@ -309,7 +309,7 @@ export function AssignLetter({ letter, board, onNew, onCancel, onSaved, onStale 
     return <Form title="Przypisz pismo do tematu" onSubmit={() => void submit()}>
         <p>{letterLabel(letter)}</p>
         <p className="tw-flex tw-gap-ps-12"><Outside href={letter.documentUrl}>Dokument</Outside><Outside href={letter.folderUrl}>Folder</Outside></p>
-        <Field label="Temat"><select className="form-select" value={topicId || ""} onChange={event => setTopicId(Number(event.target.value))}>
+        <Field label="Temat"><select className="ui-form-select" value={topicId || ""} onChange={event => setTopicId(Number(event.target.value))}>
             <option value="">{groups.length ? "Wybierz temat" : "Projekt nie ma jeszcze tematów"}</option>
             {groups.map(({ contract, topics }) => <optgroup key={contract.id} label={contractName(contract)}>{topics.map(topic => <option key={topic.id} value={topic.id}>{topic.title}</option>)}</optgroup>)}
         </select></Field>

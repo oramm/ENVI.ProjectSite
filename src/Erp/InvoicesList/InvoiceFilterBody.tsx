@@ -1,6 +1,6 @@
 import React from "react";
 import { ContractSelector, EntitySelector } from "../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 import MainSetup from "../../React/MainSetupReact";
 import { InvoiceStatusSelector } from "../../View/Modals/CommonFormComponents/StatusSelectors";

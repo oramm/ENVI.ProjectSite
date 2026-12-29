@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert } from "react-bootstrap";
+import { Alert } from "../../../View/ui";
 import ConfirmModal from "../../../View/Modals/ConfirmModal";
 import { PersonAccountV2Payload, StaffMemberData } from "../../../../Typings/bussinesTypes";
 import { GeneralEditModalButton } from "../../../View/Modals/GeneralModalButtons";
@@ -215,7 +215,7 @@ export function StaffMemberEditModalButton({
                                 <li>pokoje Google Chat projektów.</li>
                             </ul>
                             <p>Historia zadań, urlopów i przejazdów zostaje.</p>
-                            <Alert variant="warning" className="mb-0">
+                            <Alert variant="warning" className="tw-mb-0">
                                 Hasła skrzynek, które osoba znała, trzeba zmienić osobno. Listę rzeczy do zdjęcia ręcznie ma procedura odejścia osoby.
                             </Alert>
                         </>

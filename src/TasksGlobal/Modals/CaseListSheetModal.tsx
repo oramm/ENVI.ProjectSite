@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Form, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner } from "../../View/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faListCheck } from "@fortawesome/free-solid-svg-icons";
 import { PersonData } from "../../../Typings/bussinesTypes";
@@ -161,18 +161,18 @@ export function CaseListSheetModal({
             {/* zatrzymanie propagacji: klik w modalu nie może zaznaczać/nawigować sekcji drzewa */}
             <div onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
                 <Modal.Header closeButton>
-                    <div className="me-2">
-                        <div className="d-flex align-items-center mb-1">
-                            <h5 className="mb-0">Spis spraw</h5>
+                    <div className="tw-mr-2">
+                        <div className="tw-flex tw-items-center tw-mb-1">
+                            <h5 className="tw-mb-0">Spis spraw</h5>
                             {/* Link pojawia się dopiero, gdy podfolder istnieje — czyli po
                                 pierwszym wygenerowaniu spisu w tym kontrakcie/projekcie. */}
                             {folderUrl && (
-                                <span className="ms-2" title="Otwórz folder „Spisy spraw” na Dysku Google">
+                                <span className="tw-ml-2" title="Otwórz folder „Spisy spraw” na Dysku Google">
                                     <GDFolderIconLink layout="horizontal" folderUrl={folderUrl} />
                                 </span>
                             )}
                         </div>
-                        <div className="text-secondary small">{scope.subtitle}</div>
+                        <div className="tw-text-ps-text-secondary tw-text-ps-sm">{scope.subtitle}</div>
                     </div>
                 </Modal.Header>
                 <Modal.Body>
@@ -182,8 +182,8 @@ export function CaseListSheetModal({
                         </Alert>
                     )}
 
-                    <div className="p-3 mb-3 bg-light border rounded">
-                        <Form.Label className="fw-bold">Statusy</Form.Label>
+                    <div className="tw-p-4 tw-mb-4 tw-bg-ps-surface-subtle tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md">
+                        <Form.Label className="tw-font-ps-bold">Statusy</Form.Label>
                         <Form.Check
                             type="radio"
                             id={`${idPrefix}StatusesActive`}
@@ -202,14 +202,14 @@ export function CaseListSheetModal({
                             disabled={busy}
                             onChange={() => changeConfig(() => setIncludeFinished(true))}
                         />
-                        <div className="text-secondary small mt-1">
+                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">
                             Wariant bez zakończonych pomija zamknięte sprawy, zrobione zadania i zakończone
                             kamienie. Zadania z Backlogu zostają.
                         </div>
                     </div>
 
-                    <div className="p-3 bg-light border rounded">
-                        <Form.Label className="fw-bold">Zadania</Form.Label>
+                    <div className="tw-p-4 tw-bg-ps-surface-subtle tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md">
+                        <Form.Label className="tw-font-ps-bold">Zadania</Form.Label>
                         <Form.Check
                             type="radio"
                             id={`${idPrefix}PersonsAll`}
@@ -239,7 +239,7 @@ export function CaseListSheetModal({
                         />
 
                         {personScope === "selected" && (
-                            <div className="mt-2 ps-3">
+                            <div className="tw-mt-2 tw-pl-4">
                                 {scope.taskOwners.map((person) => (
                                     <Form.Check
                                         key={person.id}
@@ -255,19 +255,19 @@ export function CaseListSheetModal({
                         )}
 
                         {personScope === "me" && !selfHasTasks && (
-                            <div className="text-warning small mt-1">{scope.noSelfTasksNote}</div>
+                            <div className="tw-text-ps-warning-fg tw-text-ps-sm tw-mt-1">{scope.noSelfTasksNote}</div>
                         )}
                         {scope.taskOwners.length === 0 && (
-                            <div className="text-secondary small mt-1">{scope.noOwnersNote}</div>
+                            <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">{scope.noOwnersNote}</div>
                         )}
-                        <div className="text-secondary small mt-1">
+                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">
                             Zadania nieprzypisane pokazujemy zawsze. Przy kilku osobach dochodzi kolumna
                             „Osoba"; przy jednej osoba trafia do nazwy arkusza.
                         </div>
                     </div>
 
                     {result && (
-                        <Alert variant="success" className="mt-3 mb-0">
+                        <Alert variant="success" className="tw-mt-4 tw-mb-0">
                             {/* Link stylowany jak w kilometrówce: cały komunikat jest odnośnikiem,
                                 a kolor dziedziczy z alertu — domyślny niebieski gryzłby się z zielenią. */}
                             <a
@@ -275,7 +275,7 @@ export function CaseListSheetModal({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="Otwórz spis spraw"
-                                className="link-body-emphasis link-underline-opacity-25 link-underline-opacity-100-hover"
+                                className="tw-text-ps-text tw-no-underline hover:tw-underline"
                             >
                                 {`${
                                     result.overwritten ? "Zaktualizowano arkusz" : "Utworzono arkusz"
@@ -290,9 +290,9 @@ export function CaseListSheetModal({
                     </Button>
                     <Button variant="success" disabled={!canGenerate} onClick={handleGenerate}>
                         {busy ? (
-                            <Spinner as="span" animation="border" size="sm" role="status" className="me-2" />
+                            <Spinner as="span" animation="border" size="sm" role="status" className="tw-mr-2" />
                         ) : (
-                            <FontAwesomeIcon icon={faListCheck} className="me-2" />
+                            <FontAwesomeIcon icon={faListCheck} className="tw-mr-2" />
                         )}
                         Generuj
                     </Button>

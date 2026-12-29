@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { PersonData } from "../../../../Typings/bussinesTypes";
 import { useFormContext } from "../../../View/Modals/FormContext";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { PersonSelector } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import MainSetup from "../../../React/MainSetupReact";
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
@@ -35,7 +35,7 @@ export function ChatMembersSelector({ contract = false, contractId }: { contract
             setValue("_selectedPersonIds", persons.map(person => person.id));
     }, [contract, contractId, loadedId, persons, setValue]);
     return (
-        <Form.Group className="mt-2" controlId={`${CHAT_MEMBERS_FIELD}-asyncTypeahead`}>
+        <Form.Group className="tw-mt-2" controlId={`${CHAT_MEMBERS_FIELD}-asyncTypeahead`}>
             <Form.Label>{contract ? "Dodatkowe osoby przy kontrakcie" : "Osoby do zaproszenia"}</Form.Label>
             {contractId && loadedId !== contractId
                 ? <div role={error ? "alert" : "status"}>{error || "Wczytywanie dodatkowych osób…"}</div>

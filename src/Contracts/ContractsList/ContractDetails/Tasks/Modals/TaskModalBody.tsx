@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Col, Form, Row } from "react-bootstrap";
+import { Alert, Col, Form, Row } from "../../../../../View/ui";
 import { Task } from "../../../../../../Typings/bussinesTypes";
 import { ModalBodyProps } from "../../../../../View/Modals/ModalsTypes";
 import { useFormContext } from "../../../../../View/Modals/FormContext";

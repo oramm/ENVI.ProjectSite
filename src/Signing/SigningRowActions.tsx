@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, Modal } from "react-bootstrap";
+import { Button, Modal } from "../View/ui";
 import { SignedPdfIconButton, SuccessToast, UploadSignedPdfIconButton } from "../View/Resultsets/CommonComponents";
 import MainSetup from "../React/MainSetupReact";
 import { RowActionMenuItemProps } from "../View/Resultsets/FilterableTable/FilterableTableTypes";
@@ -8,7 +8,7 @@ import { SigningSource } from "./SigningSource";
 import { pluralFiles } from "./signingTexts";
 import { UploadSignedPanel } from "./UploadSignedPanel";
 
-type RowActionProps = { source: SigningSource } & Pick<RowActionMenuItemProps, "layout" | "appearance">;
+type RowActionProps = { source: SigningSource } & Pick<RowActionMenuItemProps, "layout">;
 
 /** Podpisują tylko pracownicy ENVI; pozostałym rolom serwer odmawia, więc przycisku nie pokazujemy. */
 const canSign = () => MainSetup.isRoleAllowed(MainSetup.STAFF_ROLES);
@@ -17,7 +17,7 @@ const canSign = () => MainSetup.isRoleAllowed(MainSetup.STAFF_ROLES);
  * Akcja wiersza „PDF z podpisem” — niezależna od tego, co podpisujemy: o pliku mówi tylko `source`.
  * Pismo i oferta dostają tu ten sam przycisk i to samo okno; różnią się wyłącznie teksty źródła.
  */
-export function SignPdfRowAction({ source, layout, appearance }: RowActionProps) {
+export function SignPdfRowAction({ source, layout }: RowActionProps) {
     const [show, setShow] = useState(false);
     const [toast, setToast] = useState<{ header: string; message: string } | null>(null);
 
@@ -25,7 +25,7 @@ export function SignPdfRowAction({ source, layout, appearance }: RowActionProps)
 
     return (
         <>
-            <SignedPdfIconButton appearance={appearance} layout={layout} onClick={() => setShow(true)} />
+            <SignedPdfIconButton layout={layout} onClick={() => setShow(true)} />
             <SignDocumentsModal
                 show={show}
                 source={source}
@@ -54,7 +54,7 @@ export function SignPdfRowAction({ source, layout, appearance }: RowActionProps)
 }
 
 /** Akcja wiersza „Wgraj podpisany” — własne okno, bez przechodzenia przez program ENVI Podpis. */
-export function UploadSignedRowAction({ source, layout, appearance }: RowActionProps) {
+export function UploadSignedRowAction({ source, layout }: RowActionProps) {
     const [show, setShow] = useState(false);
     const [toast, setToast] = useState<string | null>(null);
 
@@ -62,7 +62,7 @@ export function UploadSignedRowAction({ source, layout, appearance }: RowActionP
 
     return (
         <>
-            <UploadSignedPdfIconButton appearance={appearance} layout={layout} onClick={() => setShow(true)} />
+            <UploadSignedPdfIconButton layout={layout} onClick={() => setShow(true)} />
             {show && (
                 <Modal size="lg" show onHide={() => setShow(false)} enforceFocus={false}>
                     <Modal.Header closeButton>

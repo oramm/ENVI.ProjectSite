@@ -73,7 +73,7 @@ it("odnośnik wprost do maila wczytuje go bez listy", async () => {
 it("przypisuje mail jednym wyborem i zdejmuje go z listy „Bez tematu”", async () => {
     await open("/?projekt=PR.1&umowa=10&pisma=bez-sprawy");
     await click((await screen.findAllByRole("button", { name: "Przypisz do tematu" }))[0]);
-    await click(within(document.querySelector<HTMLElement>(".dropdown-menu.show")!).getByRole("button", { name: "Roszczenie" }));
+    await click(within(document.querySelector<HTMLElement>(".ui-dropdown-menu")!).getByRole("button", { name: "Roszczenie" }));
     const write = fetch.mock.calls.find(([, init]) => init?.method === "PUT")!;
     expect(write[0]).toContain("v2/topics/2/items");
     expect(JSON.parse(String(write[1]!.body))).toEqual({ kind: "mail", id: 7, assigned: true });

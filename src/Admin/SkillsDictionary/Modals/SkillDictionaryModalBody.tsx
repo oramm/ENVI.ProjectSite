@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { SkillDictionaryRecord } from "../../../../Typings/bussinesTypes";
 import { ErrorMessage } from "../../../View/Modals/CommonFormComponents/GenericComponents";
 import { useFormContext } from "../../../View/Modals/FormContext";
@@ -35,7 +35,7 @@ export function SkillDictionaryModalBody({ initialData }: ModalBodyProps<SkillDi
                 <ErrorMessage name="name" errors={errors} />
             </Form.Group>
 
-            <Form.Group controlId="description" className="mt-3">
+            <Form.Group controlId="description" className="tw-mt-4">
                 <Form.Label>Opis (opcjonalnie)</Form.Label>
                 <Form.Control
                     as="textarea"

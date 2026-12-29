@@ -1,6 +1,6 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Button, ButtonGroup, Card, Form, Table } from "react-bootstrap";
+import { Alert, Button, ButtonGroup, Card, Form, Table } from "../View/ui";
 import {
     ScrumboardVacationRow,
     ScrumboardVacationsData,
@@ -166,7 +166,7 @@ export default function VacationsPage({ title }: { title?: string }) {
         );
     }
 
-    if (loading) return <div className="d-flex justify-content-center align-items-center min-vh-100"><SpinnerBootstrap /></div>;
+    if (loading) return <div className="tw-flex tw-justify-center tw-items-center tw-min-h-screen"><SpinnerBootstrap /></div>;
     if (error)
         return (
             <Alert variant="danger" dismissible onClose={() => setError(null)}>
@@ -183,8 +183,8 @@ export default function VacationsPage({ title }: { title?: string }) {
     return (
         <Card>
             <Card.Body className="vacations">
-                <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-                <ScreenTitle title="Urlopy" className="me-3" />
+                <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-4">
+                <ScreenTitle title="Urlopy" className="tw-mr-4" />
                 <ButtonGroup size="sm">
                     <Button variant="outline-secondary" onClick={() => setYear(year - 1)}>
                         ‹
@@ -240,7 +240,7 @@ export default function VacationsPage({ title }: { title?: string }) {
                     + Dodaj urlop
                 </Button>
 
-                <div className="d-flex flex-wrap gap-2 ms-auto vacation-legend">
+                <div className="tw-flex tw-flex-wrap tw-gap-2 tw-ml-auto vacation-legend">
                     {data.types.map((t) => (
                         <span key={t.id} className="vacation-legend-item">
                             <span
@@ -382,7 +382,7 @@ function RemainingValue({
         <span
             title={balance.title}
             className={
-                balance.remaining < 0 ? "text-danger fw-semibold" : "fw-semibold"
+                balance.remaining < 0 ? "tw-text-ps-danger tw-font-ps-semibold" : "tw-font-ps-semibold"
             }
         >
             {children ?? formatDays(balance.remaining)}
@@ -409,7 +409,7 @@ function LimitInput({
 
     return (
         <label className="vacation-limit-field" title={title}>
-            <span className="text-muted">{label}</span>
+            <span className="tw-text-ps-text-secondary">{label}</span>
             {editing ? (
                 <Form.Control
                     type="number"

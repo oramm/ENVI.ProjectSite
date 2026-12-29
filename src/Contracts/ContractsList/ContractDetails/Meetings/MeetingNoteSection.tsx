@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Card } from "react-bootstrap";
+import { Card } from "../../../../View/ui";
 import { ContractMeetingNoteData } from "../../../../../Typings/bussinesTypes";
 import {
     GDDocFileIconLink,
@@ -55,7 +55,7 @@ export default function MeetingNoteSection({
 
     if (note === undefined) {
         return (
-            <div className="mt-3">
+            <div className="tw-mt-4">
                 <SpinnerBootstrap />
             </div>
         );
@@ -63,7 +63,7 @@ export default function MeetingNoteSection({
 
     if (!note) {
         return (
-            <div className="mt-2 text-muted">
+            <div className="tw-mt-2 tw-text-ps-text-secondary">
                 <small>Brak notatki</small>
             </div>
         );
@@ -72,26 +72,26 @@ export default function MeetingNoteSection({
     const documentUrl = note._documentOpenUrl || note._documentEditUrl;
 
     return (
-        <Card className="mt-3 mb-0 shadow-sm border-light position-relative">
-            <Card.Body className="d-flex align-items-center justify-content-between flex-wrap gap-3">
-                <div className="d-flex align-items-center gap-3">
+        <Card className="tw-mt-4 tw-mb-0 tw-shadow-ps-surface tw-border-ps-surface-muted tw-relative">
+            <Card.Body className="tw-flex tw-items-center tw-justify-between tw-flex-wrap tw-gap-4">
+                <div className="tw-flex tw-items-center tw-gap-4">
                     {documentUrl && (
-                        <div className="bg-light p-2 rounded d-flex align-items-center justify-content-center">
+                        <div className="tw-bg-ps-surface-subtle tw-p-2 tw-rounded-ps-md tw-flex tw-items-center tw-justify-center">
                             <GDDocFileIconLink folderUrl={documentUrl} layout="vertical" />
                         </div>
                     )}
                     <div>
-                        <div className="fw-bold fs-5 text-dark">{note.title || "Notatka ze spotkania"}</div>
-                        {note.meetingDate && <div className="text-muted small">Data: {note.meetingDate}</div>}
-                        {!note.meetingDate && <div className="text-muted small">Dokument powiązany ze spotkaniem</div>}
+                        <div className="tw-font-ps-bold tw-text-ps-xl tw-text-ps-text">{note.title || "Notatka ze spotkania"}</div>
+                        {note.meetingDate && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Data: {note.meetingDate}</div>}
+                        {!note.meetingDate && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Dokument powiązany ze spotkaniem</div>}
                     </div>
                 </div>
-                <div className="d-flex align-items-center gap-2">
-                    <div className="d-flex align-items-center p-1 rounded transition-all">
+                <div className="tw-flex tw-items-center tw-gap-2">
+                    <div className="tw-flex tw-items-center tw-p-1 tw-rounded-ps-md transition-all">
                         <MenuExpandIconButton layout="horizontal" onClick={toggleMenu} />
                         {isMenuExpanded && (
                             <>
-                                <div className="border-start mx-1" style={{ height: "20px" }}></div>
+                                <div className="tw-border-0 tw-border-l-ps tw-border-solid tw-border-ps-border tw-mx-1" style={{ height: "20px" }}></div>
                                 <MeetingNoteEditModalButton
                                     modalProps={{
                                         repository,

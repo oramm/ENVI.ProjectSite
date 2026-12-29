@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Form, Spinner, Alert, Button } from "react-bootstrap";
+import { Form, Spinner, Alert, Button } from "../../../View/ui";
 import { LetterModalBody } from "./LetterModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
@@ -147,7 +147,7 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterContract 
         // @ts-ignore
         if (errors && (errors as any)[fieldName]) return '';
         const score = confidenceScores[fieldName];
-        if (score === 3) return 'is-valid';
+        if (score === 3) return 'ui-is-valid';
         if (score === 2) return 'is-warning';
         if (score === 1) return 'is-warning';
         return '';
@@ -270,20 +270,20 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterContract 
 
     return (
         <>
-            <Form.Group controlId="fileAnalysis" className="mb-3 p-3 bg-light border rounded">
-                <Form.Label className="fw-bold">Analiza AI dokumentu</Form.Label>
+            <Form.Group controlId="fileAnalysis" className="tw-mb-4 tw-p-4 tw-bg-ps-surface-subtle tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md">
+                <Form.Label className="tw-font-ps-bold">Analiza AI dokumentu</Form.Label>
                 <Form.Control type="file" onChange={handleFileChange} disabled={isAnalyzing} accept=".pdf,.docx" />
                 <Form.Text>Załącz pismo (PDF lub DOCX), a my spróbujemy uzupełnić formularz za Ciebie.</Form.Text>
-                {isAnalyzing && <div className="mt-2"><Spinner animation="border" size="sm" /> Analizowanie dokumentu...</div>}
-                {analysisError && <Alert variant="danger" className="mt-2">{analysisError}</Alert>}
+                {isAnalyzing && <div className="tw-mt-2"><Spinner animation="border" size="sm" /> Analizowanie dokumentu...</div>}
+                {analysisError && <Alert variant="danger" className="tw-mt-2">{analysisError}</Alert>}
                 {aiMeta && <AiMetaInfo _model={aiMeta._model} _usage={aiMeta._usage} />}
             </Form.Group>
 
             <hr />
             <Form.Group controlId="number">
                 <Form.Label>Numer pisma</Form.Label>
-                <div className="d-flex align-items-start gap-2">
-                    <div className="flex-grow-1">
+                <div className="tw-flex tw-items-start tw-gap-2">
+                    <div className="tw-grow">
                         <Form.Control
                             type="text"
                             placeholder={
@@ -312,7 +312,7 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterContract 
                         <Button
                             type="button"
                             variant={hasNoNumber ? "success" : "outline-success"}
-                            className="text-nowrap"
+                            className="tw-whitespace-nowrap"
                             aria-pressed={hasNoNumber}
                             onClick={() => setNoNumber(!hasNoNumber)}
                         >
@@ -323,10 +323,10 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterContract 
                 <input type="hidden" {...register("hasNoNumber")} />
                 <input type="hidden" {...register("numberConflictDetected")} />
                 <input type="hidden" {...register("duplicateNumberConfirmedFor")} />
-                {isCheckingNumber && <Form.Text className="d-block">Sprawdzam, czy numer już istnieje…</Form.Text>}
-                {numberCheckError && <Alert variant="danger" className="mt-2">{numberCheckError}</Alert>}
+                {isCheckingNumber && <Form.Text className="tw-block">Sprawdzam, czy numer już istnieje…</Form.Text>}
+                {numberCheckError && <Alert variant="danger" className="tw-mt-2">{numberCheckError}</Alert>}
                 {numberCheck && (
-                    <Alert variant="warning" className="mt-2">
+                    <Alert variant="warning" className="tw-mt-2">
                         <Alert.Heading as="h6">
                             {numberCheck.conflicts.length === 1
                                 ? "Pismo o tym numerze jest już w rejestrze"
@@ -342,16 +342,16 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterContract 
                             </p>
                         )}
                         {numberCheck.conflicts.length ? (
-                            <div className="mb-2">
+                            <div className="tw-mb-2">
                                 {numberCheck.conflicts.map((conflict) => (
-                                    <div key={conflict.id} className={numberCheck.conflicts.length > 1 ? "mb-2" : undefined}>
-                                        <div className="d-flex align-items-start gap-2">
-                                            <div className="flex-grow-1 text-break" style={{ minWidth: 0 }}>
+                                    <div key={conflict.id} className={numberCheck.conflicts.length > 1 ? "tw-mb-2" : undefined}>
+                                        <div className="tw-flex tw-items-start tw-gap-2">
+                                            <div className="tw-grow tw-break-words" style={{ minWidth: 0 }}>
                                                 <strong>{conflict.number}</strong>, {conflict.senderNames || "podmiot nieustalony"}, kontrakt {conflict.contractNumber}, data pisma {String(conflict.creationDate).slice(0, 10)}
                                                 {conflict.description ? `, ${conflict.description}` : ""}
                                             </div>
                                             {conflict.documentUrl && (
-                                                <span className="flex-shrink-0" title="Otwórz dokument na Dysku Google">
+                                                <span className="tw-shrink-0" title="Otwórz dokument na Dysku Google">
                                                     <GDDocFileIconLink layout="horizontal" folderUrl={conflict.documentUrl} />
                                                 </span>
                                             )}
@@ -360,7 +360,7 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterContract 
                                 ))}
                             </div>
                         ) : (
-                            <p className="mb-2">
+                            <p className="tw-mb-2">
                                 Pismo o tym numerze lub z jego sufiksem znajduje się poza Twoim zakresem dostępu.
                             </p>
                         )}

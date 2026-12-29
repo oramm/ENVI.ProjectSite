@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Col, ListGroup, Row } from "react-bootstrap";
+import { Alert, Button, Col, ListGroup, Row } from "../../View/ui";
 import { Case, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
@@ -155,7 +155,7 @@ export default function MyTasksTab() {
         <EditModalHost><FilterableTable<Task>
             id={`scrumMyTasks_${selectedPerson?.id ?? "none"}_${fullTree ? "full" : "own"}`}
             title="Moje zadania" embedded
-            emptyTreeContent={!ownerData.length && <div className="text-muted p-3">Brak zadań przypisanych do tej osoby.</div>}
+            emptyTreeContent={!ownerData.length && <div className="tw-text-ps-text-secondary tw-p-4">Brak zadań przypisanych do tej osoby.</div>}
             showTableHeader={false}
             repository={scrumMyTasksRepository}
             EditButtonComponent={TaskEditModalButton}

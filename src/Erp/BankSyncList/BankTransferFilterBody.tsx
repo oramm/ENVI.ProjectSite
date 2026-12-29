@@ -1,5 +1,5 @@
 import React from 'react';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Col, Form, Row } from '../../View/ui';
 import { useFormContext } from '../../View/Modals/FormContext';
 import { DateRangeInput } from '../../View/Modals/CommonFormComponents/GenericComponents';
 
@@ -7,7 +7,7 @@ export function BankTransferFilterBody() {
     const { register } = useFormContext();
 
     return (
-        <Row className="g-3">
+        <Row className="ui-g-3">
             <Form.Group as={Col} sm={12} md={4}>
                 <Form.Label>Szukana fraza</Form.Label>
                 <Form.Control

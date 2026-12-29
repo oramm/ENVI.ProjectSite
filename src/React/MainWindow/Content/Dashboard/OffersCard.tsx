@@ -59,9 +59,9 @@ export default function OffersCard({ className }: { className: string }) {
 
         return (
             <>
-                <span className="text-secondary small">
-                    <span className="fw-semibold">{object._city.name}</span>, {object._type.name},{" "}
-                    <span className="fw-light">
+                <span className="tw-text-ps-text-secondary tw-text-ps-sm">
+                    <span className="tw-font-ps-semibold">{object._city.name}</span>, {object._type.name},{" "}
+                    <span className="tw-font-light">
                         <OfferTenderLink offer={object} />
                     </span>
                     {showDeadline && <span> | {ToolsDate.dateToDdMmm(object.submissionDeadline!)}</span>}

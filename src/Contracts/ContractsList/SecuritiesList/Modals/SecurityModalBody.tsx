@@ -3,7 +3,7 @@ import {
     ContractSelector,
     ProjectSelector,
 } from "../../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../../View/ui";
 import { useFormContext } from "../../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../../View/Modals/ModalsTypes";
 import { ProjectData, Security } from "../../../../../Typings/bussinesTypes";

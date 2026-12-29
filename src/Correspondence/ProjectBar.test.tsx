@@ -120,7 +120,7 @@ it("powyżej pięciu ulubionych reszta jest w menu", async () => {
     await open({}, 7);
     expect(shortcuts()).toHaveLength(5);
     await click(screen.getByText("Więcej (2)"));
-    const menu = within(document.querySelector<HTMLElement>(".feed-favorites-wide .dropdown-menu")!);
+    const menu = within(document.querySelector<HTMLElement>(".feed-favorites-wide .ui-dropdown-menu")!);
     await click(menu.getByText("PR.7"));
     expect(lastQuery().projectOurId).toBe("PR.7");
 });

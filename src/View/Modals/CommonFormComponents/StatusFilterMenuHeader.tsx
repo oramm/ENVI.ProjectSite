@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge } from "react-bootstrap";
+import { Badge } from "../../ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFilter } from "@fortawesome/free-solid-svg-icons";
 
@@ -31,12 +31,12 @@ export function StatusFilterMenuHeader({
 
     return (
         <div
-            className="px-3 py-2 border-bottom position-sticky top-0 d-flex align-items-center gap-2 flex-wrap"
-            style={{ zIndex: 5, backgroundColor: "var(--bs-tertiary-bg, #f8f9fa)" }}
+            className="tw-px-4 tw-py-2 tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-sticky tw-top-0 tw-flex tw-items-center tw-gap-2 tw-flex-wrap"
+            style={{ zIndex: 5, backgroundColor: "var(--ps-surface-subtle)" }}
             onMouseDown={(e) => e.preventDefault()}
         >
-            <FontAwesomeIcon icon={faFilter} className="text-muted" size="sm" />
-            <span className="small text-muted me-1">Statusy:</span>
+            <FontAwesomeIcon icon={faFilter} className="tw-text-ps-text-secondary" size="sm" />
+            <span className="tw-text-ps-sm tw-text-ps-text-secondary tw-mr-1">Statusy:</span>
             {allStatuses.map((status) => {
                 const active = selectedStatuses.includes(status);
                 return (
@@ -44,7 +44,7 @@ export function StatusFilterMenuHeader({
                         key={status}
                         bg={active ? "primary" : "light"}
                         text={active ? "light" : "dark"}
-                        className="border"
+                        className="tw-border-ps tw-border-solid tw-border-ps-border"
                         role="button"
                         title={active ? "Kliknij, aby ukryć" : "Kliknij, aby pokazać"}
                         onClick={(e) => {

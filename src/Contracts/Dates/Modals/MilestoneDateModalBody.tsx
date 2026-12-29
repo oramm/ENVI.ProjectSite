@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { MilestoneDateData } from "../../../../Typings/bussinesTypes";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import { ErrorMessage } from "../../../View/Modals/CommonFormComponents/GenericComponents";
 import { FieldErrors } from "react-hook-form";
 import { hasError } from "../../../View/Resultsets/CommonComponentsController";
@@ -47,7 +47,7 @@ export function MilestoneDateModalBody(props: ModalBodyProps<MilestoneDateData>)
                 />
                 <ErrorMessage name="description" errors={errors} />
             </Form.Group>
-            <Row className="mb-2">
+            <Row className="tw-mb-2">
                 <Col>
                     <Form.Group controlId={`startDate`}>
                         <Form.Label>Data rozpoczęcia</Form.Label>

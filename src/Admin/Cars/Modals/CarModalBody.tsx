@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { CarData } from "../../../../Typings/bussinesTypes";
@@ -48,7 +48,7 @@ export function CarModalBody({ isEditing, initialData }: ModalBodyProps<CarData>
                 </Form.Group>
             </Row>
 
-            <Form.Group controlId="licensePlateNumber" className="mt-2">
+            <Form.Group controlId="licensePlateNumber" className="tw-mt-2">
                 <Form.Label>Numer rejestracyjny</Form.Label>
                 <Form.Control
                     placeholder="np. OP 1001A"
@@ -100,7 +100,7 @@ export function CarModalBody({ isEditing, initialData }: ModalBodyProps<CarData>
                 </Form.Text>
             </Form.Group>
 
-            <Form.Group controlId="comment" className="mt-3">
+            <Form.Group controlId="comment" className="tw-mt-4">
                 <Form.Label>Uwagi</Form.Label>
                 <Form.Control as="textarea" rows={2} isInvalid={!!errors?.comment} {...register("comment")} />
                 <ErrorMessage name="comment" errors={errors} />

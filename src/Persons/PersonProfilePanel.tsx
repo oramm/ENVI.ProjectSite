@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Badge, Button, Card, CloseButton, Spinner } from "react-bootstrap";
+import { Badge, Button, Card, CloseButton, Spinner } from "../View/ui";
 import { Link } from "react-router-dom";
 import {
     PersonData,
@@ -34,20 +34,20 @@ function formatDateRange(dateFrom?: string, dateTo?: string, isCurrent?: boolean
 function ProfileHeader({ profile }: { profile: PersonProfileV2Record }) {
     return (
         <>
-            {profile.headline && <h6 className="mb-1">{profile.headline}</h6>}
-            {profile.summary && <p className="text-muted small mb-2">{profile.summary}</p>}
+            {profile.headline && <h6 className="tw-mb-1">{profile.headline}</h6>}
+            {profile.summary && <p className="tw-text-ps-text-secondary tw-text-ps-sm tw-mb-2">{profile.summary}</p>}
         </>
     );
 }
 
 export function renderPersonProfilePanelSkillItem(skill: PersonProfileSkillV2Record) {
     return (
-        <div key={skill.id} className="me-2 mb-2">
-            <Badge bg="secondary" className="me-1">
+        <div key={skill.id} className="tw-mr-2 tw-mb-2">
+            <Badge bg="secondary" className="tw-mr-1">
                 {skill._skill?.name || `Skill #${skill.skillId}`}
-                {skill.levelCode && <span className="ms-1 opacity-75">({skill.levelCode})</span>}
+                {skill.levelCode && <span className="tw-ml-1 tw-opacity-75">({skill.levelCode})</span>}
             </Badge>
-            {skill._skill?.description && <div className="text-muted small mt-1">{skill._skill.description}</div>}
+            {skill._skill?.description && <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">{skill._skill.description}</div>}
         </div>
     );
 }
@@ -55,9 +55,9 @@ export function renderPersonProfilePanelSkillItem(skill: PersonProfileSkillV2Rec
 function SkillsList({ skills }: { skills: PersonProfileSkillV2Record[] }) {
     if (!skills || skills.length === 0) return null;
     return (
-        <div className="mb-3">
-            <strong className="small">Specjalizacje</strong>
-            <div className="mt-1 d-flex flex-wrap">{skills.map(renderPersonProfilePanelSkillItem)}</div>
+        <div className="tw-mb-4">
+            <strong className="tw-text-ps-sm">Specjalizacje</strong>
+            <div className="tw-mt-1 tw-flex tw-flex-wrap">{skills.map(renderPersonProfilePanelSkillItem)}</div>
         </div>
     );
 }
@@ -65,16 +65,16 @@ function SkillsList({ skills }: { skills: PersonProfileSkillV2Record[] }) {
 function ExperienceList({ experiences }: { experiences: PersonProfileExperienceV2Record[] }) {
     if (!experiences || experiences.length === 0) return null;
     return (
-        <div className="mb-3">
-            <strong className="small">Doswiadczenie</strong>
+        <div className="tw-mb-4">
+            <strong className="tw-text-ps-sm">Doswiadczenie</strong>
             {experiences.map((exp) => (
-                <div key={exp.id} className="mt-1 small">
+                <div key={exp.id} className="tw-mt-1 tw-text-ps-sm">
                     <div>
                         <strong>{exp.positionName}</strong>
-                        {exp.organizationName && <span className="text-muted"> - {exp.organizationName}</span>}
+                        {exp.organizationName && <span className="tw-text-ps-text-secondary"> - {exp.organizationName}</span>}
                     </div>
-                    <div className="text-muted">{formatDateRange(exp.dateFrom, exp.dateTo, exp.isCurrent)}</div>
-                    {exp.description && <div className="mt-1">{exp.description}</div>}
+                    <div className="tw-text-ps-text-secondary">{formatDateRange(exp.dateFrom, exp.dateTo, exp.isCurrent)}</div>
+                    {exp.description && <div className="tw-mt-1">{exp.description}</div>}
                 </div>
             ))}
         </div>
@@ -84,16 +84,16 @@ function ExperienceList({ experiences }: { experiences: PersonProfileExperienceV
 function EducationList({ educations }: { educations: PersonProfileEducationV2Record[] }) {
     if (!educations || educations.length === 0) return null;
     return (
-        <div className="mb-3">
-            <strong className="small">Wyksztalcenie</strong>
+        <div className="tw-mb-4">
+            <strong className="tw-text-ps-sm">Wyksztalcenie</strong>
             {educations.map((edu) => (
-                <div key={edu.id} className="mt-1 small">
+                <div key={edu.id} className="tw-mt-1 tw-text-ps-sm">
                     <div>
                         <strong>{edu.schoolName}</strong>
-                        {edu.degreeName && <span className="text-muted"> - {edu.degreeName}</span>}
+                        {edu.degreeName && <span className="tw-text-ps-text-secondary"> - {edu.degreeName}</span>}
                     </div>
                     {edu.fieldOfStudy && <div>{edu.fieldOfStudy}</div>}
-                    <div className="text-muted">{formatDateRange(edu.dateFrom, edu.dateTo)}</div>
+                    <div className="tw-text-ps-text-secondary">{formatDateRange(edu.dateFrom, edu.dateTo)}</div>
                 </div>
             ))}
         </div>
@@ -146,8 +146,8 @@ export default function PersonProfilePanel({ person, onClose }: PersonProfilePan
     }, [person.id]);
 
     return (
-        <Card className="h-100">
-            <Card.Header className="d-flex justify-content-between align-items-center">
+        <Card className="tw-h-full">
+            <Card.Header className="tw-flex tw-justify-between tw-items-center">
                 <strong>
                     {person.name} {person.surname}
                 </strong>
@@ -155,19 +155,19 @@ export default function PersonProfilePanel({ person, onClose }: PersonProfilePan
             </Card.Header>
             <Card.Body style={{ overflowY: "auto" }}>
                 {isLoading && (
-                    <div className="text-center py-3">
+                    <div className="tw-text-center tw-py-4">
                         <Spinner animation="border" size="sm" />
                     </div>
                 )}
-                {error && <div className="text-danger small">{error}</div>}
-                {!isLoading && !error && !profile && <p className="text-muted small">Brak profilu</p>}
+                {error && <div className="tw-text-ps-danger tw-text-ps-sm">{error}</div>}
+                {!isLoading && !error && !profile && <p className="tw-text-ps-text-secondary tw-text-ps-sm">Brak profilu</p>}
                 {!isLoading && !error && profile && (
                     <>
                         <ProfileHeader profile={profile} />
                         <SkillsList skills={skills} />
                         <ExperienceList experiences={experiences} />
                         <EducationList educations={educations} />
-                        <div className="mt-3 text-end">
+                        <div className="tw-mt-4 tw-text-right">
                             <Button as={Link as any} to={`/person/${person.id}`} variant="outline-primary" size="sm">
                                 Pelny profil -&gt;
                             </Button>

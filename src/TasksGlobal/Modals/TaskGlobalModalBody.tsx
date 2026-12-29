@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Col, Form, Row } from "react-bootstrap";
+import { Alert, Col, Form, Row } from "../../View/ui";
 import { Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { PersonSelectorPreloaded } from "../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
@@ -85,7 +85,7 @@ export function TaskGlobalModalBody({ isEditing, initialData, contextData: conte
                     repository={MainSetup.personsEnviRepository}
                 />
             </Form.Group>
-            <Form.Group controlId="estimatedHours" className="mt-2">
+            <Form.Group controlId="estimatedHours" className="tw-mt-2">
                 <Form.Label>Szacowany czas [h]</Form.Label>
                 <Form.Control
                     type="number"
@@ -94,9 +94,9 @@ export function TaskGlobalModalBody({ isEditing, initialData, contextData: conte
                     {...register("estimatedHours", { setValueAs: toNullableNumber })}
                 />
             </Form.Group>
-            <Form.Group className="mt-2">
+            <Form.Group className="tw-mt-2">
                 <Form.Label>Czas rzeczywisty [h] (PO / WT / ŚR / CZ / PT)</Form.Label>
-                <div className="d-flex gap-2">
+                <div className="tw-flex tw-gap-2">
                     {(["hoursMon", "hoursTue", "hoursWed", "hoursThu", "hoursFri"] as const).map((field, i) => (
                         <Form.Control
                             key={field}

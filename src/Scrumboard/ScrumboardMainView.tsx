@@ -1,6 +1,6 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useState, useEffect } from "react";
-import { Alert, Button, Card, Modal, Tab, Tabs } from "react-bootstrap";
+import { Alert, Button, Card, Modal, Tab, Tabs } from "../View/ui";
 import { useSearchParams } from "react-router-dom";
 import MainSetup from "../React/MainSetupReact";
 import MyTasksTab from "./MyTasks/MyTasksTab";
@@ -68,7 +68,7 @@ export default function ScrumboardMainView() {
     return (
         <Card className="scrumboard-view">
             <Card.Body>
-                <ScreenTitle title="Godziny zespołu" className="mb-2" />
+                <ScreenTitle title="Godziny zespołu" className="tw-mb-2" />
                 {error && (
                     <Alert variant="danger" dismissible onClose={() => setError(null)}>
                         {error}
@@ -85,7 +85,7 @@ export default function ScrumboardMainView() {
 
                 <div className="scrum-tabbar-wrap">
                     {canManage && (
-                        <div className="scrum-tab-actions d-flex gap-2">
+                        <div className="scrum-tab-actions tw-flex tw-gap-2">
                             <Button variant="outline-secondary" size="sm" onClick={askResetHours}>
                                 Resetuj czasy
                             </Button>
@@ -98,7 +98,7 @@ export default function ScrumboardMainView() {
                         id="scrumboard-tabs"
                         activeKey={activeKey}
                         onSelect={(k) => setActiveKey(k ?? DEFAULT_TAB)}
-                        className="mb-3"
+                        className="tw-mb-4"
                         mountOnEnter
                     >
                         <Tab eventKey="timesSummary" title="Podsumowanie godzin">

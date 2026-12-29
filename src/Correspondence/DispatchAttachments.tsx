@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Button } from "react-bootstrap";
+import { Alert, Button } from "../View/ui";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { fetchAttachmentBlob, isPreviewable, saveBlob } from "./correspondenceApi";
 import { attachmentPath, Dispatch, DispatchFiles, Pin, Selection } from "./dispatchApi";
@@ -66,7 +66,7 @@ export function DispatchAttachments({ draft, catalog, disabled, allowDetach, sel
             <h3>Załączniki{pins.length > 0 && <span> {pins.length}</span>}</h3>
             {editable && <button type="button" className="panel-ghost link" aria-expanded={adding} onClick={() => setAdding(!adding)}>+ Dodaj z Dysku</button>}
         </div>
-        {percent >= 100 && <Alert className="mt-2" variant="warning">Wiadomość może przekraczać limit. PS sprawdzi rozmiar przy wysyłce.</Alert>}
+        {percent >= 100 && <Alert className="tw-mt-2" variant="warning">Wiadomość może przekraczać limit. PS sprawdzi rozmiar przy wysyłce.</Alert>}
         {pins.map((pin, index) => {
             const key = pinKey(pin);
             const description = "pin-" + index;
@@ -84,7 +84,7 @@ export function DispatchAttachments({ draft, catalog, disabled, allowDetach, sel
                         disabled={(disabled && !allowDetach) || (!changed && changedKeys.length > 0)}
                         onClick={() => decide(key, "remove")}>×</button>}
                 </div>
-                {editable && changed && <Alert variant="warning" className="mt-1 mb-0">
+                {editable && changed && <Alert variant="warning" className="tw-mt-1 tw-mb-0">
                     {!missing && current ? "Plik na Dysku zmienił się po dołączeniu." : "Brak pliku w tym folderze. Odłącz go lub odśwież listę."}{" "}
                     {changedKeys.length > 1 && <span role="status">{choices[key]
                         ? choices[key] === "remove" ? "Wybrano odłączenie. " : "Wybrano nową wersję. "
@@ -108,8 +108,8 @@ export function DispatchAttachments({ draft, catalog, disabled, allowDetach, sel
             <button type="button" className="panel-ghost link" disabled={disabled} onClick={reload}>Odśwież listę plików</button>
         </div>}
         {error && <Alert variant="warning">{error}</Alert>}
-        {active && preview && <div className="mt-3">
-            <h4 className="h6">Podgląd · {filename(active)}</h4>
+        {active && preview && <div className="tw-mt-4">
+            <h4 className="tw-text-ps-md tw-font-ps-semibold">Podgląd · {filename(active)}</h4>
             <AttachmentPreview key={preview.identity} url={attachmentPath(draft, preview.index, "preview")} filename={filename(active)} />
         </div>}
     </section>;

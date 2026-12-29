@@ -9,9 +9,8 @@ import type { ReactNode } from "react";
 import type { FieldValues } from "react-hook-form";
 import RepositoryReact from "../../React/RepositoryReact";
 import * as yup from "yup";
-import { ButtonProps } from "react-bootstrap";
-import { ButtonVariant } from "react-bootstrap/esm/types";
-import type { PsAppearance } from "../psAppearance";
+import { ButtonProps } from "../ui";
+import { ButtonVariant } from "../ui";
 import type { ActionLayout } from "../Resultsets/CommonComponents";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
 
@@ -54,7 +53,7 @@ type GeneralModalButtonModalProps<DataItemType extends RepositoryDataItem = Repo
     contextData?: unknown;
     size?: "sm" | "lg" | "xl" | undefined;
     /**
-     * Czy modal ma wymuszać utrzymanie focusu w swoim obrębie (Bootstrap `enforceFocus`).
+     * Czy modal ma wymuszać utrzymanie focusu w swoim obrębie (`enforceFocus`).
      * Domyślnie `true`. Ustaw `false`, gdy modal hostuje panel boczny (`InlineCreateDrawer`)
      * renderowany poza DOM modala — inaczej trap focusu blokuje wpisywanie w panelu.
      */
@@ -69,8 +68,6 @@ export type GeneralModalButtonButtonProps = {
     buttonIsActive?: boolean;
     buttonIsDisabled?: boolean;
     layout?: ActionLayout;
-    /** "ps" = natywny przycisk w wygladzie makiety; domyslnie "legacy" (Bootstrap jak dotad). Wariant bez odpowiednika PS zostaje Bootstrapem. */
-    appearance?: PsAppearance;
 };
 
 export type GeneralModalButtonProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {

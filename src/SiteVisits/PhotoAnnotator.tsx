@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Modal } from "react-bootstrap";
+import { Button, Modal } from "../View/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faRotateLeft, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 
@@ -147,10 +147,10 @@ export default function PhotoAnnotator({
     return (
         <Modal show onHide={onClose} fullscreen>
             <Modal.Header closeButton>
-                <Modal.Title className="fs-6">Zaznacz na zdjęciu</Modal.Title>
+                <Modal.Title className="tw-text-ps-lg">Zaznacz na zdjęciu</Modal.Title>
             </Modal.Header>
-            <Modal.Body className="d-flex flex-column align-items-center bg-dark p-2">
-                <div className="d-flex gap-2 mb-2 flex-wrap justify-content-center">
+            <Modal.Body className="tw-flex tw-flex-col tw-items-center tw-bg-ps-text tw-p-2">
+                <div className="tw-flex tw-gap-2 tw-mb-2 tw-flex-wrap tw-justify-center">
                     {COLORS.map((c) => (
                         <button
                             key={c}

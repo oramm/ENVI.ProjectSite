@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useFormContext } from "../../../../View/Modals/FormContext";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../../View/ui";
 import { ExternalOffer } from "../../../../../Typings/bussinesTypes";
 import { ErrorMessage, ValueInPLNInput } from "../../../../View/Modals/CommonFormComponents/GenericComponents";
 import { ModalBodyProps } from "../../../../View/Modals/ModalsTypes";

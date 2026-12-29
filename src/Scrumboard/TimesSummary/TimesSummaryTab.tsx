@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Table } from "react-bootstrap";
+import { Alert, Table } from "../../View/ui";
 import { ScrumboardPersonSummary } from "../../../Typings/bussinesTypes";
 import { SpinnerBootstrap } from "../../View/Resultsets/CommonComponents";
 import ScrumboardApi from "../ScrumboardApi";
@@ -77,7 +77,7 @@ export default function TimesSummaryTab({ active }: { active?: boolean }) {
                         <td>{fmt(r.fri)}</td>
                         <td>{fmt(r.meetings)}</td>
                         <td>{fmt(r.total)}</td>
-                        <td className={r.remaining < 0 ? "text-danger fw-semibold" : ""}>{fmt(r.remaining)}</td>
+                        <td className={r.remaining < 0 ? "tw-text-ps-danger tw-font-ps-semibold" : ""}>{fmt(r.remaining)}</td>
                     </tr>
                 ))}
             </tbody>

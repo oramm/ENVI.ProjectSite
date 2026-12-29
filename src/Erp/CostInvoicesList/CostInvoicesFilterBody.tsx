@@ -1,5 +1,5 @@
 import React from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 import MainSetup from "../../React/MainSetupReact";
 import { DateRangeInput } from "../../View/Modals/CommonFormComponents/GenericComponents";
@@ -9,7 +9,7 @@ export function CostInvoicesFilterBody() {
     const { register } = useFormContext();
 
     return (
-        <Row className="g-3 cost-invoices-filter-grid">
+        <Row className="ui-g-3 cost-invoices-filter-grid">
             <Form.Group as={Col} sm={12} md={4}>
                 <Form.Label>Szukana fraza</Form.Label>
                 <Form.Control type="text" placeholder="Nr faktury, dostawca" {...register("searchText")} />

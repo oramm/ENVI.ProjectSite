@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef } from "react";
-import { Alert, Button, Container, Row, Col, Spinner, Form } from "react-bootstrap";
+import { Alert, Button, Container, Row, Col, Spinner, Form } from "../../../View/ui";
 import { Invoice } from "../../../../Typings/bussinesTypes";
 import ToolsDate from "../../../React/Tools/ToolsDate";
 import MainSetup from "../../../React/MainSetupReact";
@@ -655,15 +655,15 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
     // Funkcja do renderowania statusu
     const renderStatus = () => {
         if (invoice.ksefNumber) {
-            return <span className="text-success fw-bold">✅ Przyjęta</span>;
+            return <span className="tw-text-ps-success-fg tw-font-ps-bold">✅ Przyjęta</span>;
         }
         if (invoice.ksefStatus === "ERROR") {
-            return <span className="text-danger fw-bold">❌ Odrzucona przez KSeF</span>;
+            return <span className="tw-text-ps-danger tw-font-ps-bold">❌ Odrzucona przez KSeF</span>;
         }
         if (invoice.ksefStatus === "PENDING" || invoice.ksefStatus === "PENDING_CORRECTION") {
-            return <span className="text-warning fw-bold">🟡 Wysłana - oczekuje na potwierdzenie</span>;
+            return <span className="tw-text-ps-warning-fg tw-font-ps-bold">🟡 Wysłana - oczekuje na potwierdzenie</span>;
         }
-        return <span className="text-muted">⚪ Nie wysłana</span>;
+        return <span className="tw-text-ps-text-secondary">⚪ Nie wysłana</span>;
     };
 
     // Formatowanie daty
@@ -674,15 +674,15 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
     };
 
     return (
-        <Container className="mt-3 p-0">
-            <Row className="align-items-center mb-2">
+        <Container className="tw-mt-4 tw-p-0">
+            <Row className="tw-items-center tw-mb-2">
                 <Col>
-                    <h6 className="mb-0">
+                    <h6 className="tw-mb-0">
                         <strong>KSeF - Krajowy System e-Faktur</strong>
                     </h6>
                 </Col>
             </Row>
-            <Row className="bg-light p-3 rounded-3">
+            <Row className="tw-bg-ps-surface-subtle tw-p-4 tw-rounded-ps-lg">
                 <Col>
                     {/* Alert */}
                     {alert && (
@@ -698,15 +698,15 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
 
                     {/* Loading */}
                     {loading && (
-                        <div className="mb-3">
-                            <Spinner animation="border" size="sm" className="me-2" />
+                        <div className="tw-mb-4">
+                            <Spinner animation="border" size="sm" className="tw-mr-2" />
                             {loadingMessage}
                         </div>
                     )}
 
                     {/* Info o korekcie */}
                     {isCorrectionInvoice && (
-                        <Alert variant="info" className="mb-3">
+                        <Alert variant="info" className="tw-mb-4">
                             <strong>📋 To jest faktura korygująca</strong>
                             <br />
                             Koryguje fakturę:{" "}
@@ -732,7 +732,7 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                     )}
 
                     {/* Informacje o statusie */}
-                    <div className="mb-3">
+                    <div className="tw-mb-4">
                         <Row>
                             <Col md={3}>
                                 <strong>Status KSeF:</strong>
@@ -741,7 +741,7 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                         </Row>
 
                         {invoice.ksefNumber && (
-                            <Row className="mt-2">
+                            <Row className="tw-mt-2">
                                 <Col md={3}>
                                     <strong>Numer KSeF:</strong>
                                 </Col>
@@ -752,18 +752,18 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                         )}
 
                         {invoice.ksefSessionId && !invoice.ksefNumber && (
-                            <Row className="mt-2">
+                            <Row className="tw-mt-2">
                                 <Col md={3}>
                                     <strong>Nr referencyjny:</strong>
                                 </Col>
                                 <Col md={9}>
-                                    <code className="small">{invoice.ksefSessionId}</code>
+                                    <code className="tw-text-ps-sm">{invoice.ksefSessionId}</code>
                                 </Col>
                             </Row>
                         )}
 
                         {isCorrectionInvoice && (
-                            <Row className="mt-2">
+                            <Row className="tw-mt-2">
                                 <Col md={3}>
                                     <strong>Typ korekty KSeF:</strong>
                                 </Col>
@@ -795,7 +795,7 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                         )}
 
                         {statusDetails?.acquisitionDate && (
-                            <Row className="mt-2">
+                            <Row className="tw-mt-2">
                                 <Col md={3}>
                                     <strong>Data przyjęcia:</strong>
                                 </Col>
@@ -805,10 +805,10 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                     </div>
 
                     {invoice.ksefNumber && statusDetails?.qrVerificationUrl && (
-                        <div className="mb-3 p-3 border rounded-3 bg-white">
-                            <Row className="align-items-center g-3">
-                                <Col md={4} className="text-center">
-                                    <div className="d-inline-flex p-2 bg-white border rounded-3 shadow-sm">
+                        <div className="tw-mb-4 tw-p-4 tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-lg tw-bg-ps-surface">
+                            <Row className="tw-items-center ui-g-3">
+                                <Col md={4} className="tw-text-center">
+                                    <div className="tw-inline-flex tw-p-2 tw-bg-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-lg tw-shadow-ps-surface">
                                         <QRCodeSVG
                                             value={statusDetails.qrVerificationUrl}
                                             size={176}
@@ -816,15 +816,15 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                                             includeMargin
                                         />
                                     </div>
-                                    <div className="mt-2 small text-muted">Kod QR dla faktury online</div>
-                                    <div className="fw-bold">{statusDetails.qrLabel || invoice.ksefNumber}</div>
+                                    <div className="tw-mt-2 tw-text-ps-sm tw-text-ps-text-secondary">Kod QR dla faktury online</div>
+                                    <div className="tw-font-ps-bold">{statusDetails.qrLabel || invoice.ksefNumber}</div>
                                 </Col>
                                 <Col md={8}>
-                                    <div className="fw-semibold mb-2">Link weryfikacyjny KSeF</div>
-                                    <div className="small text-break mb-3">
+                                    <div className="tw-font-ps-semibold tw-mb-2">Link weryfikacyjny KSeF</div>
+                                    <div className="tw-text-ps-sm tw-break-words tw-mb-4">
                                         <code>{statusDetails.qrVerificationUrl}</code>
                                     </div>
-                                    <div className="d-flex gap-2 flex-wrap">
+                                    <div className="tw-flex tw-gap-2 tw-flex-wrap">
                                         <Button
                                             as="a"
                                             href={statusDetails.qrVerificationUrl}
@@ -854,7 +854,7 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                         invoice.status === MainSetup.InvoiceStatuses.TO_CORRECT) &&
                     invoice.number &&
                     invoice.sentDate ? (
-                        <div className="d-flex gap-2 flex-wrap">
+                        <div className="tw-flex tw-gap-2 tw-flex-wrap">
                             <Button variant="outline-secondary" onClick={openPdfPreview} disabled={loading || copyingXml}>
                                 Podgląd PDF
                             </Button>
@@ -867,7 +867,7 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                                 <Button variant="primary" onClick={sendToKsef} disabled={loading}>
                                     {loading ? (
                                         <>
-                                            <Spinner animation="border" size="sm" className="me-2" />
+                                            <Spinner animation="border" size="sm" className="tw-mr-2" />
                                             Wysyłanie...
                                         </>
                                     ) : (
@@ -889,7 +889,7 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                             )}
                         </div>
                     ) : (
-                        <Alert variant="info" className="my-3">
+                        <Alert variant="info" className="tw-my-4">
                             Faktura przed wysłaniem musi mieć <strong>numer</strong> i <strong>datę wysłania</strong>.<br />
                             Przyciski podglądu i wysyłki do KSeF będą dostępne po wystawieniu faktury.
                         </Alert>

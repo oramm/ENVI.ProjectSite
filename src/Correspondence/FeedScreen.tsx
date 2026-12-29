@@ -1,6 +1,6 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Dropdown } from "react-bootstrap";
+import { Alert, Dropdown, hasOpenOverlay } from "../View/ui";
 import { FieldValues, useForm } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { IncomingLetterAddNewModalButton, OurLetterAddNewModalButton } from "../Letters/LettersList/Modals/LetterModalButtons";
@@ -35,7 +35,7 @@ export function FeedScreen() {
     const folder = params.get("folder");
     if (["mailboxId", "contractId", "projectOurId", "caseId"].some(key => params.has(key)) || folder === "INBOX" || folder === "SENT") {
         if (typeof access === "number") return <CorrespondencePage />;
-        return <main className="container">{access === "loading" ? <p role="status">Sprawdzam dostęp do poczty…</p>
+        return <main className="ui-container">{access === "loading" ? <p role="status">Sprawdzam dostęp do poczty…</p>
             : access === "error" ? <p role="alert">Nie udało się sprawdzić dostępu do poczty. <button onClick={refresh}>Ponów</button></p>
             : <p>Brak dostępu do poczty.</p>}</main>;
     }
@@ -302,7 +302,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     useEffect(() => {
         // Najpierw zamyka się to, co leży wyżej: menu, okno albo podpowiedź.
         const onKey = (event: KeyboardEvent) => {
-            if (event.key !== "Escape" || !escape.current || document.querySelector(".modal.show, .dropdown-menu.show, .popover")) return;
+            if (event.key !== "Escape" || !escape.current || hasOpenOverlay()) return;
             event.preventDefault();
             escape.current();
         };
@@ -368,7 +368,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
                     {mail && <span className="feed-muted">{lastFetched(ownBoxes)}</span>}
                     {mail && <button type="button" className="feed-button" disabled={syncing} onClick={() => void synchronize()}>{syncing ? "Odświeżam…" : "Odśwież pocztę"}</button>}
                     {!readOnly && <Dropdown align="end">
-                        <Dropdown.Toggle as="button" type="button" bsPrefix="feed-button primary" data-pomoc="letter-add">+ Dodaj</Dropdown.Toggle>
+                        <Dropdown.Toggle as="button" type="button" className="feed-button primary" data-pomoc="letter-add">+ Dodaj</Dropdown.Toggle>
                         <Dropdown.Menu className="feed-menu">
                             <OurLetterAddNewModalButton modalProps={{ onAddNew: added }} />
                             <IncomingLetterAddNewModalButton modalProps={{ onAddNew: added }} />
@@ -383,7 +383,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
             {related && <div className="feed-tools">
                 <div><button type="button" className="feed-link feed-back" onClick={back}>← Wróć do wyników</button></div>
                 <h1>Powiązane z {relatedTo(related.row)}</h1>
-                {narrow ? <select aria-label="Zakres powiązań" className="form-select" value={related.mode} onChange={event => setRelated({ ...related, mode: event.target.value as RelatedMode })}>
+                {narrow ? <select aria-label="Zakres powiązań" className="ui-form-select" value={related.mode} onChange={event => setRelated({ ...related, mode: event.target.value as RelatedMode })}>
                     {modes.map(mode => <option key={mode[0]} value={mode[0]}>{modeLabel(mode)}</option>)}
                 </select> : <div><div className="feed-segments" role="group" aria-label="Zakres powiązań">
                     {modes.map(mode => <button key={mode[0]} type="button" aria-pressed={mode[0] === related.mode} onClick={() => setRelated({ ...related, mode: mode[0] })}>{modeLabel(mode)}</button>)}
@@ -393,7 +393,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
             {refreshFailed && mail && <p role="alert" className="feed-message">Nie udało się odświeżyć licznika szkiców. <button type="button" className="feed-button" onClick={retryAccess}>Ponów</button></p>}
             {boxError && <p role="alert" className="feed-message">{boxError}</p>}
             {mail && broken.length > 0 && <p role="status" className="feed-message feed-due">Poczta się nie pobiera: {broken.slice(0, 3).map(box => `${box.address} (${box.error})`).join(", ")}{broken.length > 3 && ` i ${broken.length - 3} innych`}.</p>}
-            {error && <p role="alert" className="feed-message text-danger">{error}</p>}
+            {error && <p role="alert" className="feed-message tw-text-ps-danger">{error}</p>}
             {notice && <p role="status" className="feed-message">{notice}</p>}
             {view === "TRASH" && !related && <p className="feed-message">Szkic można przywrócić przez 30 dni od usunięcia.</p>}
             <div hidden={!!related}>

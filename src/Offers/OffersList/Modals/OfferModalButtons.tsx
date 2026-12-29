@@ -5,7 +5,7 @@ import { makeOtherOfferValidationSchema, makeOurOfferValidationSchema } from "./
 import { ExternalOfferModalBody } from "./ExternalOfferModalBody";
 import { OurOfferModalBody } from "./OurOfferModalBody";
 import { ExternalOffer, OurOffer } from "../../../../Typings/bussinesTypes";
-import { Button, Spinner } from "react-bootstrap";
+import { Button, Spinner } from "../../../View/ui";
 import { SuccessToast } from "../../../View/Resultsets/CommonComponents";
 import { offersRepository } from "../OffersController"; // tylko dla ExportOurOfferToPDFButton
 import RepositoryReact from "../../../React/RepositoryReact";

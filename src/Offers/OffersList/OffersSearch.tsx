@@ -12,7 +12,7 @@ import { ExternalOffer, OurOffer } from "../../../Typings/bussinesTypes";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFileLines, faHome, faReply } from "@fortawesome/free-solid-svg-icons";
 import { DaysLeftBadge, OfferBondStatusBadge, OfferStatusBadge } from "../../View/Resultsets/CommonComponents";
-import { Alert, Card } from "react-bootstrap";
+import { Alert, Card } from "../../View/ui";
 import {
     OfferBondAddNewModalButton,
     OfferBondDeleteModalButton,
@@ -55,22 +55,22 @@ export default function OffersSearch({ title }: { title?: string }) {
         if (!offer.submissionDeadline) throw new Error("Brak terminu składania oferty");
         return (
             <>
-                <div className="d-flex align-items-center gap-1 mb-2">
+                <div className="tw-flex tw-items-center tw-gap-1 tw-mb-2">
                     {renderIcons(offer)}
-                    <h5 className="mb-0">
+                    <h5 className="tw-mb-0">
                         {offer._type.name} {offer._city.name} | <OfferTenderLink offer={offer} />{" "}
                         <small>{<StatusCell offer={offer} />}</small>
                     </h5>
                 </div>
                 {renderEntityData(offer)}
-                <div className="mb-2"></div>
-                <div className="mb-2">
-                    <span className="text-muted">Termin składania:</span>{" "}
-                    <span className="fw-bold">{offer.submissionDeadline}</span>
+                <div className="tw-mb-2"></div>
+                <div className="tw-mb-2">
+                    <span className="tw-text-ps-text-secondary">Termin składania:</span>{" "}
+                    <span className="tw-font-ps-bold">{offer.submissionDeadline}</span>
                     <span> {renderDaysLeft(offer)}</span>
-                    <span className="ml-3"> Forma wysyłki:</span> <span className="fw-bold">{offer.form}</span>
+                    <span className="ml-3"> Forma wysyłki:</span> <span className="tw-font-ps-bold">{offer.form}</span>
                 </div>
-                <div className="text-muted" style={{ whiteSpace: "pre-line" }}>
+                <div className="tw-text-ps-text-secondary" style={{ whiteSpace: "pre-line" }}>
                     <p>{offer.description}</p>
                     <p>{offer.comment}</p>
                 </div>
@@ -96,15 +96,15 @@ export default function OffersSearch({ title }: { title?: string }) {
         const fileNames = offer._lastEvent._gdFilesBasicData?.map((f) => f.name).join(", ") || "";
         const offerVersion = offer._lastEvent.versionNumber ? ` | wersja: ${offer._lastEvent.versionNumber}` : "";
         return (
-            <div className="text-muted">
-                <span className="fw-bold">{offer._lastEvent.eventType}</span>{" "}
+            <div className="tw-text-ps-text-secondary">
+                <span className="tw-font-ps-bold">{offer._lastEvent.eventType}</span>{" "}
                 {ToolsDate.dateToDDmmmYYYYHHMM(offer._lastEvent._lastUpdated!)} przez {offer._lastEvent._editor.name}{" "}
                 {offer._lastEvent._editor.surname} {_recipients ? `do: ${_recipients}` : ""}{" "}
                 {fileNames ? ` | wysłane pliki: ${fileNames}` : ""} {offerVersion}
                 {offer.isOur && !(offer as OurOffer).invitationMailId && (
                     <>
                         <span> | </span>
-                        <span className="text-info"> Utworzono na podstawie maila</span>
+                        <span className="tw-text-ps-info-fg"> Utworzono na podstawie maila</span>
                     </>
                 )}
             </div>
@@ -135,9 +135,9 @@ export default function OffersSearch({ title }: { title?: string }) {
                 )
             );
         return (
-            <Card className="mt-2 mb-2" style={{ whiteSpace: "pre-line" }}>
+            <Card className="tw-mt-2 tw-mb-2" style={{ whiteSpace: "pre-line" }}>
                 <Card.Body>
-                    <div className="card-title h6">
+                    <div className="ui-card-title tw-text-ps-md tw-font-ps-semibold">
                         Wadium {Tools.formatNumber(offer._offerBond.value)} {offer._city.name}
                         <small>
                             <OfferBondStatusBadge status={offer._offerBond.status} />
@@ -232,7 +232,7 @@ function ExportToPDFButtonWithError({ offer, isActive }: { offer: OurOffer; isAc
         <>
             <ExportOurOfferToPDFButton onError={(error) => setError(error)} ourOffer={offer} />
             {error && (
-                <Alert dismissible variant="danger" className="mt-2" onClose={() => setError(null)}>
+                <Alert dismissible variant="danger" className="tw-mt-2" onClose={() => setError(null)}>
                     {error.message}
                 </Alert>
             )}

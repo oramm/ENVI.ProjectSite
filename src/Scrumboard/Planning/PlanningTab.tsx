@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Form, Table } from "react-bootstrap";
+import { Alert, Form, Table } from "../../View/ui";
 import {
     ScrumboardPlanningEntry,
     ScrumboardVacationWeekCount,
@@ -143,8 +143,8 @@ export default function PlanningTab() {
                                 />
                             </td>
                         ))}
-                        <td className="fw-semibold">{available(entry)}</td>
-                        <td className="text-nowrap">
+                        <td className="tw-font-ps-semibold">{available(entry)}</td>
+                        <td className="tw-whitespace-nowrap">
                             {(() => {
                                 // liczniki bywają ułamkowe (nieobecność na część dnia),
                                 // więc idą przez ten sam formatter co salda w zakładce Urlopy

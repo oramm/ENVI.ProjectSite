@@ -39,7 +39,7 @@ export function IncrementalRows<T extends { id: number }>({
         if (!(target instanceof HTMLElement) || target === document.activeElement) return;
         target.tabIndex = -1;
         target.focus({ preventScroll: true });
-        // Domyślne płynne przewijanie Bootstrapa przy długiej liście zostawia fokus poza ekranem.
+        // Płynne przewijanie przy długiej liście zostawia fokus poza ekranem.
         target.scrollIntoView?.({ block: "center", behavior: "instant" });
     }, [restoreIndex]);
 
@@ -86,7 +86,7 @@ export function IncrementalRows<T extends { id: number }>({
     }, [id, resultNumber, progress.count, rows.length, complete, searchPending]);
 
     return <>
-        <span className="visually-hidden" role="status">
+        <span className="tw-sr-only" role="status">
             {searchPending ? "Wyszukiwanie…" : (rows.length > 0 || resultNumber > 0) &&
                 `${complete ? "Lista gotowa" : "Uzupełnianie listy"}. Liczba wyników: ${rows.length}.`}
         </span>

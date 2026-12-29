@@ -29,7 +29,7 @@ export function DeliveryProof({ item }: { item: Dispatch }) {
     const accepted = attempt?.outcome === "ACCEPTED" || attempt?.outcome === "PARTIAL";
     const note = item.resolutionNote ?? attempt?.resolutionNote;
     if (item.state !== "SENT" && item.state !== "TO_CLARIFY") return null;
-    return <div className="text-break">
+    return <div className="tw-break-words">
         {missingPartialDetails(item) && <p role="alert">{partialWarning}</p>}
         {accepted ? <div className="delivery-proof">
             {attempt.outcome === "PARTIAL" ? "Serwer pocztowy przyjął tylko część adresów." : "Serwer pocztowy przyjął wiadomość."}
@@ -37,7 +37,7 @@ export function DeliveryProof({ item }: { item: Dispatch }) {
         </div> : item.state === "SENT" || item.clarifyReason === "UNKNOWN" ?
             <p>Brak dowodu przyjęcia przez serwer pocztowy.</p> : null}
         {!!attempt?.rejectedRecipients.length && attempt.outcome !== "UNKNOWN" &&
-            <div className="text-danger">Odrzucone adresy: {attempt.rejectedRecipients.join(", ")}</div>}
+            <div className="tw-text-ps-danger">Odrzucone adresy: {attempt.rejectedRecipients.join(", ")}</div>}
         {attempt?.resolution === "CONFIRM_SENT" && <div>
             <strong>Uznano ręcznie za wysłane</strong> · {attempt.resolvedByName || "Brak danych osoby"} · {formatTime(attempt.resolvedAt)}
         </div>}

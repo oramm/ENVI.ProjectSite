@@ -1,7 +1,7 @@
 /* Jedyna tabela wartosci wygladu PS (kolory, pismo, odstepy, promienie, cienie, fokus).
    Czyta z niej Tailwind (tailwind.config.cjs: var(--ps-...)), wspolne style PS i style Reacta.
    Grupy: --ps-* (nowe warianty), --ps-legacy-* (wartosci dotychczasowego wygladu PS), --ps-sb-* (pilotaz Dostepow SB).
-   Tylko :root (okna React-Bootstrap i toasty ida przez portal do body). Format koloru: pelna wartosc, bez kanalow alfa Tailwinda. */
+   Tylko :root (okna i toasty ida przez portal do body). Format koloru: pelna wartosc, bez kanalow alfa Tailwinda. */
 :root {
     /* Tekst, powierzchnie, obramowania */
     --ps-text: #212529;

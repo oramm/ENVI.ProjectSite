@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { PersonProfileSkillV2Record, SkillDictionaryRecord } from "../../../../Typings/bussinesTypes";
@@ -59,7 +59,7 @@ export function ProfileSkillModalBody({ isEditing, initialData }: ModalBodyProps
 
     return (
         <>
-            <Form.Group controlId="_skill" className="mb-3">
+            <Form.Group controlId="_skill" className="tw-mb-4">
                 <SkillSelector
                     name="_skill"
                     label="Specjalizacja"
@@ -69,7 +69,7 @@ export function ProfileSkillModalBody({ isEditing, initialData }: ModalBodyProps
                 <ErrorMessage name="skillId" errors={errors} />
             </Form.Group>
 
-            <Form.Group controlId="levelCode" className="mb-3">
+            <Form.Group controlId="levelCode" className="tw-mb-4">
                 <Form.Label>Poziom</Form.Label>
                 <Form.Select {...register("levelCode")}>
                     {LEVEL_OPTIONS.map((opt) => (
@@ -80,7 +80,7 @@ export function ProfileSkillModalBody({ isEditing, initialData }: ModalBodyProps
                 </Form.Select>
             </Form.Group>
 
-            <Form.Group controlId="yearsOfExperience" className="mb-3">
+            <Form.Group controlId="yearsOfExperience" className="tw-mb-4">
                 <Form.Label>Lata doswiadczenia</Form.Label>
                 <Form.Control
                     type="number"

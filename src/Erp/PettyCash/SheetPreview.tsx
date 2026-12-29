@@ -1,5 +1,5 @@
 import React from "react";
-import { Card } from "react-bootstrap";
+import { Card } from "../../View/ui";
 import {
     CASH_HEADERS,
     CASH_WIDTHS,
@@ -157,9 +157,9 @@ export default function SheetPreview({
     const isPostal = input.entryKind === "POSTAL";
 
     return (
-        <Card className="mb-3">
-            <Card.Body className="p-2">
-                <div className="small text-muted mb-1">
+        <Card className="tw-mb-4">
+            <Card.Body className="tw-p-2">
+                <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mb-1">
                     Arkusz zaliczek — szare komórki liczy arkusz
                 </div>
                 <SheetTable
@@ -172,7 +172,7 @@ export default function SheetPreview({
 
                 {isPostal && (
                     <>
-                        <div className="small text-muted mt-3 mb-1">
+                        <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-4 tw-mb-1">
                             Rejestr listów — numer bloku nada arkusz
                         </div>
                         <SheetTable

@@ -35,7 +35,7 @@ describe('shared work occurrences', () => {
             expect(view.queryByRole('button', { name: 'Przypięcia' })).toBeNull();
             expect(view.queryByRole('button', { name: 'Połącz kamienie' })).toBeNull();
             expect(request).not.toHaveBeenCalled();
-            const toggle = view.container.querySelector('[data-icon="ellipsis"]')!.closest('span')!;
+            const toggle = view.container.querySelector('[data-icon="ellipsis"]')!.closest('button')!;
             fireEvent.click(toggle);
             const sharing = view.getByRole('button', { name: 'Przypięcia' });
             expect(sharing).toBeVisible();
@@ -129,7 +129,7 @@ describe('shared work occurrences', () => {
             const b = view.container.querySelector('#subcase22_contract2')!;
             fireEvent.click(b.querySelector('.section-header')!);
             fireEvent.click(b.querySelector('.scrum-status-toggle')!);
-            fireEvent.click([...document.querySelectorAll('.dropdown-item')].find(x => x.textContent?.trim() === 'Na zaś')!);
+            fireEvent.click([...document.querySelectorAll('.ui-dropdown-item')].find(x => x.textContent?.trim() === 'Na zaś')!);
             await waitFor(() => {
                 expect(a.querySelector('.scrum-status-toggle')?.textContent?.trim()).toBe('Na zaś');
                 expect(b.querySelector('.scrum-status-toggle')?.textContent?.trim()).toBe('Na zaś');

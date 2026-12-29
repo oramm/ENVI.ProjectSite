@@ -4,7 +4,7 @@ import {
     OfferSelector,
     PersonSelectorPreloaded,
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Alert, Col, Form, Placeholder, Row } from "react-bootstrap";
+import { Alert, Col, Form, Placeholder, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import MainSetup from "../../../React/MainSetupReact";
@@ -208,7 +208,7 @@ export function LetterModalBody({ isEditing, initialData, getConfidenceClass = (
                 <Form.Label>Plik</Form.Label>
                 <FileInput {...register("file")} inputRef={fileInputRef} />
                 {isEditing && (
-                    <Form.Text className="text-muted small">
+                    <Form.Text className="tw-text-ps-text-secondary tw-text-ps-sm">
                         Wcześniej załączone pliki są widoczne na dysku w folderze pisma. System nie zapamiętuje tych
                         plików jako wartości pola wyboru pliku.
                     </Form.Text>

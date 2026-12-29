@@ -48,7 +48,7 @@ export default function SecuritiesSearch({ title }: { title: string }) {
                     fieldsToUpdate: fieldsToUpdate,
                 }}
             >
-                <div className="text-end">{formatedValue}</div>
+                <div className="tw-text-right">{formatedValue}</div>
             </PartialEditTrigger>
         );
     }
@@ -64,7 +64,7 @@ export default function SecuritiesSearch({ title }: { title: string }) {
     function renderRemainingValue(security: Security) {
         if (security.value === undefined) return <></>;
         const formatedValue = Tools.formatNumber(security._remainingValue);
-        return <div className="text-end">{formatedValue}</div>;
+        return <div className="tw-text-right">{formatedValue}</div>;
     }
 
     function renderType(isCash: boolean) {

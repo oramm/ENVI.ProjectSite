@@ -1,6 +1,6 @@
 import { AccountAccessFields } from "./AccountAccessFields";
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { SystemUserData } from "../../../../Typings/bussinesTypes";
 import MainSetup from "../../../React/MainSetupReact";
 import {
@@ -62,7 +62,7 @@ export function UserModalBody({ initialData }: ModalBodyProps<SystemUserData>) {
 
     return (
         <>
-            <div className="fw-semibold mb-2">Dane osoby</div>
+            <div className="tw-font-ps-semibold tw-mb-2">Dane osoby</div>
 
             <Form.Group>
                 <Form.Label>Podmiot</Form.Label>
@@ -136,7 +136,7 @@ export function UserModalBody({ initialData }: ModalBodyProps<SystemUserData>) {
 
             <hr />
 
-            <div className="fw-semibold mb-2">Konto w systemie</div>
+            <div className="tw-font-ps-semibold tw-mb-2">Konto w systemie</div>
 
             <Form.Group controlId="systemEmail">
                 <Form.Label>Email systemowy</Form.Label>
@@ -154,13 +154,13 @@ export function UserModalBody({ initialData }: ModalBodyProps<SystemUserData>) {
             <AccountAccessFields />
 
             {hasAssignments && (
-                <div className="mt-3">
+                <div className="tw-mt-4">
                     <ProjectSelector name="_projectAssignments" multiple label="Przypisane projekty" />
-                    <Form.Text className="text-muted">{assignmentsHint(watch("systemRoleId"))}</Form.Text>
+                    <Form.Text className="tw-text-ps-text-secondary">{assignmentsHint(watch("systemRoleId"))}</Form.Text>
                 </div>
             )}
             {isExternalUser && (
-                <Form.Text className="text-muted d-block mt-2">
+                <Form.Text className="tw-text-ps-text-secondary tw-block tw-mt-2">
                     Ta rola widzi wyłącznie pisma kontraktów, do których jest przypisana. Przypisań do kontraktów to okno nie zmienia.
                 </Form.Text>
             )}

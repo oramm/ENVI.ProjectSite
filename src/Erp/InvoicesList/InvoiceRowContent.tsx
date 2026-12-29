@@ -21,7 +21,7 @@
  * a nie „zmienił”. Puste pola (658 faktur bez edytora w bazie z 16.06) wychodzą jako „—”.
  */
 import React from "react";
-import { Badge } from "react-bootstrap";
+import { Badge } from "../../View/ui";
 import { EntityData, Invoice, InvoiceThirdParty, PersonData } from "../../../Typings/bussinesTypes";
 import Tools from "../../React/Tools/Tools";
 import ToolsDate from "../../React/Tools/ToolsDate";
@@ -252,7 +252,7 @@ export function InvoiceRowContent({ invoice }: { invoice: Invoice }) {
     const isCorrection = !!invoice.correctedInvoiceId;
 
     return (
-        <div className="d-flex flex-column" style={{ gap: "9px", wordBreak: "break-word" }}>
+        <div className="tw-flex tw-flex-col" style={{ gap: "9px", wordBreak: "break-word" }}>
             <div style={S.top}>
                 <div style={S.stack}>
                     <InvoiceContext invoice={invoice} />

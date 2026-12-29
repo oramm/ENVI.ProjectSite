@@ -75,7 +75,7 @@ describe("Panel SB", () => {
         rows = [row(1, { statusCode: "BLOCKED" })]; operationBody = { result: "PARTIAL", note: "Dysk pozostał." };
         renderPage(); await pick(); fireEvent.click(await screen.findByRole("button", { name: "Odblokuj" }));
         const alert = await screen.findByRole("alert");
-        expect(alert).toHaveClass("alert-warning"); expect(alert).toHaveTextContent("Dysk pozostał.");
+        expect(alert).toHaveClass("ui-tone-alert-warning"); expect(alert).toHaveTextContent("Dysk pozostał.");
     });
     it("503 operacji zostaje w potwierdzeniu i pozwala ponowić", async () => {
         operationStatus = 503; operationBody = { errorMessage: "Brak tokenu" };
@@ -365,7 +365,7 @@ describe("Panel SB - Hasła wspólne", () => {
         const error = within(dialog).getByRole("alert");
         expect(error).toHaveTextContent("Hasła różnią się");
         expect(repeated.nextElementSibling).toBe(error);
-        expect(error.closest(".modal-body")).not.toBeNull();
+        expect(error.closest(".ui-modal-body")).not.toBeNull();
         expect(repeated).toHaveAttribute("aria-describedby", error.id);
         expect(repeated).toHaveAttribute("aria-invalid", "true");
         expect(send(dialog)).toBeDisabled();
@@ -427,7 +427,7 @@ describe("Panel SB - Hasła wspólne", () => {
         fireEvent.click(within(dialog).getByRole("button", { name: "Zamknij" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         const summary = screen.getByRole("alert");
-        expect(summary).toHaveClass(ok ? "alert-success" : "alert-danger");
+        expect(summary).toHaveClass(ok ? "ui-tone-success" : "ui-tone-error");
         expect(summary).toHaveTextContent(ok ? "Udostępniono hasło (baza PS) - liczba osób: 2. Błędy: 0." : "Nie udostępniono hasła (baza PS) nikomu. Błędy: 2.");
     });
     it("sumuje nazwy, pokazuje uprawnione osoby, zaznacza czekających i przełącza rotację", async () => {
@@ -503,7 +503,7 @@ describe("Panel SB - Hasła wspólne", () => {
         fireEvent.click(within(dialog).getByRole("button", { name: "Zamknij" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         const summary = screen.getByRole("alert");
-        expect(summary).toHaveClass("alert-warning");
+        expect(summary).toHaveClass("ui-tone-alert-warning");
         expect(summary).toHaveTextContent("Udostępniono hasło (baza PS) - liczba osób: 1. Błędy: 1.");
     });
     it("błąd szyfrowania jednej osoby nie zatrzymuje wysyłki następnej", async () => {
@@ -638,7 +638,7 @@ describe("Skrzynki pocztowe firmy (SKO)", () => {
         expect(within(confirm).getByText("faktury@envi.com.pl ma hasło ręczne. Zmień je osobno na serwerze poczty.")).toBeVisible();
         fireEvent.click(within(confirm).getByRole("button", { name: "Zmień hasła" }));
         expect(await screen.findByText("Zmieniono 2 z 3 skrzynek")).toBeVisible();
-        const progress = screen.getByText("Zmiana haseł skrzynek").closest(".modal") as HTMLElement;
+        const progress = screen.getByText("Zmiana haseł skrzynek").closest(".ui-modal") as HTMLElement;
         expect(within(progress).getByText("Nie udało się na 1 skrzynce:")).toBeVisible();
         expect(within(progress).getByText(/serwer poczty nie odpowiedział/)).toBeVisible();
         expect(within(progress).getByText("Na tych skrzynkach dalej działa stare hasło. Na pozostałych działa już nowe.")).toBeVisible();

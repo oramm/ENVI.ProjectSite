@@ -21,7 +21,7 @@ export function useHasMailAccess() {
 }
 
 export function CaseMailLink({ caseId }: { caseId: number }) {
-    return useHasMailAccess() ? <a href={`#/correspondence?caseId=${caseId}`} className="ms-2 small"
+    return useHasMailAccess() ? <a href={`#/correspondence?caseId=${caseId}`} className="tw-ml-2 tw-text-ps-sm"
         title="Poczta przypisana do tej sprawy">Korespondencja</a> : null;
 }
 

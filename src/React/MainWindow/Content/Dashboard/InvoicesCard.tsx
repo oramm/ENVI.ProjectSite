@@ -62,13 +62,13 @@ export default function InvoicesCard({ className }: { className: string }) {
     function renderListItem({ object }: { object: Invoice }) {
         return (
             <>
-                <span className="text-secondary small flex-grow-1">
-                    <span className="fw-semibold">{object._contract.ourId}</span>
+                <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-grow">
+                    <span className="tw-font-ps-semibold">{object._contract.ourId}</span>
                     {", "}
                     {object.number || object._contract._city?.name}
                 </span>
-                <span className="text-secondary small text-end ms-2" style={{ minWidth: 70 }}>
-                    <span className="fw-light">{Tools.formatNumber(object._totalNetValue || 0)} zł</span>
+                <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-text-right tw-ml-2" style={{ minWidth: 70 }}>
+                    <span className="tw-font-light">{Tools.formatNumber(object._totalNetValue || 0)} zł</span>
                 </span>
             </>
         );

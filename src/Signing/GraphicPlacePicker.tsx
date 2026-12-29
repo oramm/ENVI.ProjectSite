@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Button, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Modal, Spinner } from "../View/ui";
 import type { GraphicPlacement, GraphicPlaceSearch } from "./SigningApi";
 
 type PageSize = Pick<GraphicPlaceSearch["pages"][number], "width" | "height">;
@@ -108,40 +108,40 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
             <Modal.Body>
                 {children}
                 <h6 style={{ overflowWrap: "anywhere" }}>Miejsce grafiki — {fileName}</h6>
-                <p className="small text-muted">
+                <p className="tw-text-ps-sm tw-text-ps-text-secondary">
                     Kliknij w miejscu, w którym ma stanąć grafika podpisu. Gotowy PDF zobaczysz jeszcze przed wpisaniem PIN-u.
                     Bez myszy: przejdź klawiszem Tab na obraz strony, Enter postawi grafikę na środku, strzałki ją przesuną.
                 </p>
                 {search.pages.length > 1 && (
-                    <div className="d-flex flex-wrap align-items-center justify-content-between mb-2" style={{ gap: "8px" }}>
+                    <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-mb-2" style={{ gap: "8px" }}>
                         <Button size="sm" variant="outline-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
                             ‹ Poprzednia
                         </Button>
-                        <span className="small text-muted">Strona {page} z {search.pages.length}</span>
+                        <span className="tw-text-ps-sm tw-text-ps-text-secondary">Strona {page} z {search.pages.length}</span>
                         <Button size="sm" variant="outline-secondary" disabled={page === search.pages.length} onClick={() => setPage(page + 1)}>
                             Następna ›
                         </Button>
                     </div>
                 )}
                 {placement && placement.page !== page && (
-                    <Alert variant="info" className="small py-2">
+                    <Alert variant="info" className="tw-text-ps-sm tw-py-2">
                         Miejsce grafiki jest teraz wskazane na stronie {placement.page}, nie na tej.{" "}
-                        <Button variant="link" size="sm" className="p-0 align-baseline" onClick={() => setPage(placement.page)}>
+                        <Button variant="link" size="sm" className="tw-p-0 tw-align-baseline" onClick={() => setPage(placement.page)}>
                             Pokaż stronę {placement.page}
                         </Button>{" "}
                         albo kliknij tutaj, żeby przenieść grafikę na tę stronę.
                     </Alert>
                 )}
                 {!size.placeable && (
-                    <Alert variant="warning" className="small py-2">
+                    <Alert variant="warning" className="tw-text-ps-sm tw-py-2">
                         Na tej stronie nie da się ustawić grafiki (ma nietypowy układ, np. jest obrócona). Wybierz inną
                         stronę.
                     </Alert>
                 )}
                 {error ? (
-                    <Alert variant="warning" className="small py-2">
+                    <Alert variant="warning" className="tw-text-ps-sm tw-py-2">
                         Nie udało się wczytać strony {page}: {error}
-                        <div className="mt-2">
+                        <div className="tw-mt-2">
                             <Button size="sm" variant="outline-secondary" onClick={() => setAttempt((prev) => prev + 1)}>
                                 Spróbuj ponownie
                             </Button>
@@ -149,7 +149,7 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
                     </Alert>
                 ) : image?.page === page ? (
                     <div
-                        className="position-relative"
+                        className="tw-relative"
                         style={{ width: "100%" }}
                         tabIndex={0}
                         role="group"
@@ -159,7 +159,7 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
                         <img
                             src={image.url}
                             alt={`Strona ${page} dokumentu ${fileName}`}
-                            className="d-block border"
+                            className="tw-block tw-border-ps tw-border-solid tw-border-ps-border"
                             style={{ width: "100%", maxWidth: "100%", cursor: size.placeable ? "crosshair" : "default" }}
                             onClick={(event) => {
                                 if (!size.placeable) return;
@@ -174,7 +174,7 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
                             <div
                                 ref={overlay}
                                 aria-label="Tu stanie grafika podpisu"
-                                className="position-absolute bg-success bg-opacity-25 border border-success small text-success d-flex align-items-center justify-content-center"
+                                className="tw-absolute tw-bg-ps-success-bg tw-border-ps tw-border-solid tw-border-ps-success-fg tw-text-ps-sm tw-text-ps-success-fg tw-flex tw-items-center tw-justify-center"
                                 style={{ ...placementToOverlay(placement, size), pointerEvents: "none", overflow: "hidden", whiteSpace: "nowrap", lineHeight: 1, fontSize: "clamp(.6rem, 1.6vw, .8rem)" }}
                             >
                                 tu stanie grafika
@@ -182,8 +182,8 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
                         )}
                     </div>
                 ) : (
-                    <div className="small text-muted" role="status">
-                        <Spinner animation="border" size="sm" aria-hidden="true" className="me-2" />
+                    <div className="tw-text-ps-sm tw-text-ps-text-secondary" role="status">
+                        <Spinner animation="border" size="sm" aria-hidden="true" className="tw-mr-2" />
                         Wczytuję stronę {page}…
                     </div>
                 )}

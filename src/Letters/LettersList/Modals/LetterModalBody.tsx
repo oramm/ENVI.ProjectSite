@@ -6,7 +6,7 @@ import {
     ProjectSelector,
     RegisteringEditorSelector,
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Alert, Col, Form, Row } from "react-bootstrap";
+import { Alert, Col, Form, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import {
@@ -170,7 +170,7 @@ export function LetterModalBody({
             </Form.Group>
 
             {approvedDocsApplicable && (
-                <Form.Group controlId="addedToApprovedDocumentation" className="mt-2">
+                <Form.Group controlId="addedToApprovedDocumentation" className="tw-mt-2">
                     {/* Zapisujemy 1/0 (nie boolean), bo przy piśmie z plikiem payload idzie
                         jako FormData, a serializer gubi wartości boolean. Backend robi !!. */}
                     <Form.Check
@@ -265,7 +265,7 @@ export function LetterModalBody({
                 <Form.Label>Plik</Form.Label>
                 <FileInput {...register("file")} inputRef={fileInputRef} />
                 {isEditing && (
-                    <Form.Text className="text-muted small">
+                    <Form.Text className="tw-text-ps-text-secondary tw-text-ps-sm">
                         Wcześniej załączone pliki są widoczne na dysku w folderze pisma. System nie zapamiętuje tych
                         plików jako wartości pola wyboru pliku.
                     </Form.Text>

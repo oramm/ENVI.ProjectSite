@@ -577,7 +577,7 @@ export function TypesTreeGraph({
     if (!layout.nodes.length) {
         // Od kolumny zerowej pusta jest już tylko sytuacja „nie wybrano typu" -
         // typ bez kamieni ma własny kafel w kolumnie kamieni i tłumaczy się sam.
-        return <div className="text-muted p-3">Nie wybrano typu umowy.</div>;
+        return <div className="tw-text-ps-text-secondary tw-p-4">Nie wybrano typu umowy.</div>;
     }
 
     const byId = new Map(layout.nodes.map((node) => [node.id, node]));
@@ -594,12 +594,12 @@ export function TypesTreeGraph({
                     aria-label="Pokaż wszystkie typy spraw"
                     title="Dopasuje widok tak, żeby zmieściły się wszystkie typy spraw."
                     onClick={fitCaseTypes}
-                    // Wygląd i najechanie z Bootstrapa, bez własnego stanu. Wariant „light"
+                    // Wygląd i najechanie ze wspólnego przycisku, bez własnego stanu. Wariant „light"
                     // trzyma CZARNY znak w każdym stanie, więc nie da się powtórzyć usterki,
                     // przez którą przycisk robił się pusty: tamta brała się z „outline-secondary"
                     // (biały tekst na najechaniu) przy nadpisanym na biało tle. Tu nie nadpisujemy
                     // ani koloru, ani tła - i nie ma czemu się rozjechać.
-                    className="btn btn-light border rounded-circle shadow-sm d-flex align-items-center justify-content-center p-0"
+                    className="ui-btn ui-btn-light tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-full tw-shadow-ps-surface tw-flex tw-items-center tw-justify-center tw-p-0"
                     style={{
                         // Lewy dolny róg płótna (ustalenie ownera 2026-08-28). Przycisk leży
                         // NAD paskami przewijania, więc nie da się go nimi zasłonić - odwrotnie

@@ -79,11 +79,11 @@ it("Pomoc jest obok użytkownika i działa po rozwinięciu hamburgera", async ()
     const userMenu = screen.getByRole("button", { name: "Anna Testowa" });
     expect(help.parentElement).toBe(userMenu.parentElement?.parentElement);
     expect(help).toHaveAttribute("aria-pressed", "false");
-    const toggle = screen.getByRole("button", { name: "Toggle navigation" });
+    const toggle = screen.getByRole("button", { name: "Menu" });
     const collapse = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(collapse).toContainElement(help);
     fireEvent.click(toggle);
-    await waitFor(() => expect(collapse).toHaveClass("show"));
+    await waitFor(() => expect(collapse).toHaveClass("ui-show"));
     fireEvent.click(help);
     expect(help).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("textbox")).toHaveFocus();

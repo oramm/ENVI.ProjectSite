@@ -1,8 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
-// jsdom nie ma `matchMedia`, a react-bootstrap pyta o nie w Offcanvas (useBreakpoint).
-// Stała odpowiedź „nie pasuje" wystarcza: testy sprawdzają zachowanie panelu,
-// nie jego zachowanie przy zmianie punktu łamania.
+// jsdom nie ma `matchMedia`, a okno główne i kilka ekranów pyta o nie wprost.
+// Stała odpowiedź „nie pasuje" wystarcza: testy nie sprawdzają zmiany punktu łamania.
 if (!window.matchMedia) {
     window.matchMedia = ((query: string) => ({
         matches: false,

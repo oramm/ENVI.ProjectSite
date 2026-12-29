@@ -10,7 +10,7 @@ import {
 } from "./InvoiceValidationSchema";
 import { Invoice } from "../../../../Typings/bussinesTypes";
 import { useInvoice } from "../InvoiceDetails/InvoiceDetails";
-import { Button, Spinner } from "react-bootstrap";
+import { Button, Spinner } from "../../../View/ui";
 import MainSetup from "../../../React/MainSetupReact";
 import { InvoiceIssueModalBody } from "./InvoiceIssueModalBody";
 import { InvoiceSetAsSentModalBody } from "./InvoiceSetAsSentModalBody";
@@ -116,10 +116,10 @@ export function CopyButton({
     return (
         <>
         <Button key="Kopiuj" variant="outline-secondary" size="sm" onClick={handleClick}>
-            <span className="d-inline-flex align-items-center">
+            <span className="tw-inline-flex tw-items-center">
                 Kopiuj
                 {requestPending && (
-                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="ms-2" />
+                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="tw-ml-2" />
                 )}
             </span>
         </Button>{" "}

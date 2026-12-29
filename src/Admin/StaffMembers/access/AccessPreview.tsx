@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Spinner, Table } from "react-bootstrap";
+import { Alert, Spinner, Table } from "../../../View/ui";
 import { AREA_LABEL, AreaAccess, fetchAccessPreview } from "./accessOverviewApi";
 import { SourcePill } from "./AccessPills";
 
@@ -42,7 +42,7 @@ export function AccessPreview({ personId, systemRoleId, projectOurIds }: Props) 
     if (!roleId) return null;
     if (!projectOurIds)
         return (
-            <section className="border rounded p-2 mt-3 small text-muted" data-testid="access-preview">
+            <section className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mt-4 tw-text-ps-sm tw-text-ps-text-secondary" data-testid="access-preview">
                 Podgląd pojawi się po wczytaniu przypisań osoby.
             </section>
         );
@@ -50,30 +50,30 @@ export function AccessPreview({ personId, systemRoleId, projectOurIds }: Props) 
     const notSeen = areas?.filter((a) => !a.sees) ?? [];
 
     return (
-        <section className="border rounded p-2 mt-3" aria-live="polite" data-testid="access-preview">
-            <div className="fw-semibold">Co ta osoba będzie widzieć</div>
-            <div className="small text-muted mb-2">Podgląd przed zapisem. Liczy się z tych samych reguł, co serwer.</div>
-            {error && <Alert variant="warning" className="py-1 small mb-2">Nie udało się policzyć podglądu.</Alert>}
+        <section className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mt-4" aria-live="polite" data-testid="access-preview">
+            <div className="tw-font-ps-semibold">Co ta osoba będzie widzieć</div>
+            <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mb-2">Podgląd przed zapisem. Liczy się z tych samych reguł, co serwer.</div>
+            {error && <Alert variant="warning" className="tw-py-1 tw-text-ps-sm tw-mb-2">Nie udało się policzyć podglądu.</Alert>}
             {!areas && !error && <Spinner size="sm" />}
             {areas && !seen.length && (
-                <Alert variant="warning" className="py-1 small mb-2">
+                <Alert variant="warning" className="tw-py-1 tw-text-ps-sm tw-mb-2">
                     <b>Ta osoba nie zobaczy nic.</b> Po zalogowaniu trafi do pustego systemu.
                 </Alert>
             )}
             {areas && (
-                <Table size="sm" className="mb-0 small">
+                <Table size="sm" className="tw-mb-0 tw-text-ps-sm">
                     <tbody>
-                        <tr className="table-light"><td colSpan={3} className="text-uppercase text-muted">Widzi · {seen.length}</td></tr>
+                        <tr className="ui-table-light"><td colSpan={3} className="tw-uppercase tw-text-ps-text-secondary">Widzi · {seen.length}</td></tr>
                         {seen.map((a) => (
                             <tr key={a.area} title={a.why}>
                                 <td>{AREA_LABEL[a.area]}</td>
-                                <td className="text-nowrap">{a.value}</td>
+                                <td className="tw-whitespace-nowrap">{a.value}</td>
                                 <td><SourcePill source={a.source} /></td>
                             </tr>
                         ))}
-                        <tr className="table-light"><td colSpan={3} className="text-uppercase text-muted">Nie widzi · {notSeen.length}</td></tr>
+                        <tr className="ui-table-light"><td colSpan={3} className="tw-uppercase tw-text-ps-text-secondary">Nie widzi · {notSeen.length}</td></tr>
                         {notSeen.map((a) => (
-                            <tr key={a.area} className="text-muted" title={a.why}><td colSpan={3}>{AREA_LABEL[a.area]}</td></tr>
+                            <tr key={a.area} className="tw-text-ps-text-secondary" title={a.why}><td colSpan={3}>{AREA_LABEL[a.area]}</td></tr>
                         ))}
                     </tbody>
                 </Table>

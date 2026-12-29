@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Container, Nav } from "react-bootstrap";
+import { Container, Nav } from "../../View/ui";
 import { useSearchParams } from "react-router-dom";
 import { FieldValues } from "react-hook-form";
 import FilterableTable, { TableTitle } from "../../View/Resultsets/FilterableTable/FilterableTable";
@@ -121,7 +121,7 @@ export default function StaffMembersSearch({ title }: { title: string }) {
             {/* Tytuł i zakładki w kolumnie strony; tabela ma własny kontener, więc idzie pod nimi bez tytułu. */}
             <Container>
                 <TableTitle title={title} />
-                <Nav variant="tabs" activeKey={tab} onSelect={(k) => setTab(k ?? "grant")} className="mb-3">
+                <Nav variant="tabs" activeKey={tab} onSelect={(k) => setTab(k ?? "grant")} className="tw-mb-4">
                     <Nav.Item><Nav.Link eventKey="grant">Nadawanie uprawnień</Nav.Link></Nav.Item>
                     <Nav.Item><Nav.Link eventKey="overview">Kto ma do czego dostęp</Nav.Link></Nav.Item>
                 </Nav>
@@ -146,18 +146,18 @@ export default function StaffMembersSearch({ title }: { title: string }) {
                                     <FidmanUserSyncBadge
                                         enabled={!!person._fidmanEnabled}
                                         sync={person._fidmanSync}
-                                        className="ms-2 align-middle"
+                                        className="tw-ml-2 tw-align-middle"
                                     />
                                     <FidmanUserSyncBadge
                                         system="FIN"
                                         enabled={!!person._finEnabled}
-                                        className="ms-2 align-middle"
+                                        className="tw-ml-2 tw-align-middle"
                                     />
                                 </div>
-                                <div className="text-muted small">
-                                    {person._systemEmail || <span className="fst-italic">bez e-maila systemowego</span>}
+                                <div className="tw-text-ps-text-secondary tw-text-ps-sm">
+                                    {person._systemEmail || <span className="tw-italic">bez e-maila systemowego</span>}
                                 </div>
-                                {person._entityName && <div className="text-muted small">{person._entityName}</div>}
+                                {person._entityName && <div className="tw-text-ps-text-secondary tw-text-ps-sm">{person._entityName}</div>}
                             </Centered>
                         ),
                         colMd: 3,
@@ -166,7 +166,7 @@ export default function StaffMembersSearch({ title }: { title: string }) {
                         header: "Rola",
                         renderTdBody: (person: StaffMemberData) => (
                             <Centered>
-                                <span className="small">{roleNameById(person._systemRoleId)}</span>
+                                <span className="tw-text-ps-sm">{roleNameById(person._systemRoleId)}</span>
                             </Centered>
                         ),
                         colMd: 2,

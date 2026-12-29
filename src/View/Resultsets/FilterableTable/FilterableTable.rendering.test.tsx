@@ -36,7 +36,7 @@ it("publikuje mutację w miejscu wraz z uprawnieniami i zachowuje zaznaczenie", 
     expect(context().dataRevision).toBe(revision);
     records[0].status = "Zamknięty";
     act(() => context().handleEditObject(records[0]));
-    expect(row("Zamknięty")).toHaveClass("bg-primary");
+    expect(row("Zamknięty")).toHaveClass("tw-bg-ps-surface-selected");
     expect(icon("trash")).toBeNull();
     expect(repo.items[0]).toBe(records[0]);
     expect(repo.currentItems[0]).toBe(records[0]);
@@ -120,8 +120,8 @@ it("Profiler po wyszukaniu 536 rekordów rejestruje tylko zmienione wiersze", as
     console.info("Profiler 536 | pierwszy wybór", first.length, "| A → B", rendered.length);
     expect(first).toEqual(["2"]);
     expect(rendered).toEqual(["2", "535"]);
-    expect(row("Wpis 2")).toHaveClass("row-hover");
-    expect(row("Wpis 535")).toHaveClass("bg-primary");
+    expect(row("Wpis 2")).toHaveClass("hover:tw-bg-ps-surface-hover");
+    expect(row("Wpis 535")).toHaveClass("tw-bg-ps-surface-selected");
     expect(repo.currentItems).toEqual([records[534]]);
 }, 20000);
 
@@ -133,7 +133,7 @@ it("zmiana uprawnień bez wymiany danych usuwa akcję z aktywnego wiersza", () =
     expect(icon("ellipsis-vertical")).toBeTruthy();
     update({ isDeletable: false });
     expect(icon("ellipsis-vertical")).toBeNull();
-    expect(row("Wpis 1")).toHaveClass("bg-primary");
+    expect(row("Wpis 1")).toHaveClass("tw-bg-ps-surface-selected");
 });
 
 it("po zmianie wyboru spóźniona plakietka podpisu trafia do właściwego pisma", async () => {

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { Container, Card, Col, Row, Button, Alert } from "react-bootstrap";
+import { Container, Card, Col, Row, Button, Alert } from "../../../View/ui";
 import { ContractsSettlementData, EntityData, Invoice } from "../../../../Typings/bussinesTypes";
 import MainSetup from "../../../React/MainSetupReact";
 import ToolsDate from "../../../React/Tools/ToolsDate";
@@ -56,7 +56,7 @@ export default function ContractOtherDetails() {
                     </Row>
                 </Container>
 
-                <p className="tekst-muted small">
+                <p className="tekst-muted tw-text-ps-sm">
                     Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(contract._lastUpdated)}
                 </p>
             </Card.Body>

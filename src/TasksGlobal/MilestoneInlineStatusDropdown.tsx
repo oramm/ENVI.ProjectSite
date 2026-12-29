@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Dropdown } from "react-bootstrap";
+import { Dropdown } from "../View/ui";
 import { MilestoneData } from "../../Typings/bussinesTypes";
 import MainSetup from "../React/MainSetupReact";
 import { MilestoneStatusBadge } from "../View/Resultsets/CommonComponents";
@@ -40,7 +40,7 @@ export default function MilestoneInlineStatusDropdown({ milestone }: Props) {
 
     return (
         <Dropdown onClick={(e) => e.stopPropagation()}>
-            <Dropdown.Toggle as="span" role="button" bsPrefix="scrum-status-toggle">
+            <Dropdown.Toggle as="span" role="button" className="scrum-status-toggle">
                 {status && <MilestoneStatusBadge status={status} />}
                 {saving && " …"}
             </Dropdown.Toggle>

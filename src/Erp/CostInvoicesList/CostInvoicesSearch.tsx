@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { Alert, Button, Spinner, Modal, Form, Row, Col, Table } from "react-bootstrap";
+import { Alert, Button, Spinner, Modal, Form, Row, Col, Table } from "../../View/ui";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { CostInvoicesFilterBody } from "./CostInvoicesFilterBody";
 import { CostInvoice } from "../../../Typings/bussinesTypes";
@@ -236,7 +236,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                 <div className="cost-invoice-card__bottom">
                     <div className="cost-invoice-card__tags">
                         {notes && (
-                            <span className="badge bg-secondary-subtle text-secondary-emphasis">Notatka: {notes}</span>
+                            <span className="ui-badge tw-bg-ps-surface-muted tw-text-ps-text-secondary">Notatka: {notes}</span>
                         )}
                     </div>
 
@@ -256,11 +256,11 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
             size="sm"
             onClick={() => setShowSyncModal(true)}
             disabled={isSyncing}
-            className="me-2"
+            className="tw-mr-2"
         >
             {isSyncing ? (
                 <>
-                    <Spinner animation="border" size="sm" className="me-1" />
+                    <Spinner animation="border" size="sm" className="tw-mr-1" />
                     Synchronizacja...
                 </>
             ) : (
@@ -275,11 +275,11 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
             size="sm"
             onClick={openReparseModal}
             disabled={reparseLoading}
-            className="me-2"
+            className="tw-mr-2"
         >
             {reparseLoading ? (
                 <>
-                    <Spinner animation="border" size="sm" className="me-1" />
+                    <Spinner animation="border" size="sm" className="tw-mr-1" />
                     Reparse...
                 </>
             ) : (
@@ -291,12 +291,12 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
     return (
         <>
             {syncError && (
-                <Alert variant="danger" onClose={() => setSyncError(null)} dismissible className="mx-3 mt-3">
+                <Alert variant="danger" onClose={() => setSyncError(null)} dismissible className="tw-mx-4 tw-mt-4">
                     {syncError}
                 </Alert>
             )}
             {syncSuccess && (
-                <Alert variant="success" onClose={() => setSyncSuccess(null)} dismissible className="mx-3 mt-3">
+                <Alert variant="success" onClose={() => setSyncSuccess(null)} dismissible className="tw-mx-4 tw-mt-4">
                     {syncSuccess}
                 </Alert>
             )}
@@ -305,10 +305,10 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     variant="warning"
                     onClose={() => setSyncWarnings([])}
                     dismissible
-                    className="mx-3 mt-3"
+                    className="tw-mx-4 tw-mt-4"
                 >
-                    <div className="fw-semibold mb-1">Faktury z błędami importu:</div>
-                    <ul className="mb-0 ps-3">
+                    <div className="tw-font-ps-semibold tw-mb-1">Faktury z błędami importu:</div>
+                    <ul className="tw-mb-0 tw-pl-4">
                         {syncWarnings.map((warning, index) => (
                             <li key={`${index}_${warning}`}>{warning}</li>
                         ))}
@@ -316,12 +316,12 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                 </Alert>
             )}
             {reparseError && (
-                <Alert variant="danger" onClose={() => setReparseError(null)} dismissible className="mx-3 mt-3">
+                <Alert variant="danger" onClose={() => setReparseError(null)} dismissible className="tw-mx-4 tw-mt-4">
                     {reparseError}
                 </Alert>
             )}
             {reparseSuccess && (
-                <Alert variant="success" onClose={() => setReparseSuccess(null)} dismissible className="mx-3 mt-3">
+                <Alert variant="success" onClose={() => setReparseSuccess(null)} dismissible className="tw-mx-4 tw-mt-4">
                     {reparseSuccess}
                 </Alert>
             )}
@@ -347,7 +347,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     <Modal.Title>Synchronizacja z KSeF</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="tw-mb-4">
                         <Form.Label>Typ synchronizacji</Form.Label>
                         <Form.Select
                             value={syncType}
@@ -356,7 +356,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                             <option value="INCREMENTAL">Przyrostowa (od ostatniej synchronizacji)</option>
                             <option value="VERIFICATION">Weryfikacyjna (zakres dat)</option>
                         </Form.Select>
-                        <Form.Text className="text-muted">
+                        <Form.Text className="tw-text-ps-text-secondary">
                             {syncType === "INCREMENTAL"
                                 ? "Pobiera nowe faktury od ostatniej synchronizacji"
                                 : "Pobiera faktury z podanego zakresu dat (do weryfikacji kompletności)"}
@@ -366,7 +366,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     {syncType === "VERIFICATION" && (
                         <Row>
                             <Col>
-                                <Form.Group className="mb-3">
+                                <Form.Group className="tw-mb-4">
                                     <Form.Label>Data od</Form.Label>
                                     <Form.Control
                                         type="date"
@@ -377,7 +377,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                                 </Form.Group>
                             </Col>
                             <Col>
-                                <Form.Group className="mb-3">
+                                <Form.Group className="tw-mb-4">
                                     <Form.Label>Data do</Form.Label>
                                     <Form.Control
                                         type="date"
@@ -413,8 +413,8 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     <Modal.Title>Reparse XML - podgląd zmian</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="text-muted">
+                    <div className="tw-flex tw-justify-between tw-items-center tw-mb-4">
+                        <div className="tw-text-ps-text-secondary">
                             Wybierz faktury do zastosowania zmian. Pozycje (_items) nie są modyfikowane.
                         </div>
                         <Button variant="outline-secondary" size="sm" onClick={hideReparseTool}>
@@ -423,7 +423,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     </div>
 
                     {reparseLoading ? (
-                        <div className="text-center py-4">
+                        <div className="tw-text-center tw-py-6">
                             <Spinner animation="border" />
                         </div>
                     ) : reparsePreview.length === 0 ? (
@@ -469,14 +469,14 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     )}
 
                     {reparsePreview.length > 0 && reparseSelection.size > 0 && (
-                        <div className="mt-3">
-                            <div className="fw-semibold">Podgląd zmian (pierwsza wybrana faktura):</div>
+                        <div className="tw-mt-4">
+                            <div className="tw-font-ps-semibold">Podgląd zmian (pierwsza wybrana faktura):</div>
                             {(() => {
                                 const firstId = Array.from(reparseSelection)[0];
                                 const current = reparsePreview.find((item) => item.id === firstId);
                                 if (!current) return null;
                                 return (
-                                    <Table striped bordered size="sm" className="mt-2">
+                                    <Table striped bordered size="sm" className="tw-mt-2">
                                         <thead>
                                             <tr>
                                                 <th>Pole</th>

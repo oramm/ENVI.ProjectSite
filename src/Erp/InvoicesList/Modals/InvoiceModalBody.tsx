@@ -4,7 +4,7 @@ import {
     EntitySelector,
     PersonSelectorPreloaded,
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Button, Col, Form, Row } from "react-bootstrap";
+import { Button, Col, Form, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import MainSetup from "../../../React/MainSetupReact";
@@ -176,21 +176,21 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                     <EntitySelector name="_entity" multiple={false} onRequestCreate={() => setShowCreateEntity(true)} />
                 )}
                 {buyer && !buyer.taxNumber && (
-                    <div className="small text-warning mt-1">
+                    <div className="tw-text-ps-sm tw-text-ps-warning-fg tw-mt-1">
                         ⚠ Nabywca nie ma NIP — KSeF odrzuci fakturę przy wysyłce. Uzupełnij NIP podmiotu.
                     </div>
                 )}
                 {buyer && !buyer.address && (
-                    <div className="small text-warning mt-1">
+                    <div className="tw-text-ps-sm tw-text-ps-warning-fg tw-mt-1">
                         ⚠ Nabywca nie ma adresu — na zwykłej fakturze adres jest obowiązkowy, KSeF odrzuci fakturę bez niego.
                     </div>
                 )}
             </Form.Group>
-            <Row className="mt-2 g-3 flex-nowrap overflow-auto pb-1">
-                <Form.Group as={Col} xs="auto" className="mb-0" controlId="isJstSubordinate">
+            <Row className="tw-mt-2 ui-g-3 tw-flex-nowrap tw-overflow-auto tw-pb-1">
+                <Form.Group as={Col} xs="auto" className="tw-mb-0" controlId="isJstSubordinate">
                     <Form.Check
                         type="checkbox"
-                        label={<span className="text-nowrap">Dotyczy jednostki podrzędnej JST</span>}
+                        label={<span className="tw-whitespace-nowrap">Dotyczy jednostki podrzędnej JST</span>}
                         isInvalid={!!errors.isJstSubordinate}
                         disabled={isJstAutoFilled}
                         {...register("isJstSubordinate", {
@@ -199,10 +199,10 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                     />
                     <ErrorMessage name="isJstSubordinate" errors={errors} />
                 </Form.Group>
-                <Form.Group as={Col} xs="auto" className="mb-0" controlId="isGvMember">
+                <Form.Group as={Col} xs="auto" className="tw-mb-0" controlId="isGvMember">
                     <Form.Check
                         type="checkbox"
-                        label={<span className="text-nowrap">Dotyczy członka grupy VAT</span>}
+                        label={<span className="tw-whitespace-nowrap">Dotyczy członka grupy VAT</span>}
                         isInvalid={!!errors.isGvMember}
                         disabled={isJstAutoFilled}
                         {...register("isGvMember", {
@@ -211,10 +211,10 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                     />
                     <ErrorMessage name="isGvMember" errors={errors} />
                 </Form.Group>
-                <Form.Group as={Col} xs="auto" className="mb-0" controlId="includeThirdParty">
+                <Form.Group as={Col} xs="auto" className="tw-mb-0" controlId="includeThirdParty">
                     <Form.Check
                         type="checkbox"
-                        label={<span className="text-nowrap">Dodaj podmiot 3 do faktury</span>}
+                        label={<span className="tw-whitespace-nowrap">Dodaj podmiot 3 do faktury</span>}
                         isInvalid={!!errors.includeThirdParty}
                         disabled={isJstAutoFilled}
                         {...register("includeThirdParty", {
@@ -225,7 +225,7 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                 </Form.Group>
             </Row>
             {includeThirdParty && isJstAutoFilled && (
-                <Row className="mt-2">
+                <Row className="tw-mt-2">
                     <Form.Group as={Col} md={7} controlId="jstReceiverReadonly">
                         <Form.Label>Odbiorca (JST — jednostka podrzędna, rola 8) — auto z umowy (Zamawiający, zakład), zablokowany</Form.Label>
                         <Form.Control readOnly disabled value={thirdParties[0]?._entity?.name ?? ""} />
@@ -236,7 +236,7 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                 <>
                     {thirdParties.map((item, index) => (
                         <React.Fragment key={`third-party-${index}`}>
-                        <Row className="mt-2 flex-md-nowrap">
+                        <Row className="tw-mt-2 md:tw-flex-nowrap">
                             <Form.Group as={Col} md={7} controlId={`_thirdParties.${index}._entity`}>
                                 <Form.Label>{`Podmiot 3 #${index + 1}`}</Form.Label>
                                 <EntitySelector
@@ -265,8 +265,8 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                                 </Form.Control>
                                 <ErrorMessage name={`_thirdParties.${index}.role`} errors={errors} />
                             </Form.Group>
-                            <Form.Group as={Col} xs="auto" className="ms-auto px-0" controlId={`removeThirdParty${index}`}>
-                                <Form.Label className="invisible d-block">Akcja</Form.Label>
+                            <Form.Group as={Col} xs="auto" className="tw-ml-auto tw-px-0" controlId={`removeThirdParty${index}`}>
+                                <Form.Label className="tw-invisible tw-block">Akcja</Form.Label>
                                 <Button
                                     variant="outline-danger"
                                     size="sm"
@@ -278,7 +278,7 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                             </Form.Group>
                         </Row>
                         {item?._entity && !item._entity.taxNumber && (
-                            <div className="small text-info mb-1">
+                            <div className="tw-text-ps-sm tw-text-ps-info-fg tw-mb-1">
                                 ℹ Podmiot bez NIP — w KSeF zostanie zidentyfikowany przez ID wewnętrzny: {item._entity.id} <br/>
                                 Jeśli chcesz, aby podmiot miał NIP na fakturze, edytuj jego dane w zakładce Podmioty.
                             </div>
@@ -289,7 +289,7 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                 </>
             )}
             {includeThirdParty && !isJstAutoFilled && thirdParties.length > 0 && thirdParties[thirdParties.length - 1]?._entity && (
-                <Form.Group className="mt-2" controlId="includeAdditionalThirdParty">
+                <Form.Group className="tw-mt-2" controlId="includeAdditionalThirdParty">
                     <Form.Check
                         type="checkbox"
                         label="Czy dodać kolejny podmiot?"

@@ -1,5 +1,5 @@
 import React from "react";
-import { Form, Table } from "react-bootstrap";
+import { Form, Table } from "../../../View/ui";
 import { AiProfileEducation } from "../../../../Typings/bussinesTypes";
 import ToolsDate from "../../../React/Tools/ToolsDate";
 
@@ -12,7 +12,7 @@ interface Props {
 export default function ImportPreviewEducations({ items, selectedIds, onToggle }: Props) {
     if (items.length === 0) return null;
     return (
-        <div className="mb-3">
+        <div className="tw-mb-4">
             <h6>Wyksztalcenie ({items.length})</h6>
             <Table size="sm" bordered hover>
                 <thead>
@@ -28,7 +28,7 @@ export default function ImportPreviewEducations({ items, selectedIds, onToggle }
                 <tbody>
                     {items.map((item) => (
                         <tr key={item._tempId}>
-                            <td className="text-center">
+                            <td className="tw-text-center">
                                 <Form.Check
                                     checked={selectedIds.has(item._tempId)}
                                     onChange={() => onToggle(item._tempId)}
@@ -40,7 +40,7 @@ export default function ImportPreviewEducations({ items, selectedIds, onToggle }
                             <td>
                                 {item.dateFrom
                                     ? ToolsDate.dateISOToDMY(item.dateFrom)
-                                    : <span className="text-warning small" title="Brak daty – wpis zostanie zaimportowany bez daty">⚠ brak</span>}
+                                    : <span className="tw-text-ps-warning-fg tw-text-ps-sm" title="Brak daty – wpis zostanie zaimportowany bez daty">⚠ brak</span>}
                             </td>
                             <td>{item.dateTo ? ToolsDate.dateISOToDMY(item.dateTo) : "-"}</td>
                         </tr>

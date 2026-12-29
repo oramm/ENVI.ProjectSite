@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useFormContext } from "../../../../View/Modals/FormContext";
 import { OfferEventData, OurOffer, PersonData } from "../../../../../Typings/bussinesTypes";
 import { ModalBodyProps } from "../../../../View/Modals/ModalsTypes";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../../View/ui";
 import { ErrorMessage } from "../../../../View/Modals/CommonFormComponents/GenericComponents";
 import { GdFilesSelector } from "../../../../View/Modals/CommonFormComponents/OtherAttributesSelectors";
 import { PersonSelector } from "../../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
@@ -48,7 +48,7 @@ export function SendOfferModalBody({ initialData }: ModalBodyProps<OurOffer>) {
 
     function renderAnotherOfferFileInstrutions() {
         return (
-            <Form.Text className="text-muted">
+            <Form.Text className="tw-text-ps-text-secondary">
                 <div>
                     Wybierz z folderu oferty na Dysku Google pliki, które chcesz przesłać wraz z ofertą. Możesz wybrać
                     więcej niż jeden.
@@ -59,7 +59,7 @@ export function SendOfferModalBody({ initialData }: ModalBodyProps<OurOffer>) {
 
     return (
         <>
-            <Form.Group controlId="_recipients" className="mb-4">
+            <Form.Group controlId="_recipients" className="tw-mb-6">
                 <Form.Label>Adresaci maila</Form.Label>
                 <PersonSelector
                     name="_newEvent._recipients"
@@ -74,7 +74,7 @@ export function SendOfferModalBody({ initialData }: ModalBodyProps<OurOffer>) {
                 </Form.Text>
             </Form.Group>
 
-            <Form.Group controlId="additionalMessage" className="mb-4">
+            <Form.Group controlId="additionalMessage" className="tw-mb-6">
                 <Form.Label>Dodatkowa informacja do szablonu maila</Form.Label>
                 <Form.Control
                     as="textarea"
@@ -85,7 +85,7 @@ export function SendOfferModalBody({ initialData }: ModalBodyProps<OurOffer>) {
                     {...register("_newEvent.additionalMessage")}
                 />
                 <ErrorMessage name="_newEvent.additionalMessage" errors={errors} />
-                <Form.Text className="text-muted">
+                <Form.Text className="tw-text-ps-text-secondary">
                     <div>
                         Wypełnij to pole tylko jeśli musisz dodać jakąś nietypową informację, której nie ma w załączonej
                         ofercie. Ta informacja zostanie umieszczona w treści maila.
@@ -93,7 +93,7 @@ export function SendOfferModalBody({ initialData }: ModalBodyProps<OurOffer>) {
                 </Form.Text>
             </Form.Group>
 
-            <Form.Group controlId="comment" className="mb-4">
+            <Form.Group controlId="comment" className="tw-mb-6">
                 <Form.Label>Komentarz prywatny</Form.Label>
                 <Form.Control
                     as="textarea"
@@ -104,7 +104,7 @@ export function SendOfferModalBody({ initialData }: ModalBodyProps<OurOffer>) {
                     {...register("_newEvent.comment")}
                 />
                 <ErrorMessage name="_newEvent.comment" errors={errors} />
-                <Form.Text className="text-muted">
+                <Form.Text className="tw-text-ps-text-secondary">
                     <div>
                         {isAnotherOffer ? (
                             <>
@@ -125,7 +125,7 @@ export function SendOfferModalBody({ initialData }: ModalBodyProps<OurOffer>) {
                 attentionRequiredFileNames={initialData?._lastEvent?._gdFilesBasicData?.map((file) => file.name)}
                 multiple={true}
             />
-            <Form.Text className="text-muted">
+            <Form.Text className="tw-text-ps-text-secondary">
                 {isAnotherOffer ? (
                     renderAnotherOfferFileInstrutions()
                 ) : (

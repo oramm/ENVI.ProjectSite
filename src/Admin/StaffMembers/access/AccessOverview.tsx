@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Button, ButtonGroup, Form, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, ButtonGroup, Form, Spinner, Table } from "../../../View/ui";
 import MainSetup from "../../../React/MainSetupReact";
 import { SystemRoleName } from "../../../../Typings/bussinesTypes";
 import {
@@ -54,7 +54,7 @@ export function AccessOverview() {
 
     const set = (patch: Partial<OverviewFilter>) => setFilter((f) => ({ ...f, ...patch }));
     const personLink = (p: PersonAccessView) => (
-        <Button variant="link" className="p-0 text-start" onClick={() => setPersonId(p.personId)}>{p.name} {p.surname}</Button>
+        <Button variant="link" className="tw-p-0 tw-text-left" onClick={() => setPersonId(p.personId)}>{p.name} {p.surname}</Button>
     );
     const shown = mode === "area" ? rows.length : gridRows.length;
     const selected = selectedCell && persons.find((p) => p.personId === selectedCell.personId);
@@ -62,9 +62,9 @@ export function AccessOverview() {
 
     return (
         <div data-testid="access-overview">
-            <div className="d-flex flex-wrap gap-3 align-items-end mb-2">
+            <div className="tw-flex tw-flex-wrap tw-gap-4 tw-items-end tw-mb-2">
                 <Form.Group>
-                    <Form.Label className="small text-muted text-uppercase mb-0">Układ</Form.Label>
+                    <Form.Label className="tw-text-ps-sm tw-text-ps-text-secondary tw-uppercase tw-mb-0">Układ</Form.Label>
                     <div>
                         <ButtonGroup size="sm">
                             <Button variant={mode === "area" ? "primary" : "outline-secondary"} onClick={() => setMode("area")}>Jeden obszar</Button>
@@ -75,13 +75,13 @@ export function AccessOverview() {
                 {mode === "area" && (
                     <>
                         <Form.Group controlId="accessArea">
-                            <Form.Label className="small text-muted text-uppercase mb-0">Obszar</Form.Label>
+                            <Form.Label className="tw-text-ps-sm tw-text-ps-text-secondary tw-uppercase tw-mb-0">Obszar</Form.Label>
                             <Form.Select size="sm" value={filter.area} onChange={(e) => set({ area: e.target.value as AccessArea })}>
                                 {AREAS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                             </Form.Select>
                         </Form.Group>
                         <Form.Group controlId="accessHas">
-                            <Form.Label className="small text-muted text-uppercase mb-0">Dostęp</Form.Label>
+                            <Form.Label className="tw-text-ps-sm tw-text-ps-text-secondary tw-uppercase tw-mb-0">Dostęp</Form.Label>
                             <Form.Select size="sm" value={filter.has} onChange={(e) => set({ has: e.target.value as OverviewFilter["has"] })}>
                                 <option value="">Wszyscy</option>
                                 <option value="1">Mają dostęp</option>
@@ -91,60 +91,60 @@ export function AccessOverview() {
                     </>
                 )}
                 <Form.Group controlId="accessRole">
-                    <Form.Label className="small text-muted text-uppercase mb-0">Krąg</Form.Label>
+                    <Form.Label className="tw-text-ps-sm tw-text-ps-text-secondary tw-uppercase tw-mb-0">Krąg</Form.Label>
                     <Form.Select size="sm" value={filter.role} onChange={(e) => set({ role: e.target.value as SystemRoleName | "" })}>
                         <option value="">Wszystkie kręgi</option>
                         {ROLE_ORDER.map((role) => <option key={role} value={role}>{MainSetup.ROLE_LABELS[role]}</option>)}
                     </Form.Select>
                 </Form.Group>
                 <Form.Group controlId="accessSource">
-                    <Form.Label className="small text-muted text-uppercase mb-0">Skąd</Form.Label>
+                    <Form.Label className="tw-text-ps-sm tw-text-ps-text-secondary tw-uppercase tw-mb-0">Skąd</Form.Label>
                     <Form.Select size="sm" value={filter.source} onChange={(e) => set({ source: e.target.value as OverviewFilter["source"] })}>
                         <option value="">Każde źródło</option>
                         {SOURCES.map((source) => <option key={source} value={source}>{source}</option>)}
                     </Form.Select>
                 </Form.Group>
                 <Form.Group controlId="accessQuery">
-                    <Form.Label className="small text-muted text-uppercase mb-0">Szukaj osoby lub firmy</Form.Label>
+                    <Form.Label className="tw-text-ps-sm tw-text-ps-text-secondary tw-uppercase tw-mb-0">Szukaj osoby lub firmy</Form.Label>
                     <Form.Control size="sm" value={filter.query} onChange={(e) => set({ query: e.target.value })} />
                 </Form.Group>
             </div>
             <SourceLegend />
             {mode === "grid" && (selected && selectedAccess ? (
-                <Alert variant="light" className="py-2 small border mt-2 mb-0">
+                <Alert variant="light" className="tw-py-2 tw-text-ps-sm tw-border-ps tw-border-solid tw-border-ps-border tw-mt-2 tw-mb-0">
                     <b>{selected.name} {selected.surname}</b> · {AREA_LABEL[selectedAccess.area]}: {selectedAccess.sees ? "widzi" : "nie widzi"}. {selectedAccess.why}{" "}
-                    <Button variant="link" className="p-0 small" onClick={() => setPersonId(selected.personId)}>Otwórz osobę</Button>
+                    <Button variant="link" className="tw-p-0 tw-text-ps-sm" onClick={() => setPersonId(selected.personId)}>Otwórz osobę</Button>
                 </Alert>
             ) : (
-                <p className="small text-muted mb-0 mt-2">Kliknij pole w tabeli, żeby zobaczyć, dlaczego osoba ma albo nie ma dostępu.</p>
+                <p className="tw-text-ps-sm tw-text-ps-text-secondary tw-mb-0 tw-mt-2">Kliknij pole w tabeli, żeby zobaczyć, dlaczego osoba ma albo nie ma dostępu.</p>
             ))}
 
-            <div className="table-responsive mt-2">
+            <div className="ui-table-responsive tw-mt-2">
                 {mode === "area" ? (
-                    <Table size="sm" hover className="small">
+                    <Table size="sm" hover className="tw-text-ps-sm">
                         <thead><tr><th>Osoba</th><th>Krąg</th><th>Dostęp</th><th>Skąd</th><th>Dlaczego</th></tr></thead>
                         <tbody>
                             {rows.map(({ person, access }) => (
-                                <tr key={person.personId} className={access.sees ? "" : "text-muted"}>
-                                    <td className="text-nowrap">{personLink(person)}<div className="text-muted">{person.entityName}</div></td>
+                                <tr key={person.personId} className={access.sees ? "" : "tw-text-ps-text-secondary"}>
+                                    <td className="tw-whitespace-nowrap">{personLink(person)}<div className="tw-text-ps-text-secondary">{person.entityName}</div></td>
                                     <td>{MainSetup.ROLE_LABELS[person.role]}</td>
-                                    <td className="text-nowrap"><SeesPill access={access} /> {access.sees && access.value}</td>
+                                    <td className="tw-whitespace-nowrap"><SeesPill access={access} /> {access.sees && access.value}</td>
                                     <td><SourcePill source={access.source} /></td>
                                     <td>{access.why}</td>
                                 </tr>
                             ))}
-                            {!rows.length && <tr><td colSpan={5} className="text-muted">Nikt nie spełnia tych filtrów.</td></tr>}
+                            {!rows.length && <tr><td colSpan={5} className="tw-text-ps-text-secondary">Nikt nie spełnia tych filtrów.</td></tr>}
                         </tbody>
                     </Table>
                 ) : (
-                    <Table size="sm" bordered className="small">
+                    <Table size="sm" bordered className="tw-text-ps-sm">
                         <thead>
-                            <tr><th>Osoba</th>{AREAS.map(([key, label]) => <th key={key} className="text-center">{label}</th>)}</tr>
+                            <tr><th>Osoba</th>{AREAS.map(([key, label]) => <th key={key} className="tw-text-center">{label}</th>)}</tr>
                         </thead>
                         <tbody>
                             {gridRows.map(({ person }) => (
                                 <tr key={person.personId}>
-                                    <td className="text-nowrap">{personLink(person)}<div className="text-muted">{MainSetup.ROLE_LABELS[person.role]}</div></td>
+                                    <td className="tw-whitespace-nowrap">{personLink(person)}<div className="tw-text-ps-text-secondary">{MainSetup.ROLE_LABELS[person.role]}</div></td>
                                     {person.areas.map((a) => {
                                         const isSelected = selectedCell?.personId === person.personId && selectedCell.area === a.area;
                                         return (
@@ -152,7 +152,7 @@ export function AccessOverview() {
                                                 key={a.area}
                                                 role="button"
                                                 tabIndex={0}
-                                                className={`text-center ${a.sees ? "" : "text-muted"} ${isSelected ? "table-active" : ""}`}
+                                                className={`tw-text-center ${a.sees ? "" : "tw-text-ps-text-secondary"} ${isSelected ? "ui-table-active" : ""}`}
                                                 onClick={() => setSelectedCell({ personId: person.personId, area: a.area })}
                                                 onKeyDown={(e) => e.key === "Enter" && setSelectedCell({ personId: person.personId, area: a.area })}
                                             >
@@ -162,12 +162,12 @@ export function AccessOverview() {
                                     })}
                                 </tr>
                             ))}
-                            {!gridRows.length && <tr><td colSpan={AREAS.length + 1} className="text-muted">Nikt nie spełnia tych filtrów.</td></tr>}
+                            {!gridRows.length && <tr><td colSpan={AREAS.length + 1} className="tw-text-ps-text-secondary">Nikt nie spełnia tych filtrów.</td></tr>}
                         </tbody>
                     </Table>
                 )}
             </div>
-            <div className="small text-muted">Pokazano {shown} z {persons.length} osób, które mogą się zalogować.</div>
+            <div className="tw-text-ps-sm tw-text-ps-text-secondary">Pokazano {shown} z {persons.length} osób, które mogą się zalogować.</div>
         </div>
     );
 }

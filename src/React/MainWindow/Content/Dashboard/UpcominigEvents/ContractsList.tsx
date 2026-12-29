@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Card } from "react-bootstrap";
+import { Alert, Card } from "../../../../../View/ui";
 import { OurContract, OtherContract, SystemRoleName, Contract } from "../../../../../../Typings/bussinesTypes";
 import {
     ContractModalBodyDates,
@@ -70,13 +70,13 @@ export default function ContractsList() {
         return (
             <>
                 <MyTooltip content="Różnica pomiędzy wartością wysłanych faktur a wartością umowy" placement="right">
-                    <div className="text-end text-success">{formatedNotIssuedValue}</div>
+                    <div className="tw-text-right tw-text-ps-success-fg">{formatedNotIssuedValue}</div>
                 </MyTooltip>
                 <MyTooltip
                     content="Różnica pomiędzy wartością wszystkich  faktur w witrynie a wartością umowy"
                     placement="right"
                 >
-                    <div className="text-end text-danger">{formatedNotScheduledValue}</div>
+                    <div className="tw-text-right tw-text-ps-danger">{formatedNotScheduledValue}</div>
                 </MyTooltip>
             </>
         );

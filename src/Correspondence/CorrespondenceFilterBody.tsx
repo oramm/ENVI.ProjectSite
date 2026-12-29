@@ -1,5 +1,5 @@
 import React from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../View/ui";
 import { DateRangeInput } from "../View/Modals/CommonFormComponents/GenericComponents";
 import { ProjectSelector } from "../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import { useFormContext } from "../View/Modals/FormContext";
@@ -15,7 +15,7 @@ export function makeCorrespondenceFilterBody({ showProject, showToReview }: { sh
                 </Form.Group>
                 {showProject && <Form.Group as={Col}><ProjectSelector showValidationInfo={false} /></Form.Group>}
                 <DateRangeInput as={Col} label="Data" fromName="dateFrom" toName="dateTo" showValidationInfo={false} />
-                {showToReview && <Form.Group as={Col} className="mt-2">
+                {showToReview && <Form.Group as={Col} className="tw-mt-2">
                     <Form.Check type="checkbox" label="Tylko do sprawdzenia" {...register("toReview")} />
                 </Form.Group>}
             </Row>

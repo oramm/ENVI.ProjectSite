@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, Modal, Spinner } from "react-bootstrap";
+import { Button, Modal, Spinner } from "../ui";
 import { AlertComponent } from "../Resultsets/CommonComponents";
 
 type ConfirmModalProps = {

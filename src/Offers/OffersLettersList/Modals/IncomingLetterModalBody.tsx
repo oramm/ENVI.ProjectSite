@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Form, Spinner, Alert } from "react-bootstrap";
+import { Form, Spinner, Alert } from "../../../View/ui";
 import { LetterModalBody } from "./LetterModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
@@ -44,7 +44,7 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterOffer | I
         // @ts-ignore
         if (errors && (errors as any)[fieldName]) return '';
         const score = confidenceScores[fieldName];
-        if (score === 3) return 'is-valid';
+        if (score === 3) return 'ui-is-valid';
         if (score === 2) return 'is-warning';
         if (score === 1) return 'is-warning';
         return '';
@@ -161,12 +161,12 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterOffer | I
 
     return (
         <>
-            <Form.Group controlId="fileAnalysis" className="mb-3 p-3 bg-light border rounded">
-                <Form.Label className="fw-bold">Analiza AI dokumentu</Form.Label>
+            <Form.Group controlId="fileAnalysis" className="tw-mb-4 tw-p-4 tw-bg-ps-surface-subtle tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md">
+                <Form.Label className="tw-font-ps-bold">Analiza AI dokumentu</Form.Label>
                 <Form.Control type="file" onChange={handleFileChange} disabled={isAnalyzing} accept=".pdf,.docx" />
                 <Form.Text>Załącz pismo (PDF lub DOCX), a my spróbujemy uzupełnić formularz za Ciebie.</Form.Text>
-                {isAnalyzing && <div className="mt-2"><Spinner animation="border" size="sm" /> Analizowanie dokumentu...</div>}
-                {analysisError && <Alert variant="danger" className="mt-2">{analysisError}</Alert>}
+                {isAnalyzing && <div className="tw-mt-2"><Spinner animation="border" size="sm" /> Analizowanie dokumentu...</div>}
+                {analysisError && <Alert variant="danger" className="tw-mt-2">{analysisError}</Alert>}
                 {aiMeta && <AiMetaInfo _model={aiMeta._model} _usage={aiMeta._usage} />}
             </Form.Group>
 

@@ -3,7 +3,7 @@ import {
     ContractRangeSelector,
     ProjectSelector,
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { ContractRangeData, OtherContract, OurContract, ProjectData } from "../../../../Typings/bussinesTypes";
@@ -209,7 +209,7 @@ export function ContractModalBody({ isEditing, initialData }: ModalBodyProps<Our
                 <OptionalContractDateFields type={watch("_type") as { name?: string } | undefined} />
             </Row>
             <ContractStatusSelector />
-            <Form.Group controlId="lettersShortcutsInSubfolder" className="mt-2">
+            <Form.Group controlId="lettersShortcutsInSubfolder" className="tw-mt-2">
                 <Form.Check
                     type="checkbox"
                     label="Czy chcesz aby skróty do pism były dostępne w podfolderze &quot;Pisma&quot;?"
@@ -217,7 +217,7 @@ export function ContractModalBody({ isEditing, initialData }: ModalBodyProps<Our
                 />
             </Form.Group>
             {approvedDocsAllowed && (
-                <Form.Group controlId="approvedDocumentation" className="mt-2">
+                <Form.Group controlId="approvedDocumentation" className="tw-mt-2">
                     <Form.Check
                         type="checkbox"
                         label="Czy chcesz dodać folder &quot;Dokumentacja zatwierdzona&quot; (kamień projektowanie - nadzór)?"
@@ -233,7 +233,7 @@ export function ContractModalBody({ isEditing, initialData }: ModalBodyProps<Our
                 po cichu i ukryła kratkę dla świeżo dopuszczonego typu. Ukrycie jest zresztą
                 zbędne: bramka wysyłki to koniunkcja typu i znacznika, więc sam znacznik na typie
                 spoza allowlisty niczego nie wyśle. */}
-            <Form.Group controlId="fidmanSyncEnabled" className="mt-2">
+            <Form.Group controlId="fidmanSyncEnabled" className="tw-mt-2">
                 <Form.Check
                     type="checkbox"
                     label="Objęta synchronizacją"
@@ -244,7 +244,7 @@ export function ContractModalBody({ isEditing, initialData }: ModalBodyProps<Our
                 dokładnie dwie opcje domenowe + pusty stan początkowy „—" dla kontraktów bez wpisanej
                 wartości. Pole nieobowiązkowe — NIE dodawać trzeciej opcji („nieustalona"/„mieszana");
                 kontrakt mieszany owner wpisuje wg przeważającej metody. */}
-            <Form.Group controlId="settlementMethod" className="mt-2">
+            <Form.Group controlId="settlementMethod" className="tw-mt-2">
                 <Form.Label>Metoda rozliczenia</Form.Label>
                 <Form.Control as="select" {...register("settlementMethod")}>
                     <option value="">—</option>

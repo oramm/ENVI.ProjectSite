@@ -8,7 +8,7 @@ export function OfferTenderLink({ offer }: { offer: OurOffer | ExternalOffer }) 
             href={(offer as ExternalOffer).tenderUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-primary text-decoration-none"
+            className="tw-text-ps-primary tw-no-underline"
         >
             {offer.alias}
         </a>

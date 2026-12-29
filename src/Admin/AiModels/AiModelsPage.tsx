@@ -24,7 +24,7 @@ function TaskRow({ item, onSaved }: { item: Task; onSaved: () => void }) {
     return <li className="tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-py-ps-16 last:tw-border-b-0">
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-12">
             <label htmlFor={id} className="tw-min-w-[220px] tw-font-ps-semibold">{item.name}</label>
-            <select id={id} className="form-select !tw-w-[280px] tw-max-w-full" value={item.model} disabled={busy}
+            <select id={id} className="ui-form-select !tw-w-[280px] tw-max-w-full" value={item.model} disabled={busy}
                 onChange={async event => { const model = event.target.value; if (await save(() => send("/" + item.task, json("PUT", { model })))) onSaved(); }}>
                 {!chosen && item.model !== "off" && <option value={item.model}>{item.model} (wycofany)</option>}
                 {item.models.map(model => <option key={model.id} value={model.id}>{model.label}{!model.ready && " (brak klucza)"}</option>)}
@@ -41,7 +41,7 @@ function TaskRow({ item, onSaved }: { item: Task; onSaved: () => void }) {
 /** Wybór dostawcy AI dla czynności w PS. Klucze są tylko na serwerze i nigdy tu nie trafiają. */
 export default function AiModelsPage({ title }: { title: string }) {
     const { data, error, reload } = useRead<Overview>("ai", signal => send("", { ...json("GET"), signal }));
-    return <div className="container tw-py-ps-16">
+    return <div className="ui-container tw-py-ps-16">
         <ScreenTitle title={title} className="tw-mb-ps-16" />
         {error && <p role="alert" className="panel-warn">Nie udało się wczytać ustawień. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
         {!data && !error && <p role="status" className={muted}>Wczytuję…</p>}

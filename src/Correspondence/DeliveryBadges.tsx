@@ -7,7 +7,7 @@ const copies = { FAILED: "Błąd kopii", PENDING: "Kopia w toku", OK: "Kopia zap
 
 export function DeliveryState({ state, prefix = false }: { state: DispatchSummary["state"]; prefix?: boolean }) {
     return <span className={psStatusBase + " " + psTone[tones[state]]}>
-        {prefix ? "Wysyłka: " : <span className="visually-hidden">Wysyłka: </span>}{stateLabel[state]}
+        {prefix ? "Wysyłka: " : <span className="tw-sr-only">Wysyłka: </span>}{stateLabel[state]}
     </span>;
 }
 

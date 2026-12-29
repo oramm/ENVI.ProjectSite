@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, ButtonGroup, Form, Modal, ToggleButton } from "react-bootstrap";
+import { Alert, Button, ButtonGroup, Form, Modal, ToggleButton } from "../View/ui";
 import {
     ScrumboardAbsenceType,
     ScrumboardVacationRow,
@@ -212,7 +212,7 @@ export default function AbsenceModal({
         return (
             <Form.Text
                 muted={!overdrawn}
-                className={`d-block mb-2${overdrawn ? " text-danger" : ""}`}
+                className={`tw-block tw-mb-2${overdrawn ? " tw-text-ps-danger" : ""}`}
             >
                 {formatHours(minutes)} = {formatDays(days)} dnia.{" "}
                 {available === null ? (
@@ -240,7 +240,7 @@ export default function AbsenceModal({
                 <Modal.Title>{isEdit ? "Edytuj urlop" : "Dodaj urlop"}</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <Form.Group className="mb-2">
+                <Form.Group className="tw-mb-2">
                     <Form.Label>Osoba</Form.Label>
                     <Form.Select
                         value={personId ?? ""}
@@ -255,7 +255,7 @@ export default function AbsenceModal({
                         ))}
                     </Form.Select>
                 </Form.Group>
-                <Form.Group className="mb-2">
+                <Form.Group className="tw-mb-2">
                     <Form.Label>Typ</Form.Label>
                     <Form.Select
                         value={typeId ?? ""}
@@ -277,7 +277,7 @@ export default function AbsenceModal({
                   * miejsce i tłumaczył coś, o co nikt nie pytał; brak wyboru mówi to samo krócej.
                   */}
                 {allowsPartial && (
-                    <ButtonGroup className="w-100 mb-2" aria-label="Wymiar nieobecności">
+                    <ButtonGroup className="tw-w-full tw-mb-2" aria-label="Wymiar nieobecności">
                         <ToggleButton
                             id="absence-mode-whole"
                             type="radio"
@@ -305,8 +305,8 @@ export default function AbsenceModal({
 
                 {isPartial ? (
                     <>
-                        <div className="d-flex gap-2 mb-1 flex-wrap">
-                            <Form.Group className="flex-fill" style={{ minWidth: 140 }}>
+                        <div className="tw-flex tw-gap-2 tw-mb-1 tw-flex-wrap">
+                            <Form.Group className="tw-flex-auto" style={{ minWidth: 140 }}>
                                 <Form.Label>Dzień</Form.Label>
                                 <Form.Control
                                     type="date"
@@ -317,7 +317,7 @@ export default function AbsenceModal({
                                     }}
                                 />
                             </Form.Group>
-                            <Form.Group className="flex-fill" style={{ minWidth: 110 }}>
+                            <Form.Group className="tw-flex-auto" style={{ minWidth: 110 }}>
                                 <Form.Label>Od</Form.Label>
                                 <Form.Control
                                     type="time"
@@ -327,7 +327,7 @@ export default function AbsenceModal({
                                     onChange={(e) => setStartTime(e.target.value)}
                                 />
                             </Form.Group>
-                            <Form.Group className="flex-fill" style={{ minWidth: 110 }}>
+                            <Form.Group className="tw-flex-auto" style={{ minWidth: 110 }}>
                                 <Form.Label>Do</Form.Label>
                                 <Form.Control
                                     type="time"
@@ -341,8 +341,8 @@ export default function AbsenceModal({
                         {renderPartialHint()}
                     </>
                 ) : (
-                    <div className="d-flex gap-2 mb-2 flex-wrap">
-                        <Form.Group className="flex-fill" style={{ minWidth: 140 }}>
+                    <div className="tw-flex tw-gap-2 tw-mb-2 tw-flex-wrap">
+                        <Form.Group className="tw-flex-auto" style={{ minWidth: 140 }}>
                             <Form.Label>Od</Form.Label>
                             <Form.Control
                                 type="date"
@@ -354,7 +354,7 @@ export default function AbsenceModal({
                                 }}
                             />
                         </Form.Group>
-                        <Form.Group className="flex-fill" style={{ minWidth: 140 }}>
+                        <Form.Group className="tw-flex-auto" style={{ minWidth: 140 }}>
                             <Form.Label>Do</Form.Label>
                             <Form.Control
                                 type="date"
@@ -377,12 +377,12 @@ export default function AbsenceModal({
                     />
                 </Form.Group>
                 {error && (
-                    <Alert variant="danger" dismissible onClose={() => setError(null)} className="mt-3 mb-0">
+                    <Alert variant="danger" dismissible onClose={() => setError(null)} className="tw-mt-4 tw-mb-0">
                         {error}
                     </Alert>
                 )}
             </Modal.Body>
-            <Modal.Footer className="justify-content-between">
+            <Modal.Footer className="tw-justify-between">
                 <div>
                     {isEdit && (
                         <Button
@@ -393,7 +393,7 @@ export default function AbsenceModal({
                         </Button>
                     )}
                 </div>
-                <div className="d-flex gap-2">
+                <div className="tw-flex tw-gap-2">
                     <Button variant="secondary" onClick={onClose}>
                         Anuluj
                     </Button>

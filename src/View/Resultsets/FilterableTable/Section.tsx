@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Accordion } from "react-bootstrap";
+import { Accordion } from "../../ui";
 import { useNavigate } from "react-router-dom";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -83,7 +83,7 @@ export function Section<DataItemType extends RepositoryDataItem>({
 
     // Obliczanie klas dla kontenera Accordion (karta vs zwykły)
     const hasCustomBorder = !!sectionNode.borderColor;
-    const accordionClassName = hasCustomBorder ? "mb-4 section-accordion section-card" : "mb-2 section-accordion";
+    const accordionClassName = hasCustomBorder ? "tw-mb-6 section-accordion section-card" : "tw-mb-2 section-accordion";
 
     return sectionNode.isInAccordion ? (
         <Accordion
@@ -172,22 +172,16 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
 
     // Base classes
     let computedClassName = `
-        d-flex
-        flex-column flex-md-row
-        justify-content-md-between
-        align-items-start align-items-md-center
-        w-100
-        transition-base
-        section-header
+        tw-flex tw-flex-col md:tw-flex-row md:tw-justify-between tw-items-start md:tw-items-center tw-w-full transition-base section-header
     `;
 
     // Apply specific variants
     if (hasCustomBorder) {
         // "Card Header" style - clean, large padding, transparent base
-        computedClassName += " p-3";
+        computedClassName += " tw-p-4";
     } else {
         // "Default Header" style - smaller padding
-        computedClassName += " px-2 py-1 rounded";
+        computedClassName += " tw-px-2 tw-py-1 tw-rounded-ps-md";
     }
 
     // Active & Hover states (Colors)
@@ -211,20 +205,16 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
             {/* LEWA STRONA – TITLE */}
             <div
                 className="
-                            d-flex
-                            align-items-center
-                            gap-2
-                            flex-grow-1
-                            min-w-0
+                            tw-flex tw-items-center tw-gap-2 tw-grow min-w-0
                         "
                 style={{ cursor: "pointer" }}
             >
-                <div style={makeTitleStyle()} className="flex-grow-1 text-break">
+                <div style={makeTitleStyle()} className="tw-grow tw-break-words">
                     {sectionNode.title}
                 </div>
 
                 {(sectionNode.leaves?.length || sectionNode.children.length) > 5 && (
-                    <span className="text-muted small flex-shrink-0">
+                    <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-shrink-0">
                         [{sectionNode.leaves?.length || sectionNode.children.length} pozycji]
                     </span>
                 )}
@@ -234,12 +224,7 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
             {isEditing && (
                 <div
                     className="
-                                d-flex
-                                align-items-center
-                                gap-2
-                                
-                                flex-shrink-0
-                                mt-2 mt-md-0
+                                tw-flex tw-items-center tw-gap-2 tw-shrink-0 tw-mt-2 md:tw-mt-0
                             "
                 >
                     {sectionNode.children.length > 0 && sectionNode.type !== "casetype" && (
@@ -308,7 +293,7 @@ function SectionBody<DataItemType extends RepositoryDataItem>({
         <div style={cardContentStyle}>
             {/* Liście (Tabela) - BEZ wcięcia (indentation), ale ewentualnie z paddingiem karty.*/}
             {sectionNode.leaves && (
-                <div className="mt-2">
+                <div className="tw-mt-2">
                     <ResultSetTable<DataItemType>
                         {...resulsetTableProps}
                         filteredObjects={sectionNode.leaves}

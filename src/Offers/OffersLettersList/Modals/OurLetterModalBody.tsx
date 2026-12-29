@@ -5,7 +5,7 @@ import {
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import { LetterModalBody } from "./LetterModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { Case, EntityData, IncomingLetterOffer, OurLetterOffer } from "../../../../Typings/bussinesTypes";
 import { entitiesRepository } from "../LettersController";

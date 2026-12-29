@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import { MilestoneData, MilestoneDateData, OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import {
     CaseTypeSelector,
@@ -68,7 +68,7 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
 
     function renderDates() {
         return fields.map((field, index) => (
-            <Row className="mb-2" key={field.id}>
+            <Row className="tw-mb-2" key={field.id}>
                 <Col>
                     <Form.Group controlId={`_dates.${index}.startDate`}>
                         <Form.Label>Data rozpoczęcia</Form.Label>
@@ -107,8 +107,8 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
                         <ErrorMessage name={`_dates.${index}.description`} errors={errors} />
                     </Form.Group>
                 </Col>
-                <Col xs="auto" className="d-flex align-items-end">
-                    <button type="button" className="btn btn-outline-danger" onClick={() => remove(index)}>
+                <Col xs="auto" className="tw-flex tw-items-end">
+                    <button type="button" className="ui-btn ui-btn-outline-danger" onClick={() => remove(index)}>
                         Usuń
                     </button>
                 </Col>
@@ -122,7 +122,7 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
             {!isEditing && <MilestoneTypeSelector contractType={_contract._type} />}
 
             {shouldShowNameField() && (
-                <Form.Group controlId="name" className="mb-2">
+                <Form.Group controlId="name" className="tw-mb-2">
                     <Form.Label>Nazwa</Form.Label>
                     <Form.Control
                         as="textarea"
@@ -136,11 +136,11 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
                 </Form.Group>
             )}
             {renderDates()}
-            <Row className="mb-3">
+            <Row className="tw-mb-4">
                 <Col>
                     <button
                         type="button"
-                        className="btn btn-outline-primary"
+                        className="ui-btn ui-btn-outline-primary"
                         onClick={() =>
                             append({
                                 startDate: "",

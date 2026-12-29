@@ -3,7 +3,7 @@ import FilterableTable from "../../../View/Resultsets/FilterableTable/Filterable
 import { mailsToCheckRepository } from "../OffersController";
 import { MailsToCheckFilterBody } from "./MailsToCheckFilterBody";
 import { SetAsGoodToOfferButton } from "./Modals/MailsModalButtons";
-import { Button, Modal } from "react-bootstrap";
+import { Button, Modal } from "../../../View/ui";
 import { MailData } from "../../../../Typings/bussinesTypes";
 import ToolsDate from "../../../React/Tools/ToolsDate";
 
@@ -38,7 +38,7 @@ export default function MailsToCheckList({ show, handleClose }: { show: boolean;
                     Od: <strong>{dataItem.from}</strong>, Do <strong>{dataItem.to}</strong> Otrzymano:{" "}
                     {ToolsDate.dateToDDmmmYYYYHHMM(dataItem.date)}
                 </div>
-                <div className="mb-1">Temat: {dataItem.subject}</div>
+                <div className="tw-mb-1">Temat: {dataItem.subject}</div>
                 {isActive && (
                     <>
                         <div
@@ -54,7 +54,7 @@ export default function MailsToCheckList({ show, handleClose }: { show: boolean;
                             <p>Pierwsze 500 znaków maila:</p>
                             <div dangerouslySetInnerHTML={{ __html: activeMailBody?.substring(0, 300) + "..." }}></div>
                         </div>
-                        {activeMailBody !== "Ładuję dane..." && <div className="mt-2 mb-2">{renderMenu()}</div>}
+                        {activeMailBody !== "Ładuję dane..." && <div className="tw-mt-2 tw-mb-2">{renderMenu()}</div>}
                     </>
                 )}
             </div>

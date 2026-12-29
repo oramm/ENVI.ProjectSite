@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useMemo, useState } from "react";
-import { Card } from "react-bootstrap";
+import { Card } from "../../../../View/ui";
 import { ContractMeetingNoteData } from "../../../../../Typings/bussinesTypes";
 import { SpinnerBootstrap } from "../../../../View/Resultsets/CommonComponents";
 import FilterableTable from "../../../../View/Resultsets/FilterableTable/FilterableTable";

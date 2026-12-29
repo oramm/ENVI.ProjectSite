@@ -27,7 +27,7 @@
  *  - terminy nieobowiązkowe pojawiają się tylko wtedy, gdy są wpisane.
  */
 import React from "react";
-import { Badge } from "react-bootstrap";
+import { Badge } from "../../View/ui";
 import { EntityData, OtherContract, OurContract, PersonData } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import {
@@ -348,7 +348,7 @@ function ContractRowBottomBar({ contract }: { contract: ContractRowContract }) {
             </div>
             {/* ponytail: bez opakowania i bez `margin-left:auto` — pusty div zakresów zostaje
                 pierwszym dzieckiem, więc `space-between` sam dosuwa plakietki do prawej. */}
-            <span className="d-flex flex-wrap align-items-center gap-2">
+            <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
                 <ContractDocumentBadge contract={contract} />
                 {isIntegrated && <FidmanSyncBadge status="SENT" />}
             </span>
@@ -403,10 +403,10 @@ export function ContractRowContent({ contract }: { contract: ContractRowContract
                 Grid wewnątrz JEDNEJ komórki tabeli, a nie druga kolumna FilterableTable —
                 dzięki temu na wąskim ekranie terminy się zwijają, zamiast ściskać nazwę umowy. */}
             <div
-                className="d-flex flex-wrap"
+                className="tw-flex tw-flex-wrap"
                 style={{ gap: "18px", alignItems: "flex-start" }}
             >
-                <div className="d-flex flex-column" style={{ gap: "8px", flex: "1 1 340px", minWidth: 0 }}>
+                <div className="tw-flex tw-flex-col" style={{ gap: "8px", flex: "1 1 340px", minWidth: 0 }}>
                     {isOurContract(contract) ? (
                         <OurContractBlock contract={contract} />
                     ) : (

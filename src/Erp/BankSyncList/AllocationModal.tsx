@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Form, ListGroup, Modal, Spinner } from 'react-bootstrap';
+import { Alert, Button, Form, ListGroup, Modal, Spinner } from '../../View/ui';
 import { BankTransfer, CostInvoice, Invoice, PaymentAllocation } from '../../../Typings/bussinesTypes';
 import RepositoryReact from '../../React/RepositoryReact';
 import { createAllocation, deleteAllocation, fetchAllocations, fetchInvoicePayments } from './BankSyncController';
@@ -138,7 +138,7 @@ export default function AllocationModal({ transfer, onHide, onChanged, onAssigne
             <Modal.Title>{canAssign ? 'Przypisz przelew' : 'Przypisania przelewu'}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-            <div className="mb-3"><BankTransferDescription transfer={transfer} /></div>
+            <div className="tw-mb-4"><BankTransferDescription transfer={transfer} /></div>
             {error && <Alert variant="danger">{error}</Alert>}
             {!allocations && !error && <Spinner size="sm" animation="border" />}
             {allocations && transfer.matchingStatus === 'MANUAL' && <Alert variant="info">
@@ -150,8 +150,8 @@ export default function AllocationModal({ transfer, onHide, onChanged, onAssigne
             </Alert>}
             {!!allocations?.length && <>
                 <h6>Przypisane wpłaty</h6>
-                <ListGroup className="mb-3">
-                    {allocations.map(allocation => <ListGroup.Item key={allocation.id} className="d-flex align-items-center justify-content-between">
+                <ListGroup className="tw-mb-4">
+                    {allocations.map(allocation => <ListGroup.Item key={allocation.id} className="tw-flex tw-items-center tw-justify-between">
                         <div>
                             {allocation.invoiceId ? 'Faktura sprzedaży' : 'Faktura kosztowa'}
                             {allocation.invoiceNumber && ` ${allocation.invoiceNumber}`} · {fmt(allocation.allocatedAmount)}
@@ -162,7 +162,7 @@ export default function AllocationModal({ transfer, onHide, onChanged, onAssigne
                 </ListGroup>
             </>}
             {canAssign && <>
-                <Form.Group controlId="bank-assignment-invoice" className="mb-2">
+                <Form.Group controlId="bank-assignment-invoice" className="tw-mb-2">
                     <Form.Label>{incoming ? 'Faktura sprzedaży' : 'Faktura kosztowa'}</Form.Label>
                     <Form.Control type="search" placeholder="Numer faktury lub nazwa kontrahenta"
                         disabled={busy} value={search} onChange={event => {
@@ -172,17 +172,17 @@ export default function AllocationModal({ transfer, onHide, onChanged, onAssigne
                         }} />
                 </Form.Group>
                 {searching && <Spinner size="sm" animation="border" />}
-                {!selected && !!options.length && <ListGroup className="mb-3">
+                {!selected && !!options.length && <ListGroup className="tw-mb-4">
                     {options.slice(0, 10).map(option => <ListGroup.Item key={option.id} action
                         onClick={() => {
                             setSelected(option);
                             setSearch(option.number);
                         }}>{option.number} · {option.name}</ListGroup.Item>)}
                 </ListGroup>}
-                {selected?.remaining !== undefined && <p className="small">
+                {selected?.remaining !== undefined && <p className="tw-text-ps-sm">
                     {selected.number} · {selected.name} · do zapłaty <strong>{fmt(selected.remaining)}</strong>
                 </p>}
-                <Form.Group controlId="bank-assignment-amount" className="mb-3">
+                <Form.Group controlId="bank-assignment-amount" className="tw-mb-4">
                     <Form.Label>Kwota do przypisania (zł)</Form.Label>
                     <Form.Control type="number" step="0.01" min="0.01" max={available} disabled={busy}
                         value={amount === '' ? available : amount} onChange={event => setAmount(event.target.value)} />

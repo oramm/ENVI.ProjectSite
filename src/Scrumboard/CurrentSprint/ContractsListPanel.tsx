@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { Button, Form } from "react-bootstrap";
+import { Button, Form } from "../../View/ui";
 import { Typeahead } from "react-bootstrap-typeahead";
-import "react-bootstrap-typeahead/css/Typeahead.css";
 import { OtherContract, OurContract } from "../../../Typings/bussinesTypes";
 
 type Contract = OurContract | OtherContract;
@@ -91,12 +90,12 @@ export default function ContractsListPanel({
     return (
         <div className="scrum-contracts-panel">
             {/* Panel filtrów — spójny ze stylem filtrów w reszcie aplikacji (bg-light, rounded) */}
-            <div className="bg-light p-2 rounded-3 mb-3 scrum-filter-panel">
+            <div className="tw-bg-ps-surface-subtle tw-p-2 tw-rounded-ps-lg tw-mb-4 scrum-filter-panel">
                 {/* Selektor umowy z podpowiadaniem — wybór przewija i podświetla umowę (nie filtruje) */}
                 <Typeahead
                     id="scrum-contract-jump"
                     size="sm"
-                    className="mb-2"
+                    className="tw-mb-2"
                     placeholder="Skocz do umowy…"
                     options={contracts}
                     labelKey={(c) => contractLabel(c as Contract)}
@@ -114,14 +113,14 @@ export default function ContractsListPanel({
                     id="scrum-coordinator-filter"
                     multiple
                     size="sm"
-                    className="mb-2"
+                    className="tw-mb-2"
                     placeholder="Filtruj po koordynatorach…"
                     options={coordinatorOptions}
                     selected={coordinators}
                     onChange={(sel) => setCoordinators(sel as string[])}
                 />
 
-                <div className="d-flex gap-2 align-items-center flex-wrap">
+                <div className="tw-flex tw-gap-2 tw-items-center tw-flex-wrap">
                     <Form.Select
                         size="sm"
                         style={{ width: "auto" }}
@@ -139,8 +138,8 @@ export default function ContractsListPanel({
                         onChange={(e) => setDiscussedToBottom(e.target.checked)}
                     />
                 </div>
-                <div className="d-flex align-items-center justify-content-between mt-2">
-                    <span className="text-muted small">Znaleziono: {visibleContracts.length} umów</span>
+                <div className="tw-flex tw-items-center tw-justify-between tw-mt-2">
+                    <span className="tw-text-ps-text-secondary tw-text-ps-sm">Znaleziono: {visibleContracts.length} umów</span>
                     <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
                         Wyczyść filtry
                     </Button>
@@ -158,8 +157,8 @@ export default function ContractsListPanel({
                             <div
                                 id={`scrumContractRow${contract.id}`}
                                 className={
-                                    "scrum-contract-item d-flex align-items-center gap-2" +
-                                    (contract.id === selectedContractId ? " active" : "") +
+                                    "scrum-contract-item tw-flex tw-items-center tw-gap-2" +
+                                    (contract.id === selectedContractId ? " ui-active" : "") +
                                     (discussed ? " discussed" : "")
                                 }
                             >
@@ -170,13 +169,13 @@ export default function ContractsListPanel({
                                     onChange={(e) => onToggleDiscussed(contract.id, e.target.checked)}
                                     onClick={(e) => e.stopPropagation()}
                                 />
-                                <div className="flex-grow-1 scrum-contract-label" onClick={() => onSelectContract(contract)}>
-                                    <span className="fw-semibold">
+                                <div className="tw-grow scrum-contract-label" onClick={() => onSelectContract(contract)}>
+                                    <span className="tw-font-ps-semibold">
                                         {id}
                                         {contract.alias ? ` | ${contract.alias}` : ""}
                                     </span>
-                                    <span className="d-block text-secondary small text-truncate">{contract.name}</span>
-                                    {coordinator && <span className="d-block text-muted small">{coordinator}</span>}
+                                    <span className="tw-block tw-text-ps-text-secondary tw-text-ps-sm tw-truncate">{contract.name}</span>
+                                    {coordinator && <span className="tw-block tw-text-ps-text-secondary tw-text-ps-sm">{coordinator}</span>}
                                 </div>
                             </div>
                         </React.Fragment>

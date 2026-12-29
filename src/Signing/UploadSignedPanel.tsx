@@ -1,7 +1,7 @@
 import { faCircleCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, { useRef, useState } from "react";
-import { Alert, Button, Form, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, Spinner } from "../View/ui";
 import { ManualUploadResult, SignableFileKind } from "./SigningApi";
 import { SigningSource } from "./SigningSource";
 
@@ -61,18 +61,18 @@ export function UploadSignedPanel({
 
     return (
         <div>
-            <p className="mb-2">
+            <p className="tw-mb-2">
                 Masz PDF podpisany kwalifikowanym podpisem w innym programie (na przykład w Szafirze)? Wybierz go tutaj.
                 Po wybraniu pliku sprawdzę podpis i zapiszę go {source.texts.inFolder} na Dysku Google.
             </p>
-            <p className="small text-muted">
+            <p className="tw-text-ps-sm tw-text-ps-text-secondary">
                 Nie porównuję treści pliku z dokumentem w PS — wybierz właściwy plik. Przyjmuję tylko PDF z ważnym
                 podpisem kwalifikowanym (do {MAX_UPLOAD_MB} MB).
             </p>
 
             {source.asksUploadKind && (
-                <fieldset className="mb-3" disabled={busy}>
-                    <legend className="fs-6">Co jest podpisane?</legend>
+                <fieldset className="tw-mb-4" disabled={busy}>
+                    <legend className="tw-text-ps-lg">Co jest podpisane?</legend>
                     <Form.Check
                         type="radio"
                         id={`signed-kind-letter-${source.key}`}
@@ -92,8 +92,8 @@ export function UploadSignedPanel({
                 </fieldset>
             )}
 
-            <Form.Group controlId={`signed-upload-${source.key}`} className="mb-3">
-                <Form.Label className="visually-hidden">Podpisany plik PDF</Form.Label>
+            <Form.Group controlId={`signed-upload-${source.key}`} className="tw-mb-4">
+                <Form.Label className="tw-sr-only">Podpisany plik PDF</Form.Label>
                 <Form.Control
                     ref={inputRef}
                     type="file"
@@ -104,7 +104,7 @@ export function UploadSignedPanel({
             </Form.Group>
 
             {state.kind === "uploading" && (
-                <Alert variant="info" className="d-flex align-items-center" style={{ gap: "12px" }}>
+                <Alert variant="info" className="tw-flex tw-items-center" style={{ gap: "12px" }}>
                     <Spinner animation="border" size="sm" role="status" aria-hidden="true" />
                     <span>
                         <strong>Sprawdzam podpis i zapisuję plik „{state.fileName}” na Dysku…</strong>
@@ -120,13 +120,13 @@ export function UploadSignedPanel({
                     <br />
                     {state.message}
                     <br />
-                    <span className="small">Wybierz inny plik albo podpisz ten ponownie i wgraj jeszcze raz.</span>
+                    <span className="tw-text-ps-sm">Wybierz inny plik albo podpisz ten ponownie i wgraj jeszcze raz.</span>
                 </Alert>
             )}
 
             {state.kind === "done" && (
                 <Alert variant="success">
-                    <FontAwesomeIcon icon={faCircleCheck} className="me-2" />
+                    <FontAwesomeIcon icon={faCircleCheck} className="tw-mr-2" />
                     <strong>Przyjęto. Plik podpisał(a): {state.result.signerName}.</strong>
                     <br />
                     Zapisałem go {source.texts.inFolder} jako{" "}
@@ -135,7 +135,7 @@ export function UploadSignedPanel({
                     </a>
                     .
                     {state.result.certChangedWarning && (
-                        <div className="mt-2">
+                        <div className="tw-mt-2">
                             <strong>Uwaga:</strong> ten certyfikat różni się od tego, którym ta osoba podpisywała w PS
                             wcześniej. Jeśli karta była wymieniana, to normalne; jeśli nie, sprawdź, kto podpisał.
                         </div>

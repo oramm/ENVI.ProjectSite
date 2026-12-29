@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { OfferModalBody } from "./OfferModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";

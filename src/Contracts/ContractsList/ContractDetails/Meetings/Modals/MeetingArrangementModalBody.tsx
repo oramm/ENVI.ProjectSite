@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Form } from 'react-bootstrap';
+import { Form } from '../../../../../View/ui';
 import { useFormContext } from '../../../../../View/Modals/FormContext';
 import { ErrorMessage } from '../../../../../View/Modals/CommonFormComponents/GenericComponents';
 import { Case, MeetingArrangementData } from '../../../../../../Typings/bussinesTypes';

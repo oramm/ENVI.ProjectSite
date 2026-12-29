@@ -44,7 +44,7 @@ function Card({ topic, project, items, today, selected, related, onOpen }: { top
                 {topic.leadName ? <span>Prowadzi {topic.leadName}</span> : <span className="tw-font-ps-medium tw-text-ps-danger">Nikt nie prowadzi</span>}
                 <span className="push tw-whitespace-nowrap">{topic.noteCount > 0 && <><b className="tw-font-ps-semibold tw-text-ps-text">{counted.notes(topic.noteCount)}</b> · </>}{counted.letters(topic.letterCount)}</span>
                 {topic.relationCount > 0 && <span className="tw-whitespace-nowrap tw-font-ps-semibold tw-text-ps-relation-fg" title={counted.relations(topic.relationCount)}>
-                    <span aria-hidden="true">↔ {topic.relationCount}</span><span className="visually-hidden">{counted.relations(topic.relationCount)}</span></span>}
+                    <span aria-hidden="true">↔ {topic.relationCount}</span><span className="tw-sr-only">{counted.relations(topic.relationCount)}</span></span>}
             </div><span className="tw-relative tw-z-[1] tw-my-[-4px] tw-flex"><MicButton project={project} place={"t" + topic.id} label={topic.title} /></span></div>
         </footer>
     </article>;
@@ -219,7 +219,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
                 </div>}
                 {contracts.map(section)}
                 {quiet.length > 0 && topics.length > 0 && <p className={"!tw-mt-ps-20 " + muted}>Bez {scope.filter === "all" && scope.lead === undefined ? "otwartych tematów" : "tematów w tym filtrze"}: {quiet.map(contractName).join("; ")}</p>}
-                <div className="tw-relative tw-z-[1] tw-mt-[32px] tw-grid tw-gap-ps-16 lg:tw-grid-cols-2">
+                <div className="tw-relative tw-z-[1] tw-mt-[32px] tw-grid tw-gap-ps-16 min-[1024px]:tw-grid-cols-2">
                     <Queue title="Pisma jeszcze nie na tablicy" items={unassigned} empty="Wszystkie pisma do odpowiedzi mają swój temat.">{letter => <>
                         <span><b>{letter.number || "bez numeru"}</b> · {letter.description}{letter.registrationDate && ` · wpłynęło ${shortDay(letter.registrationDate, today)}`}{letter.responseDueDate && ` · odpowiedź do ${shortDay(letter.responseDueDate, today)}`}</span>
                         <span className="tw-flex tw-shrink-0 tw-gap-ps-10"><Outside href={letter.documentUrl}>Otwórz pismo</Outside>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import * as Yup from "yup";
-import { Alert, Spinner } from "react-bootstrap";
+import { Alert, Spinner } from "../../../View/ui";
 import { Case, Contract, ExternalOffer, MilestoneData, OurOffer } from "../../../../Typings/bussinesTypes";
 import { MilestoneSelector } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import { useFormContext } from "../../../View/Modals/FormContext";
@@ -80,7 +80,7 @@ export function CaseInlineCreateBody({ additionalProps }: ModalBodyProps<Case>) 
                 onOptionsLoaded={setMilestoneCount}
             />
             {hasNoMilestones ? (
-                <Alert variant="warning" className="mt-2 mb-0 small">
+                <Alert variant="warning" className="tw-mt-2 tw-mb-0 tw-text-ps-sm">
                     {_offer ? "Ta oferta" : "Ten kontrakt"} nie ma jeszcze kamieni milowych, więc nie można
                     utworzyć sprawy. Dodaj kamień milowy w{" "}
                     <Alert.Link href="#/tasksGlobal" target="_blank" rel="noopener noreferrer">
@@ -92,13 +92,13 @@ export function CaseInlineCreateBody({ additionalProps }: ModalBodyProps<Case>) 
                 caseTypesReady ? (
                     <CaseModalBody isEditing={false} contextData={selectedMilestone} />
                 ) : (
-                    <div className="d-flex align-items-center gap-2 mt-2 text-muted small">
+                    <div className="tw-flex tw-items-center tw-gap-2 tw-mt-2 tw-text-ps-text-secondary tw-text-ps-sm">
                         <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />
                         Ładowanie typów spraw…
                     </div>
                 )
             ) : (
-                <Alert variant="light" className="mt-2 mb-0 border small text-muted">
+                <Alert variant="light" className="tw-mt-2 tw-mb-0 tw-border-ps tw-border-solid tw-border-ps-border tw-text-ps-sm tw-text-ps-text-secondary">
                     Wybierz kamień milowy, aby określić typ i nazwę sprawy.
                 </Alert>
             )}

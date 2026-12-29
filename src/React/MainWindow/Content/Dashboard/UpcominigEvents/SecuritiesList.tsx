@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Card } from "react-bootstrap";
+import { Card } from "../../../../../View/ui";
 import { Security } from "../../../../../../Typings/bussinesTypes";
 import { SecurityModalBodyStatus } from "../../../../../Contracts/ContractsList/SecuritiesList/Modals/SecurityModalBodiesPartial";
 import { securityDescriptionValidationSchema } from "../../../../../Contracts/ContractsList/SecuritiesList/Modals/SecurityValidationSchema";
@@ -56,7 +56,7 @@ export default function SecuritiesList() {
     function renderValue(value: number) {
         if (value === undefined) return <></>;
         const formatedValue = Tools.formatNumber(value);
-        return <div className="text-end">{formatedValue}</div>;
+        return <div className="tw-text-right">{formatedValue}</div>;
     }
 
     function renderType(isCash: boolean) {

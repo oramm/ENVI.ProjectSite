@@ -5,7 +5,7 @@ import { mailInvitationsRepository } from "../OffersController";
 import { AddOurOfferFromMailButton, SetAsGoodToOfferButton } from "./Modals/MailsModalButtons";
 import { OfferInvitationMailStatusBadge, OfferStatusBadge } from "../../../View/Resultsets/CommonComponents";
 import { PartialEditTrigger } from "../../../View/Modals/GeneralModalButtons";
-import { Alert } from "react-bootstrap";
+import { Alert } from "../../../View/ui";
 import { useRowActions } from "../../../View/Resultsets/FilterableTable/FilterableTableContext";
 import { MailModalBodyStatus } from "./Modals/MailModalBodiesPartial";
 import { makeMailStatusValidationSchema } from "./Modals/MailValidationSchema";
@@ -20,7 +20,7 @@ export default function MailInvitationsList() {
                     Od: <strong>{dataItem.from}</strong>, Do <strong>{dataItem.to}</strong> Otrzymano:{" "}
                     {ToolsDate.dateToDDmmmYYYYHHMM(dataItem.date)} {<StatusCell dataItem={dataItem} />}
                 </div>
-                <div className="mb-1">Temat: {dataItem.subject}</div>
+                <div className="tw-mb-1">Temat: {dataItem.subject}</div>
                 {isActive && (
                     <>
                         <div
@@ -36,7 +36,7 @@ export default function MailInvitationsList() {
                             <p>Pierwsze 500 znaków maila:</p>
                             <div dangerouslySetInnerHTML={{ __html: dataItem.body?.substring(0, 300) + "..." }}></div>
                         </div>
-                        <div className="mt-2 mb-2">{renderMenu()}</div>
+                        <div className="tw-mt-2 tw-mb-2">{renderMenu()}</div>
                     </>
                 )}
             </>

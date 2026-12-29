@@ -31,7 +31,7 @@ export function mount(rows: Item[], options: Options = {}) {
     return { repo, unmount: result.unmount, update: (changes: Options) => result.rerender(view(changes)) };
 }
 
-export const row = (name: string) => screen.getByText(name).closest(".row");
+export const row = (name: string) => screen.getByText(name).closest(".ui-row");
 export const snapshot = () => JSON.parse(sessionStorage.getItem("filtersableTableSnapshot_lista")!);
 
 // Odłącz tablice również przed testem, żeby mutacje w miejscu nie zmieniły oryginałów.

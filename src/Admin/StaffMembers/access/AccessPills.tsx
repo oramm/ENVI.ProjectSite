@@ -2,28 +2,28 @@ import React from "react";
 import { AccessSource, AreaAccess } from "./accessOverviewApi";
 
 const SOURCE_TONE: Record<AccessSource, string> = {
-    rola: "bg-primary-subtle text-primary-emphasis",
-    przypisanie: "bg-success-subtle text-success-emphasis",
-    wyjątek: "bg-info-subtle text-info-emphasis",
+    rola: "tw-bg-ps-info-bg tw-text-ps-info-fg",
+    przypisanie: "tw-bg-ps-success-bg tw-text-ps-success-fg",
+    wyjątek: "tw-bg-ps-info-bg tw-text-ps-info-fg",
 };
 
 /** Skąd osoba ma dostęp - ta sama plakietka w przeglądzie, widoku osoby i podglądzie. */
 export function SourcePill({ source }: { source: AccessSource | null }) {
-    if (!source) return <span className="text-muted">—</span>;
-    return <span className={`badge rounded-pill fw-normal ${SOURCE_TONE[source]}`}>{source}</span>;
+    if (!source) return <span className="tw-text-ps-text-secondary">—</span>;
+    return <span className={`ui-badge tw-font-ps-normal ${SOURCE_TONE[source]}`}>{source}</span>;
 }
 
 export function SeesPill({ access }: { access: AreaAccess }) {
     return access.sees ? (
-        <span className="badge rounded-pill fw-normal bg-success-subtle text-success-emphasis">widzi</span>
+        <span className="ui-badge tw-font-ps-normal tw-bg-ps-success-bg tw-text-ps-success-fg">widzi</span>
     ) : (
-        <span className="badge rounded-pill fw-normal bg-secondary-subtle text-secondary-emphasis">nie widzi</span>
+        <span className="ui-badge tw-font-ps-normal tw-bg-ps-surface-muted tw-text-ps-text-secondary">nie widzi</span>
     );
 }
 
 export function SourceLegend() {
     return (
-        <div className="small text-muted d-flex flex-wrap gap-3 align-items-center">
+        <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-flex tw-flex-wrap tw-gap-4 tw-items-center">
             <b>Skąd:</b>
             <span><SourcePill source="rola" /> wynika z kręgu osoby</span>
             <span><SourcePill source="przypisanie" /> z przypisania do projektu albo kontraktu</span>

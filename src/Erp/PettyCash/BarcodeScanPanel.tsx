@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Button, Card } from "react-bootstrap";
+import { Alert, Button, Card } from "../../View/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCamera, faStop } from "@fortawesome/free-solid-svg-icons";
 import { useBarcodeScanner, ScannerStatus } from "./useBarcodeScanner";
@@ -38,7 +38,7 @@ export default function BarcodeScanPanel({
     if (!active)
         return (
             <Button variant="outline-primary" onClick={() => setActive(true)}>
-                <FontAwesomeIcon icon={faCamera} className="me-2" />
+                <FontAwesomeIcon icon={faCamera} className="tw-mr-2" />
                 Skanuj potwierdzenia
             </Button>
         );
@@ -48,10 +48,10 @@ export default function BarcodeScanPanel({
     return (
         <Card>
             <Card.Body>
-                <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span className="fw-semibold">Skanowanie potwierdzeń</span>
+                <div className="tw-flex tw-justify-between tw-items-center tw-mb-2">
+                    <span className="tw-font-ps-semibold">Skanowanie potwierdzeń</span>
                     <Button variant="outline-secondary" size="sm" onClick={() => setActive(false)}>
-                        <FontAwesomeIcon icon={faStop} className="me-2" />
+                        <FontAwesomeIcon icon={faStop} className="tw-mr-2" />
                         Zakończ
                     </Button>
                 </div>
@@ -71,16 +71,16 @@ export default function BarcodeScanPanel({
                     />
                 )}
 
-                <div className="text-muted small mt-2">{STATUS_TEXT[status]}</div>
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-2">{STATUS_TEXT[status]}</div>
 
                 {rejection && (
-                    <Alert variant="warning" className="py-2 mt-2 mb-0">
+                    <Alert variant="warning" className="tw-py-2 tw-mt-2 tw-mb-0">
                         {REJECTION_MESSAGES[rejection]}
                     </Alert>
                 )}
 
                 {acceptedCount > 0 && (
-                    <div className="text-success small mt-2">
+                    <div className="tw-text-ps-success-fg tw-text-ps-sm tw-mt-2">
                         Zeskanowano listów: {acceptedCount}
                     </div>
                 )}

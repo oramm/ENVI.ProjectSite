@@ -1,7 +1,7 @@
 import PrivacyAcknowledgement from "../../../Privacy/PrivacyAcknowledgement";
 import { PRIVACY_REQUIRED } from "../../../Privacy/privacyApi";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Card, Col, Container, Form, ListGroup, Row, Spinner, Table } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, Container, Form, ListGroup, Row, Spinner, Table } from "../../../View/ui";
 import { useParams } from "react-router-dom";
 import ProfileImportModal from "../Import/ProfileImportModal";
 import {
@@ -306,15 +306,15 @@ export default function PublicProfileSubmissionPage() {
 
     if (!token) {
         return (
-            <Container className="py-4">
+            <Container className="tw-py-6">
                 <Alert variant="danger">Brak tokenu w URL.</Alert>
             </Container>
         );
     }
 
     return (
-        <Container className="py-4" style={{ maxWidth: 800 }}>
-            <h1 className="h4 mb-3">Zgloszenie profilu</h1>
+        <Container className="tw-py-6" style={{ maxWidth: 800 }}>
+            <h1 className="tw-text-ps-xl tw-font-ps-semibold tw-mb-4">Zgloszenie profilu</h1>
 
             {errorMessage && (
                 <Alert variant="danger" dismissible onClose={() => setErrorMessage(null)}>
@@ -336,16 +336,16 @@ export default function PublicProfileSubmissionPage() {
             {step === "landing" && (
                 <>
                     {isLoadingInfo ? (
-                        <div className="py-4 text-center">
+                        <div className="tw-py-6 tw-text-center">
                             <Spinner animation="border" />
-                            <div className="mt-2 text-muted">Ladowanie informacji...</div>
+                            <div className="tw-mt-2 tw-text-ps-text-secondary">Ladowanie informacji...</div>
                         </div>
                     ) : submissionInfo ? (
                         <Card>
                             <Card.Body>
-                                <h5 className="mb-3">Informacje o zgloszeniu</h5>
-                                <Row className="mb-2">
-                                    <Col sm={4} className="text-muted">Status:</Col>
+                                <h5 className="tw-mb-4">Informacje o zgloszeniu</h5>
+                                <Row className="tw-mb-2">
+                                    <Col sm={4} className="tw-text-ps-text-secondary">Status:</Col>
                                     <Col sm={8}>
                                         <Badge bg={statusBadgeVariant[submissionInfo.status] || "secondary"}>
                                             {submissionStatusLabel[submissionInfo.status] || submissionInfo.status}
@@ -353,26 +353,26 @@ export default function PublicProfileSubmissionPage() {
                                     </Col>
                                 </Row>
                                 {submissionInfo.email && (
-                                    <Row className="mb-2">
-                                        <Col sm={4} className="text-muted">Email:</Col>
+                                    <Row className="tw-mb-2">
+                                        <Col sm={4} className="tw-text-ps-text-secondary">Email:</Col>
                                         <Col sm={8}>{submissionInfo.email}</Col>
                                     </Row>
                                 )}
                                 {submissionInfo.submittedAt && (
-                                    <Row className="mb-2">
-                                        <Col sm={4} className="text-muted">Wyslano:</Col>
+                                    <Row className="tw-mb-2">
+                                        <Col sm={4} className="tw-text-ps-text-secondary">Wyslano:</Col>
                                         <Col sm={8}>{submissionInfo.submittedAt}</Col>
                                     </Row>
                                 )}
                                 {submissionInfo.closedAt && (
-                                    <Row className="mb-2">
-                                        <Col sm={4} className="text-muted">Zamknieto:</Col>
+                                    <Row className="tw-mb-2">
+                                        <Col sm={4} className="tw-text-ps-text-secondary">Zamknieto:</Col>
                                         <Col sm={8}>{submissionInfo.closedAt}</Col>
                                     </Row>
                                 )}
                                 {submissionInfo.items.length > 0 && (
-                                    <Row className="mb-2">
-                                        <Col sm={4} className="text-muted">Pozycje:</Col>
+                                    <Row className="tw-mb-2">
+                                        <Col sm={4} className="tw-text-ps-text-secondary">Pozycje:</Col>
                                         <Col sm={8}>{submissionInfo.items.length}</Col>
                                     </Row>
                                 )}
@@ -383,7 +383,7 @@ export default function PublicProfileSubmissionPage() {
                                 <PublicProfilePrivacyNotice notice={submissionInfo.privacyNotice} />
 
                                 {isTerminal ? (
-                                    <Alert variant="info" className="mb-0">
+                                    <Alert variant="info" className="tw-mb-0">
                                         {submissionInfo.status === "SUBMITTED"
                                             ? "Zgloszenie zostalo juz wyslane i oczekuje na recenzje."
                                             : "Zgloszenie zostalo zamkniete."}
@@ -405,12 +405,12 @@ export default function PublicProfileSubmissionPage() {
             {step === "verify" && (
                 <Card>
                     <Card.Body>
-                        <h5 className="mb-3">Weryfikacja adresu email</h5>
-                        <p className="text-muted">
+                        <h5 className="tw-mb-4">Weryfikacja adresu email</h5>
+                        <p className="tw-text-ps-text-secondary">
                             Aby kontynuowac, podaj adres email powiazany z tym zgloszeniem. Wyslemy na niego kod weryfikacyjny.
                         </p>
 
-                        <Form.Group className="mb-3">
+                        <Form.Group className="tw-mb-4">
                             <Form.Label>Adres email</Form.Label>
                             <Form.Control
                                 type="email"
@@ -429,7 +429,7 @@ export default function PublicProfileSubmissionPage() {
                             >
                                 {isSendingCode ? (
                                     <>
-                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        <Spinner animation="border" size="sm" className="tw-mr-2" />
                                         Wysylanie...
                                     </>
                                 ) : (
@@ -439,11 +439,11 @@ export default function PublicProfileSubmissionPage() {
                         ) : (
                             <>
                                 {codeExpiresAt && (
-                                    <div className="small text-muted mb-2">
+                                    <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mb-2">
                                         Kod wazny do: {codeExpiresAt}
                                     </div>
                                 )}
-                                <Form.Group className="mb-3">
+                                <Form.Group className="tw-mb-4">
                                     <Form.Label>Kod weryfikacyjny (6 cyfr)</Form.Label>
                                     <Form.Control
                                         type="text"
@@ -457,7 +457,7 @@ export default function PublicProfileSubmissionPage() {
                                     />
                                 </Form.Group>
 
-                                <div className="d-flex gap-2">
+                                <div className="tw-flex tw-gap-2">
                                     <Button
                                         variant="primary"
                                         onClick={handleConfirmCode}
@@ -465,7 +465,7 @@ export default function PublicProfileSubmissionPage() {
                                     >
                                         {isConfirmingCode ? (
                                             <>
-                                                <Spinner animation="border" size="sm" className="me-2" />
+                                                <Spinner animation="border" size="sm" className="tw-mr-2" />
                                                 Weryfikacja...
                                             </>
                                         ) : (
@@ -489,11 +489,11 @@ export default function PublicProfileSubmissionPage() {
                             </>
                         )}
 
-                        <div className="mt-3">
+                        <div className="tw-mt-4">
                             <Button
                                 variant="link"
                                 size="sm"
-                                className="p-0 text-muted"
+                                className="tw-p-0 tw-text-ps-text-secondary"
                                 onClick={() => {
                                     setStep("landing");
                                     setCodeSent(false);
@@ -515,15 +515,15 @@ export default function PublicProfileSubmissionPage() {
             {step === "draft" && (
                 <>
                     {isLoadingDraft ? (
-                        <div className="py-4 text-center">
+                        <div className="tw-py-6 tw-text-center">
                             <Spinner animation="border" />
-                            <div className="mt-2 text-muted">Ładowanie wersji roboczej...</div>
+                            <div className="tw-mt-2 tw-text-ps-text-secondary">Ładowanie wersji roboczej...</div>
                         </div>
                     ) : draftData ? (
                         <Card>
                             <Card.Body>
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <h5 className="mb-0">Edycja wersji roboczej</h5>
+                                <div className="tw-flex tw-justify-between tw-items-center tw-mb-4">
+                                    <h5 className="tw-mb-0">Edycja wersji roboczej</h5>
                                     <Badge bg={statusBadgeVariant[draftData.status] || "secondary"}>
                                         {submissionStatusLabel[draftData.status] || draftData.status}
                                     </Badge>
@@ -551,7 +551,7 @@ export default function PublicProfileSubmissionPage() {
                                 {/* ROD-7: przypomnienie o klauzuli tuż przed „Wyślij do recenzji" */}
                                 <PublicProfilePrivacyNotice notice={submissionInfo?.privacyNotice} compact />
 
-                                <div className="d-flex gap-2 flex-wrap">
+                                <div className="tw-flex tw-gap-2 tw-flex-wrap">
                                     <Button
                                         variant="outline-secondary"
                                         onClick={() => setShowImportModal(true)}
@@ -566,7 +566,7 @@ export default function PublicProfileSubmissionPage() {
                                     >
                                         {isSavingDraft ? (
                                             <>
-                                                <Spinner animation="border" size="sm" className="me-2" />
+                                                <Spinner animation="border" size="sm" className="tw-mr-2" />
                                                 Zapisywanie...
                                             </>
                                         ) : (
@@ -580,7 +580,7 @@ export default function PublicProfileSubmissionPage() {
                                     >
                                         {isSubmitting ? (
                                             <>
-                                                <Spinner animation="border" size="sm" className="me-2" />
+                                                <Spinner animation="border" size="sm" className="tw-mr-2" />
                                                 Wysylanie...
                                             </>
                                         ) : (
@@ -589,7 +589,7 @@ export default function PublicProfileSubmissionPage() {
                                     </Button>
                                 </div>
 
-                                <div className="small text-muted mt-3">
+                                <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-4">
                                     Pozycje zaimportowane z CV pozostaja w drafcie i sa wysylane razem z profilem.
                                 </div>
                             </Card.Body>
@@ -603,12 +603,12 @@ export default function PublicProfileSubmissionPage() {
             {/* ============================================================ */}
             {step === "submitted" && (
                 <Card>
-                    <Card.Body className="text-center py-5">
-                        <h5 className="mb-3">Zgloszenie wyslane</h5>
-                        <p className="text-muted">
+                    <Card.Body className="tw-text-center tw-py-12">
+                        <h5 className="tw-mb-4">Zgloszenie wyslane</h5>
+                        <p className="tw-text-ps-text-secondary">
                             Twoj profil zostal wyslany do recenzji. Otrzymasz powiadomienie emailem o wynikach.
                         </p>
-                        <Badge bg="info" className="fs-6">Wysłane</Badge>
+                        <Badge bg="info" className="tw-text-ps-lg">Wysłane</Badge>
                     </Card.Body>
                 </Card>
             )}
@@ -633,12 +633,12 @@ export default function PublicProfileSubmissionPage() {
 
 function DraftExperiencesSection({ items }: { items: PublicProfileSubmissionDraftExperienceItem[] }) {
     return (
-        <div className="mb-4">
+        <div className="tw-mb-6">
             <h6>Doswiadczenie ({items.length})</h6>
             {items.length === 0 ? (
-                <p className="text-muted small">Brak pozycji.</p>
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">Brak pozycji.</p>
             ) : (
-                <Table size="sm" bordered hover responsive className="small mb-0">
+                <Table size="sm" bordered hover responsive className="tw-text-ps-sm tw-mb-0">
                     <thead>
                         <tr>
                             <th>Organizacja</th>
@@ -656,7 +656,7 @@ function DraftExperiencesSection({ items }: { items: PublicProfileSubmissionDraf
                                     {item.dateFrom || "?"} - {item.isCurrent ? "obecnie" : item.dateTo || "?"}
                                 </td>
                                 <td>
-                                    <Badge bg={itemStatusBadge(item.status)} className="text-uppercase">
+                                    <Badge bg={itemStatusBadge(item.status)} className="tw-uppercase">
                                         {itemStatusLabel[item.status] || item.status}
                                     </Badge>
                                 </td>
@@ -671,12 +671,12 @@ function DraftExperiencesSection({ items }: { items: PublicProfileSubmissionDraf
 
 function DraftEducationsSection({ items }: { items: PublicProfileSubmissionDraftEducationItem[] }) {
     return (
-        <div className="mb-4">
+        <div className="tw-mb-6">
             <h6>Wyksztalcenie ({items.length})</h6>
             {items.length === 0 ? (
-                <p className="text-muted small">Brak pozycji.</p>
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">Brak pozycji.</p>
             ) : (
-                <Table size="sm" bordered hover responsive className="small mb-0">
+                <Table size="sm" bordered hover responsive className="tw-text-ps-sm tw-mb-0">
                     <thead>
                         <tr>
                             <th>Uczelnia</th>
@@ -696,7 +696,7 @@ function DraftEducationsSection({ items }: { items: PublicProfileSubmissionDraft
                                     {item.dateFrom || "?"} - {item.dateTo || "?"}
                                 </td>
                                 <td>
-                                    <Badge bg={itemStatusBadge(item.status)} className="text-uppercase">
+                                    <Badge bg={itemStatusBadge(item.status)} className="tw-uppercase">
                                         {itemStatusLabel[item.status] || item.status}
                                     </Badge>
                                 </td>
@@ -711,12 +711,12 @@ function DraftEducationsSection({ items }: { items: PublicProfileSubmissionDraft
 
 function DraftSkillsSection({ items }: { items: PublicProfileSubmissionDraftSkillItem[] }) {
     return (
-        <div className="mb-4">
+        <div className="tw-mb-6">
             <h6>Umiejetnosci ({items.length})</h6>
             {items.length === 0 ? (
-                <p className="text-muted small">Brak pozycji.</p>
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">Brak pozycji.</p>
             ) : (
-                <Table size="sm" bordered hover responsive className="small mb-0">
+                <Table size="sm" bordered hover responsive className="tw-text-ps-sm tw-mb-0">
                     <thead>
                         <tr>
                             <th>Nazwa</th>
@@ -730,7 +730,7 @@ function DraftSkillsSection({ items }: { items: PublicProfileSubmissionDraftSkil
                                 <td>{item.name || "-"}</td>
                                 <td>{item.levelCode || "-"}</td>
                                 <td>
-                                    <Badge bg={itemStatusBadge(item.status)} className="text-uppercase">
+                                    <Badge bg={itemStatusBadge(item.status)} className="tw-uppercase">
                                         {itemStatusLabel[item.status] || item.status}
                                     </Badge>
                                 </td>

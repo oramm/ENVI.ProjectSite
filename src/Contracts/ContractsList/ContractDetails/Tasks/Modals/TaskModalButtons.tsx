@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { makeTaskValidationSchema } from './TaskValidationSchema';
-import { Button } from 'react-bootstrap';
+import { Button } from '../../../../../View/ui';
 import { SpecificAddNewModalButtonProps, SpecificEditModalButtonProps } from '../../../../../View/Modals/ModalsTypes';
 import { Task } from '../../../../../../Typings/bussinesTypes';
 import { GeneralAddNewModalButton, GeneralEditModalButton } from '../../../../../View/Modals/GeneralModalButtons';

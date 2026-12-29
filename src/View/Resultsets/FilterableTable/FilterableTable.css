@@ -32,33 +32,17 @@
 }
 
 /* ===== Accordion Override (scopowane) ===== */
-.section-accordion .accordion-button {
+.section-accordion .ui-accordion-button {
     padding: 0;
-    background: transparent !important;
-    box-shadow: none !important;
-    border: none;
+    background: transparent;
 }
 
-/* Ukrycie domyślnej strzałki Bootstrapa, bo mamy własną */
-.section-accordion .accordion-button::after {
-    display: none !important;
-    content: none !important;
-}
-
-.section-accordion .accordion-button:focus {
-    box-shadow: none !important;
-}
-
-.section-accordion .accordion-button:not(.collapsed) {
-    background: transparent !important;
-}
-
-.section-accordion .accordion-item {
+.section-accordion .ui-accordion-item {
     border: 0;
     background: transparent;
 }
 
-.section-accordion .accordion-body {
+.section-accordion .ui-accordion-body {
     padding: 0.5rem 0;
 }
 
@@ -82,7 +66,7 @@
 }
 
 /* Ensure accordion button inside card is clean */
-.section-card .accordion-button {
+.section-card .ui-accordion-button {
     padding: 0 !important;
 }
 
@@ -119,28 +103,6 @@
 .section-header-active {
     background-color: var(--section-bg-active);
 }
-
-/* Typography classes - łatwe przenoszenie z mockupów */
-.text-xs {
-    font-size: var(--section-text-xs);
-}
-
-.text-10 {
-    font-size: var(--section-text-10);
-}
-
-.text-sm {
-    font-size: var(--section-text-sm);
-}
-
-.text-lg {
-    font-size: var(--section-text-lg);
-}
-
-.text-xl {
-    font-size: var(--section-text-xl);
-}
-
 
 /* ===== Contract Header Specific - MOVED TO TasksGlobal.css ===== */
 

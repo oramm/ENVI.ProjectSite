@@ -1,5 +1,5 @@
 import React, { ReactNode, useEffect, useState } from "react";
-import { Offcanvas, Button, Form, Alert, Spinner } from "react-bootstrap";
+import { Offcanvas, Button, Form, Alert, Spinner } from "../ui";
 import { useForm, FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
@@ -131,7 +131,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
             placement="end"
             backdrop={false}
             scroll={true}
-            // zIndex ponad warstwami Bootstrap modala (backdrop ~1050, modal ~1055), aby panel
+            // zIndex ponad warstwami okna (backdrop ~1050, modal ~1055), aby panel
             // nie był przyciemniany przez backdrop pisma ANI nie był przez modal przechwytywany
             // (modal trapuje pointer-events). Dzięki temu host pozostaje widoczny, a panel klikalny.
             style={{ width: 420, zIndex: 1060 }}
@@ -139,7 +139,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
             <ErrorBoundary>
                 <Form onSubmit={(e) => { e.stopPropagation(); formMethods.handleSubmit(handleSubmitRepository)(e); }}>
                     <Offcanvas.Header closeButton>
-                        <div className="d-flex flex-wrap align-items-center gap-2">
+                        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
                             <Offcanvas.Title>{title}</Offcanvas.Title>
                             {headerBadge}
                         </div>
@@ -155,7 +155,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                             {errorMessage && (
                                 <Alert
                                     style={{ whiteSpace: "pre-wrap" }}
-                                    className="mt-3"
+                                    className="tw-mt-4"
                                     variant="danger"
                                     onClose={() => setErrorMessage("")}
                                     dismissible
@@ -164,8 +164,8 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                                 </Alert>
                             )}
                         </FormProvider>
-                        <div className="text-end mt-3">
-                            <Button variant="secondary" className="me-2" onClick={onHide}>
+                        <div className="tw-text-right tw-mt-4">
+                            <Button variant="secondary" className="tw-mr-2" onClick={onHide}>
                                 Anuluj
                             </Button>
                             <Button
@@ -173,7 +173,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                                 variant="primary"
                                 disabled={!formMethods.formState.isValid || requestPending}
                             >
-                                <span className="d-inline-flex align-items-center">
+                                <span className="tw-inline-flex tw-items-center">
                                     Zapisz
                                     {requestPending && (
                                         <Spinner
@@ -182,7 +182,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                                             size="sm"
                                             role="status"
                                             aria-hidden="true"
-                                            className="ms-2"
+                                            className="tw-ml-2"
                                         />
                                     )}
                                 </span>

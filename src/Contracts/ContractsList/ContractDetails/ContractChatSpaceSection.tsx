@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Form, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner } from "../../../View/ui";
 import { OurContract, PersonData } from "../../../../Typings/bussinesTypes";
 import { useForm } from "react-hook-form";
 import { FormProvider } from "../../../View/Modals/FormContext";
@@ -81,9 +81,9 @@ export function ContractChatSpaceSection() {
                             Otwórz czat
                         </Button>
                     ) : (
-                        <span className="text-muted small">{attached ? "Pokój bez zapisanego linku" : "Czat"}</span>
+                        <span className="tw-text-ps-text-secondary tw-text-ps-sm">{attached ? "Pokój bez zapisanego linku" : "Czat"}</span>
                     )}
-                    {attached && <span className="text-muted small">{attached.displayName}</span>}
+                    {attached && <span className="tw-text-ps-text-secondary tw-text-ps-sm">{attached.displayName}</span>}
                     <Button variant="outline-primary" size="sm" onClick={() => setDialog("invite")}>
                         Dodaj osoby do czatu
                     </Button>
@@ -176,9 +176,9 @@ export function InviteChatMemberModal({ contract, onClose }: { contract: OurCont
                     <fieldset disabled={isWaiting}>
                         <ChatMembersSelector />
                     </fieldset>
-                    {error && <Alert variant="danger" className="mt-2 mb-0">{error}</Alert>}
+                    {error && <Alert variant="danger" className="tw-mt-2 tw-mb-0">{error}</Alert>}
                     {members?.map((member) => (
-                        <Alert key={member.personId ?? member.email} variant={member.state === "JOINED" || member.state === "INVITED" ? "success" : "danger"} className="mt-2 mb-0" role="status">
+                        <Alert key={member.personId ?? member.email} variant={member.state === "JOINED" || member.state === "INVITED" ? "success" : "danger"} className="tw-mt-2 tw-mb-0" role="status">
                             {member.displayName || member.email}: {describeMemberState(member)}
                         </Alert>
                     ))}
@@ -241,7 +241,7 @@ function CreateChatSpaceModal({
                 {result ? (
                     <>
                         <p>Pokój „{result.chatSpace.displayName}" został założony.</p>
-                        <ul className="mb-0">
+                        <ul className="tw-mb-0">
                             {result.members.map((member) => (
                                 <li key={member.email}>
                                     {member.email}: {describeMemberState(member)}
@@ -271,7 +271,7 @@ function CreateChatSpaceModal({
                                 onChange={() => setScope("project")}
                             />
                         </Form.Group>
-                        <Form.Group className="mt-2" controlId="createChatSpaceName">
+                        <Form.Group className="tw-mt-2" controlId="createChatSpaceName">
                             <Form.Label>Nazwa pokoju</Form.Label>
                             <Form.Control
                                 type="text"
@@ -283,11 +283,11 @@ function CreateChatSpaceModal({
                         <FormProvider value={methods}>
                             <ChatMembersSelector />
                         </FormProvider>
-                        <div className="text-muted small mt-1">
+                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">
                             Do pokoju zostaną zaproszeni wybrane osoby oraz koordynator, administrator kontraktu i Ty.
                         </div>
                         {error && (
-                            <Alert variant="danger" className="mt-2 mb-0">
+                            <Alert variant="danger" className="tw-mt-2 tw-mb-0">
                                 {error}
                             </Alert>
                         )}
@@ -374,13 +374,13 @@ function PickChatSpaceModal({
             </Modal.Header>
             <Modal.Body>
                 {spaces === null && !error && (
-                    <div className="text-muted small d-flex align-items-center gap-1">
+                    <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-flex tw-items-center tw-gap-1">
                         <Spinner animation="border" size="sm" />
                         <span>Wczytuję pokoje…</span>
                     </div>
                 )}
                 {spaces !== null && spaces.length === 0 && (
-                    <div className="text-muted">Nie ma innych pokoi do podpięcia.</div>
+                    <div className="tw-text-ps-text-secondary">Nie ma innych pokoi do podpięcia.</div>
                 )}
                 {spaces !== null && spaces.length > 0 && (
                     <Form.Group controlId="pickChatSpace">
@@ -393,14 +393,14 @@ function PickChatSpaceModal({
                             ))}
                         </Form.Select>
                         {replacing && (
-                            <div className="text-muted small mt-1">
+                            <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">
                                 Obecny pokój zostanie odpięty od kontraktu; sam pokój w Google Chat zostaje.
                             </div>
                         )}
                     </Form.Group>
                 )}
                 {error && (
-                    <Alert variant="danger" className="mt-2 mb-0">
+                    <Alert variant="danger" className="tw-mt-2 tw-mb-0">
                         {error}
                     </Alert>
                 )}

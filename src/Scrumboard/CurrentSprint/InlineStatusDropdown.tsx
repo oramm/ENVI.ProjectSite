@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Dropdown } from "react-bootstrap";
+import { Dropdown } from "../../View/ui";
 import { Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { TaskStatusBadge } from "../../View/Resultsets/CommonComponents";
@@ -32,7 +32,7 @@ export default function InlineStatusDropdown({ task, onSaved }: Props) {
 
     return (
         <Dropdown onClick={(e) => e.stopPropagation()}>
-            <Dropdown.Toggle as="span" role="button" className="scrum-status-toggle" bsPrefix="scrum-status-toggle">
+            <Dropdown.Toggle as="span" role="button" className="scrum-status-toggle">
                 <TaskStatusBadge status={task.status} />
                 {saving && " …"}
             </Dropdown.Toggle>

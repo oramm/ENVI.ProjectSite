@@ -38,7 +38,7 @@ it("poczta do sprawdzenia pobiera raz szczegóły wskazanego maila i przekazuje 
     fireEvent.click(await screen.findByText("Temat: Wiadomość 2"));
     const preview = await screen.findByText(/Treść drugiego maila/);
     expect(row("Temat: Wiadomość 2")).toContainElement(preview);
-    expect(row("Temat: Wiadomość 1")).toHaveClass("row-hover");
+    expect(row("Temat: Wiadomość 1")).toHaveClass("hover:tw-bg-ps-surface-hover");
     expect(mailsToCheckRepository.currentItems[0]).toBe(details);
     fireEvent.click(screen.getByText("Do ofertowania"));
     expect(await screen.findByText("Mail przypisany do ofertowania")).toBeInTheDocument();
@@ -71,8 +71,8 @@ it("profil osoby utrzymuje trzy wybory o tym samym ID, po usunięciu odświeża 
         [expect.stringMatching(/persons\/17\/profile\/educations\/5$/), expect.objectContaining({ method: "DELETE" })],
     ]);
     expect(row("Liceum")).toBeInTheDocument();
-    expect(row("Geodezja")).toHaveClass("bg-primary");
-    expect(row("Pracownia")).toHaveClass("bg-primary");
+    expect(row("Geodezja")).toHaveClass("tw-bg-ps-surface-selected");
+    expect(row("Pracownia")).toHaveClass("tw-bg-ps-surface-selected");
 });
 
 it("Korespondencja filtruje w skrzynce, otwiera wątek i zachowuje kryteria bez treści poczty", async () => {

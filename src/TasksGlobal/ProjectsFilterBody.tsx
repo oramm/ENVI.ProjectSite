@@ -1,5 +1,5 @@
 import React from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../View/ui";
 import MainSetup from "../React/MainSetupReact";
 import { useFormContext } from "../View/Modals/FormContext";
 import { RadioButtonGroup } from "../View/Modals/CommonFormComponents/GenericComponents";

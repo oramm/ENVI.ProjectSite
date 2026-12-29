@@ -1,7 +1,6 @@
 import React, { forwardRef, Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ButtonGroup, Col, Form, InputGroup, ToggleButton } from "react-bootstrap";
+import { ButtonGroup, Col, Form, InputGroup, ToggleButton } from "../../ui";
 import { AsyncTypeahead, Menu, MenuItem, Typeahead } from "react-bootstrap-typeahead";
-import "react-bootstrap-typeahead/css/Typeahead.css";
 import "../../../Css/styles.css";
 
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -12,7 +11,7 @@ import * as Yup from "yup";
 import { TypeaheadManagerChildProps } from "react-bootstrap-typeahead/types/types";
 import { RenderMenuItemChildren } from "react-bootstrap-typeahead/types/components/TypeaheadMenu";
 import { hasError } from "../../Resultsets/CommonComponentsController";
-import { ColProps } from "react-bootstrap";
+import { ColProps } from "../../ui";
 import { ensureLabelKey } from "../../../React/Tools/ToolsForms";
 
 export type ErrorMessageProps = { errors: FieldErrors<any>; name: string };
@@ -34,7 +33,7 @@ export function ErrorMessage({ errors, name }: ErrorMessageProps) {
 
     const error = getNestedError(errors, name);
 
-    return <>{error && <Form.Text className="text-danger">{error.message}</Form.Text>}</>;
+    return <>{error && <Form.Text className="tw-text-ps-danger">{error.message}</Form.Text>}</>;
 }
 
 type MyAsyncTypeaheadProps = {
@@ -392,14 +391,14 @@ export function ValueInPLNInput({ showValidationInfo = true, name = "value" }: V
         setValue(name, watchedValue ?? "", { shouldValidate: true });
     }, [watchedValue, setValue]);
 
-    const classNames = ["form-control"];
+    const classNames = ["ui-form-control"];
     if (showValidationInfo) {
-        classNames.push(hasError(errors, name) ? "is-invalid" : "is-valid");
+        classNames.push(hasError(errors, name) ? "ui-is-invalid" : "ui-is-valid");
     }
 
     return (
         <>
-            <InputGroup className="mb-3">
+            <InputGroup className="tw-mb-4">
                 <Controller
                     control={control}
                     name={name}
@@ -466,9 +465,9 @@ export const DateRangeInput = forwardRef<HTMLDivElement, DateRangeInputProps>(
         }, [watchedFromValue, watchedToValue, setValue]);
 
         const getClassName = (name: string) => {
-            const classNames = ["form-control"];
+            const classNames = ["ui-form-control"];
             if (showValidationInfo) {
-                classNames.push(hasError(errors, name) ? "is-invalid" : "is-valid");
+                classNames.push(hasError(errors, name) ? "ui-is-invalid" : "ui-is-valid");
             }
             return classNames.join(" ");
         };

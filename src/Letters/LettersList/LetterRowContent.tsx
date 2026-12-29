@@ -257,7 +257,7 @@ export function LetterContext({ letter, context }: { letter: LetterRowLetter; co
     const projectOurId = context === "contract" ? (letter as OurLetterContract)._project?.ourId : undefined;
 
     return (
-        <div className="d-flex flex-column" style={{ gap: "3px" }}>
+        <div className="tw-flex tw-flex-col" style={{ gap: "3px" }}>
             {groups.map((group) => (
                 <React.Fragment key={group.key}>
                     {group.contract && <ContractHeader contract={group.contract} projectOurId={projectOurId} />}
@@ -343,12 +343,12 @@ function LetterLastEvent({ letter }: { letter: LetterRowLetter }) {
 /** Kolumna znaczników: kierunek pisma, dokumentacja zatwierdzona, znacznik agenta. */
 export function LetterRowMarkers({ letter }: { letter: LetterRowLetter }) {
     return (
-        <span className="d-flex flex-column align-items-center gap-2">
+        <span className="tw-flex tw-flex-col tw-items-center tw-gap-2">
             {letter.isOur ? icons.outgoing : icons.incoming}
             {letter.addedToApprovedDocumentation && (
                 // `title` na FontAwesomeIcon nie trafia do DOM (idzie do <title> w SVG), więc
                 // podpowiedź musi wisieć na opakowaniu — tak samo jak przy znaczniku agenta.
-                <span title="Dokumentacja zatwierdzona" className="text-success">
+                <span title="Dokumentacja zatwierdzona" className="tw-text-ps-success-fg">
                     {icons.approved}
                 </span>
             )}
@@ -370,9 +370,9 @@ export type LetterRowContentProps = {
 
 export function LetterRowContent({ letter, context, renderStatus }: LetterRowContentProps) {
     return (
-        <div className="d-flex flex-column" style={{ gap: "9px", wordBreak: "break-word" }}>
+        <div className="tw-flex tw-flex-col" style={{ gap: "9px", wordBreak: "break-word" }}>
             <LetterContext letter={letter} context={context} />
-            <div className="d-flex flex-wrap align-items-baseline" style={{ gap: "9px" }}>
+            <div className="tw-flex tw-flex-wrap tw-items-baseline" style={{ gap: "9px" }}>
                 {letter.number !== undefined && letter.number !== null && letter.number !== "" && (
                     <span style={S.number}>{letter.number}</span>
                 )}

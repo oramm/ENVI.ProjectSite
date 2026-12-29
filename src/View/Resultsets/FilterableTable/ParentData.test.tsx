@@ -53,10 +53,10 @@ it.each(["profil", "agenda"])("wyniki rodzica nie zajmują pamięci snapshotu �
     for (const label of labels) fireEvent.click(await screen.findByText(label + " 1"));
     version++;
     fireEvent.click(profile ? screen.getByText("Po imporcie") : screen.getByTitle("Zmień na: Omówiony"));
-    for (const label of labels) expect((await screen.findByText(label + " 2")).closest(".row")).toHaveClass("bg-primary");
+    for (const label of labels) expect((await screen.findByText(label + " 2")).closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     view.unmount();
     version++;
     show();
-    for (const label of labels) expect((await screen.findByText(label + " 3")).closest(".row")).toHaveClass("bg-primary");
+    for (const label of labels) expect((await screen.findByText(label + " 3")).closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     expect(fullWrites).toEqual([]);
 });

@@ -1,6 +1,6 @@
 import {consolidationKeys,stablePersonId} from './ConsolidationIdentity';
 import React, { useContext, useMemo, useState } from "react";
-import { Alert, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner, Table } from "../View/ui";
 import { toast } from "react-toastify";
 import { Case, MilestoneData, RepositoryDataItem } from "../../Typings/bussinesTypes";
 import MainSetup from "../React/MainSetupReact";
@@ -192,7 +192,7 @@ export default function MilestoneConsolidationAction({ dataObject }: RowActionMe
                 {error && <Alert variant="danger" role="alert">{error}</Alert>}{notice && <Alert variant="info" role="status">{notice}</Alert>}
                 <p><strong>Skąd:</strong> {milestoneLabel(source.id)}</p>
                 {context&&<p><strong>Dokąd:</strong> {milestoneLabel(context.destinationMilestoneId)}</p>}
-                <nav aria-label="Etapy łączenia kamieni" className="d-flex flex-wrap gap-2 mb-3">
+                <nav aria-label="Etapy łączenia kamieni" className="tw-flex tw-flex-wrap tw-gap-2 tw-mb-4">
                     <Button variant={step===1?'primary':'outline-primary'} aria-current={step===1?'step':undefined} disabled={busy} onClick={()=>setStep(1)}>1. Wybierz kamień i sprawy</Button>
                     <Button variant={step===2?'primary':'outline-primary'} aria-current={step===2?'step':undefined} disabled={busy || !preview} onClick={()=>setStep(2)}>2. Połącz sprawy</Button>
                     <Button variant={step===3?'primary':'outline-primary'} aria-current={step===3?'step':undefined} disabled={busy || !status || status.counts.pending!==0} onClick={()=>setStep(3)}>3. Dokończ łączenie</Button>
@@ -236,8 +236,8 @@ export default function MilestoneConsolidationAction({ dataObject }: RowActionMe
                 {preview && <section hidden={step!==2} aria-label="Sprawdzenie i transfer">
                     <h5>Krok 2 z 3: połącz sprawy i zadania</h5>
                     <p>Sprawdź, do których spraw trafią zadania i powiązania pism. Po połączeniu PS sprawdzi foldery dokumentów i pokaże, czy coś trzeba zrobić.</p>
-                    <Button variant="outline-secondary" className="me-2 mb-2" disabled={busy} onClick={()=>setStep(1)}>Wróć do wyboru spraw</Button>
-                    <Button variant="outline-secondary" className="mb-2" disabled={busy||!!pending} onClick={()=>context&&void work(previewActivity, () => fresh(context))}>Odśwież plan</Button>
+                    <Button variant="outline-secondary" className="tw-mr-2 tw-mb-2" disabled={busy} onClick={()=>setStep(1)}>Wróć do wyboru spraw</Button>
+                    <Button variant="outline-secondary" className="tw-mb-2" disabled={busy||!!pending} onClick={()=>context&&void work(previewActivity, () => fresh(context))}>Odśwież plan</Button>
                     <h6>Przed i po połączeniu</h6>
                     <Table responsive><thead><tr><th>Przed: sprawa źródłowa</th><th>Po: sprawa docelowa</th><th>Zadania i powiązania</th></tr></thead><tbody>
                         {(preview.cases?.source??[]).map(card=>{
@@ -259,14 +259,14 @@ export default function MilestoneConsolidationAction({ dataObject }: RowActionMe
                         <Button disabled={busy||!!pending||!confirmed||!createsExplicit} onClick={()=>void work(saveActivity['prepare-targets'], async()=>{
                             if(!context)return;await send({path:'prepare-targets',context,body:{requestId:window.crypto.randomUUID(),previewId:preview.previewId,expectedRevision:preview.revision}});
                         })}>Utwórz sprawy i foldery</Button>
-                        <p className="mb-0 mt-2">Po utworzeniu spraw zobaczysz świeży plan. Wtedy wybierzesz grupy danych i potwierdzisz ich przeniesienie.</p>
+                        <p className="tw-mb-0 tw-mt-2">Po utworzeniu spraw zobaczysz świeży plan. Wtedy wybierzesz grupy danych i potwierdzisz ich przeniesienie.</p>
                     </Alert>}
                     {!hasCreate&&<>
                     <h6>Potwierdź, co chcesz połączyć</h6>
                     {preview.units.length > 0 && selected.length === preview.units.length
                         ? <p>Wybrane są wszystkie pozostałe sprawy i informacje z kamienia.</p>
                         : <p>Wybierz poniżej, co ma trafić do drugiego kamienia. Powiązane sprawy wybiera się razem.</p>}
-                    <details className="mb-2" open={preview.units.some(unit => !unitEligible(unit))}>
+                    <details className="tw-mb-2" open={preview.units.some(unit => !unitEligible(unit))}>
                         <summary>Pokaż sprawy i zmień wybór</summary>
                     {preview.movedUnits.map(u => <p key={u.unitId}>Grupa: przeniesiono</p>)}
                     {preview.units.map(u => <Form.Check key={u.unitId} id={`consolidation-unit-${source.id}-${u.unitId}`} label={`Grupa ${u.sourceCaseIds.map(id=>caseLabel(id,'source')).join(", ") || "dane kamienia"}: ${stateName(u.state)}; zadania ${u.counts?.tasks ?? 0}, relacje ${u.counts?.relations ?? 0}, notatki ${u.counts?.notes ?? 0}`}
@@ -298,28 +298,28 @@ export default function MilestoneConsolidationAction({ dataObject }: RowActionMe
                     {check && <Alert variant={check.ready ? 'success' : 'warning'}>
                         <strong>{check.ready ? 'Możesz zakończyć połączenie.' : 'Jeszcze nie można zakończyć połączenia.'}</strong>
                         {check.sourceTree.remaining.length > 0 && <>
-                            <p className="mb-1 mt-2">Przenieś pozostałe pozycje ze starego folderu do odpowiedniego folderu w nowym kamieniu. Pary folderów są poniżej. Jeśli pozycja jest skrótem do pisma, przenieś tylko skrót.</p>
-                            <ul className="mb-2">{check.sourceTree.remaining.map((file, i) => <li key={file.id}>
+                            <p className="tw-mb-1 tw-mt-2">Przenieś pozostałe pozycje ze starego folderu do odpowiedniego folderu w nowym kamieniu. Pary folderów są poniżej. Jeśli pozycja jest skrótem do pisma, przenieś tylko skrót.</p>
+                            <ul className="tw-mb-2">{check.sourceTree.remaining.map((file, i) => <li key={file.id}>
                                 {/^[A-Za-z0-9_-]+$/.test(file.id)
                                     ? <a href={`https://drive.google.com/open?id=${encodeURIComponent(file.id)}`} target="_blank" rel="noreferrer">{file.name || `Zobacz pozycję ${i + 1}`}</a>
                                     : file.name || `Pozostała pozycja ${i + 1}`}
                             </li>)}</ul>
-                            <p className="mb-0">Gdy dokumenty będą w celu, wróć tutaj i wybierz „Dokumenty są na miejscu — kontynuuj”.</p>
+                            <p className="tw-mb-0">Gdy dokumenty będą w celu, wróć tutaj i wybierz „Dokumenty są na miejscu — kontynuuj”.</p>
                         </>}
                         {!check.sourceTree.remaining.length && check.blockers.some(item => item.code === 'SHORTCUT_NOT_READY') &&
-                            <p className="mb-1 mt-2">PS nie potwierdził jeszcze dostępu do nowego kamienia z drugiego kontraktu. Spróbuj ponownie. Jeśli to się powtórzy, skontaktuj się z osobą obsługującą PS.</p>}
+                            <p className="tw-mb-1 tw-mt-2">PS nie potwierdził jeszcze dostępu do nowego kamienia z drugiego kontraktu. Spróbuj ponownie. Jeśli to się powtórzy, skontaktuj się z osobą obsługującą PS.</p>}
                         {check.blockers.filter(blocker => blocker.code !== 'SHORTCUT_NOT_READY' &&
                             (blocker.code !== 'SOURCE_POPULATED' || !check.sourceTree.remaining.length)).map((blocker, i) =>
-                            <p key={i} className="mb-1 mt-2">{consolidationMessage(blocker.code)}</p>)}
+                            <p key={i} className="tw-mb-1 tw-mt-2">{consolidationMessage(blocker.code)}</p>)}
                     </Alert>}
-                    {!check?.ready && <Button className="mb-3" disabled={busy || !!pending || !status.allowedActions.includes('CHECK')}
+                    {!check?.ready && <Button className="tw-mb-4" disabled={busy || !!pending || !status.allowedActions.includes('CHECK')}
                         onClick={() => void work(checkActivity, () => continueConnection(status))}>
                         {check?.sourceTree.remaining.length ? 'Dokumenty są na miejscu — kontynuuj' : check ? 'Spróbuj ponownie' : 'Kontynuuj łączenie'}
                     </Button>}
-                    <details className="mb-3" open={!!check?.sourceTree.remaining.length}>
+                    <details className="tw-mb-4" open={!!check?.sourceTree.remaining.length}>
                     <summary>Foldery dokumentów: skąd i dokąd</summary>
                     <p>Przenieś zawartość do odpowiednich folderów w celu. Zostaw stare foldery na miejscu. Jeśli znajdziesz skrót do pisma, przenieś sam skrót. Oryginał pisma zostaw w folderze korespondencji.</p>
-                    <Table responsive size="sm" className="mb-3">
+                    <Table responsive size="sm" className="tw-mb-4">
                         <thead><tr><th>Sprawa</th><th>Źródło</th><th>Cel</th></tr></thead>
                         <tbody>
                             <tr><th scope="row">Kamień</th>
@@ -341,7 +341,7 @@ export default function MilestoneConsolidationAction({ dataObject }: RowActionMe
                     </Table>
                     </details>
                     {(check?.ready || !!check && status.allowedActions.includes('RETRY')) && <h6>Potwierdź zakończenie</h6>}
-                    {check && (check.ready || status.allowedActions.includes('RETRY')) && <Form.Check className="mb-2"
+                    {check && (check.ready || status.allowedActions.includes('RETRY')) && <Form.Check className="tw-mb-2"
                         id={`consolidation-documents-${source.id}`} label={`Potwierdzam przeniesienie dokumentów do celu: ${milestoneLabel(status.destinationMilestoneId)}.`}
                         checked={documentsConfirmed} disabled={busy || !!pending} onChange={e => setDocumentsConfirmed(e.target.checked)} />}
                     {check?.ready && <p>Po zakończeniu PS usunie stary kamień z listy i przeniesie jego folder do kosza.</p>}
@@ -358,9 +358,9 @@ export default function MilestoneConsolidationAction({ dataObject }: RowActionMe
                 </section>
                 {status&&<p>Zamknięcie widoku nie cofa zapisanych partii ani pracy wykonanej później w celu.</p>}
             </Modal.Body>
-            <Modal.Footer className="flex-nowrap">
-                <div role="status" className="me-auto d-flex align-items-center gap-2">
-                    {busy && <><Spinner as="span" animation="border" size="sm" className="flex-shrink-0" aria-hidden="true" />{activity}</>}
+            <Modal.Footer className="tw-flex-nowrap">
+                <div role="status" className="tw-mr-auto tw-flex tw-items-center tw-gap-2">
+                    {busy && <><Spinner as="span" animation="border" size="sm" className="tw-shrink-0" aria-hidden="true" />{activity}</>}
                 </div>
                 <Button disabled={busy} onClick={() => setOpen(false)}>Zamknij</Button>
             </Modal.Footer>

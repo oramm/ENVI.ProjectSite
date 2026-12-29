@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
-import { Alert, Button, Container, Tab, Tabs } from "react-bootstrap";
+import { Alert, Button, Container, Tab, Tabs } from "../../../View/ui";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";

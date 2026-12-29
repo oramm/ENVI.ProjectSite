@@ -1,8 +1,7 @@
 import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Button, ButtonGroup, Form, InputGroup, ToggleButton } from "react-bootstrap";
+import { Button, ButtonGroup, Form, InputGroup, ToggleButton } from "../../ui";
 import { Menu, MenuItem, Token, Typeahead } from "react-bootstrap-typeahead";
 import { RenderTokenProps } from "react-bootstrap-typeahead/types/types";
-import "react-bootstrap-typeahead/css/Typeahead.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLock, faLayerGroup, faPencil } from "@fortawesome/free-solid-svg-icons";
 import { ControllerRenderProps, FieldErrors, FieldValues, UseFormRegister } from "react-hook-form/dist/types";
@@ -75,9 +74,9 @@ function SelectorWithCreate({
         return wrapperClassName ? <div className={wrapperClassName}>{selector}</div> : <>{selector}</>;
     }
     return (
-        <div className={`${wrapperClassName ? wrapperClassName + " " : ""}d-flex align-items-start gap-2`}>
-            <div className="flex-grow-1">{selector}</div>
-            <Button variant="outline-success" className="text-nowrap" onClick={onRequestCreate}>
+        <div className={`${wrapperClassName ? wrapperClassName + " " : ""}tw-flex tw-items-start tw-gap-2`}>
+            <div className="tw-grow">{selector}</div>
+            <Button variant="outline-success" className="tw-whitespace-nowrap" onClick={onRequestCreate}>
                 {caption}
             </Button>
         </div>
@@ -123,7 +122,7 @@ export function ProjectSelector({
         return (
             <div>
                 <span>{optionTyped.ourId}</span>
-                <div className="text-muted small text-wrap">{alias}</div>
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{alias}</div>
             </div>
         );
     }
@@ -186,7 +185,7 @@ export function CitySelector({
         return (
             <div>
                 <span>{typedOption.name}</span>
-                <span className="text-muted small"> {code}</span>
+                <span className="tw-text-ps-text-secondary tw-text-ps-sm"> {code}</span>
             </div>
         );
     }
@@ -261,8 +260,8 @@ export function EntitySelector({
         return (
             <div>
                 <span>{typedOption.name}</span>
-                {shortName ? <div className="text-muted small text-wrap">{shortName}</div> : null}
-                <div className="text-muted small text-wrap">
+                {shortName ? <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{shortName}</div> : null}
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">
                     {address} | {taxNumber}
                 </div>
             </div>
@@ -343,7 +342,7 @@ export function OfferSelector({
                     {typedOption.alias} {` | `}
                     {deadline}
                 </span>
-                <div className="text-muted small text-wrap">{employerName}</div>
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{employerName}</div>
             </div>
         );
     }
@@ -434,7 +433,7 @@ export function ContractSelector({
             return (
                 <div>
                     <span>{ourContract.ourId || "[Brak numeru]"}</span>
-                    <div className="text-muted small text-wrap">{secondaryParts.join(" | ") || "[Brak danych]"}</div>
+                    <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{secondaryParts.join(" | ") || "[Brak danych]"}</div>
                 </div>
             );
         }
@@ -447,7 +446,7 @@ export function ContractSelector({
         return (
             <div>
                 <span>{primaryParts.join(" | ") || otherContract.name || "[Brak danych]"}</span>
-                <div className="text-muted small text-wrap">{secondaryParts.join(" | ") || "[Brak danych]"}</div>
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{secondaryParts.join(" | ") || "[Brak danych]"}</div>
             </div>
         );
     }
@@ -465,7 +464,7 @@ export function ContractSelector({
                     onChange={setStatusFilter}
                 />
                 {contracts.length === 0 && (
-                    <div className="px-3 py-2 text-muted small">
+                    <div className="tw-px-4 tw-py-2 tw-text-ps-text-secondary tw-text-ps-sm">
                         {state?.isLoading ? "Szukam…" : "Brak kontraktów."}
                     </div>
                 )}
@@ -576,7 +575,7 @@ export function ContractRangeSelector({
                             return (
                                 <div>
                                     <span>{optionTyped.name}</span>
-                                    <div className="text-muted small text-wrap">{optionTyped.description}</div>
+                                    <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{optionTyped.description}</div>
                                 </div>
                             );
                         }}
@@ -682,7 +681,7 @@ export function ContractTypeSelector({
                                 return (
                                     <div>
                                         <span>{optionTyped.name}</span>
-                                        <div className="text-muted small text-wrap">{optionTyped.description}</div>
+                                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{optionTyped.description}</div>
                                     </div>
                                 );
                             }}
@@ -736,7 +735,7 @@ export function UniquenessIcon({
     return (
         <FontAwesomeIcon
             icon={isUnique ? faLock : faLayerGroup}
-            className={`ms-1 ${isUnique ? "text-secondary" : "text-primary"}`}
+            className={`tw-ml-1 ${isUnique ? "tw-text-ps-text-secondary" : "tw-text-ps-primary"}`}
             size="sm"
             title={title ?? defaultTitle}
         />
@@ -817,7 +816,7 @@ export function CaseTypeSelector({
                                             {myOption.name}
                                             <CaseMultiplicityIcon caseType={myOption} />
                                         </span>
-                                        <div className="text-muted small text-wrap">{myOption.description}</div>
+                                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{myOption.description}</div>
                                     </div>
                                 );
                             }}
@@ -900,7 +899,7 @@ export function MilestoneTypeSelector({
                                 return (
                                     <div>
                                         <span>{myOption.name}</span>
-                                        <div className="text-muted small text-wrap">{myOption.description}</div>
+                                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{myOption.description}</div>
                                     </div>
                                 );
                             }}
@@ -996,7 +995,7 @@ export function OurLetterTemplateSelector({
                                 return (
                                     <div>
                                         <span>{myOption._nameContentsAlias}</span>
-                                        <div className="text-muted small text-wrap">{myOption.description}</div>
+                                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{myOption.description}</div>
                                     </div>
                                 );
                             }}
@@ -1054,7 +1053,7 @@ export function PersonSelector({
         return (
             <>
                 <div>{typedOption._nameSurnameEmail}</div>
-                <div className="text-muted small text-wrap"> {entityName}</div>
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal"> {entityName}</div>
             </>
         );
     }
@@ -1302,7 +1301,7 @@ function renderCaseMenu(
         <Menu {...menuProps} style={{ ...(menuProps.style || {}), paddingTop: 0 }}>
             {header}
             {milestoneNames.length === 0 && (
-                <div className="px-3 py-2 text-muted small">Brak spraw.</div>
+                <div className="tw-px-4 tw-py-2 tw-text-ps-text-secondary tw-text-ps-sm">Brak spraw.</div>
             )}
             {items}
         </Menu>
@@ -1335,7 +1334,7 @@ function CaseEditableToken({
                 <FontAwesomeIcon
                     icon={faPencil}
                     size="xs"
-                    className="me-1"
+                    className="tw-mr-1"
                     style={{ cursor: "pointer" }}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={(e) => { e.stopPropagation(); onEdit(caseItem); }}
@@ -1499,7 +1498,7 @@ export function CaseSelectMenuElement({
                                     {myOption._typeFolderNumber_TypeName_Number_Name}
                                     <CaseMultiplicityIcon caseType={myOption._type} />
                                 </span>
-                                <div className="text-muted small text-wrap">{myOption.description}</div>
+                                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{myOption.description}</div>
                             </div>
                         );
                     }}
@@ -1521,11 +1520,11 @@ export function CaseSelectMenuElement({
     if (!onRequestCreate) return selector;
 
     return (
-        <div className="d-flex align-items-start gap-2">
-            <div className="flex-grow-1">{selector}</div>
+        <div className="tw-flex tw-items-start tw-gap-2">
+            <div className="tw-grow">{selector}</div>
             <Button
                 variant="outline-success"
-                className="text-nowrap"
+                className="tw-whitespace-nowrap"
                 disabled={readonly}
                 onClick={onRequestCreate}
             >
@@ -1675,7 +1674,7 @@ export function MilestoneSelector({
                                 <div>
                                     <span>{myOption._FolderNumber_TypeName_Name}</span>
                                     {myOption.description ? (
-                                        <div className="text-muted small text-wrap">
+                                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">
                                             {myOption.description}
                                         </div>
                                     ) : null}
@@ -1732,7 +1731,7 @@ export function SystemRoleSelector({ name = "systemRoleId", showValidationInfo =
                                 return (
                                     <div>
                                         <span>{role.label}</span>
-                                        <div className="text-muted small text-wrap">{role.description}</div>
+                                        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{role.description}</div>
                                     </div>
                                 );
                             }}
@@ -1845,7 +1844,7 @@ export function LetterSelector({ name, label, _contract, showValidationInfo = tr
                             renderMenuItemChildren={(option: any) => (
                                 <div>
                                     <span>{option.number}</span>
-                                    <div className="text-muted small text-wrap">{option.description}</div>
+                                    <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">{option.description}</div>
                                 </div>
                             )}
                         />
@@ -1948,7 +1947,7 @@ export function SkillSelector({
                             return (
                                 <div>
                                     <span>{skill.name}</span>
-                                    <div className="text-muted small text-wrap">
+                                    <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">
                                         {skill.description || "Brak opisu"}
                                     </div>
                                 </div>

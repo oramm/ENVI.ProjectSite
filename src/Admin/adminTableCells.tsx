@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge } from "react-bootstrap";
+import { Badge } from "../View/ui";
 
 /**
  * Komórki tabel panelu administracyjnego.
@@ -12,7 +12,7 @@ import { Badge } from "react-bootstrap";
 
 /** Wyśrodkowanie treści komórki pod wyśrodkowanym nagłówkiem. */
 export function Centered({ children }: { children: React.ReactNode }) {
-    return <div className="text-center">{children}</div>;
+    return <div className="tw-text-center">{children}</div>;
 }
 
 /** Wartość logiczna jako czytelny znacznik. */
@@ -35,12 +35,12 @@ export function ColorCell({ value }: { value: string | undefined }) {
     if (!value)
         return (
             <Centered>
-                <span className="text-muted">brak</span>
+                <span className="tw-text-ps-text-secondary">brak</span>
             </Centered>
         );
     return (
         <Centered>
-            <span className="d-inline-flex align-items-center gap-2">
+            <span className="tw-inline-flex tw-items-center tw-gap-2">
                 <span
                     style={{
                         width: 16,
@@ -51,7 +51,7 @@ export function ColorCell({ value }: { value: string | undefined }) {
                         display: "inline-block",
                     }}
                 />
-                <span className="font-monospace small">{value}</span>
+                <span className="tw-font-ps-mono tw-text-ps-sm">{value}</span>
             </span>
         </Centered>
     );

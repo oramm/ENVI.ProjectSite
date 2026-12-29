@@ -10,7 +10,7 @@ import {
     Button,
     Alert,
     Spinner,
-} from "react-bootstrap";
+} from "../../View/ui";
 import { CostInvoice, CostInvoiceItem } from "../../../Typings/bussinesTypes";
 import {
     fetchCostInvoiceDetails,
@@ -231,16 +231,16 @@ export default function CostInvoiceDetails() {
 
     if (loading) {
         return (
-            <div className="text-center m-5">
+            <div className="tw-text-center tw-m-12">
                 <SpinnerBootstrap />
-                <div className="mt-3">Ładowanie danych faktury...</div>
+                <div className="tw-mt-4">Ładowanie danych faktury...</div>
             </div>
         );
     }
 
     if (!invoice) {
         return (
-            <Alert variant="danger" className="m-3">
+            <Alert variant="danger" className="tw-m-4">
                 Nie znaleziono faktury
             </Alert>
         );
@@ -251,7 +251,7 @@ export default function CostInvoiceDetails() {
     const items = invoice._items || [];
 
     return (
-        <Container fluid className="py-3">
+        <Container fluid className="tw-py-4">
             {error && (
                 <Alert variant="danger" onClose={() => setError(null)} dismissible>
                     {error}
@@ -264,11 +264,11 @@ export default function CostInvoiceDetails() {
             )}
 
             {/* Nagłówek faktury */}
-            <Card className="mb-3">
+            <Card className="tw-mb-4">
                 <Card.Header>
-                    <Row className="align-items-center">
+                    <Row className="tw-items-center">
                         <Col>
-                            <h4 className="mb-0">
+                            <h4 className="tw-mb-0">
                                 Faktura {invoice.invoiceNumber}{" "}
                                 <InvoiceTypeBadge invoiceType={invoice.invoiceType} />
                                 {" "}
@@ -294,22 +294,22 @@ export default function CostInvoiceDetails() {
                     <Row>
                         <Col md={6}>
                             <h6>Dostawca</h6>
-                            <p className="mb-1">
+                            <p className="tw-mb-1">
                                 <strong>{invoice.supplierName}</strong>
                             </p>
-                            <p className="mb-1 text-muted">NIP: {invoice.supplierNip}</p>
+                            <p className="tw-mb-1 tw-text-ps-text-secondary">NIP: {invoice.supplierNip}</p>
                             {invoice.supplierAddress && (
-                                <p className="mb-1 text-muted small">{invoice.supplierAddress}</p>
+                                <p className="tw-mb-1 tw-text-ps-text-secondary tw-text-ps-sm">{invoice.supplierAddress}</p>
                             )}
-                            <p className="mb-0 small">
-                                <span className="text-muted">Konto: </span>
+                            <p className="tw-mb-0 tw-text-ps-sm">
+                                <span className="tw-text-ps-text-secondary">Konto: </span>
                                 {supplierBankAccount ? (
                                     <>
                                         <code>{supplierBankAccount}</code>
                                         <Button
                                             variant="link"
                                             size="sm"
-                                            className="py-0 px-1"
+                                            className="tw-py-0 tw-px-1"
                                             title="Kopiuj numer rachunku"
                                             onClick={() => navigator.clipboard.writeText(supplierBankAccount)}
                                         >
@@ -317,82 +317,82 @@ export default function CostInvoiceDetails() {
                                         </Button>
                                     </>
                                 ) : (
-                                    <span className="text-muted">brak</span>
+                                    <span className="tw-text-ps-text-secondary">brak</span>
                                 )}
                             </p>
                         </Col>
                         <Col md={3}>
                             <h6>Daty</h6>
-                            <p className="mb-1">
-                                <small className="text-muted">Wystawienia:</small>{" "}
+                            <p className="tw-mb-1">
+                                <small className="tw-text-ps-text-secondary">Wystawienia:</small>{" "}
                                 {ToolsDate.dateYMDtoDMY(invoice.issueDate)}
                             </p>
                             {invoice.saleDate && (
-                                <p className="mb-1">
-                                    <small className="text-muted">Sprzedaży:</small>{" "}
+                                <p className="tw-mb-1">
+                                    <small className="tw-text-ps-text-secondary">Sprzedaży:</small>{" "}
                                     {ToolsDate.dateYMDtoDMY(invoice.saleDate)}
                                 </p>
                             )}
                             {invoice.dueDate && (
-                                <p className="mb-1">
-                                    <small className="text-muted">Płatności:</small>{" "}
+                                <p className="tw-mb-1">
+                                    <small className="tw-text-ps-text-secondary">Płatności:</small>{" "}
                                     {ToolsDate.dateYMDtoDMY(invoice.dueDate)}
                                 </p>
                             )}
                             {invoice.paymentDate && (
-                                <p className="mb-0">
-                                    <small className="text-muted">Zapłacono:</small>{" "}
-                                    <strong className="text-success">{ToolsDate.dateYMDtoDMY(invoice.paymentDate)}</strong>
+                                <p className="tw-mb-0">
+                                    <small className="tw-text-ps-text-secondary">Zapłacono:</small>{" "}
+                                    <strong className="tw-text-ps-success-fg">{ToolsDate.dateYMDtoDMY(invoice.paymentDate)}</strong>
                                 </p>
                             )}
                         </Col>
                         <Col md={3}>
                             <h6>Wartości</h6>
-                            <p className="mb-1">
-                                <small className="text-muted">Netto:</small>{" "}
+                            <p className="tw-mb-1">
+                                <small className="tw-text-ps-text-secondary">Netto:</small>{" "}
                                 <strong>{Tools.formatNumber(invoice.netAmount)} {invoice.currency}</strong>
                             </p>
-                            <p className="mb-1">
-                                <small className="text-muted">VAT:</small>{" "}
+                            <p className="tw-mb-1">
+                                <small className="tw-text-ps-text-secondary">VAT:</small>{" "}
                                 {Tools.formatNumber(invoice.vatAmount)} {invoice.currency}
                             </p>
-                            <p className="mb-0">
-                                <small className="text-muted">Brutto:</small>{" "}
+                            <p className="tw-mb-0">
+                                <small className="tw-text-ps-text-secondary">Brutto:</small>{" "}
                                 <strong>{Tools.formatNumber(invoice.grossAmount)} {invoice.currency}</strong>
                             </p>
                         </Col>
                     </Row>
-                    <Row className="mt-3">
+                    <Row className="tw-mt-4">
                         <Col>
-                            <small className="text-muted">Nr KSeF: </small>
-                            <code className="small">{invoice.ksefNumber}</code>
+                            <small className="tw-text-ps-text-secondary">Nr KSeF: </small>
+                            <code className="tw-text-ps-sm">{invoice.ksefNumber}</code>
                         </Col>
                     </Row>
                 </Card.Body>
             </Card>
 
-            <Card className="mb-3">
+            <Card className="tw-mb-4">
                 <Card.Header>
-                    <h5 className="mb-0">KSeF - kod QR</h5>
+                    <h5 className="tw-mb-0">KSeF - kod QR</h5>
                 </Card.Header>
                 <Card.Body>
                     {qrLoading && (
-                        <div className="mb-3">
-                            <Spinner animation="border" size="sm" className="me-2" />
+                        <div className="tw-mb-4">
+                            <Spinner animation="border" size="sm" className="tw-mr-2" />
                             Ładowanie danych QR...
                         </div>
                     )}
 
                     {qrError && (
-                        <Alert variant="info" className="mb-0">
+                        <Alert variant="info" className="tw-mb-0">
                             {qrError}
                         </Alert>
                     )}
 
                     {!qrLoading && !qrError && qrData && (
-                        <Row className="align-items-center g-3">
-                            <Col md={4} className="text-center">
-                                <div className="d-inline-flex p-2 bg-white border rounded-3 shadow-sm">
+                        <Row className="tw-items-center ui-g-3">
+                            <Col md={4} className="tw-text-center">
+                                <div className="tw-inline-flex tw-p-2 tw-bg-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-lg tw-shadow-ps-surface">
                                     <QRCodeSVG
                                         value={qrData.qrVerificationUrl}
                                         size={176}
@@ -400,15 +400,15 @@ export default function CostInvoiceDetails() {
                                         includeMargin
                                     />
                                 </div>
-                                <div className="mt-2 small text-muted">Kod QR dla faktury kosztowej</div>
-                                <div className="fw-bold">{qrData.qrLabel}</div>
+                                <div className="tw-mt-2 tw-text-ps-sm tw-text-ps-text-secondary">Kod QR dla faktury kosztowej</div>
+                                <div className="tw-font-ps-bold">{qrData.qrLabel}</div>
                             </Col>
                             <Col md={8}>
-                                <div className="fw-semibold mb-2">Link weryfikacyjny KSeF</div>
-                                <div className="small text-break mb-3">
+                                <div className="tw-font-ps-semibold tw-mb-2">Link weryfikacyjny KSeF</div>
+                                <div className="tw-text-ps-sm tw-break-words tw-mb-4">
                                     <code>{qrData.qrVerificationUrl}</code>
                                 </div>
-                                <div className="d-flex gap-2 flex-wrap">
+                                <div className="tw-flex tw-gap-2 tw-flex-wrap">
                                     <Button
                                         as="a"
                                         href={qrData.qrVerificationUrl}
@@ -432,7 +432,7 @@ export default function CostInvoiceDetails() {
                     )}
 
                     {!qrLoading && !qrError && !qrData && (
-                        <Alert variant="info" className="mb-0">
+                        <Alert variant="info" className="tw-mb-0">
                             Brak danych do wygenerowania kodu QR.
                         </Alert>
                     )}
@@ -440,9 +440,9 @@ export default function CostInvoiceDetails() {
             </Card>
 
             {/* Płatność i notatki */}
-            <Card className="mb-3">
-                <Card.Header className="d-flex align-items-center justify-content-between">
-                    <h5 className="mb-0">Płatność</h5>
+            <Card className="tw-mb-4">
+                <Card.Header className="tw-flex tw-items-center tw-justify-between">
+                    <h5 className="tw-mb-0">Płatność</h5>
                     <Button
                         variant="outline-secondary"
                         size="sm"
@@ -451,7 +451,7 @@ export default function CostInvoiceDetails() {
                     >
                         {whiteListChecking ? (
                             <>
-                                <Spinner animation="border" size="sm" className="me-1" />
+                                <Spinner animation="border" size="sm" className="tw-mr-1" />
                                 Weryfikacja...
                             </>
                         ) : (
@@ -461,12 +461,12 @@ export default function CostInvoiceDetails() {
                 </Card.Header>
                 <Card.Body>
                     {whiteListError && (
-                        <Alert variant="danger" className="mb-3" onClose={() => setWhiteListError(null)} dismissible>
+                        <Alert variant="danger" className="tw-mb-4" onClose={() => setWhiteListError(null)} dismissible>
                             {whiteListError}
                         </Alert>
                     )}
                     {invoice.whiteListStatus === "VERIFIED_MISMATCH" && (
-                        <Alert variant="danger" className="mb-3">
+                        <Alert variant="danger" className="tw-mb-4">
                             <strong>⚠️ Niezgodność na Białej Liście VAT:</strong> numer rachunku dostawcy nie
                             figuruje na Białej Liście na sprawdzaną datę. To ostrzeżenie, nie blokada — ale
                             zweryfikuj rachunek przed wykonaniem przelewu.
@@ -476,10 +476,10 @@ export default function CostInvoiceDetails() {
                     <Row>
                         <Col md={12}>
                             <Form.Label>Status płatności</Form.Label>
-                            <div className="mb-2">
+                            <div className="tw-mb-2">
                                 <PaymentMethodBadge paymentMethod={invoice.paymentMethod} />
                             </div>
-                            <div className="d-flex gap-2 flex-wrap mb-2">
+                            <div className="tw-flex tw-gap-2 tw-flex-wrap tw-mb-2">
                                 {([
                                     { value: PaymentStatuses.UNPAID, label: "● Niezapłacona" },
                                     { value: PaymentStatuses.PARTIALLY_PAID, label: "◑ Częściowo" },
@@ -502,14 +502,14 @@ export default function CostInvoiceDetails() {
                                 ))}
                             </div>
                             {!canMarkPartiallyPaid && (
-                                <div className="text-muted small mb-2">
+                                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mb-2">
                                     Dla dokumentów z ujemnym brutto status częściowej płatności nie jest dostępny.
                                 </div>
                             )}
                             {paymentStatus === PaymentStatuses.PARTIALLY_PAID && (
-                                <Row className="align-items-center g-2">
+                                <Row className="tw-items-center ui-g-2">
                                     <Col xs="auto">
-                                        <Form.Label className="mb-0 small">Kwota zapłacona</Form.Label>
+                                        <Form.Label className="tw-mb-0 tw-text-ps-sm">Kwota zapłacona</Form.Label>
                                     </Col>
                                     <Col xs="auto">
                                         <Form.Control
@@ -524,10 +524,10 @@ export default function CostInvoiceDetails() {
                                         />
                                     </Col>
                                     <Col xs="auto">
-                                        <span className="text-muted small">
+                                        <span className="tw-text-ps-text-secondary tw-text-ps-sm">
                                             z {Tools.formatNumber(invoice.grossAmount)} {invoice.currency}
                                             {" · "}pozostało:{" "}
-                                            <strong className={invoice.grossAmount - paidAmount > 0 ? "text-danger" : "text-success"}>
+                                            <strong className={invoice.grossAmount - paidAmount > 0 ? "tw-text-ps-danger" : "tw-text-ps-success-fg"}>
                                                 {Tools.formatNumber(invoice.grossAmount - paidAmount)} {invoice.currency}
                                             </strong>
                                         </span>
@@ -537,9 +537,9 @@ export default function CostInvoiceDetails() {
                         </Col>
                     </Row>
 
-                    <Row className="mt-3">
+                    <Row className="tw-mt-4">
                         <Col md={12}>
-                            <Form.Group className="mb-0">
+                            <Form.Group className="tw-mb-0">
                                 <Form.Label>Notatki</Form.Label>
                                 <Form.Control
                                     as="textarea"
@@ -555,24 +555,24 @@ export default function CostInvoiceDetails() {
             </Card>
 
             {/* Pozycje faktury */}
-            <Card className="mb-3">
+            <Card className="tw-mb-4">
                 <Card.Header>
-                    <h5 className="mb-0">Pozycje faktury ({items.length})</h5>
+                    <h5 className="tw-mb-0">Pozycje faktury ({items.length})</h5>
                 </Card.Header>
-                <Card.Body className="p-0">
+                <Card.Body className="tw-p-0">
                     {items.length === 0 ? (
-                        <div className="p-3 text-muted small">Brak pozycji</div>
+                        <div className="tw-p-4 tw-text-ps-text-secondary tw-text-ps-sm">Brak pozycji</div>
                     ) : (
-                        <Table striped hover responsive className="mb-0">
+                        <Table striped hover responsive className="tw-mb-0">
                             <thead>
                                 <tr>
                                     <th>Lp.</th>
                                     <th>Opis</th>
-                                    <th className="text-end">Ilość</th>
-                                    <th className="text-end">Cena jedn.</th>
-                                    <th className="text-end">Netto</th>
-                                    <th className="text-center">VAT</th>
-                                    <th className="text-end">Brutto</th>
+                                    <th className="tw-text-right">Ilość</th>
+                                    <th className="tw-text-right">Cena jedn.</th>
+                                    <th className="tw-text-right">Netto</th>
+                                    <th className="tw-text-center">VAT</th>
+                                    <th className="tw-text-right">Brutto</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -580,13 +580,13 @@ export default function CostInvoiceDetails() {
                                     <tr key={item.id}>
                                         <td>{item.lineNumber}</td>
                                         <td>{item.description}</td>
-                                        <td className="text-end">
+                                        <td className="tw-text-right">
                                             {item.quantity} {item.unit}
                                         </td>
-                                        <td className="text-end">{Tools.formatNumber(item.unitPrice)}</td>
-                                        <td className="text-end">{Tools.formatNumber(item.netValue)}</td>
-                                        <td className="text-center">{item.vatRate}%</td>
-                                        <td className="text-end">{Tools.formatNumber(item.grossValue)}</td>
+                                        <td className="tw-text-right">{Tools.formatNumber(item.unitPrice)}</td>
+                                        <td className="tw-text-right">{Tools.formatNumber(item.netValue)}</td>
+                                        <td className="tw-text-center">{item.vatRate}%</td>
+                                        <td className="tw-text-right">{Tools.formatNumber(item.grossValue)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -596,11 +596,11 @@ export default function CostInvoiceDetails() {
             </Card>
 
             {/* Przyciski akcji */}
-            <div className="d-flex gap-2">
+            <div className="tw-flex tw-gap-2">
                 <Button variant="primary" onClick={handleSave} disabled={saving}>
                     {saving ? (
                         <>
-                            <Spinner animation="border" size="sm" className="me-1" />
+                            <Spinner animation="border" size="sm" className="tw-mr-1" />
                             Zapisywanie...
                         </>
                     ) : (

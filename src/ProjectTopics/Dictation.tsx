@@ -171,7 +171,7 @@ export function DictationProvider({ project, board, onShow, children }: React.Pr
     }, [job, speech, total, board]);
     return <DictationContext.Provider value={value}>
         {children}
-        <p aria-live="polite" className="visually-hidden">{job && TITLES[job.state]}</p>
+        <p aria-live="polite" className="tw-sr-only">{job && TITLES[job.state]}</p>
         {job && <Dock key={job.id} job={job} actions={actions} places={value.places(job.project)} onShow={onShow} />}
     </DictationContext.Provider>;
 }
@@ -184,8 +184,8 @@ export function MicButton({ project, place, label, wide }: { project: string; pl
     // Zablokowany przycisk zostaje w kolejności klawisza Tab, więc fokus nie ginie po zakończeniu nagrania.
     return <button type="button" aria-label={on || wide ? name : `${name}: ${label}`} title={blocked ? "Najpierw dokończ poprzednią notatkę głosową" : name} aria-disabled={blocked || undefined}
         onClick={() => { if (on) stop!(); else if (!blocked) start!(project, place, label); }}
-        className={"tw-inline-flex tw-shrink-0 tw-items-center tw-justify-center tw-gap-ps-8 tw-border tw-border-solid tw-font-ps-semibold tw-h-[36px] max-sm:tw-h-[44px] "
-            + (wide ? "tw-rounded-[22px] tw-px-ps-16 " : "tw-w-[36px] tw-rounded-full max-sm:tw-w-[44px] ")
+        className={"tw-inline-flex tw-shrink-0 tw-items-center tw-justify-center tw-gap-ps-8 tw-border tw-border-solid tw-font-ps-semibold tw-h-[36px] max-[639.98px]:tw-h-[44px] "
+            + (wide ? "tw-rounded-[22px] tw-px-ps-16 " : "tw-w-[36px] tw-rounded-full max-[639.98px]:tw-w-[44px] ")
             + (on ? "dictation-on tw-border-ps-danger tw-bg-ps-danger tw-text-ps-on-primary" : "tw-border-ps-border-strong tw-bg-ps-primary-subtle tw-text-ps-link " + (blocked ? "tw-cursor-default tw-opacity-50" : "hover:tw-bg-ps-primary hover:tw-text-ps-on-primary"))}>
         <FontAwesomeIcon icon={on ? faStop : faMicrophone} />{wide && name}</button>;
 }

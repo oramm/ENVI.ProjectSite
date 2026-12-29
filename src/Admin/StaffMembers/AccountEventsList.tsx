@@ -101,22 +101,22 @@ export function AccountEventsList({ personId }: { personId?: number }) {
     }, [personId]);
 
     return (
-        <div className="mt-3" data-testid="account-events">
+        <div className="tw-mt-4" data-testid="account-events">
             <hr />
             <h6>Ostatnie zmiany konta</h6>
-            {failed && <div className="text-danger small">Nie udało się pobrać historii zmian.</div>}
-            {events === null && !failed && <div className="text-muted small">Wczytywanie…</div>}
+            {failed && <div className="tw-text-ps-danger tw-text-ps-sm">Nie udało się pobrać historii zmian.</div>}
+            {events === null && !failed && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Wczytywanie…</div>}
             {events !== null && events.length === 0 && !failed && (
-                <div className="text-muted small">Brak zapisanych zmian.</div>
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm">Brak zapisanych zmian.</div>
             )}
             {events !== null && events.length > 0 && (
-                <ul className="list-unstyled small mb-0" style={{ maxHeight: 220, overflowY: "auto" }}>
+                <ul className="tw-list-none tw-pl-0 tw-text-ps-sm tw-mb-0" style={{ maxHeight: 220, overflowY: "auto" }}>
                     {events.map((event) => {
                         const view = describeAccountEvent(event);
                         return (
-                            <li key={event.id ?? `${event._createdAt}-${event.field}`} className="mb-1">
-                                <span className="text-muted">{view.when}</span> · <strong>{view.who}</strong> · {view.what}:{" "}
-                                <span className="text-muted">{view.before}</span> → <span>{view.after}</span>
+                            <li key={event.id ?? `${event._createdAt}-${event.field}`} className="tw-mb-1">
+                                <span className="tw-text-ps-text-secondary">{view.when}</span> · <strong>{view.who}</strong> · {view.what}:{" "}
+                                <span className="tw-text-ps-text-secondary">{view.before}</span> → <span>{view.after}</span>
                             </li>
                         );
                     })}

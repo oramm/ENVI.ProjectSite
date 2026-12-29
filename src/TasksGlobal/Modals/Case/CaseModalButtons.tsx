@@ -1,5 +1,5 @@
 import React, { ReactNode } from "react";
-import { Badge } from "react-bootstrap";
+import { Badge } from "../../../View/ui";
 import { Case, CaseType, MilestoneData, OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import { GeneralAddNewModalButton, GeneralEditModalButton } from "../../../View/Modals/GeneralModalButtons";
 import { SpecificAddNewModalButtonProps, SpecificEditModalButtonProps } from "../../../View/Modals/ModalsTypes";
@@ -129,7 +129,7 @@ export function CaseAndSubCaseAddButtonGroup({
     buttonProps,
 }: SpecificAddNewModalButtonProps) {
     return (
-        <div className="d-flex gap-2">
+        <div className="tw-flex tw-gap-2">
             <SubCaseAddNewModalButton
                 modalProps={{ onAddNew, contextData }}
                 buttonProps={buttonProps}
@@ -148,7 +148,7 @@ export function buildCaseHeaderBadge(milestone?: MilestoneData, parentCase?: Cas
     if (!label) return undefined;
 
     return (
-        <Badge bg="secondary" text="light" pill className="text-break" style={{ whiteSpace: "normal" }}>
+        <Badge bg="secondary" text="light" pill className="tw-break-words" style={{ whiteSpace: "normal" }}>
             {label}
         </Badge>
     );
@@ -170,7 +170,7 @@ export function buildContractHeaderBadge(contract?: OurContract | OtherContract)
     if (!label) return undefined;
 
     return (
-        <Badge bg="secondary" text="light" pill className="text-break" style={{ whiteSpace: "normal" }}>
+        <Badge bg="secondary" text="light" pill className="tw-break-words" style={{ whiteSpace: "normal" }}>
             {label}
         </Badge>
     );

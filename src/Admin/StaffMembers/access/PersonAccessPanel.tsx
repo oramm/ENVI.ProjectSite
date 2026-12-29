@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Button, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Spinner, Table } from "../../../View/ui";
 import MainSetup from "../../../React/MainSetupReact";
 import { savePersonProjectAssignments } from "../../../Persons/personsV2Helpers";
 import { AREA_LABEL, AreaAccess, fetchAccessPreview, fetchPersonAccess, PersonAccessView } from "./accessOverviewApi";
@@ -53,7 +53,7 @@ export function PersonAccessPanel({ personId, onBack, onChanged }: Props) {
     if (!person)
         return (
             <Alert variant="warning">
-                Ta osoba nie ma aktywnego konta, więc nie może się zalogować. <Button variant="link" className="p-0" onClick={onBack}>Wróć do przeglądu</Button>
+                Ta osoba nie ma aktywnego konta, więc nie może się zalogować. <Button variant="link" className="tw-p-0" onClick={onBack}>Wróć do przeglądu</Button>
             </Alert>
         );
 
@@ -107,11 +107,11 @@ export function PersonAccessPanel({ personId, onBack, onChanged }: Props) {
 
     return (
         <div data-testid="person-access">
-            <div className="d-flex flex-wrap gap-2 align-items-baseline mb-2">
-                <Button variant="link" className="p-0" onClick={onBack}>← Przegląd</Button>
-                <h5 className="mb-0">{person.name} {person.surname}</h5>
-                <span className="text-muted">{person.entityName}</span>
-                <Button size="sm" className="ms-auto" disabled={loadingEdit} onClick={openEdit}>
+            <div className="tw-flex tw-flex-wrap tw-gap-2 tw-items-baseline tw-mb-2">
+                <Button variant="link" className="tw-p-0" onClick={onBack}>← Przegląd</Button>
+                <h5 className="tw-mb-0">{person.name} {person.surname}</h5>
+                <span className="tw-text-ps-text-secondary">{person.entityName}</span>
+                <Button size="sm" className="tw-ml-auto" disabled={loadingEdit} onClick={openEdit}>
                     {loadingEdit ? <><Spinner size="sm" /> Wczytywanie…</> : "Zmień uprawnienia"}
                 </Button>
             </div>
@@ -120,25 +120,25 @@ export function PersonAccessPanel({ personId, onBack, onChanged }: Props) {
                 onClose={() => setEditRow(null)}
                 modalProps={{ initialData: editRow, onEdit: () => { load(); onChanged(); } }}
             />}
-            {error && <Alert variant="danger" className="py-1 small">{error}</Alert>}
+            {error && <Alert variant="danger" className="tw-py-1 tw-text-ps-sm">{error}</Alert>}
             {!person.areas.some((a) => a.sees) && (
-                <Alert variant="warning" className="py-2 small"><b>Ta osoba nie zobaczy nic.</b> Po zalogowaniu trafi do pustego systemu.</Alert>
+                <Alert variant="warning" className="tw-py-2 tw-text-ps-sm"><b>Ta osoba nie zobaczy nic.</b> Po zalogowaniu trafi do pustego systemu.</Alert>
             )}
 
-            <div className="fw-semibold small mt-3 mb-1">Skąd ma dostęp</div>
-            <dl className="row small mb-0">
-                <dt className="col-sm-3 text-muted fw-normal">Krąg</dt>
-                <dd className="col-sm-9"><SourcePill source="rola" /> <b>{MainSetup.ROLE_LABELS[person.role]}</b>. {roleDescription(person.role)}</dd>
-                <dt className="col-sm-3 text-muted fw-normal">Przypisania do projektów</dt>
-                <dd className="col-sm-9">
+            <div className="tw-font-ps-semibold tw-text-ps-sm tw-mt-4 tw-mb-1">Skąd ma dostęp</div>
+            <dl className="ui-row tw-text-ps-sm tw-mb-0">
+                <dt className="ui-col-sm-3 tw-text-ps-text-secondary tw-font-ps-normal">Krąg</dt>
+                <dd className="ui-col-sm-9"><SourcePill source="rola" /> <b>{MainSetup.ROLE_LABELS[person.role]}</b>. {roleDescription(person.role)}</dd>
+                <dt className="ui-col-sm-3 tw-text-ps-text-secondary tw-font-ps-normal">Przypisania do projektów</dt>
+                <dd className="ui-col-sm-9">
                     {person.assignments.length
-                        ? person.assignments.map((a) => <div key={a.ourId}><SourcePill source="przypisanie" /> <span className="font-monospace">{a.ourId}</span> {a.name}</div>)
-                        : <span className="text-muted">brak</span>}
+                        ? person.assignments.map((a) => <div key={a.ourId}><SourcePill source="przypisanie" /> <span className="tw-font-ps-mono">{a.ourId}</span> {a.name}</div>)
+                        : <span className="tw-text-ps-text-secondary">brak</span>}
                 </dd>
                 {person.contractRoles.length > 0 && (
                     <>
-                        <dt className="col-sm-3 text-muted fw-normal">Rola w kontraktach</dt>
-                        <dd className="col-sm-9">
+                        <dt className="ui-col-sm-3 tw-text-ps-text-secondary tw-font-ps-normal">Rola w kontraktach</dt>
+                        <dd className="ui-col-sm-9">
                             Kierownik, administrator umowy albo osoba dodatkowa w kontraktach projektów:{" "}
                             {[...new Set(person.contractRoles.map((c) => c.projectOurId))].join(", ")}. Daje pocztę i pokój czatu, jeśli projekt albo kontrakt je ma; danych projektu nie otwiera.
                         </dd>
@@ -146,44 +146,44 @@ export function PersonAccessPanel({ personId, onBack, onChanged }: Props) {
                 )}
                 {person.role === "EXTERNAL_USER" && (
                     <>
-                        <dt className="col-sm-3 text-muted fw-normal">Kontrakty z pismami</dt>
-                        <dd className="col-sm-9">{person.letterContracts.length ? person.letterContracts.join(", ") : <span className="text-muted">brak</span>}</dd>
+                        <dt className="ui-col-sm-3 tw-text-ps-text-secondary tw-font-ps-normal">Kontrakty z pismami</dt>
+                        <dd className="ui-col-sm-9">{person.letterContracts.length ? person.letterContracts.join(", ") : <span className="tw-text-ps-text-secondary">brak</span>}</dd>
                     </>
                 )}
             </dl>
 
-            <div className="fw-semibold small mt-3 mb-1">Co widzi i dlaczego</div>
-            <Table size="sm" bordered className="small">
+            <div className="tw-font-ps-semibold tw-text-ps-sm tw-mt-4 tw-mb-1">Co widzi i dlaczego</div>
+            <Table size="sm" bordered className="tw-text-ps-sm">
                 <thead><tr><th>Obszar</th><th>Widzi?</th><th>Skąd</th><th>Dlaczego</th></tr></thead>
                 <tbody>
                     {person.areas.map((a) => (
-                        <tr key={a.area} className={a.sees ? "" : "text-muted"}>
+                        <tr key={a.area} className={a.sees ? "" : "tw-text-ps-text-secondary"}>
                             <td>{AREA_LABEL[a.area]}</td>
-                            <td className="text-nowrap"><SeesPill access={a} /> {a.sees && a.value}</td>
+                            <td className="tw-whitespace-nowrap"><SeesPill access={a} /> {a.sees && a.value}</td>
                             <td><SourcePill source={a.source} /></td>
                             <td>{a.why}</td>
                         </tr>
                     ))}
                 </tbody>
             </Table>
-            {!isStaff && <p className="small text-muted">Pliki na Dysku Google nadaje się osobno. Przypisanie w PS ich nie otwiera.</p>}
+            {!isStaff && <p className="tw-text-ps-sm tw-text-ps-text-secondary">Pliki na Dysku Google nadaje się osobno. Przypisanie w PS ich nie otwiera.</p>}
 
             {!isStaff && person.assignments.length > 0 && (
-                <section className="border-top pt-2">
-                    <div className="fw-semibold small mb-1">Odebranie dostępu</div>
+                <section className="tw-border-0 tw-border-t-ps tw-border-solid tw-border-ps-border tw-pt-2">
+                    <div className="tw-font-ps-semibold tw-text-ps-sm tw-mb-1">Odebranie dostępu</div>
                     {removing ? (
-                        <Alert variant="warning" className="py-2 small" role="alert">
+                        <Alert variant="warning" className="tw-py-2 tw-text-ps-sm" role="alert">
                             <b>Odebrać przypisanie {removing.ourId}?</b>{" "}
                             {removing.effect.lost.length > 0 && <>Osoba straci: {removing.effect.lost.join(", ")}. </>}
                             {removing.effect.narrowed.length > 0 && <>Zostanie jej: {removing.effect.narrowed.join("; ")}. </>}
                             {removing.effect.nothingLeft && <>Nie zostanie jej nic - po zalogowaniu zobaczy pusty system.</>}
-                            <div className="d-flex gap-2 mt-2">
+                            <div className="tw-flex tw-gap-2 tw-mt-2">
                                 <Button size="sm" variant="outline-danger" disabled={busy} onClick={doRemove}>Odbierz przypisanie</Button>
                                 <Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => setRemoving(null)}>Anuluj</Button>
                             </div>
                         </Alert>
                     ) : (
-                        <div className="d-flex flex-wrap gap-2">
+                        <div className="tw-flex tw-flex-wrap tw-gap-2">
                             {person.assignments.map((a) => (
                                 <Button key={a.ourId} size="sm" variant="outline-danger" disabled={busy} onClick={() => askRemove(a.ourId)}>
                                     Odbierz przypisanie {a.ourId}…

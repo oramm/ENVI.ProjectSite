@@ -6,7 +6,7 @@ import MilestoneConsolidationAction from "./MilestoneConsolidationAction";
 import { faCalendarAlt, faFolderOpen, faSitemap, faUser } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, { ComponentType, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Col, Container, Row } from "react-bootstrap";
+import { Alert, Col, Container, Row } from "../View/ui";
 import { FieldValues } from "react-hook-form";
 import { ToastContainer } from "react-toastify";
 import {
@@ -132,7 +132,7 @@ export default function TasksGlobal() {
         const timeoutId = setTimeout(() => {
             const el = document.getElementById(targetId);
             if (el) {
-                const navbarHeight = document.querySelector("nav.sticky-top")?.getBoundingClientRect().height ?? 0;
+                const navbarHeight = document.querySelector("nav.ui-navbar-sticky")?.getBoundingClientRect().height ?? 0;
                 const y = el.getBoundingClientRect().top + window.scrollY - navbarHeight - 8;
                 window.scrollTo({ top: y, behavior: "smooth" });
                 el.classList.remove("section-scroll-highlight");
@@ -232,7 +232,7 @@ export default function TasksGlobal() {
         <ContractProvider project={selectedProject}>
             <ToastContainer position="top-right" theme="colored" autoClose={false} closeOnClick={false} role="status" />
             <Container fluid>
-                <ScreenTitle title="Projekty i zadania" className="mb-2" />
+                <ScreenTitle title="Projekty i zadania" className="tw-mb-2" />
                 {historyNotice&&<Alert variant="info" role="status">{historyNotice}</Alert>}
                 <Row>
                     <Col md="3">
@@ -314,7 +314,7 @@ function NoProjectSelectedMessage() {
     return (
         <>
             <h3>Wybierz projekt</h3>
-            <p className="text-muted">Kliknij na projekt z listy po lewej stronie, aby zobaczyć zadania.</p>
+            <p className="tw-text-ps-text-secondary">Kliknij na projekt z listy po lewej stronie, aby zobaczyć zadania.</p>
         </>
     );
 }
@@ -342,9 +342,9 @@ function makeOurContractTitleHeader(contract: OurContract) {
     const manager = contract._manager;
 
     return (
-        <div className="d-flex flex-column gap-2">
+        <div className="tw-flex tw-flex-col tw-gap-2">
             {/* Linia #1: ID + Status Badge */}
-            <div className="d-flex align-items-center gap-2">
+            <div className="tw-flex tw-items-center tw-gap-2">
                 <span className="contract-id">
                     {contract.ourId}
                     {hasAlias && ` | ${contract.alias}`}
@@ -356,9 +356,9 @@ function makeOurContractTitleHeader(contract: OurContract) {
             <h6 className="contract-title">{contractName}</h6>
 
             {/* Linia #3: Daty + Koordynator */}
-            <div className="contract-metadata d-flex flex-wrap gap-4 align-items-center">
+            <div className="contract-metadata tw-flex tw-flex-wrap tw-gap-6 tw-items-center">
                 {hasDates && (
-                    <div className="d-flex align-items-center gap-2">
+                    <div className="tw-flex tw-items-center tw-gap-2">
                         <FontAwesomeIcon icon={faCalendarAlt} className="contract-metadata-icon" />
                         <span>
                             {contract.startDate ? ToolsDate.dateYMDtoDMY(contract.startDate) : "?"} —{" "}
@@ -367,7 +367,7 @@ function makeOurContractTitleHeader(contract: OurContract) {
                     </div>
                 )}
                 {manager && (
-                    <div className="d-flex align-items-center gap-2">
+                    <div className="tw-flex tw-items-center tw-gap-2">
                         <FontAwesomeIcon icon={faUser} className="contract-metadata-icon" />
                         <span>
                             {manager.name} {manager.surname}
@@ -406,11 +406,11 @@ function makeOtherContractTitleHeader(contract: OtherContract) {
     const manager = contract._ourContract?._manager;
 
     return (
-        <div className="d-flex flex-column gap-2">
+        <div className="tw-flex tw-flex-col tw-gap-2">
             {/* L1 — HERO: alias · wykonawca (kotwica pamięciowa) + status inline.
                 Status zostaje w lewym bloku (NIE justify-content-between), aby na
                 stanie ACTIVE nie kolidował z menu akcji po prawej. */}
-            <div className="d-flex align-items-center flex-wrap gap-2">
+            <div className="tw-flex tw-items-center tw-flex-wrap tw-gap-2">
                 <span className="contract-hero">{heroNodes}</span>
                 <ContractStatusBadge status={contract.status} className="contract-status-badge" />
             </div>
@@ -424,9 +424,9 @@ function makeOtherContractTitleHeader(contract: OtherContract) {
             {hasAnchor && <div className="contract-name-demoted">{contractName}</div>}
 
             {/* L4 — Daty + Koordynator (bez zmian) */}
-            <div className="contract-metadata d-flex flex-wrap gap-4 align-items-center">
+            <div className="contract-metadata tw-flex tw-flex-wrap tw-gap-6 tw-items-center">
                 {hasDates && (
-                    <div className="d-flex align-items-center gap-2">
+                    <div className="tw-flex tw-items-center tw-gap-2">
                         <FontAwesomeIcon icon={faCalendarAlt} className="contract-metadata-icon" />
                         <span>
                             {contract.startDate ? ToolsDate.dateYMDtoDMY(contract.startDate) : "?"} —{" "}
@@ -435,7 +435,7 @@ function makeOtherContractTitleHeader(contract: OtherContract) {
                     </div>
                 )}
                 {manager && (
-                    <div className="d-flex align-items-center gap-2">
+                    <div className="tw-flex tw-items-center tw-gap-2">
                         <FontAwesomeIcon icon={faUser} className="contract-metadata-icon" />
                         <span>
                             {manager.name} {manager.surname}
@@ -478,15 +478,15 @@ function makeMilestoneTitleLabel(milestone: MilestoneData) {
         .join(" ")}`;
 
     return (
-        <div className="d-flex gap-3 align-items-center justify-content-between">
-            <div className="d-flex flex-column gap-1">
+        <div className="tw-flex tw-gap-4 tw-items-center tw-justify-between">
+            <div className="tw-flex tw-flex-col tw-gap-1">
                 <span>
                     {titleText}
                     <UniquenessIcon isUnique={milestone._type.isUniquePerContract} />
                 </span>
                 {milestone._dates && milestone._dates.length > 0 && (
-                    <div className="d-flex align-items-center gap-2 text-secondary small" style={{ lineHeight: "1" }}>
-                        <FontAwesomeIcon icon={faCalendarAlt} className="text-muted" />
+                    <div className="tw-flex tw-items-center tw-gap-2 tw-text-ps-text-secondary tw-text-ps-sm" style={{ lineHeight: "1" }}>
+                        <FontAwesomeIcon icon={faCalendarAlt} className="tw-text-ps-text-secondary" />
                         {milestone._dates.map((d, index) => {
                             const startDate = d.startDate ? d.startDate.toString().split("T")[0] : "⚠️ brak daty";
                             const endDate = d.endDate ? d.endDate.toString().split("T")[0] : "⚠️ brak daty";
@@ -511,14 +511,14 @@ function makeCaseTitleLabel(caseItem: Case, isInTypeFolder = false) {
         ? `${caseItem._displayNumber || ""} ${caseItem.name || ""}`.trim()
         : `Sprawa: ${caseItem._typeFolderNumber_TypeName_Number_Name || ""}`;
     return (
-        <div className="d-flex gap-3 align-items-center justify-content-between">
+        <div className="tw-flex tw-gap-4 tw-items-center tw-justify-between">
             <span>
                 {label}
                 <UniquenessIcon isUnique={caseItem._type.isUniquePerMilestone} />
                 {isParentCase && (
                     <FontAwesomeIcon
                         icon={faSitemap}
-                        className="ms-1 text-primary"
+                        className="tw-ml-1 tw-text-ps-primary"
                         size="sm"
                         title="Sprawa może mieć podsprawy"
                     />
@@ -533,7 +533,7 @@ function makeCaseTitleLabel(caseItem: Case, isInTypeFolder = false) {
 function makeCaseTypeTitleLabel(caseType: CaseType) {
     return (
         <>
-            <FontAwesomeIcon icon={faFolderOpen} className="me-2 text-warning" />
+            <FontAwesomeIcon icon={faFolderOpen} className="tw-mr-2 tw-text-ps-warning-fg" />
             {`${caseType.folderNumber} ${caseType.name}`}
         </>
     );

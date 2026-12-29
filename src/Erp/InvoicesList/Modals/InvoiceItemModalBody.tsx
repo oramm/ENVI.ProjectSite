@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { InvoiceItem } from "../../../../Typings/bussinesTypes";
@@ -34,9 +34,9 @@ export function InvoiceItemModalBody({ initialData }: ModalBodyProps<InvoiceItem
     return (
         <>
             <Form.Group controlId="description">
-                <div className="d-flex justify-content-between align-items-center">
-                    <Form.Label className="mb-0">Opis</Form.Label>
-                    <Form.Text className={`mb-0 ${descriptionLength >= 512 ? "text-danger" : "text-muted"}`}>
+                <div className="tw-flex tw-justify-between tw-items-center">
+                    <Form.Label className="tw-mb-0">Opis</Form.Label>
+                    <Form.Text className={`tw-mb-0 ${descriptionLength >= 512 ? "tw-text-ps-danger" : "tw-text-ps-text-secondary"}`}>
                         {descriptionLength}/512 znaków
                     </Form.Text>
                 </div>

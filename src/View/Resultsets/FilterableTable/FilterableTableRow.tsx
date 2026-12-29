@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { PsAppearance, psButtonClass, psIconButton } from "../../psAppearance";
 import { Link, useNavigate } from "react-router-dom";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -12,7 +11,7 @@ import {
 import { GDDocFileIconLink, GDFolderIconLink, MenuExpandIconButton } from "../CommonComponents";
 import { RowProviders, useFilterableTableContext, useRowActions, useRowConfig } from "./FilterableTableContext";
 import { RowActionMenuItemProps, RowStructure } from "./FilterableTableTypes";
-import { Col, Row } from "react-bootstrap";
+import { Col, Row } from "../../ui";
 import { getColSize } from "./ResultSetTable";
 import { buildDetailsPath } from "../../../React/Tools/ToolsRouting";
 
@@ -44,7 +43,6 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
     const navigate = useNavigate();
     const { handleEditObject, handleCopyObject, handleDeleteObject } = useRowActions<DataItemType>();
     const {
-        appearance,
         selectedObjectRoute,
         tableStructure,
         EditButtonComponent,
@@ -56,9 +54,7 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
         specialRetrieveActionRoute,
     } = useRowConfig<DataItemType>();
 
-    const ps = appearance === "ps";
-    const selectionIcon = ps && tableStructure[0]?.selectionIcon;
-    const details = ps && (!selectionIcon || isActive) && selectedObjectRoute ? buildDetailsPath(selectedObjectRoute, dataObject.id) : "";
+    const details = selectedObjectRoute ? buildDetailsPath(selectedObjectRoute, dataObject.id) : "";
 
     function tdBodyRender(columnStructure: RowStructure<DataItemType>, dataObject: DataItemType) {
         if (columnStructure.objectAttributeToShow !== undefined) {
@@ -74,14 +70,13 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
     function isRealRowClick(e: React.SyntheticEvent) {
         const target = e.target as Element;
         return e.currentTarget.contains(target) &&
-            (!ps || !target.closest("button, a, input, select, textarea, [role='button']"));
+            !target.closest("button, a, input, select, textarea, [role='button']");
     }
 
     return (
         <Row
             onClick={(e) => {
                 if (!isRealRowClick(e)) return;
-                if (ps) e.currentTarget.querySelector<HTMLButtonElement>("button[aria-pressed]")?.focus();
                 onRowClick(recordKey);
             }}
             onDoubleClick={(e) => {
@@ -90,38 +85,28 @@ export function TableRowContent<DataItemType extends RepositoryDataItem>({
                 const target = buildDetailsPath(selectedObjectRoute, dataObject.id);
                 if (target) navigate(target, { state: { repository } });
             }}
-            className={getRowClass({ isActive, isStriped, appearance })}
+            className={getRowClass({ isActive, isStriped })}
         >
-            {tableStructure.map((column, index) => {
-                const key = String(column.objectAttributeToShow || index);
-                const content = tdBodyRender(column, dataObject);
-                if (!ps) return <Col key={key} {...getColSize(column)} xs={isActive ? 11 : 12}>{content}</Col>;
-                const action = ps && index === 0 ? column.selectionAction?.(dataObject) : undefined;
-                const icon = selectionIcon && index === 0;
-                return (
-                    <Col key={key} {...getColSize(column)} xs={12} className="tw-min-w-0 tw-break-words">
-                        {index === 0 && (
-                            <div className={icon ? "tw-text-center" : "tw-flex tw-flex-wrap tw-gap-ps-8 tw-mb-ps-8"}>
-                                <button type="button" className={icon ? psIconButton : psButtonClass("outline-primary", { active: isActive })}
-                                    data-row-key={action ? recordKey : undefined} aria-label={action?.label ?? `Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
-                                    onClick={() => onRowClick(recordKey)}>
-                                    {action?.content ?? (icon ? content : "Wybierz")}
-                                </button>
-                                {details && (
-                                    <Link to={details} state={{ repository }} aria-label={`Szczegóły wiersza ${dataObject.id}`}
-                                        className="tw-inline-flex tw-items-center tw-text-ps-primary-outline hover:tw-text-ps-primary-outline-hover focus-visible:tw-outline focus-visible:tw-outline-ps focus-visible:tw-outline-ps-focus focus-visible:tw-outline-offset-ps">
-                                        Szczegóły
-                                    </Link>
-                                )}
-                            </div>
-                        )}
-                        {!icon && content}
-                    </Col>
-                );
-            })}
+            {tableStructure.map((column, index) => (
+                <Col key={String(column.objectAttributeToShow || index)} {...getColSize(column)} xs={isActive ? 11 : 12} className="tw-min-w-0 tw-break-words">
+                    {index === 0 && (
+                        <>
+                            <button type="button" className="tw-sr-only" aria-label={`Wybierz wiersz ${recordKey}`} aria-pressed={isActive}
+                                onClick={() => onRowClick(recordKey)} />
+                            {details && (
+                                <Link to={details} state={{ repository }} aria-label={`Szczegóły wiersza ${dataObject.id}`}
+                                    className="tw-sr-only focus-visible:tw-not-sr-only">
+                                    Szczegóły
+                                </Link>
+                            )}
+                        </>
+                    )}
+                    {tdBodyRender(column, dataObject)}
+                </Col>
+            ))}
             {isActive && (
-                <Col xs="1" className={ps ? "tw-min-w-ps-touch" : undefined}>
-                    <div className="d-flex justify-content-center">
+                <Col xs="1">
+                    <div className="tw-flex tw-justify-center">
                         {" "}
                         <RowActionMenu
                             dataObject={dataObject}
@@ -176,9 +161,9 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
     specialRetrieveActionRoute,
     submenuItems = [],
 }: RowActionMenuProps<DataItemType>) {
-    const { repository: tableRepository, appearance } = useFilterableTableContext<DataItemType>();
+    const { repository: tableRepository } = useFilterableTableContext<DataItemType>();
     const repository = sectionRepository || tableRepository;
-    const buttonProps = appearance === "ps" ? { layout, appearance } : { layout };
+    const buttonProps = { layout };
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
 
     // Oblicz isDeletable - może być boolean lub funkcja
@@ -191,10 +176,10 @@ export function RowActionMenu<DataItemType extends RepositoryDataItem>({
 
     return (
         <div
-            role={appearance === "ps" ? "group" : undefined}
-            aria-label={appearance === "ps" ? `Działania wiersza ${dataObject.id}` : undefined}
-            className={`d-flex ${
-                layout === "vertical" ? "flex-column align-items-start" : "flex-row align-items-center"
+            role="group"
+            aria-label={`Działania wiersza ${dataObject.id}`}
+            className={`tw-flex ${
+                layout === "vertical" ? "tw-flex-col tw-items-start" : "tw-flex-row tw-items-center"
             }`}
         >
             {dataObject._gdFolderUrl && <GDFolderIconLink {...buttonProps} folderUrl={dataObject._gdFolderUrl} />}
@@ -309,26 +294,13 @@ export function CopyModalButton<DataItemType extends RepositoryDataItem>({
 /**
  * Returns a string with the class names for the row based on the active state and striped row state.
  */
-export function getRowClass({ isActive, isStriped, appearance }: {
-    isActive: boolean;
-    isStriped: boolean;
-    appearance?: PsAppearance;
-}) {
-    if (appearance === "ps") {
-        return [
-            "gx-0 tw-mx-0 tw-min-w-0 tw-font-ps tw-text-ps-base tw-leading-ps-normal tw-text-ps-text",
-            "tw-rounded-ps-md tw-border-ps tw-border-solid tw-border-ps-border tw-px-ps-12 md:tw-px-ps-16 tw-py-ps-12",
-            isActive ? "tw-bg-ps-surface-selected tw-border-l-ps-primary" :
-                isStriped ? "tw-bg-ps-surface-subtle" : "tw-bg-ps-surface",
-            !isActive && "hover:tw-bg-ps-surface-hover",
-        ].filter(Boolean).join(" ");
-    }
+export function getRowClass({ isActive, isStriped }: { isActive: boolean; isStriped: boolean }) {
     return [
-        "p-3 mb-2 rounded shadow-sm mx-0",
-        isStriped && !isActive && "bg-light rounded shadow-sm",
-        isActive && "bg-primary bg-opacity-10 border-start border-4 border-primary",
-        !isActive && "row-hover",
-    ]
-        .filter(Boolean)
-        .join(" ");
+        // Wybór wiersza klawiaturą idzie przez ukryty przycisk, więc jego fokus pokazuje cały wiersz.
+        "has-[[aria-pressed]:focus-visible]:tw-outline has-[[aria-pressed]:focus-visible]:tw-outline-ps has-[[aria-pressed]:focus-visible]:tw-outline-ps-focus",
+        "tw-relative tw-mx-0 tw-mb-2 tw-px-4 tw-py-ps-12 tw-rounded-ps-md tw-border-ps tw-border-solid tw-border-ps-border",
+        isActive
+            ? "tw-bg-ps-surface-selected tw-shadow-[inset_4px_0_var(--ps-primary)]"
+            : `${isStriped ? "tw-bg-ps-surface-subtle" : "tw-bg-ps-surface"} hover:tw-bg-ps-surface-hover tw-cursor-pointer`,
+    ].join(" ");
 }

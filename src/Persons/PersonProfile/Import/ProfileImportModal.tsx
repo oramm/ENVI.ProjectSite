@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Button, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Modal, Spinner } from "../../../View/ui";
 import { AiPersonProfileResult, ImportConfirmResponse } from "../../../../Typings/bussinesTypes";
 import ImportPreviewEducations from "./ImportPreviewEducations";
 import ImportPreviewExperiences from "./ImportPreviewExperiences";
@@ -148,25 +148,25 @@ export default function ProfileImportModal({ personId, show, onHide, onImportDon
                         <input
                             type="file"
                             accept=".pdf,.docx"
-                            className="form-control mb-3"
+                            className="ui-form-control tw-mb-4"
                             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                         />
-                        <div className="mb-3">
-                            <label className="form-label small text-muted">
+                        <div className="tw-mb-4">
+                            <label className="ui-form-label tw-text-ps-sm tw-text-ps-text-secondary">
                                 Wskazówka dla AI (opcjonalnie) — np. "to jest CV szkoleń", "skupi się na umiejętnościach
                                 technicznych"
                             </label>
                             <input
                                 type="text"
-                                className="form-control form-control-sm"
+                                className="ui-form-control ui-control-sm"
                                 placeholder="np. CV zawiera głównie szkolenia z lat 2010–2020"
                                 value={hint}
                                 onChange={(e) => setHint(e.target.value)}
                             />
                         </div>
                         {analyzing && (
-                            <div className="text-center py-3">
-                                <Spinner animation="border" size="sm" className="me-2" />
+                            <div className="tw-text-center tw-py-4">
+                                <Spinner animation="border" size="sm" className="tw-mr-2" />
                                 Analizowanie pliku...
                             </div>
                         )}
@@ -200,8 +200,8 @@ export default function ProfileImportModal({ personId, show, onHide, onImportDon
                 )}
 
                 {step === "importing" && (
-                    <div className="text-center py-4">
-                        <Spinner animation="border" className="me-2" />
+                    <div className="tw-text-center tw-py-6">
+                        <Spinner animation="border" className="tw-mr-2" />
                         <span>Importowanie...</span>
                     </div>
                 )}
@@ -234,7 +234,7 @@ export default function ProfileImportModal({ personId, show, onHide, onImportDon
                             ...(importResult.educations?.warnings ?? []),
                             ...(importResult.skills?.warnings ?? []),
                         ].map((w, i) => (
-                            <Alert key={`w${i}`} variant="warning" className="py-1 mb-1 small">
+                            <Alert key={`w${i}`} variant="warning" className="tw-py-1 tw-mb-1 tw-text-ps-sm">
                                 ⚠ {w}
                             </Alert>
                         ))}

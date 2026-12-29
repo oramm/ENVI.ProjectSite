@@ -107,10 +107,10 @@ describe("Section – akordeon i wybór w drzewie", () => {
         expect(header(10)).toHaveClass("state-active");
         expect(header(11)).toHaveClass("state-active");
         expect(screen.queryByText("Menu sekcji")).toBeNull();
-        expect(row("Wpis 1")).toHaveClass("bg-primary");
+        expect(row("Wpis 1")).toHaveClass("tw-bg-ps-surface-selected");
         click("Grupa 10");
         expect(header(11)).toHaveClass("state-hover");
-        expect(row("Wpis 1")).toHaveClass("row-hover");
+        expect(row("Wpis 1")).toHaveClass("hover:tw-bg-ps-surface-hover");
         expect(snapshot().activeRowId).toBe(0);
     });
 
@@ -123,8 +123,8 @@ describe("Section – akordeon i wybór w drzewie", () => {
         first.unmount();
         mount(rows, { initialSections });
         const cells = screen.getAllByText("Wpis 1");
-        expect(cells[0].closest(".row")).toHaveClass("row-hover");
-        expect(cells[1].closest(".row")).toHaveClass("bg-primary");
+        expect(cells[0].closest(".ui-row")).toHaveClass("hover:tw-bg-ps-surface-hover");
+        expect(cells[1].closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     });
 
     it("usuwa oba wystąpienia zadania przez repozytorium liści, bez prawa usuwania grup", async () => {
@@ -218,7 +218,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
             expect(refresh).toHaveBeenCalledTimes(1);
             expect(cases[1].status).toBe(saved.status);
             expect(casesRepository.items[1]).toBe(saved);
-            expect(group(20).getByText("Zamknięta", { selector: ".badge" })).toBeVisible();
+            expect(group(20).getByText("Zamknięta", { selector: ".ui-badge" })).toBeVisible();
             expect(group(10).getByText("W trakcie")).toBeVisible();
             expect(row("10 W trakcie")).toBeInTheDocument();
         } finally {
@@ -242,7 +242,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
         const rect = vi.spyOn(document.getElementById("s20")!, "getBoundingClientRect");
         finish([b]);
         await waitFor(() => expect(screen.queryByText("Grupa 10")).toBeNull());
-        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
         expect(row("Wpis 2")).toContainElement(screen.getByText("Odśwież"));
         expect(repo.currentItems).toEqual(items(2));
         expect(rect).toHaveBeenCalled();
@@ -257,7 +257,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
         click("Wpis 1");
         click("Edytuj");
         expect(editHandler).not.toHaveBeenCalled();
-        expect(row("Zmiana")).toHaveClass("bg-primary");
+        expect(row("Zmiana")).toHaveClass("tw-bg-ps-surface-selected");
         expect(header(1)).toBeInTheDocument();
     });
 
@@ -277,7 +277,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
         await screen.findByText("Po zmianie");
         expect(refresh).toHaveBeenCalledWith({ text: "abc" }, expect.any(Function));
         expect(accordion(10)).toHaveAttribute("aria-expanded", "true");
-        expect(row("Po zmianie")).toHaveClass("bg-primary");
+        expect(row("Po zmianie")).toHaveClass("tw-bg-ps-surface-selected");
         expect(scroll).toHaveBeenCalledWith(0, 25);
     });
 

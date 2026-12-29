@@ -88,7 +88,7 @@ async function menu(key: string) {
     await waitFor(() => expect(title(key)).toBeInTheDocument());
     await act(async () => { fireEvent.click(rowOf(key).getByRole("button", { name: /^Akcje:/ })); });
     const box = title(key).closest("li")!.querySelector<HTMLElement>(".feed-menu")!;
-    return { names: Array.from(box.querySelectorAll(".dropdown-item"), element => element.textContent?.trim()),
+    return { names: Array.from(box.querySelectorAll(".ui-dropdown-item"), element => element.textContent?.trim()),
         click: (name: string) => act(async () => { fireEvent.click(within(box).getByText(name)); }) };
 }
 function deferred() {
@@ -421,7 +421,7 @@ it("menu pisma ma czynności rejestru i poczty; prawy przycisk otwiera to samo m
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown", code: "ArrowDown" });
     expect(incoming).toContainElement(document.activeElement as HTMLElement);
     fireEvent.keyDown(document.activeElement!, { key: "Escape", code: "Escape" });
-    await waitFor(() => expect(incoming).not.toHaveClass("show"));
+    await waitFor(() => expect(incoming).not.toBeVisible());
 });
 
 it("menu maila: odpowiedzi tylko ze skrzynki, z której wolno wysyłać", async () => {
@@ -803,7 +803,7 @@ it.each([
     await open("mail:1201");
     const older = await screen.findByText("Starsza karta");
     fireEvent.click(older);
-    fireEvent.click(within(older.closest(".card") as HTMLElement).getByRole("button", { name: action }));
+    fireEvent.click(within(older.closest(".ui-card") as HTMLElement).getByRole("button", { name: action }));
     expect(create).toHaveBeenLastCalledWith({ sourceMailId: 55, mailboxId, kind });
     expect(await screen.findByText(/Odśwież widok/)).toBeVisible();
 });
@@ -899,7 +899,7 @@ it("starsza wiadomość wątku ukrywa się własnym numerem, a chroniona kopia n
     await open("mail:1201");
     fireEvent.click(await screen.findByText("Karta 55"));
     fireEvent.click(screen.getByText("Karta 56"));
-    const card = (name: string) => within(screen.getByText(name).closest(".card") as HTMLElement);
+    const card = (name: string) => within(screen.getByText(name).closest(".ui-card") as HTMLElement);
     expect(card("Karta 56").queryByText("Ukryj")).toBeNull();
     fireEvent.click(card("Karta 55").getByText("Ukryj"));
     await waitFor(() => expect(hide).toHaveBeenCalledWith(55, true));

@@ -1,6 +1,6 @@
 import { useLatestRequest } from "../../../../React/useLatestRequest";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card } from "react-bootstrap";
+import { Badge, Button, Card } from "../../../../View/ui";
 import RepositoryReact from "../../../../React/RepositoryReact";
 import MainSetup from "../../../../React/MainSetupReact";
 import { ContractMeetingNoteData, MeetingArrangementData, MeetingArrangementStatus, MeetingData } from "../../../../../Typings/bussinesTypes";
@@ -170,17 +170,17 @@ function MeetingAgenda({ meeting }: MeetingAgendaPanelProps) {
     }
 
     return (
-        <Card className="shadow-sm border bg-white w-100">
-            <Card.Header className="bg-white border-bottom px-4 py-3">
-                <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+        <Card className="tw-shadow-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface tw-w-full">
+            <Card.Header className="tw-bg-ps-surface tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-px-6 tw-py-4">
+                <div className="tw-flex tw-justify-between tw-items-start tw-gap-4 tw-flex-wrap">
                     <div>
-                        <div className="small text-uppercase text-primary fw-semibold mb-1">Szczegóły spotkania</div>
-                        <div className="fw-semibold fs-5">{meeting.name}</div>
-                        <div className="text-muted">{meeting.date}</div>
+                        <div className="tw-text-ps-sm tw-uppercase tw-text-ps-primary tw-font-ps-semibold tw-mb-1">Szczegóły spotkania</div>
+                        <div className="tw-font-ps-semibold tw-text-ps-xl">{meeting.name}</div>
+                        <div className="tw-text-ps-text-secondary">{meeting.date}</div>
                     </div>
                 </div>
             </Card.Header>
-            <Card.Body className="p-4">
+            <Card.Body className="tw-p-6">
                 <FilterableTable<MeetingArrangementData>
                     id="meetingArrangements"
                     snapshotScope={String(meeting.id)}
@@ -197,7 +197,7 @@ function MeetingAgenda({ meeting }: MeetingAgendaPanelProps) {
                             renderTdBody: (item: MeetingArrangementData) => (
                                 <>
                                     {item._case?._type?.folderNumber && (
-                                        <span className="text-muted me-1">{item._case._type.folderNumber}</span>
+                                        <span className="tw-text-ps-text-secondary tw-mr-1">{item._case._type.folderNumber}</span>
                                     )}
                                     {item._case?.name || item.name || "—"}
                                 </>
@@ -210,7 +210,7 @@ function MeetingAgenda({ meeting }: MeetingAgendaPanelProps) {
                         {
                             header: "Status",
                             renderTdBody: (item: MeetingArrangementData) => (
-                                <div className="d-flex align-items-center gap-2">
+                                <div className="tw-flex tw-items-center tw-gap-2">
                                     <StatusBadge status={item.status} />
                                     {NEXT_STATUS[item.status] && (
                                         <Button
@@ -232,7 +232,7 @@ function MeetingAgenda({ meeting }: MeetingAgendaPanelProps) {
                     externalUpdate={arrangementsRefreshToken}
                 />
                 {noteExists === false && (
-                    <div className="mt-3">
+                    <div className="tw-mt-4">
                         <Button
                             variant="outline-primary"
                             disabled={!arrangements.length || isGenerating}

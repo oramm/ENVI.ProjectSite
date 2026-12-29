@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Badge, Card, ListGroup } from "react-bootstrap";
+import { Badge, Card, ListGroup } from "../../ui";
 import { DashboardCardProvider } from "./DashboardCardContext";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -137,12 +137,12 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
         }
 
         return (
-            <div className="d-flex justify-content-between align-items-center">
-                <Card.Title className="mb-0" onClick={() => handleHeaderClick()} style={{ cursor: "pointer" }}>
+            <div className="tw-flex tw-justify-between tw-items-center">
+                <Card.Title className="tw-mb-0" onClick={() => handleHeaderClick()} style={{ cursor: "pointer" }}>
                     {cardData.header.title}
                 </Card.Title>
                 {dateRangeText && (
-                    <span style={{ fontSize: "0.85em" }} className="text-secondary">
+                    <span style={{ fontSize: "0.85em" }} className="tw-text-ps-text-secondary">
                         {dateRangeText}
                     </span>
                 )}
@@ -158,36 +158,36 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
         const { objectsInSection, expanded, sectionData } = params;
         const visibleData = expanded ? objectsInSection : objectsInSection.slice(0, INITIAL_VISIBLE);
         return (
-            <ListGroup.Item key={sectionData.key} className="p-0 border-0">
+            <ListGroup.Item key={sectionData.key} className="tw-p-0 tw-border-0">
                 <div
-                    className={`list-group-item-action${expanded ? " bg-primary bg-opacity-10" : ""}`}
+                    className={`ui-list-group-action${expanded ? " tw-bg-ps-surface-selected" : ""}`}
                     style={{ cursor: "pointer", display: "flex", flexDirection: "column" }}
                     onClick={() => handleToggle(sectionData.key)}
                 >
                     {/* Pierwszy wiersz - główny */}
-                    <div className="d-flex align-items-center justify-content-between w-100">
-                        <span className="d-flex align-items-center flex-grow-1">
+                    <div className="tw-flex tw-items-center tw-justify-between tw-w-full">
+                        <span className="tw-flex tw-items-center tw-grow">
                             <span style={{ fontSize: 14, width: 14 }}>{sectionData.icon}</span>
-                            <span className="ms-2 fw-semibold">{sectionData.label || sectionData.key}</span>
+                            <span className="tw-ml-2 tw-font-ps-semibold">{sectionData.label || sectionData.key}</span>
                         </span>
-                        <span className="d-flex align-items-center">
+                        <span className="tw-flex tw-items-center">
                             <Badge bg="light" text="dark">
                                 {objectsInSection.length}
                             </Badge>
-                            <span className="text-secondary small ms-2" style={{ fontSize: "0.9em" }}>
+                            <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-ml-2" style={{ fontSize: "0.9em" }}>
                                 {expanded ? "▼" : "▸"}
                             </span>
                         </span>
                     </div>
                     {/* Drugi wiersz - subtytuł */}
                     {SectionSubtittle && (
-                        <div className="ms-4 pt-1 small text-secondary">
+                        <div className="tw-ml-6 tw-pt-1 tw-text-ps-sm tw-text-ps-text-secondary">
                             <SectionSubtittle sectionData={sectionData} />
                         </div>
                     )}
                 </div>
 
-                <ul className="ps-4 mt-2 mb-2" style={{ listStyleType: "none" }}>
+                <ul className="tw-pl-6 tw-mt-2 tw-mb-2" style={{ listStyleType: "none" }}>
                     {visibleData.map((object) => renderListItem(object))}
                 </ul>
             </ListGroup.Item>
@@ -202,12 +202,12 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
                 key={object.id}
                 onClick={() => handleRowClick(object.id)}
                 onDoubleClick={() => handleRowDoubleClick(object)}
-                className={`mb-2 d-flex align-items-center${isActive ? " bg-primary bg-opacity-10" : ""}`}
+                className={`tw-mb-2 tw-flex tw-items-center${isActive ? " tw-bg-ps-surface-selected" : ""}`}
                 style={{ justifyContent: "space-between" }}
             >
                 <ListItem object={object} />
                 {isActive && (
-                    <span className="ms-2 d-flex justify-content-end flex-grow-1" style={{ minWidth: 0 }}>
+                    <span className="tw-ml-2 tw-flex tw-justify-end tw-grow" style={{ minWidth: 0 }}>
                         <RowActionMenu
                             dataObject={object}
                             handleEditObject={handleEditObject}
@@ -238,7 +238,7 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
             <Card className={className}>
                 <Card.Body>
                     <Card.Title>{cardData.header.title}</Card.Title>
-                    <div className="text-secondary">Brak danych do wyświetlenia.</div>
+                    <div className="tw-text-ps-text-secondary">Brak danych do wyświetlenia.</div>
                 </Card.Body>
             </Card>
         );
@@ -262,7 +262,7 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
             <Card className={className}>
                 <Card.Body>
                     {renderCardTitle()}
-                    <ListGroup variant="flush" className="mt-3">
+                    <ListGroup variant="flush" className="tw-mt-4">
                         {cardData.sections!.map((sectionData) => {
                             const objectsInSection = objects.filter(
                                 (object) => sectionData.key === object[cardData.sectionAttributeName]

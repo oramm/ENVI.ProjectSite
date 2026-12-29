@@ -9,7 +9,7 @@ export function renderSkillDictionaryNameCell(skill: SkillDictionaryRecord) {
     return (
         <div>
             <div>{skill.name}</div>
-            <div className="text-muted small">{skill.description || "Brak opisu"}</div>
+            <div className="tw-text-ps-text-secondary tw-text-ps-sm">{skill.description || "Brak opisu"}</div>
         </div>
     );
 }

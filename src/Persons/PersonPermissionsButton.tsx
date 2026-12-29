@@ -54,8 +54,6 @@ export function PersonPermissionsButton({ dataObject, layout }: RowActionMenuIte
     if (!MainSetup.isRoleAllowed(MainSetup.ADMIN_PANEL_ROLES)) return null;
 
     return (
-        <span title="Uprawnienia">
-            <PermissionsIconButton layout={layout} onClick={() => navigate(buildPersonPermissionsPath(dataObject))} />
-        </span>
+        <PermissionsIconButton layout={layout} onClick={() => navigate(buildPersonPermissionsPath(dataObject))} />
     );
 }

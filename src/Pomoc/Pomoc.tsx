@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import { PomocButton, PomocDrawer, PomocMessage } from "@envi/agent-panel";
 import MainSetup from "../React/MainSetupReact";
 import ToolsFetch from "../React/Tools/ToolsFetch";
+import { hasOpenOverlay } from "../View/ui";
 import { clearPomocHighlight, highlightPomocMarker, visiblePomocMarkers } from "./pomoc-markers";
 import "@envi/agent-panel/style.css";
 import "./Pomoc.css";
@@ -56,7 +57,7 @@ export default function Pomoc() {
         const onKey = (event: KeyboardEvent) => {
             if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             // Nie przejmujemy klawiatury formularzom i rozwiniętym menu.
-            if (document.querySelector('.modal.show, [role="menu"], .dropdown-menu.show')) return;
+            if (hasOpenOverlay()) return;
             if (event.key === 'F1') { event.preventDefault(); setOpen(true); focusQuestion(); }
             if (event.key === 'Escape' && open) { event.preventDefault(); close(); }
         };

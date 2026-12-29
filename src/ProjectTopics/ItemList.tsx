@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Dropdown } from "react-bootstrap";
+import { Dropdown } from "../View/ui";
 import { fetchSyncStatus, MailboxSyncStatus } from "../Correspondence/correspondenceApi";
 import { dispatchError } from "../Correspondence/dispatchApi";
 import { Criteria, FeedRow, fetchFeed, LetterRow, RowTopic } from "../Correspondence/feed";
@@ -153,7 +153,7 @@ export function ContractItems({ contractId, name, show, onShow, items, onClose }
         <div className="tw-grid tw-gap-ps-10 tw-pb-ps-12">
             <div><div className="feed-segments" role="group" aria-label="Zakres">{SHOW.map(([key, value, label]) => <button key={key} type="button" aria-pressed={value === topics} onClick={() => onShow(key)}>{label}</button>)}</div></div>
             <form role="search" className="tw-flex tw-gap-ps-8" onSubmit={event => { event.preventDefault(); setSearch(text.trim()); }}>
-                <input type="search" className="form-control" aria-label="Szukaj w pismach i mailach umowy" placeholder="Szukaj w tej umowie" value={text}
+                <input type="search" className="ui-form-control" aria-label="Szukaj w pismach i mailach umowy" placeholder="Szukaj w tej umowie" value={text}
                     onChange={event => { setText(event.target.value); if (!event.target.value) setSearch(""); }} />
                 <button type="submit" className={button.outline + " tw-shrink-0 tw-whitespace-nowrap"}>Szukaj</button></form>
         </div>

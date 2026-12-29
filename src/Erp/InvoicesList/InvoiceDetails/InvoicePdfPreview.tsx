@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Container, Spinner } from "react-bootstrap";
+import { Alert, Button, Container, Spinner } from "../../../View/ui";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import MainSetup from "../../../React/MainSetupReact";
 import { QRCodeSVG } from "qrcode.react";
@@ -396,8 +396,8 @@ export default function InvoicePdfPreview() {
 
     if (loading) {
         return (
-            <Container className="py-4">
-                <Spinner animation="border" size="sm" className="me-2" />
+            <Container className="tw-py-6">
+                <Spinner animation="border" size="sm" className="tw-mr-2" />
                 Generowanie podglądu PDF...
             </Container>
         );
@@ -405,7 +405,7 @@ export default function InvoicePdfPreview() {
 
     if (error || parsedResult.parseError) {
         return (
-            <Container className="py-4">
+            <Container className="tw-py-6">
                 <Alert variant="danger">{error || parsedResult.parseError}</Alert>
                 <Link to={`/invoice/${id}`}>Wróć do faktury</Link>
             </Container>
@@ -414,14 +414,14 @@ export default function InvoicePdfPreview() {
 
     if (!parsed) {
         return (
-            <Container className="py-4">
+            <Container className="tw-py-6">
                 <Alert variant="warning">Brak danych podglądu.</Alert>
             </Container>
         );
     }
 
     return (
-        <Container className="py-3 invoice-preview-page">
+        <Container className="tw-py-4 invoice-preview-page">
             <style>{`
                 @media print {
                     @page {
@@ -532,12 +532,12 @@ export default function InvoicePdfPreview() {
                 .inv-total .amt { font-size: 1.3rem; font-weight: 700; margin-left: 10px; }
             `}</style>
 
-            <div className="d-flex justify-content-between align-items-center mb-3 no-print">
+            <div className="tw-flex tw-justify-between tw-items-center tw-mb-4 no-print">
                 <div>
-                    <h5 className="mb-1">Podgląd faktury do PDF</h5>
-                    <div className="text-muted small">Widok generowany z aktualnego XML</div>
+                    <h5 className="tw-mb-1">Podgląd faktury do PDF</h5>
+                    <div className="tw-text-ps-text-secondary tw-text-ps-sm">Widok generowany z aktualnego XML</div>
                 </div>
-                <div className="d-flex gap-2">
+                <div className="tw-flex tw-gap-2">
                     <Button variant="outline-secondary" onClick={() => navigate(`/invoice/${id}`)}>
                         Wróć
                     </Button>
@@ -549,9 +549,9 @@ export default function InvoicePdfPreview() {
 
             <div className="invoice-sheet">
                 <div className="inv-head">
-                    <div className="text-end inv-meta">
-                        <div className="small"><strong>Data wystawienia:</strong> {parsed.issueDate || "-"}</div>
-                        <div className="small"><strong>Data sprzedaży:</strong> {parsed.saleDate || "-"}</div>
+                    <div className="tw-text-right inv-meta">
+                        <div className="tw-text-ps-sm"><strong>Data wystawienia:</strong> {parsed.issueDate || "-"}</div>
+                        <div className="tw-text-ps-sm"><strong>Data sprzedaży:</strong> {parsed.saleDate || "-"}</div>
                     </div>
                 </div>
 
@@ -577,7 +577,7 @@ export default function InvoicePdfPreview() {
                         <div>NIP: <span className="invoice-mono">{parsed.buyer.nip || "-"}</span></div>
                         <div>{parsed.buyer.line1 || "-"}</div>
                         {parsed.buyer.line2 && <div>{parsed.buyer.line2}</div>}
-                        <div className="small text-muted mt-1">
+                        <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1">
                             <div>Jednostka podrzędna JST: {parsed.buyer.jst}</div>
                             <div>Członek grupy VAT: {parsed.buyer.gv}</div>
                         </div>
@@ -606,9 +606,9 @@ export default function InvoicePdfPreview() {
                     <div className="inv-section">
                         <div className="inv-label">Podmioty trzecie</div>
                         {parsed.thirdParties.map((thirdParty, index) => (
-                            <div key={`third-party-${index}`} className={index > 0 ? "mt-2" : ""}>
+                            <div key={`third-party-${index}`} className={index > 0 ? "tw-mt-2" : ""}>
                                 {thirdParty.role && (
-                                    <div className="text-muted small">{getThirdPartyRoleLabel(thirdParty.role)}</div>
+                                    <div className="tw-text-ps-text-secondary tw-text-ps-sm">{getThirdPartyRoleLabel(thirdParty.role)}</div>
                                 )}
                                 <div><strong>{thirdParty.name || "-"}</strong></div>
                                 <div>
@@ -697,33 +697,33 @@ export default function InvoicePdfPreview() {
                         <div>
                             <div className="inv-label">Termin płatności</div>
                             <div>
-                                {parsed.paymentDeadline || <span className="text-muted">(puste)</span>}
+                                {parsed.paymentDeadline || <span className="tw-text-ps-text-secondary">(puste)</span>}
                                 {daysToPay !== null && ` (${daysToPay} ${daysToPay === 1 ? "dzień" : "dni"})`}
                             </div>
                         </div>
                         <div>
                             <div className="inv-label">Numer konta</div>
-                            <div className="invoice-mono inv-account">{parsed.bankAccount || <span className="text-muted">(puste)</span>}</div>
+                            <div className="invoice-mono inv-account">{parsed.bankAccount || <span className="tw-text-ps-text-secondary">(puste)</span>}</div>
                         </div>
                         <div>
                             <div className="inv-label">Bank</div>
-                            <div>{parsed.bankName || <span className="text-muted">(puste)</span>}</div>
+                            <div>{parsed.bankName || <span className="tw-text-ps-text-secondary">(puste)</span>}</div>
                         </div>
                     </div>
                 </div>
 
                 {hasKsefQr && (
-                    <div className="inv-section text-center invoice-qr-preview-section">
-                        <div className="fw-bold mb-2">Sprawdź, czy Twoja faktura znajduje się w KSeF!</div>
-                        <div className="d-inline-flex p-3 bg-white border rounded-3">
+                    <div className="inv-section tw-text-center invoice-qr-preview-section">
+                        <div className="tw-font-ps-bold tw-mb-2">Sprawdź, czy Twoja faktura znajduje się w KSeF!</div>
+                        <div className="tw-inline-flex tw-p-4 tw-bg-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-lg">
                             <QRCodeSVG value={ksefPreviewStatus?.qrVerificationUrl || ""} size={180} level="M" includeMargin />
                         </div>
                         {ksefInvoiceNumber && (
-                            <div className="mt-2 small text-break">
+                            <div className="tw-mt-2 tw-text-ps-sm tw-break-words">
                                 <strong>Numer KSeF:</strong> {ksefInvoiceNumber}
                             </div>
                         )}
-                        <div className="mt-3 invoice-qr-preview-actions">
+                        <div className="tw-mt-4 invoice-qr-preview-actions">
                             <Button
                                 as="a"
                                 href={ksefPreviewStatus?.qrVerificationUrl || ""}
@@ -735,7 +735,7 @@ export default function InvoicePdfPreview() {
                                 Otwórz link
                             </Button>
                         </div>
-                        <div className="d-none d-print-block mt-3 small text-break">
+                        <div className="tw-hidden print:tw-block tw-mt-4 tw-text-ps-sm tw-break-words">
                             <strong>Link weryfikacyjny:</strong>{" "}
                             <span className="invoice-mono">{ksefPreviewStatus?.qrVerificationUrl}</span>
                         </div>
@@ -744,17 +744,17 @@ export default function InvoicePdfPreview() {
             </div>
 
             {hasKsefQr && (
-                <div className="invoice-qr-print-section d-none d-print-block mt-4 text-center">
-                    <div className="fw-bold mb-2">Sprawdź, czy Twoja faktura znajduje się w KSeF!</div>
-                    <div className="d-inline-flex p-3 bg-white border rounded-3">
+                <div className="invoice-qr-print-section tw-hidden print:tw-block tw-mt-6 tw-text-center">
+                    <div className="tw-font-ps-bold tw-mb-2">Sprawdź, czy Twoja faktura znajduje się w KSeF!</div>
+                    <div className="tw-inline-flex tw-p-4 tw-bg-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-lg">
                         <QRCodeSVG value={ksefPreviewStatus?.qrVerificationUrl || ""} size={180} level="M" includeMargin />
                     </div>
                     {ksefInvoiceNumber && (
-                        <div className="mt-2 small text-break">
+                        <div className="tw-mt-2 tw-text-ps-sm tw-break-words">
                             <strong>Numer KSeF:</strong> {ksefInvoiceNumber}
                         </div>
                     )}
-                    <div className="mt-3 small text-break">
+                    <div className="tw-mt-4 tw-text-ps-sm tw-break-words">
                         <strong>Link weryfikacyjny:</strong>{" "}
                         <span className="invoice-mono">{ksefPreviewStatus?.qrVerificationUrl}</span>
                     </div>

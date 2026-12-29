@@ -248,21 +248,21 @@ export default function SbInstallerComic({ loginAddress }: { loginAddress: React
     ];
 
     return (
-        <section aria-label="Instalacja krok po kroku" className="mb-4" style={{ color: INK }}>
+        <section aria-label="Instalacja krok po kroku" className="tw-mb-6" style={{ color: INK }}>
             <SketchDefs />
-            <p className="text-muted mb-2">
+            <p className="tw-text-ps-text-secondary tw-mb-2">
                 Kadry 1-11 robisz raz. Kadr 12 wraca przy każdej nowej wersji. Okna z kadrów 6-10 nie są błędem
                 i nie u każdego pojawią się wszystkie.
             </p>
-            <div className="d-flex flex-wrap mb-3" style={{ gap: "6px 14px", fontFamily: HAND, fontSize: 20 }}>
+            <div className="tw-flex tw-flex-wrap tw-mb-4" style={{ gap: "6px 14px", fontFamily: HAND, fontSize: 20 }}>
                 {legend.map(([role, label]) => (
-                    <span key={role} className="d-flex align-items-center" style={{ gap: 6 }}>
+                    <span key={role} className="tw-flex tw-items-center" style={{ gap: 6 }}>
                         <span style={{ width: 18, height: 18, border: `2px solid ${INK}`, borderRadius: "50%", background: ROLE[role] }} />
                         {label}
                     </span>
                 ))}
             </div>
-            <ol className="list-unstyled m-0" style={{
+            <ol className="tw-list-none tw-pl-0 tw-m-0" style={{
                 display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 22,
             }}>
                 {panels.map((p, i) => <ComicPanel key={p.title} panel={p} index={i} />)}

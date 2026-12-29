@@ -1,5 +1,5 @@
 import React from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 
 export function SoftwareLicensesFilterBody() {

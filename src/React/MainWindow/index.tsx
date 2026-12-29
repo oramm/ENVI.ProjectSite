@@ -1,11 +1,12 @@
 import { GoogleOAuthProvider } from "@react-oauth/google";
-import "bootstrap/dist/css/bootstrap.min.css";
+import "../../Css/ui.css";
+import "react-bootstrap-typeahead/css/Typeahead.css";
 import React, { StrictMode, useEffect, useState } from "react";
-import { Alert, Container } from "react-bootstrap";
+import { Alert, Container } from "../../View/ui";
 import ReactDOM from "react-dom/client";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
-// Kolejnosc arkuszy: Bootstrap -> toastify -> zmienne PS (same zmienne, miejsce bez znaczenia) -> reszta jak przed etapem (styles.css wchodzi posrednio z komponentow) -> Tailwind (ostatni, na dole pliku).
+// Kolejność arkuszy: ui.css (baza i elementy) -> biblioteki -> zmienne PS -> style modułów z komponentów -> tailwind.css (ostatni, na dole importów).
 import "../../Css/ps-tokens.css";
 import ContractsSearch from "../../Contracts/ContractsList/ContractsSearch";
 import InvoiceDetails from "../../Erp/InvoicesList/InvoiceDetails/InvoiceDetails";
@@ -63,7 +64,6 @@ import Dashboard from "./Content/Dashboard/Dashboard";
 import SbAccessManagePage from "../../SecondBrain/SbAccessManagePage";
 import SbInstallerPage from "../../SecondBrain/SbInstallerPage";
 import { GoodTipToast } from "./Content/Dashboard/GoodTipToast";
-// Tailwind (przedrostek tw-) musi byc importowany jako ostatni: kolejnosc arkuszy Bootstrap -> wspolne style PS -> Tailwind.
 import "../../Css/tailwind.css";
 
 const rootPath = "/";
@@ -137,7 +137,7 @@ function App() {
 
     if (!isReady) {
         return (
-            <Container className="d-flex justify-content-center align-items-center min-vh-100">
+            <Container className="tw-flex tw-justify-center tw-items-center tw-min-h-screen">
                 <SpinnerBootstrap />
             </Container>
         );
@@ -149,9 +149,9 @@ function App() {
 
     if (!isLoggedIn) {
         return (
-            <Container className="d-flex justify-content-center align-items-center min-vh-100 flex-column">
+            <Container className="tw-flex tw-justify-center tw-items-center tw-min-h-screen tw-flex-col">
                 {errorMessage && (
-                    <Alert variant="danger" className="mb-3">
+                    <Alert variant="danger" className="tw-mb-4">
                         {errorMessage}
                     </Alert>
                 )}
@@ -162,9 +162,9 @@ function App() {
 
     if (!currentUser) {
         return (
-            <Container className="d-flex justify-content-center align-items-center min-vh-100 flex-column">
+            <Container className="tw-flex tw-justify-center tw-items-center tw-min-h-screen tw-flex-col">
                 <SpinnerBootstrap />
-                <Alert variant="info" className="mt-3 mb-0">
+                <Alert variant="info" className="tw-mt-4 tw-mb-0">
                     Trwa pobieranie danych użytkownika po zalogowaniu...
                 </Alert>
             </Container>
@@ -202,9 +202,9 @@ function InitializedApp() {
     }
     useEffect(() => { void initialize(); }, []);
     if (!ready) return error
-        ? <Container className="py-4"><Alert variant="danger">{error} <button onClick={initialize}>Spróbuj ponownie</button></Alert></Container>
-        : <Container className="d-flex justify-content-center align-items-center min-vh-100"><SpinnerBootstrap /></Container>;
-    return <Container fluid className="d-flex flex-column min-vh-100 p-0 bg-white"><AppRoutes /><Footer /></Container>;
+        ? <Container className="tw-py-6"><Alert variant="danger">{error} <button onClick={initialize}>Spróbuj ponownie</button></Alert></Container>
+        : <Container className="tw-flex tw-justify-center tw-items-center tw-min-h-screen"><SpinnerBootstrap /></Container>;
+    return <Container fluid className="tw-flex tw-flex-col tw-min-h-screen tw-p-0 tw-bg-ps-surface"><AppRoutes /><Footer /></Container>;
 }
 
 function AppRoutes() {
@@ -222,7 +222,7 @@ function AppRoutes() {
             <MainMenu />
             {/* Dobre rady zasłaniają za dużo ekranu na telefonie/w aplikacji - tylko desktop */}
             {!isMobileOrAppView() && <GoodTipToast />}
-            <div className="mt-3 mb-3 app-pomoc-margin">
+            <div className="tw-mt-4 tw-mb-4 app-pomoc-margin">
                 <Routes>
                     <Route path="/" element={<Dashboard />} />
                     <Route path="/privacy" element={<PrivacyAcknowledgement load={systemPrivacy} acknowledge={systemPrivacy} onLoginAgain={backToLogin} />} />
@@ -341,8 +341,8 @@ function AppRoutes() {
 function PublicAppRoutes() {
     return (
         <HashRouter basename={rootPath}>
-            <Container fluid className="d-flex flex-column min-vh-100 p-0 bg-white">
-                <div className="mt-3 mb-3">
+            <Container fluid className="tw-flex tw-flex-col tw-min-h-screen tw-p-0 tw-bg-ps-surface">
+                <div className="tw-mt-4 tw-mb-4">
                     <Routes>
                         <Route path="/public/experience-update/:token" element={<PublicProfileSubmissionPage />} />
                     </Routes>

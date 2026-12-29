@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Button, Form, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner } from "../../../View/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faChevronRight, faFolder } from "@fortawesome/free-solid-svg-icons";
 import { useFormContext } from "../../../View/Modals/FormContext";
@@ -61,10 +61,10 @@ function CheckRow({
     children: React.ReactNode;
 }) {
     return (
-        <div className="d-flex align-items-start">
+        <div className="tw-flex tw-items-start">
             {icon && (
                 <span
-                    className="text-muted me-2"
+                    className="tw-text-ps-text-secondary tw-mr-2"
                     style={{ width: "1.1rem", display: "inline-block", textAlign: "center" }}
                 >
                     <FontAwesomeIcon icon={icon} title="folder na Dysku" size="sm" />
@@ -72,7 +72,7 @@ function CheckRow({
             )}
             <Form.Check type="checkbox" id={id}>
                 <Form.Check.Input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-                <Form.Check.Label className={`${muted ? "text-muted" : ""} ${labelClassName}`.trim()} style={labelStyle}>
+                <Form.Check.Label className={`${muted ? "tw-text-ps-text-secondary" : ""} ${labelClassName}`.trim()} style={labelStyle}>
                     {children}
                 </Form.Check.Label>
             </Form.Check>
@@ -96,7 +96,7 @@ function TypeLabel({
         <>
             {folderNumber} {typeName}
             <UniquenessIcon isUnique={isUnique} />
-            {templateName && <div className="text-muted small">{templateName}</div>}
+            {templateName && <div className="tw-text-ps-text-secondary tw-text-ps-sm">{templateName}</div>}
         </>
     );
 }
@@ -323,16 +323,16 @@ export function ContractStructureTree() {
 
     if (!contractTypeId)
         return (
-            <div className="text-muted small mt-3" data-testid="structure-tree-no-type">
+            <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-4" data-testid="structure-tree-no-type">
                 Najpierw wybierz typ umowy — pojawi się lista kamieni milowych i spraw do utworzenia.
             </div>
         );
 
     if (errorMessage)
         return (
-            <Alert variant="warning" className="mt-3" data-testid="structure-tree-error">
+            <Alert variant="warning" className="tw-mt-4" data-testid="structure-tree-error">
                 Nie udało się wczytać struktury umowy: {errorMessage}
-                <div className="mt-2 d-flex gap-2">
+                <div className="tw-mt-2 tw-flex tw-gap-2">
                     <Button size="sm" variant="outline-secondary" onClick={() => setReloadToken((t) => t + 1)}>
                         Ponów
                     </Button>
@@ -345,7 +345,7 @@ export function ContractStructureTree() {
 
     if (!tree)
         return (
-            <div className="mt-3 text-muted small d-flex align-items-center gap-1" data-testid="structure-tree-loading">
+            <div className="tw-mt-4 tw-text-ps-text-secondary tw-text-ps-sm tw-flex tw-items-center tw-gap-1" data-testid="structure-tree-loading">
                 <Spinner animation="border" size="sm" />
                 <span>Wczytuję strukturę umowy…</span>
             </div>
@@ -355,13 +355,13 @@ export function ContractStructureTree() {
 
     return (
         <>
-            <Form.Group className="mt-3" controlId="_milestonesSelection">
+            <Form.Group className="tw-mt-4" controlId="_milestonesSelection">
                 <Form.Label>Kamienie milowe i sprawy umowy</Form.Label>
                 {/* MilestonesController.createFolders tworzy podfoldery przez
                     CaseTypeRepository.findByMilestoneType, które nie filtruje ani
                     po IsDefault, ani po IsSubCaseOnly - folder powstaje dla
                     KAŻDEGO typu spraw kamienia. */}
-                <div className="text-muted small mb-2" data-testid="structure-tree-folders-note">
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mb-2" data-testid="structure-tree-folders-note">
                     Przy tworzeniu własnego kamienia powstaną na Dysku podfoldery wszystkich jego typów spraw,
                     także tych niezaznaczonych. Odznaczenie sprawy pomija samą sprawę; folder pozostaje pusty.
                 </div>
@@ -373,11 +373,11 @@ export function ContractStructureTree() {
 
                         return (
                             <div key={node.milestoneTypeId}>
-                                <div className="d-flex align-items-start">
+                                <div className="tw-flex tw-items-start">
                                     <Button
                                         variant="link"
                                         size="sm"
-                                        className="p-0 me-1 text-muted"
+                                        className="tw-p-0 tw-mr-1 tw-text-ps-text-secondary"
                                         style={{
                                             width: "1.2rem",
                                             visibility: node.caseTypes.length && current?.mode !== "shared" ? "visible" : "hidden",
@@ -393,7 +393,7 @@ export function ContractStructureTree() {
                                         id={`milestoneType-${node.milestoneTypeId}`}
                                         checked={!!current}
                                         muted={!node.hasTemplate}
-                                        labelClassName="fw-semibold"
+                                        labelClassName="tw-font-ps-semibold"
                                         labelStyle={MILESTONE_LABEL_STYLE}
                                         onChange={(checked) => toggleMilestone(node, checked)}
                                     >
@@ -405,21 +405,21 @@ export function ContractStructureTree() {
                                         />
                                     </CheckRow>
                                     {node.milestoneTypeId === 5 && current && current.mode !== "shared" && (
-                                        <Button size="sm" variant="outline-secondary" className="ms-2 flex-shrink-0"
+                                        <Button size="sm" variant="outline-secondary" className="tw-ml-2 tw-shrink-0"
                                             disabled={!projectOurId} onClick={openPicker}>
                                             Wybierz wspólny…
                                         </Button>
                                     )}
                                 </div>
                                 {node.milestoneTypeId === 5 && current?.mode === "shared" && (
-                                    <div className="ms-4 ps-3 mt-1 mb-2" data-testid="shared-tender-result">
+                                    <div className="tw-ml-6 tw-pl-4 tw-mt-1 tw-mb-2" data-testid="shared-tender-result">
                                         <div>Wspólny z kontraktem: <strong>{(() => {
                                             const candidate = candidates.find(item => item.milestoneId === current.milestoneId);
                                             return candidate ? sourceContractLabel(candidate) : "Kamień " + current.milestoneId;
                                         })()}</strong></div>
-                                        <div className="small text-muted">Ta umowa będzie korzystać z istniejącego kamienia i jego spraw.
+                                        <div className="tw-text-ps-sm tw-text-ps-text-secondary">Ta umowa będzie korzystać z istniejącego kamienia i jego spraw.
                                             Serwer przygotuje i sprawdzi skrót do wspólnego folderu. Uprawnienia użytkowników Google są odrębne.</div>
-                                        <div className="d-flex flex-wrap gap-2 mt-1">
+                                        <div className="tw-flex tw-flex-wrap tw-gap-2 tw-mt-1">
                                             <Button size="sm" variant="outline-secondary" onClick={openPicker}>Zmień</Button>
                                             <Button size="sm" variant="link" onClick={() => selectTender(node, "own")}>Utwórz własny zamiast wspólnego</Button>
                                         </div>
@@ -427,7 +427,7 @@ export function ContractStructureTree() {
                                 )}
 
                                 {isExpanded && (
-                                    <div className="ms-4 ps-3">
+                                    <div className="tw-ml-6 tw-pl-4">
                                         {node.caseTypes.map((caseType) => (
                                             <CheckRow
                                                 key={caseType.caseTypeId}
@@ -451,13 +451,13 @@ export function ContractStructureTree() {
                     })}
                 </div>
                 {errors._milestonesSelection && (
-                    <div className="small text-danger mt-1" data-testid="structure-tree-error-message">
+                    <div className="tw-text-ps-sm tw-text-ps-danger tw-mt-1" data-testid="structure-tree-error-message">
                         {errors._milestonesSelection.message as string}
                     </div>
                 )}
             </Form.Group>
 
-            <Form.Group className="mt-3">
+            <Form.Group className="tw-mt-4">
                 <Form.Label>Dodatkowe foldery na Dysku</Form.Label>
                 <div data-testid="optional-folders">
                     {tree.optionalFolders.map((folder) => (
@@ -471,7 +471,7 @@ export function ContractStructureTree() {
                                 {folder.name}
                             </CheckRow>
                             {FOLDER_HINTS[folder.key] && (
-                                <div className="text-muted small ms-4 ps-2">{FOLDER_HINTS[folder.key]}</div>
+                                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-ml-6 tw-pl-2">{FOLDER_HINTS[folder.key]}</div>
                             )}
                         </div>
                     ))}
@@ -483,23 +483,23 @@ export function ContractStructureTree() {
                 <Modal.Body>
                     <p>Wybierz istniejący kamień „Przetarg – obsługa” z tego projektu.
                         Nowa umowa będzie korzystać z jego spraw i zadań. Przypięcie zostanie zapisane razem z umową.</p>
-                    {candidatesLoading && <div role="status"><Spinner animation="border" size="sm" className="me-2" />Szukam wspólnych kamieni w tym projekcie…</div>}
+                    {candidatesLoading && <div role="status"><Spinner animation="border" size="sm" className="tw-mr-2" />Szukam wspólnych kamieni w tym projekcie…</div>}
                     {candidatesError && <Alert variant="warning">Nie udało się wczytać wspólnych kamieni: {candidatesError}</Alert>}
                     {!candidatesLoading && !candidatesError && !candidates.length &&
-                        <p className="text-muted">Brak dostępnego wspólnego kamienia dla tego projektu i typu umowy.</p>}
+                        <p className="tw-text-ps-text-secondary">Brak dostępnego wspólnego kamienia dla tego projektu i typu umowy.</p>}
                     {!candidatesLoading && !candidatesError && candidates.length > 0 && <fieldset>
-                        <legend className="fs-6">Dostępne kamienie</legend>
-                        {candidates.map(candidate => <div className="border rounded p-2 mb-2" key={candidate.milestoneId}>
+                        <legend className="tw-text-ps-lg">Dostępne kamienie</legend>
+                        {candidates.map(candidate => <div className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-2" key={candidate.milestoneId}>
                             <Form.Check type="radio" name="shared-tender-candidate" id={"shared-tender-" + candidate.milestoneId}
                                 checked={pickedMilestoneId === candidate.milestoneId}
                                 onChange={() => setPickedMilestoneId(candidate.milestoneId)}
                                 label={<><strong>{sourceContractLabel(candidate)}</strong>
-                                    <div className="small text-muted">{candidate.milestoneName || "Przetarg – obsługa"} · Kamień #{candidate.milestoneId}</div></>} />
+                                    <div className="tw-text-ps-sm tw-text-ps-text-secondary">{candidate.milestoneName || "Przetarg – obsługa"} · Kamień #{candidate.milestoneId}</div></>} />
                         </div>)}
                     </fieldset>}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="outline-secondary" className="me-auto" disabled={candidatesLoading}
+                    <Button variant="outline-secondary" className="tw-mr-auto" disabled={candidatesLoading}
                         onClick={() => setReloadCandidates(value => value + 1)}>Odśwież wspólne kamienie</Button>
                     <Button variant="secondary" onClick={() => setPickerOpen(false)}>Anuluj</Button>
                     <Button variant="primary" disabled={candidatesLoading || !!candidatesError || !candidates.some(item => item.milestoneId === pickedMilestoneId)}

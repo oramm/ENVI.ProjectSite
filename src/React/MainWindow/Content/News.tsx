@@ -1,7 +1,6 @@
 // // News.tsx
 // import React from "react";
-// import Card from "react-bootstrap/Card";
-// import ListGroup from "react-bootstrap/ListGroup";
+// import { Card, ListGroup } from "../../../View/ui";
 
 // interface NewsProps {
 //     title?: string;

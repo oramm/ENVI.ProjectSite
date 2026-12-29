@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { fetchSyncStatus, MailboxSyncStatus, syncLabel } from "../Correspondence/correspondenceApi";
 import { useMailAccess } from "../Correspondence/MailAccess";
-import { Alert, Button, Form, Modal } from "react-bootstrap";
+import { Alert, Button, Form, Modal } from "../View/ui";
 import { RepositoryDataItem } from "../../Typings/bussinesTypes";
 import ConfirmModal from "../View/Modals/ConfirmModal";
 import { ModalSaveCallback } from "../View/Modals/ModalsTypes";
@@ -57,7 +57,7 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false, syn
     }
 
     return (
-        <div className="my-2">
+        <div className="tw-my-2">
             <div><strong>{mailbox.address}</strong></div>
             <div>{mailbox.statusCode === "ACTIVE" ? "Założona" : mailbox.statusCode === "PENDING"
                 ? `Do założenia${mailbox.lastError ? `: ${mailbox.lastError}` : ""}` : "Nieaktywna"}{managed && " · hasło wydaje PS"}</div>
@@ -67,9 +67,9 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false, syn
                 {mailbox.agentCopyStatus !== "SET" && <> <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={() => void act("agentCopy")}>Ponów kopię</Button></>}
             </div>}
-            {sync && <div>{syncLabel(sync)}{sync.error && <span className="text-danger">. Błąd: {sync.error}</span>}</div>}
+            {sync && <div>{syncLabel(sync)}{sync.error && <span className="tw-text-ps-danger">. Błąd: {sync.error}</span>}</div>}
             {mailbox.statusCode === "ACTIVE" && typeof access === "number" && <div><a href={`#/correspondence?mailboxId=${mailbox.id}`}>Korespondencja</a></div>}
-            <div className="d-flex gap-2 flex-wrap mt-1">
+            <div className="tw-flex tw-gap-2 tw-flex-wrap tw-mt-1">
                 {mailbox.statusCode === "PENDING" && <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={() => void act("provision")}>Ponów</Button>}
                 {mailbox.statusCode === "ACTIVE" && <Button size="sm" variant="outline-primary" disabled={busy}
@@ -77,16 +77,16 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false, syn
                 {mailbox.contractId && <Button size="sm" variant="outline-secondary" disabled={busy}
                     onClick={() => void act("project")}>Przenieś skrzynkę do projektu</Button>}
             </div>
-            {busy && <div role="status" className="small text-muted">Zapisuję zmianę skrzynki…</div>}
-            {error && <Alert variant="warning" className="mt-2">{error}</Alert>}
-            {password !== null && <Alert variant="warning" className="mt-2">
+            {busy && <div role="status" className="tw-text-ps-sm tw-text-ps-text-secondary">Zapisuję zmianę skrzynki…</div>}
+            {error && <Alert variant="warning" className="tw-mt-2">{error}</Alert>}
+            {password !== null && <Alert variant="warning" className="tw-mt-2">
                 <div>Zapisz teraz - PS go nie pamięta i nie pokaże ponownie</div>
-                <Form.Control className="my-2" aria-label="Nowe hasło skrzynki" value={password} readOnly autoComplete="off" />
+                <Form.Control className="tw-my-2" aria-label="Nowe hasło skrzynki" value={password} readOnly autoComplete="off" />
                 <Button size="sm" variant="outline-secondary" onClick={() => setPassword(null)}>Ukryj hasło</Button>
             </Alert>}
             {confirming && <ConfirmModal show title={`Zmienić hasło ${mailbox.address}?`} confirmLabel="Zmień hasło"
                 prompt={<><p>PS zmieni hasło na serwerze poczty i sam rozda nowe komputerom osób z dostępem.</p>
-                    <p className="mb-0">Do ręcznego logowania weź nowe hasło od swojego agenta. Agent wkłada je do schowka.</p></>}
+                    <p className="tw-mb-0">Do ręcznego logowania weź nowe hasło od swojego agenta. Agent wkłada je do schowka.</p></>}
                 onClose={() => setConfirming(false)}
                 onConfirm={async () => setMailbox(await mailboxAction<MailboxRecord>(mailbox.id, "password"))} />}
         </div>
@@ -115,11 +115,11 @@ export function MailboxesSection({ projectId, contractId }: { projectId?: number
             .catch(() => { if (!cancelled) setError("Nie udało się odczytać skrzynek e-mail."); });
         return () => { cancelled = true; };
     }, [projectId, contractId]);
-    return <section className="my-3" aria-label="Skrzynka e-mail">
+    return <section className="tw-my-4" aria-label="Skrzynka e-mail">
         <strong>Skrzynka e-mail</strong>
         {mailboxes.map(mailbox => <MailboxStatus key={`${projectId ?? contractId}-${mailbox.id}`} initialMailbox={mailbox}
             sync={syncs.find(sync => sync.id === mailbox.id)} />)}
-        {error && <div className="text-warning">{error}</div>}
+        {error && <div className="tw-text-ps-warning-fg">{error}</div>}
     </section>;
 }
 

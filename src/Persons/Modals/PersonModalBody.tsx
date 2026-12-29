@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Form, Spinner } from "react-bootstrap";
+import { Form, Spinner } from "../../View/ui";
 import { PersonAccountV2Payload, PersonData, PersonProfileV2Payload } from "../../../Typings/bussinesTypes";
 import { EntitySelector } from "../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import { ErrorMessage } from "../../View/Modals/CommonFormComponents/GenericComponents";
@@ -73,8 +73,8 @@ export function PersonModalBody({ isEditing, initialData }: ModalBodyProps<Perso
     return (
         <>
             {v2Loading && (
-                <div className="text-muted small mb-2 d-flex align-items-center">
-                    <Spinner animation="border" size="sm" className="me-2" />
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mb-2 tw-flex tw-items-center">
+                    <Spinner animation="border" size="sm" className="tw-mr-2" />
                     Ladowanie danych konta...
                 </div>
             )}

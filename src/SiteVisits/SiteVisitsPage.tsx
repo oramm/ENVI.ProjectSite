@@ -12,7 +12,7 @@ import {
     Modal,
     Row,
     Spinner,
-} from "react-bootstrap";
+} from "../View/ui";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -203,15 +203,15 @@ function ContractPicker() {
     }, []);
 
     return (
-        <Container className="py-3" style={{ maxWidth: 720 }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
+        <Container className="tw-py-4" style={{ maxWidth: 720 }}>
+            <div className="tw-flex tw-justify-between tw-items-center tw-mb-4">
                 <ScreenTitle title="Wizyty na budowie" />
                 <Button
                     variant="outline-secondary"
                     size="sm"
                     onClick={() => navigate("/visits/list")}
                 >
-                    <FontAwesomeIcon icon={faListCheck} className="me-1" />
+                    <FontAwesomeIcon icon={faListCheck} className="tw-mr-1" />
                     Moje wizyty
                 </Button>
             </div>
@@ -220,7 +220,7 @@ function ContractPicker() {
             {error && <Alert variant="danger">{error}</Alert>}
 
             {loading ? (
-                <div className="text-center py-5">
+                <div className="tw-text-center tw-py-12">
                     <Spinner />
                 </div>
             ) : contracts.length === 0 && !error ? (
@@ -228,20 +228,20 @@ function ContractPicker() {
                     Brak przypisanych aktywnych kontraktów do rejestrowania wizyt.
                 </Alert>
             ) : (
-                <div className="d-flex flex-column gap-3">
-                    <p className="text-muted mb-0">Wybierz budowę, aby dodać wizytę:</p>
+                <div className="tw-flex tw-flex-col tw-gap-4">
+                    <p className="tw-text-ps-text-secondary tw-mb-0">Wybierz budowę, aby dodać wizytę:</p>
                     {contracts.map((c) => (
                         <Card
                             key={c.id}
-                            className="shadow-sm"
+                            className="tw-shadow-ps-surface"
                             role="button"
                             onClick={() => navigate(`/visits/${c.id}`)}
                         >
-                            <Card.Body className="py-3 px-4 d-flex justify-content-between align-items-center">
+                            <Card.Body className="tw-py-4 tw-px-6 tw-flex tw-justify-between tw-items-center">
                                 <div>
                                     {c.ourId ? (
                                         // Kontrakt wewnętrzny: OurId · nazwa
-                                        <div className="fw-bold fs-5">
+                                        <div className="tw-font-ps-bold tw-text-ps-xl">
                                             {c.ourId} · {c.name}
                                         </div>
                                     ) : (
@@ -249,8 +249,8 @@ function ContractPicker() {
                                         // mniejszą czcionką "typ numer ➔ powiązany wewnętrzny"
                                         // (jak w drzewie "Projekty i zadania").
                                         <>
-                                            <div className="fw-bold fs-5">{c.name}</div>
-                                            <div className="text-muted small">
+                                            <div className="tw-font-ps-bold tw-text-ps-xl">{c.name}</div>
+                                            <div className="tw-text-ps-text-secondary tw-text-ps-sm">
                                                 {[c.typeName, c.number]
                                                     .filter(Boolean)
                                                     .join(" ")}{" "}
@@ -259,15 +259,15 @@ function ContractPicker() {
                                         </>
                                     )}
                                     {c.cityName && (
-                                        <div className="text-muted small">
-                                            <FontAwesomeIcon icon={faLocationDot} className="me-1" />
+                                        <div className="tw-text-ps-text-secondary tw-text-ps-sm">
+                                            <FontAwesomeIcon icon={faLocationDot} className="tw-mr-1" />
                                             {c.cityName}
                                         </div>
                                     )}
                                 </div>
                                 <FontAwesomeIcon
                                     icon={faCirclePlus}
-                                    className="text-success ms-3"
+                                    className="tw-text-ps-success-fg tw-ml-4"
                                     size="2x"
                                     title="Dodaj wizytę"
                                 />
@@ -464,12 +464,12 @@ function CaptureScreen({ contractId }: { contractId: number }) {
     const withGps = photos.filter((p) => p.lat != null).length;
 
     return (
-        <Container className="py-3" style={{ maxWidth: 720 }}>
-            <div className="d-flex align-items-center justify-content-between mb-2">
-                <h5 className="mb-0 text-truncate">{contractLabel || "Wizyta"}</h5>
+        <Container className="tw-py-4" style={{ maxWidth: 720 }}>
+            <div className="tw-flex tw-items-center tw-justify-between tw-mb-2">
+                <h5 className="tw-mb-0 tw-truncate">{contractLabel || "Wizyta"}</h5>
                 <Button
                     variant="link"
-                    className="p-0 text-muted"
+                    className="tw-p-0 tw-text-ps-text-secondary"
                     title="Instrukcja"
                     onClick={() => setShowHelp((s) => !s)}
                 >
@@ -478,9 +478,9 @@ function CaptureScreen({ contractId }: { contractId: number }) {
             </div>
 
             {showHelp && (
-                <Alert variant="light" className="border small">
+                <Alert variant="light" className="tw-border-ps tw-border-solid tw-border-ps-border tw-text-ps-sm">
                     <strong>Jak opisać wizytę:</strong>
-                    <ul className="mb-0 ps-3">
+                    <ul className="tw-mb-0 tw-pl-4">
                         <li>Zrób zdjęcia tego, co istotne - postęp, usterki, uwagi.</li>
                         <li>Jeden opis może dotyczyć jednego lub wielu zdjęć.</li>
                         <li>Zapisz swoje spostrzeżenia i wnioski, nie tylko co widać.</li>
@@ -511,33 +511,33 @@ function CaptureScreen({ contractId }: { contractId: number }) {
                 onChange={onFilesSelected}
             />
 
-            <div className="d-flex gap-2 mb-3">
+            <div className="tw-flex tw-gap-2 tw-mb-4">
                 <Button
-                    className="flex-fill py-3"
+                    className="tw-flex-auto tw-py-4"
                     variant="success"
                     onClick={() => cameraInputRef.current?.click()}
                     disabled={gpsBusy}
                 >
-                    <FontAwesomeIcon icon={faCamera} className="me-2" />
+                    <FontAwesomeIcon icon={faCamera} className="tw-mr-2" />
                     Zrób zdjęcie
                 </Button>
                 <Button
-                    className="flex-fill py-3"
+                    className="tw-flex-auto tw-py-4"
                     variant="outline-success"
                     onClick={() => galleryInputRef.current?.click()}
                     disabled={gpsBusy}
                 >
-                    <FontAwesomeIcon icon={faImages} className="me-2" />
+                    <FontAwesomeIcon icon={faImages} className="tw-mr-2" />
                     Z galerii
                 </Button>
             </div>
             {gpsBusy && (
-                <div className="text-muted small mb-3">Pobieranie lokalizacji…</div>
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mb-4">Pobieranie lokalizacji…</div>
             )}
 
             {photos.length > 0 && (
                 <div
-                    className="mb-3"
+                    className="tw-mb-4"
                     style={{
                         display: "grid",
                         gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))",
@@ -547,7 +547,7 @@ function CaptureScreen({ contractId }: { contractId: number }) {
                     {photos.map((p) => (
                         <div
                             key={p.id}
-                            className="position-relative"
+                            className="tw-relative"
                             style={{ aspectRatio: "1 / 1" }}
                         >
                             <img
@@ -563,7 +563,7 @@ function CaptureScreen({ contractId }: { contractId: number }) {
                             <Button
                                 size="sm"
                                 variant="dark"
-                                className="position-absolute top-0 end-0 m-1 p-1 lh-1 opacity-75"
+                                className="tw-absolute tw-top-0 tw-right-0 tw-m-1 tw-p-1 tw-leading-none tw-opacity-75"
                                 title="Usuń zdjęcie"
                                 onClick={() => removePhoto(p.id)}
                             >
@@ -572,7 +572,7 @@ function CaptureScreen({ contractId }: { contractId: number }) {
                             <Button
                                 size="sm"
                                 variant="light"
-                                className="position-absolute bottom-0 start-0 m-1 p-1 lh-1 opacity-75"
+                                className="tw-absolute tw-bottom-0 tw-left-0 tw-m-1 tw-p-1 tw-leading-none tw-opacity-75"
                                 title="Zaznacz na zdjęciu"
                                 onClick={() => setEditing(p.id)}
                             >
@@ -580,7 +580,7 @@ function CaptureScreen({ contractId }: { contractId: number }) {
                             </Button>
                             {p.lat != null && (
                                 <span
-                                    className="position-absolute bottom-0 end-0 m-1 badge bg-success opacity-75 p-1"
+                                    className="tw-absolute tw-bottom-0 tw-right-0 tw-m-1 ui-badge ui-tone-success tw-opacity-75 tw-p-1"
                                     title="Zapisano lokalizację GPS"
                                 >
                                     <FontAwesomeIcon icon={faLocationDot} />
@@ -591,8 +591,8 @@ function CaptureScreen({ contractId }: { contractId: number }) {
                 </div>
             )}
 
-            <Form.Group className="mb-2">
-                <Form.Label className="d-flex justify-content-between align-items-center">
+            <Form.Group className="tw-mb-2">
+                <Form.Label className="tw-flex tw-justify-between tw-items-center">
                     <span>Opis wizyty</span>
                     {SpeechRecognitionCtor && (
                         <Button
@@ -615,7 +615,7 @@ function CaptureScreen({ contractId }: { contractId: number }) {
             </Form.Group>
 
             {photos.length > 0 && (
-                <div className="small text-muted mb-3">
+                <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mb-4">
                     {photos.length} zdj. · lokalizacja: {withGps}/{photos.length}
                 </div>
             )}
@@ -623,7 +623,7 @@ function CaptureScreen({ contractId }: { contractId: number }) {
             {error && <Alert variant="danger">{error}</Alert>}
 
             <Button
-                className="w-100 py-2"
+                className="tw-w-full tw-py-2"
                 onClick={handleSubmit}
                 disabled={submitting || photos.length === 0}
             >
@@ -680,9 +680,9 @@ function VisitMap({ photos, onClose }: { photos: VisitPhoto[]; onClose: () => vo
     return (
         <Modal show onHide={onClose} fullscreen>
             <Modal.Header closeButton>
-                <Modal.Title className="fs-6">Lokalizacje zdjęć</Modal.Title>
+                <Modal.Title className="tw-text-ps-lg">Lokalizacje zdjęć</Modal.Title>
             </Modal.Header>
-            <Modal.Body className="p-0">
+            <Modal.Body className="tw-p-0">
                 <MapContainer
                     center={center}
                     zoom={15}
@@ -700,7 +700,7 @@ function VisitMap({ photos, onClose }: { photos: VisitPhoto[]; onClose: () => vo
                         >
                             <Popup>
                                 <div style={{ textAlign: "center" }}>
-                                    <div className="small mb-1">Zdjęcie {n}</div>
+                                    <div className="tw-text-ps-sm tw-mb-1">Zdjęcie {n}</div>
                                     <img
                                         src={photoUrl(p.gdFileId)}
                                         alt=""
@@ -738,29 +738,29 @@ function VisitCard({
         visit._photos?.filter((p) => p.latitude != null && p.longitude != null)
             .length ?? 0;
     return (
-        <Card className="shadow-sm">
+        <Card className="tw-shadow-ps-surface">
             <Card.Body>
-                <div className="d-flex justify-content-between align-items-start">
+                <div className="tw-flex tw-justify-between tw-items-start">
                     <div>
-                        <div className="fw-bold">{visit._contractLabel}</div>
+                        <div className="tw-font-ps-bold">{visit._contractLabel}</div>
                         {showAuthor && visit._authorName && (
-                            <div className="text-muted small">{visit._authorName}</div>
+                            <div className="tw-text-ps-text-secondary tw-text-ps-sm">{visit._authorName}</div>
                         )}
                     </div>
-                    <div className="text-muted small text-nowrap ms-2">
+                    <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-nowrap tw-ml-2">
                         {fmtDate(visit.visitedAt)}
                     </div>
                 </div>
-                {visit.description && <div className="small mt-1">{visit.description}</div>}
+                {visit.description && <div className="tw-text-ps-sm tw-mt-1">{visit.description}</div>}
                 {visit._photos && visit._photos.length > 0 && (
                     <div
-                        className="mt-2"
+                        className="tw-mt-2"
                         style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
                     >
                         {visit._photos.map((ph, i) => (
                             <div
                                 key={ph.id}
-                                className="position-relative"
+                                className="tw-relative"
                                 role="button"
                                 onClick={() => setPreview(ph)}
                                 title={
@@ -784,8 +784,8 @@ function VisitCard({
                                 {/* Mały numer-pinezka = ten sam numer na mapie; czerwony
                                     gdy ma GPS, szary gdy bez lokalizacji. */}
                                 <span
-                                    className={`position-absolute bottom-0 end-0 m-1 badge rounded-pill ${
-                                        ph.latitude != null ? "bg-danger" : "bg-secondary"
+                                    className={`tw-absolute tw-bottom-0 tw-right-0 tw-m-1 ui-badge ${
+                                        ph.latitude != null ? "tw-bg-ps-danger" : "tw-bg-ps-secondary"
                                     }`}
                                     style={{ fontSize: "0.7rem" }}
                                 >
@@ -795,7 +795,7 @@ function VisitCard({
                         ))}
                     </div>
                 )}
-                <div className="mt-2 d-flex align-items-center gap-3">
+                <div className="tw-mt-2 tw-flex tw-items-center tw-gap-4">
                     {visit._gdFolderUrl && (
                         <GDFolderIconLink layout="horizontal" folderUrl={visit._gdFolderUrl} />
                     )}
@@ -808,7 +808,7 @@ function VisitCard({
                 )}
                 {preview && (
                     <Modal show onHide={() => setPreview(null)} centered size="lg">
-                        <Modal.Body className="p-0 bg-dark text-center">
+                        <Modal.Body className="tw-p-0 tw-bg-ps-text tw-text-center">
                             <img
                                 src={photoUrl(preview.gdFileId)}
                                 alt={preview.fileName ?? ""}
@@ -837,9 +837,9 @@ function FiltersBar({
 }) {
     const set = (patch: Partial<Filters>) => onChange({ ...value, ...patch });
     return (
-        <Row className="g-2 mb-3 align-items-end">
+        <Row className="ui-g-2 tw-mb-4 tw-items-end">
             <Form.Group as={Col} xs={12} md>
-                <Form.Label className="mb-0 small">Szukana fraza</Form.Label>
+                <Form.Label className="tw-mb-0 tw-text-ps-sm">Szukana fraza</Form.Label>
                 <Form.Control
                     size="sm"
                     placeholder="Opis / kontrakt"
@@ -848,7 +848,7 @@ function FiltersBar({
                 />
             </Form.Group>
             <Form.Group as={Col} xs={6} md="auto">
-                <Form.Label className="mb-0 small">Od</Form.Label>
+                <Form.Label className="tw-mb-0 tw-text-ps-sm">Od</Form.Label>
                 <Form.Control
                     type="date"
                     size="sm"
@@ -857,7 +857,7 @@ function FiltersBar({
                 />
             </Form.Group>
             <Form.Group as={Col} xs={6} md="auto">
-                <Form.Label className="mb-0 small">Do</Form.Label>
+                <Form.Label className="tw-mb-0 tw-text-ps-sm">Do</Form.Label>
                 <Form.Control
                     type="date"
                     size="sm"
@@ -902,10 +902,10 @@ function VisitsList() {
     }, [filters]);
 
     return (
-        <Container className="py-3" style={{ maxWidth: 720 }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
+        <Container className="tw-py-4" style={{ maxWidth: 720 }}>
+            <div className="tw-flex tw-justify-between tw-items-center tw-mb-4">
                 <ScreenTitle title="Moje wizyty" />
-                <div className="d-flex gap-2">
+                <div className="tw-flex tw-gap-2">
                     {isAdmin && (
                         <Button
                             variant="outline-primary"
@@ -917,7 +917,7 @@ function VisitsList() {
                     )}
                     {canLog && (
                         <Button variant="success" size="sm" onClick={() => navigate("/visits")}>
-                            <FontAwesomeIcon icon={faCamera} className="me-1" />
+                            <FontAwesomeIcon icon={faCamera} className="tw-mr-1" />
                             Nowa wizyta
                         </Button>
                     )}
@@ -928,13 +928,13 @@ function VisitsList() {
             {error && <Alert variant="danger">{error}</Alert>}
 
             {loading ? (
-                <div className="text-center py-5">
+                <div className="tw-text-center tw-py-12">
                     <Spinner />
                 </div>
             ) : visits.length === 0 ? (
                 <Alert variant="info">Brak wizyt dla wybranych filtrów.</Alert>
             ) : (
-                <div className="d-flex flex-column gap-3">
+                <div className="tw-flex tw-flex-col tw-gap-4">
                     {visits.map((v) => (
                         <VisitCard key={v.id} visit={v} />
                     ))}
@@ -1028,14 +1028,14 @@ function VisitsAdmin() {
 
     if (denied)
         return (
-            <Container className="py-3" style={{ maxWidth: 720 }}>
+            <Container className="tw-py-4" style={{ maxWidth: 720 }}>
                 <Alert variant="danger">Brak uprawnień do przeglądu wizyt.</Alert>
             </Container>
         );
 
     return (
-        <Container className="py-3" style={{ maxWidth: 720 }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
+        <Container className="tw-py-4" style={{ maxWidth: 720 }}>
+            <div className="tw-flex tw-justify-between tw-items-center tw-mb-4">
                 <ScreenTitle title="Przegląd wizyt" />
                 {/* Kto sam wizyt nie rejestruje (klient bez flagi), ten nie ma po co
                     zaglądać do "moich wizyt" - lista byłaby zawsze pusta. */}
@@ -1050,7 +1050,7 @@ function VisitsAdmin() {
                 )}
             </div>
 
-            <ButtonGroup className="mb-3 w-100">
+            <ButtonGroup className="tw-mb-4 tw-w-full">
                 <Button
                     variant={groupBy === "person" ? "primary" : "outline-primary"}
                     onClick={() => chooseGroupBy("person")}
@@ -1070,13 +1070,13 @@ function VisitsAdmin() {
 
             {selectedKey != null ? (
                 loading ? (
-                    <div className="text-center py-4">
+                    <div className="tw-text-center tw-py-6">
                         <Spinner />
                     </div>
                 ) : visits.length === 0 ? (
                     <Alert variant="info">Brak wizyt.</Alert>
                 ) : (
-                    <div className="d-flex flex-column gap-3">
+                    <div className="tw-flex tw-flex-col tw-gap-4">
                         {/* Bez nagłówka grupy - autor i kontrakt są na każdej karcie. */}
                         {visits.map((v) => (
                             <VisitCard key={v.id} visit={v} showAuthor />
@@ -1084,24 +1084,24 @@ function VisitsAdmin() {
                     </div>
                 )
             ) : loading ? (
-                <div className="text-center py-5">
+                <div className="tw-text-center tw-py-12">
                     <Spinner />
                 </div>
             ) : summary.length === 0 ? (
                 <Alert variant="info">Brak wizyt dla wybranych filtrów.</Alert>
             ) : (
-                <div className="d-flex flex-column gap-2">
+                <div className="tw-flex tw-flex-col tw-gap-2">
                     {summary.map((g) => (
                         <Card
                             key={g.groupKey}
                             role="button"
-                            className="shadow-sm"
+                            className="tw-shadow-ps-surface"
                             onClick={() =>
                                 setSearchParams({ [groupBy]: String(g.groupKey) })
                             }
                         >
-                            <Card.Body className="d-flex justify-content-between align-items-center py-2 px-3">
-                                <span className="fw-semibold">{g.label}</span>
+                            <Card.Body className="tw-flex tw-justify-between tw-items-center tw-py-2 tw-px-4">
+                                <span className="tw-font-ps-semibold">{g.label}</span>
                                 <Badge bg="primary" pill>
                                     {g.count}
                                 </Badge>

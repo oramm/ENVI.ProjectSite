@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Col, Row } from "react-bootstrap";
+import { Alert, Col, Row } from "../../View/ui";
 import { OtherContract, OurContract } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { scrumContractsListRepository } from "../ScrumboardController";

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Container, Form } from "react-bootstrap";
+import { Alert, Button, Container, Form } from "../View/ui";
 import { PrivacyNotice, PrivacyStatus } from "./privacyApi";
 import PrivacyNoticeSections from "./PrivacyNoticeSections";
 import { SpinnerBootstrap } from "../View/Resultsets/CommonComponents";
@@ -51,13 +51,13 @@ export default function PrivacyAcknowledgement({ load, acknowledge, onContinue, 
             } else setError(isLoginLost(err) ? LOGIN_LOST : "Nie udało się zapisać potwierdzenia. Spróbuj ponownie.");
         } finally { setBusy(false); }
     }
-    if (busy && !status) return <Container role="status" aria-label="Trwa ładowanie" className="d-flex justify-content-center align-items-center min-vh-100"><SpinnerBootstrap /></Container>;
-    return <Container className="py-4" style={{ maxWidth: 850 }}>
-        <h1 className="h4 mb-3">{status?.notice.title || "Prywatność i dane osobowe"}</h1>
+    if (busy && !status) return <Container role="status" aria-label="Trwa ładowanie" className="tw-flex tw-justify-center tw-items-center tw-min-h-screen"><SpinnerBootstrap /></Container>;
+    return <Container className="tw-py-6" style={{ maxWidth: 850 }}>
+        <h1 className="tw-text-ps-xl tw-font-ps-semibold tw-mb-4">{status?.notice.title || "Prywatność i dane osobowe"}</h1>
         {busy && <p role="status">Trwa ładowanie...</p>}
         {error && <Alert variant="danger">{error}</Alert>}
         {!status && !busy && !loginLost && <Button onClick={refresh}>Spróbuj ponownie</Button>}
-        {loginLost && <Button className="mb-3" disabled={busy} onClick={async () => {
+        {loginLost && <Button className="tw-mb-4" disabled={busy} onClick={async () => {
             try { await onLoginAgain?.(); } catch { setError("Nie udało się wrócić do logowania. Sprawdź połączenie i spróbuj ponownie."); }
         }}>Zaloguj się ponownie</Button>}
         {status && <>
@@ -66,10 +66,10 @@ export default function PrivacyAcknowledgement({ load, acknowledge, onContinue, 
             {onContinue && <>
                 <Form.Check id="privacy-acknowledgement" checked={checked} disabled={busy} onChange={e => setChecked(e.target.checked)}
                     label="Potwierdzam zapoznanie się z informacją o przetwarzaniu danych osobowych." />
-                <Button className="mt-3" disabled={!checked || busy} onClick={confirm}>Przejdź dalej</Button>
+                <Button className="tw-mt-4" disabled={!checked || busy} onClick={confirm}>Przejdź dalej</Button>
             </>}
         </>}
-        <div className="mt-4 d-flex gap-3 align-items-center flex-wrap">
+        <div className="tw-mt-6 tw-flex tw-gap-4 tw-items-center tw-flex-wrap">
             <a href="mailto:biuro@envi.com.pl">Kontakt z biurem</a>
             {onLogout && <Button variant="outline-secondary" disabled={busy} onClick={async () => {
                 try { await onLogout(); } catch { setError("Nie udało się wylogować. Spróbuj ponownie."); }

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Dropdown } from "react-bootstrap";
+import { Dropdown } from "../View/ui";
 import { lettersRepository } from "../Letters/LettersList/LettersController";
 import { entitiesLabel, formatDate, isOverdue } from "../Letters/LettersList/LetterRowContent";
 import { LetterModalBodyStatus } from "../Letters/LettersList/Modals/LetterModalBodiesPartial";
@@ -81,13 +81,13 @@ export function RowPills({ row, actions }: { row: FeedRow; actions: Pick<FeedAct
     const delivery = rowDelivery(row);
     if (row.kind === "letter") {
         const { item, letter } = row;
-        const status = <LetterStatusBadge appearance="ps" status={letter.status || ""} />;
+        const status = <LetterStatusBadge status={letter.status || ""} />;
         return <>
             {item && letter.status && !actions.readOnly
                 ? <LetterStatusEdit item={item} onChanged={() => actions.changed()}>
                     <button type="button" className="feed-status" title="Zmień status">{status}</button>
                 </LetterStatusEdit> : status}
-            {!!letter.isOur && <LetterSignedBadge letterId={row.id} appearance="ps" />}
+            {!!letter.isOur && <LetterSignedBadge letterId={row.id} />}
             {item?.addedToApprovedDocumentation && <Pill>Dokumentacja zatwierdzona</Pill>}
             {delivery && delivery.state !== "DRAFT" && (delivery.state !== "SENT" || delivery.copyState === "FAILED") && <DeliveryBadges delivery={delivery} />}
             {(!!row.draftCount || !!row.draft) && <Pill tone="draft">Szkice ({row.draftCount || 1})</Pill>}
@@ -182,7 +182,7 @@ function LetterMenu({ row, actions }: { row: LetterRow; actions: FeedActions }) 
     const isOur = !!row.letter.isOur;
     const sent = isSent(row.letter.status) || row.delivery?.state === "SENT";
     const edit = item && !actions.readOnly ? item : undefined;
-    const common = edit && { dataObject: edit, layout: "menu" as const, appearance: "ps" as const };
+    const common = edit && { dataObject: edit, layout: "menu" as const };
     const changed = () => actions.changed();
     const write = actions.mail && <Item onClick={() => actions.writeAbout(row)}>Napisz o piśmie</Item>;
     return <>
@@ -291,7 +291,7 @@ export function FeedItem({ row, selected, relatedCount, actions, timeline, place
                 : isApproved(row.letter.status) && (!delivery || delivery.state === "DRAFT") &&
                     <button type="button" className={psButtonClass("outline-primary")} onClick={() => actions.sendLetter(row)}>Wyślij mailem</button>)}
             <Dropdown align="end" show={menu} onToggle={toggle}>
-                <Dropdown.Toggle as="button" type="button" bsPrefix="feed-button" aria-label={"Akcje: " + name}>•••</Dropdown.Toggle>
+                <Dropdown.Toggle as="button" type="button" className="feed-button" aria-label={"Akcje: " + name}>•••</Dropdown.Toggle>
                 <Dropdown.Menu className="feed-menu" popperConfig={{ strategy: "fixed" }}>
                     {opened && (row.kind === "letter" ? <LetterMenu row={row} actions={actions} />
                         : row.kind === "mail" ? <MailMenu row={row} actions={actions} /> : <DispatchMenu row={row} actions={actions} />)}

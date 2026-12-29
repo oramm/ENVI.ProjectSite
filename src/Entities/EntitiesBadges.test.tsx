@@ -14,7 +14,7 @@ import { GusStatus, GusStatusBadge } from "./EntitiesBadges";
 
 function badgeFor(status: GusStatus): HTMLElement {
     const { container } = render(<GusStatusBadge status={status} />);
-    return container.querySelector(".badge") as HTMLElement;
+    return container.querySelector(".ui-badge") as HTMLElement;
 }
 
 describe("GusStatusBadge", () => {
@@ -31,17 +31,17 @@ describe("GusStatusBadge", () => {
     });
 
     it("kolorem zapala się tylko DIFF; inny zapis jest szary i cichy", () => {
-        expect(badgeFor("DIFF").className).toContain("bg-warning");
+        expect(badgeFor("DIFF").className).toContain("ui-tone-warning");
 
         const minor = badgeFor("DIFF_MINOR");
-        expect(minor.className).toContain("bg-secondary");
-        expect(minor.className).not.toContain("bg-warning");
-        expect(minor.className).not.toContain("bg-danger");
+        expect(minor.className).toContain("ui-tone-neutral");
+        expect(minor.className).not.toContain("ui-tone-warning");
+        expect(minor.className).not.toContain("ui-tone-error");
     });
 
     it("brak stanu czyta się jako „nie sprawdzano”, a nie jako pustkę", () => {
         const { container } = render(<GusStatusBadge status={undefined} />);
-        expect((container.querySelector(".badge") as HTMLElement).textContent).toContain("nie sprawdzano");
+        expect((container.querySelector(".ui-badge") as HTMLElement).textContent).toContain("nie sprawdzano");
     });
 
     it("data sprawdzenia wchodzi do dymka, w zapisie dzień-miesiąc-rok", async () => {

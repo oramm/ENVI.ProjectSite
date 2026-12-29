@@ -1,6 +1,6 @@
 import { NewMessage } from "./DraftActions";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Button, Col, Nav, Row } from "react-bootstrap";
+import { Alert, Button, Col, Nav, Row } from "../View/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import { dispatchApi, dispatchError, dispatchPath, DispatchSummary, stateLabel } from "./dispatchApi";
 import { MailMessageData } from "../../Typings/bussinesTypes";
@@ -85,13 +85,13 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
     }
 
     return (
-        <div className={embedded ? "" : "container-fluid py-3"}>
-            {!embedded && <h2 className="h4">Korespondencja</h2>}
+        <div className={embedded ? "" : "ui-container-fluid tw-py-4"}>
+            {!embedded && <h2 className="tw-text-ps-xl tw-font-ps-semibold">Korespondencja</h2>}
             {scope.caseId && <div className="tw-mb-ps-12"><NewMessage key={scope.caseId} caseId={scope.caseId} /></div>}
-            {folder !== "DRAFTS" && <div className="d-flex align-items-center gap-2 mb-2 flex-wrap">
+            {folder !== "DRAFTS" && <div className="tw-flex tw-items-center tw-gap-2 tw-mb-2 tw-flex-wrap">
                 <Button size="sm" variant="outline-primary" disabled={syncing} onClick={() => void refresh()}>{syncing ? "Odświeżam…" : "Odśwież"}</Button>
-                <small className="text-muted">{syncedAt ? `Zsynchronizowano ${formatSyncTime(syncedAt)}` : "Brak informacji o ostatniej synchronizacji"}</small>
-                {remaining > 0 && <small className="text-muted">Jest jeszcze więcej poczty do pobrania - kliknij „Odśwież” ponownie.</small>}
+                <small className="tw-text-ps-text-secondary">{syncedAt ? `Zsynchronizowano ${formatSyncTime(syncedAt)}` : "Brak informacji o ostatniej synchronizacji"}</small>
+                {remaining > 0 && <small className="tw-text-ps-text-secondary">Jest jeszcze więcej poczty do pobrania - kliknij „Odśwież” ponownie.</small>}
             </div>}
             {syncError && <Alert variant="warning">{syncError}</Alert>}
             {mailboxProblems.length > 0 && <Alert variant="warning">Nie udało się pobrać poczty ze skrzynki: {mailboxProblems.join("; ")}</Alert>}
@@ -104,13 +104,13 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                     next.set("folder", key);
                     setParams(next, { replace: true });
                 }
-            }} className="mb-3">
+            }} className="tw-mb-4">
                 {FOLDERS.map(item => <Nav.Item key={item.key}><Nav.Link eventKey={item.key}>{item.label}</Nav.Link></Nav.Item>)}
             </Nav>
             {folder === "DRAFTS"
                 ? <Drafts boxes={boxes} scope={hasProjectScope ? mailboxScope : undefined}
                     refreshStatus={() => setStatusRefresh(n => n + 1)} />
-                : <Row className="g-3">
+                : <Row className="ui-g-3">
                     <Col xs={12} lg={5}>
                         <FilterableTable<MailMessageData>
                             refreshToken={refreshKey}
@@ -126,10 +126,10 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                             onRowClick={setSelected}
                             tableStructure={[{
                                 renderTdBody: item => <div>
-                                    <div className="d-flex justify-content-between gap-2"><strong className="text-truncate">{item.subject || "(bez tematu)"}</strong>
-                                        <small className="text-muted text-nowrap">{new Date(item.date).toLocaleDateString("pl-PL")}</small></div>
-                                    <small className="d-block text-truncate">{folder === "SENT" ? `Do: ${item.to}` : item.from}</small>
-                                    <small className="text-muted">
+                                    <div className="tw-flex tw-justify-between tw-gap-2"><strong className="tw-truncate">{item.subject || "(bez tematu)"}</strong>
+                                        <small className="tw-text-ps-text-secondary tw-whitespace-nowrap">{new Date(item.date).toLocaleDateString("pl-PL")}</small></div>
+                                    <small className="tw-block tw-truncate">{folder === "SENT" ? `Do: ${item.to}` : item.from}</small>
+                                    <small className="tw-text-ps-text-secondary">
                                         {item._mailbox?.projectOurId ?? item._mailbox?.address}
                                         {item.hasAttachments && " · załącznik"}
                                         {!!item.messagesInThread && item.messagesInThread > 1 && ` · ${item.messagesInThread} wiadomości`}
@@ -144,7 +144,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                     <Col xs={12} lg={7}>
                         {selected ? <MessageView messageId={selected.id} scope={selected._mailbox} viewedMailboxId={scope.mailboxId}
                             onChanged={() => setRefreshKey(key => key + 1)} />
-                            : <p className="text-muted">Wybierz wiadomość z listy.</p>}
+                            : <p className="tw-text-ps-text-secondary">Wybierz wiadomość z listy.</p>}
                     </Col>
                 </Row>}
         </div>
@@ -166,21 +166,21 @@ function Drafts({ boxes, scope, refreshStatus }: { boxes?: MailboxSyncStatus[]; 
     }, [refresh]);
     const visible = items?.filter(d => !scope || boxes?.some(b => b.id === d.mailboxId));
     return <section aria-label="Szkice i wysyłki">
-        <Button size="sm" variant="outline-primary" className="mb-2" onClick={() => {
+        <Button size="sm" variant="outline-primary" className="tw-mb-2" onClick={() => {
             refreshStatus();
             setRefresh(n => n + 1);
         }}>Odśwież szkice</Button>
         {error ? <Alert variant="warning">{error}</Alert> : !visible ? <p>Ładuję szkice…</p>
             : scope && !boxes ? <p>Czekam na listę skrzynek.</p>
             : !visible.length ? <p>Brak szkiców i wysyłek wymagających uwagi.</p>
-            : <div className="list-group" style={{ overflowWrap: "anywhere" }}>
+            : <div className="ui-list-group" style={{ overflowWrap: "anywhere" }}>
                 {visible.map(d => <Link key={d.id} to={dispatchPath(d.id)} state={{ scope }}
-                    className="list-group-item list-group-item-action d-flex flex-wrap gap-2 justify-content-between">
+                    className="ui-list-group-item ui-list-group-action tw-flex tw-flex-wrap tw-gap-2 tw-justify-between">
                     <span><strong>{d.subject || "(bez tematu)"}</strong><br />
                         <small>{d.fromAddress || boxes?.find(b => b.id === d.mailboxId)?.address}</small>
-                        {d.regardingLetter && <small className="d-block">Dotyczy pisma {d.regardingLetter.number || d.regardingLetter.description || "bez numeru"}</small>}
-                        {d.letter && <small className="d-block">Pismo formalne {d.letter.number || d.letter.description || "bez numeru"}</small>}
-                        <small className="d-block">{[d.contractNumber, d.contractName, d.caseNumber, d.caseName].filter(Boolean).join(" · ")}</small></span>
+                        {d.regardingLetter && <small className="tw-block">Dotyczy pisma {d.regardingLetter.number || d.regardingLetter.description || "bez numeru"}</small>}
+                        {d.letter && <small className="tw-block">Pismo formalne {d.letter.number || d.letter.description || "bez numeru"}</small>}
+                        <small className="tw-block">{[d.contractNumber, d.contractName, d.caseNumber, d.caseName].filter(Boolean).join(" · ")}</small></span>
                     <span>Wysyłka: {stateLabel[d.state]}{d.state === "SENT" && " · brak potwierdzonej kopii"}</span>
                 </Link>)}
             </div>}

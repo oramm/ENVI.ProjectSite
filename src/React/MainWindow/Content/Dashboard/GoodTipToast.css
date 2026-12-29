@@ -12,17 +12,17 @@
     left: 0;
     height: 4px; 
     width: var(--progress-width, 0%);
-    background-color: #0d6efd;
+    background-color: var(--ps-primary);
     transition: width 0.05s linear;
     z-index: 10; 
 }
 
-.good-tip-toast-wrapper.hide {
+.good-tip-toast-wrapper:not(.is-open) {
     transform: translateX(120%);
     opacity: 0;
 }
 
-.good-tip-toast-wrapper.show {
+.good-tip-toast-wrapper.is-open {
     transform: translateX(0);
     opacity: 1;
 }

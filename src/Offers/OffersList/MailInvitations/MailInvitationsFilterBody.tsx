@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import MainSetup from "../../../React/MainSetupReact";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { OfferInvitationMailStatusSelector } from "../../../View/Modals/CommonFormComponents/StatusSelectors";

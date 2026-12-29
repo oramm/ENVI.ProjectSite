@@ -1,4 +1,4 @@
-/* Pasek sticky (Bootstrap: 1020) i jego menu pozostają nad szufladą. */
+/* Przyklejony pasek główny (1020) i jego menu pozostają nad szufladą. */
 .envi-pomoc { --envi-pomoc-z: 1019; }
 .app-pomoc-margin { margin-right: var(--envi-pomoc-drawer-width, 0px); }
 @media (max-width: 1040px) {

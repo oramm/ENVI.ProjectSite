@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { Container, Card, Col, Row, Button, Alert, Badge, Table } from "react-bootstrap";
+import { Container, Card, Col, Row, Button, Alert, Badge, Table } from "../../../View/ui";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Invoice, InvoiceItem } from "../../../../Typings/bussinesTypes";
 import ToolsDate from "../../../React/Tools/ToolsDate";
@@ -120,7 +120,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
             return (
                 <Alert
                     style={{ whiteSpace: "pre-wrap" }}
-                    className="mt-3"
+                    className="tw-mt-4"
                     variant="danger"
                     onClose={() => setErrorMessage("")}
                     dismissible
@@ -171,7 +171,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                                 <h5>
                                     <Link
                                         to={`/contract/${invoice._contract.id}`}
-                                        className="link-body-emphasis link-underline-opacity-25 link-underline-opacity-100-hover"
+                                        className="tw-text-ps-text tw-no-underline hover:tw-underline"
                                     >
                                         {invoice._contract.ourId}
                                     </Link>
@@ -180,7 +180,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                             <Col sm={2}>
                                 <InvoiceStatusBadge status={invoice.status} />
                                 {invoice.correctedInvoiceId && (
-                                    <Badge bg="warning" text="dark" className="ms-2">
+                                    <Badge bg="warning" text="dark" className="tw-ml-2">
                                         Korekta
                                     </Badge>
                                 )}
@@ -217,8 +217,8 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                                 {invoice.status !== MainSetup.InvoiceStatuses.PAID && (
                                     <div>
                                         <div>Dni do zapłaty:</div>
-                                        <div className="d-flex align-items-baseline gap-2">
-                                        <h5 className="mb-0">{invoice.daysToPay ?? "nieokreślono"}</h5>
+                                        <div className="tw-flex tw-items-baseline tw-gap-2">
+                                        <h5 className="tw-mb-0">{invoice.daysToPay ?? "nieokreślono"}</h5>
                                         {invoice.sentDate &&
                                             invoice.paymentDeadline &&
                                             // w dniu wysłania "pozostało X dni" pokrywałoby się z "Dni do zapłaty" powyżej
@@ -228,11 +228,11 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                                                 const daysLeft = ToolsDate.countDaysLeftTo(invoice.paymentDeadline);
                                                 const dayWord = (n: number) => (Math.abs(n) === 1 ? "dzień" : "dni");
                                                 return daysLeft >= 0 ? (
-                                                    <span className="text-muted small text-nowrap">
+                                                    <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-nowrap">
                                                         Pozostało: {daysLeft} {dayWord(daysLeft)}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-danger small text-nowrap">
+                                                    <span className="tw-text-ps-danger tw-text-ps-sm tw-whitespace-nowrap">
                                                         Termin minął {-daysLeft} {dayWord(daysLeft)} temu
                                                     </span>
                                                 );
@@ -255,8 +255,8 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                             <Col sm={12} md={8}>
                                 <div>Nabywca</div>
                                 <h5>{invoice._entity.name}</h5>
-                                <h5>{invoice._entity.address || <span className="text-warning">⚠ Brak adresu</span>}</h5>
-                                <h5>NIP: {invoice._entity.taxNumber || <span className="text-warning">⚠ Brak NIP</span>}</h5>
+                                <h5>{invoice._entity.address || <span className="tw-text-ps-warning-fg">⚠ Brak adresu</span>}</h5>
+                                <h5>NIP: {invoice._entity.taxNumber || <span className="tw-text-ps-warning-fg">⚠ Brak NIP</span>}</h5>
                             </Col>
                             {invoice.includeThirdParty && invoice._thirdParties && invoice._thirdParties.length > 0 && (
                                 <Col sm={12} md={8}>
@@ -296,7 +296,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                         <Row>
                             <Col>
                                 {invoice.description && (
-                                    <Alert variant="succes">
+                                    <Alert variant="success">
                                         {" "}
                                         <p>Opis: {invoice.description}</p>{" "}
                                     </Alert>
@@ -306,7 +306,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
 
                         {/* Info o korekcie - jeśli ta faktura jest korektą */}
                         {invoice.correctedInvoiceId && (
-                            <Alert variant="info" className="mt-3">
+                            <Alert variant="info" className="tw-mt-4">
                                 <strong>📋 Faktura korygująca</strong>
                                 <br />
                                 Ta faktura koryguje fakturę:{" "}
@@ -324,9 +324,9 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
 
                         {/* Lista korekt tej faktury */}
                         {invoice._corrections && invoice._corrections.length > 0 && (
-                            <Alert variant="warning" className="mt-3">
+                            <Alert variant="warning" className="tw-mt-4">
                                 <strong>⚠️ Ta faktura ma korekty:</strong>
-                                <ul className="mb-0 mt-2">
+                                <ul className="tw-mb-0 tw-mt-2">
                                     {invoice._corrections.map((correction) => (
                                         <li key={correction.id}>
                                             <Link to={`/invoice/${correction.id}`}>
@@ -341,7 +341,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
 
                         {/* Przycisk tworzenia korekty */}
                         {canCreateCorrection && (
-                            <div className="mt-3">
+                            <div className="tw-mt-4">
                                 <Button
                                     variant="outline-warning"
                                     onClick={() => setShowCorrectionModal(true)}
@@ -369,14 +369,14 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                                 {
                                     header: "Netto",
                                     renderTdBody: (item) => (
-                                        <div className="text-end">{Tools.formatNumber(item._netValue)}</div>
+                                        <div className="tw-text-right">{Tools.formatNumber(item._netValue)}</div>
                                     ),
                                     colMd: 2,
                                 },
                                 {
                                     header: "Brutto",
                                     renderTdBody: (item) => (
-                                        <div className="text-end">{Tools.formatNumber(item._grossValue)}</div>
+                                        <div className="tw-text-right">{Tools.formatNumber(item._grossValue)}</div>
                                     ),
                                     colMd: 2,
                                 },
@@ -395,7 +395,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                         correctedInvoiceNumber={correctedInvoiceNumber}
                     />
 
-                    <p className="tekst-muted small">
+                    <p className="tekst-muted tw-text-ps-sm">
                         Przygotował(a): {`${invoice._owner.name} ${invoice._owner.surname}`}
                         <br />
                         Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(invoice._lastUpdated!)}

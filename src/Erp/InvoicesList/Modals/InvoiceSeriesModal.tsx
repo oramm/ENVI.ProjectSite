@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner, Table } from "../../../View/ui";
 import { Invoice } from "../../../../Typings/bussinesTypes";
 import { InvoiceSeriesInput, InvoiceSeriesPreview, invoiceSeriesRequest } from "../invoiceSeriesApi";
 
@@ -102,27 +102,27 @@ export function InvoiceSeriesModal({ invoice, show, onHide }: { invoice: Invoice
                     Utworzono {newInvoicesLabel(created)}. Faktura źródłowa pozostała bez zmian.
                 </Alert> : <>
                     <fieldset disabled={saving || uncertain}>
-                        <div className="row g-3 mb-3">
-                            <Form.Group className="col-sm-6" controlId="series-count">
+                        <div className="ui-row ui-g-3 tw-mb-4">
+                            <Form.Group className="ui-col-sm-6" controlId="series-count">
                                 <Form.Label>Łączna liczba faktur</Form.Label>
                                 <Form.Control type="number" min={2} max={100} step={1} required value={totalCount} onChange={e => setTotalCount(e.target.value)} />
                             </Form.Group>
-                            <Form.Group className="col-sm-6" controlId="series-interval">
+                            <Form.Group className="ui-col-sm-6" controlId="series-interval">
                                 <Form.Label>Powtarzaj co … miesięcy</Form.Label>
                                 <Form.Control type="number" min={1} max={12} step={1} required value={intervalMonths} onChange={e => setIntervalMonths(e.target.value)} />
                             </Form.Group>
-                            <Form.Group className="col-sm-6" controlId="series-first-date">
+                            <Form.Group className="ui-col-sm-6" controlId="series-first-date">
                                 <Form.Label>Data pierwszej nowej faktury</Form.Label>
                                 <Form.Control type="date" min="1000-01-01" max="9999-12-31" required
                                     value={firstSaleDate ?? preview?.saleDates[1] ?? ""}
                                     onChange={e => setFirstSaleDate(e.target.value)} />
                             </Form.Group>
-                            <div className="col-sm-6 d-flex align-items-end">
+                            <div className="ui-col-sm-6 tw-flex tw-items-end">
                                 <Button variant="link" onClick={() => setFirstSaleDate(null)} disabled={firstSaleDate === null}>Przywróć datę domyślną</Button>
                             </div>
                         </div>
                     </fieldset>
-                    <p className="small text-muted">
+                    <p className="tw-text-ps-sm tw-text-ps-text-secondary">
                         Domyślnie zachowujemy dzień sprzedaży faktury źródłowej. Po ręcznej zmianie daty zachowujemy wybrany dzień.
                         W krótszym miesiącu używamy ostatniego dnia, a potem wracamy do dnia bazowego.
                     </p>
@@ -138,7 +138,7 @@ export function InvoiceSeriesModal({ invoice, show, onHide }: { invoice: Invoice
                             <thead><tr><th scope="col">Lp.</th><th scope="col">Dokument</th><th scope="col">Planowana data sprzedaży</th><th scope="col">Kwota netto</th><th scope="col">Kwota brutto</th></tr></thead>
                             <tbody>{preview.saleDates.map((date, index) => <tr key={index}>
                                 <td>{index + 1}</td><td>{index === 0 ? "Istniejąca (źródłowa)" : "Nowa (Na później)"}</td>
-                                <td>{formatDate(date)}</td><td className="text-nowrap">{formatAmount(preview.netAmount)}</td><td className="text-nowrap">{formatAmount(preview.grossAmount)}</td>
+                                <td>{formatDate(date)}</td><td className="tw-whitespace-nowrap">{formatAmount(preview.netAmount)}</td><td className="tw-whitespace-nowrap">{formatAmount(preview.grossAmount)}</td>
                             </tr>)}</tbody>
                         </Table>
                     </div>}

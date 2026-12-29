@@ -38,7 +38,7 @@ it("refreshToken zachowuje pole, fokus, szkic i wybór, odświeża obiekt, usuwa
     field.focus();
     fireEvent.change(field, { target: { value: "szkic" } });
     update({ refreshToken: 1 });
-    expect((await screen.findByText(updated.name)).closest(".row")).toHaveClass("bg-primary");
+    expect((await screen.findByText(updated.name)).closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     expect(screen.getByLabelText("Fraza")).toBe(field);
     expect(field).toHaveFocus();
     expect(field).toHaveValue("szkic");
@@ -101,9 +101,9 @@ it.each([items(2), []].map(rows => ({ rows })))("dane rodzica $rows unieważniaj
     vi.spyOn(repo, "fetchItemsFromServerPOST").mockImplementationOnce(() =>
         new Promise(resolve => { finish = () => resolve(items(1)); }));
     update({ refreshToken: 1 });
-    expect(document.querySelector(".spinner-border")).toBeTruthy();
+    expect(document.querySelector(".ui-spinner")).toBeTruthy();
     update({ refreshToken: 1, initialObjects: rows, externalUpdate: 1 });
-    const spinner = document.querySelector(".spinner-border");
+    const spinner = document.querySelector(".ui-spinner");
     await act(async () => finish());
     expect(repo.items).toEqual(rows);
     expect(snapshot().storedObjects).toEqual(rows);
@@ -344,7 +344,7 @@ it("błąd obu zapisów zachowuje ostatni udany wpis także w pamięci tabeli", 
         ...options,
         EditButtonComponent: ({ modalProps }) => <button onClick={() => modalProps.onEdit?.(repo.items[0])}>Zapisz B</button>,
     });
-    expect(screen.getByText("Wpis 1").closest(".row")).toHaveClass("bg-primary");
+    expect(screen.getByText("Wpis 1").closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     limitSnapshot(0);
     search("nowe");
     await screen.findByRole("alert");
@@ -357,7 +357,7 @@ it("błąd obu zapisów zachowuje ostatni udany wpis także w pamięci tabeli", 
     unmount();
     mount([], options);
     expect(screen.getByLabelText("Fraza")).toHaveValue("nowe");
-    expect(screen.getByText("Po edycji B").closest(".row")).toHaveClass("bg-primary");
+    expect(screen.getByText("Po edycji B").closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
 });
 
 it("przy odświeżeniu przez rodzica ostrzega o ograniczeniu zapisu i zachowuje wybór", async () => {

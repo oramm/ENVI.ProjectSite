@@ -8,7 +8,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Badge, Button, Form, Modal, Spinner } from "react-bootstrap";
+import { Alert, Badge, Button, Form, Modal, Spinner } from "../View/ui";
 import {
     CreatedSigningJob,
     FINISHED_JOB_STATUSES,
@@ -78,7 +78,7 @@ const STEPS = ["Wybór plików", "Program ENVI Podpis", "Kontrola i PIN", "Zapis
 function Stepper({ current }: { current: number }) {
     return (
         <ol
-            className="list-unstyled d-flex flex-wrap mb-3 p-0"
+            className="tw-list-none tw-pl-0 tw-flex tw-flex-wrap tw-mb-4 tw-p-0"
             style={{ gap: "6px 18px", fontSize: ".85rem" }}
             aria-label="Postęp podpisywania"
         >
@@ -89,10 +89,10 @@ function Stepper({ current }: { current: number }) {
                     <li
                         key={label}
                         aria-current={active ? "step" : undefined}
-                        className={active ? "fw-bold text-success" : done ? "text-success" : "text-muted"}
+                        className={active ? "tw-font-ps-bold tw-text-ps-success-fg" : done ? "tw-text-ps-success-fg" : "tw-text-ps-text-secondary"}
                     >
                         <span
-                            className="d-inline-flex align-items-center justify-content-center me-1"
+                            className="tw-inline-flex tw-items-center tw-justify-center tw-mr-1"
                             style={{
                                 width: "20px",
                                 height: "20px",
@@ -114,11 +114,11 @@ function Stepper({ current }: { current: number }) {
 
 function Waiting({ title, children }: { title: string; children?: React.ReactNode }) {
     return (
-        <Alert variant="info" className="d-flex align-items-start" style={{ gap: "12px" }} role="status">
-            <Spinner animation="border" size="sm" role="status" aria-hidden="true" className="mt-1" />
+        <Alert variant="info" className="tw-flex tw-items-start" style={{ gap: "12px" }} role="status">
+            <Spinner animation="border" size="sm" role="status" aria-hidden="true" className="tw-mt-1" />
             <div>
                 <strong>{title}</strong>
-                {children && <div className="mt-1">{children}</div>}
+                {children && <div className="tw-mt-1">{children}</div>}
             </div>
         </Alert>
     );
@@ -420,30 +420,30 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         const place = places[fileKey(file)];
         if (!place) return null;
         if (place.status === "searching") return (
-            <div className="small text-muted mt-1" role="status">
-                <Spinner animation="border" size="sm" aria-hidden="true" className="me-2" />
+            <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1" role="status">
+                <Spinner animation="border" size="sm" aria-hidden="true" className="tw-mr-2" />
                 Szukam w dokumencie miejsca na podpis…
             </div>
         );
         if (place.status === "unavailable") return (
-            <Alert variant="warning" className="small py-2 mt-2 mb-0">
+            <Alert variant="warning" className="tw-text-ps-sm tw-py-2 tw-mt-2 tw-mb-0">
                 W tym pliku nie da się ustawić grafiki (strony mają nietypowy układ, np. są obrócone). Podpisz go
                 bez grafiki.
             </Alert>
         );
         if (place.status === "error") return (
-            <Alert variant="warning" className="small py-2 mt-2 mb-0">
+            <Alert variant="warning" className="tw-text-ps-sm tw-py-2 tw-mt-2 tw-mb-0">
                 Nie udało się sprawdzić dokumentu: {place.message}
-                <div><Button variant="link" size="sm" className="p-0" onClick={() => locatePlace(file)}>Spróbuj ponownie</Button></div>
+                <div><Button variant="link" size="sm" className="tw-p-0" onClick={() => locatePlace(file)}>Spróbuj ponownie</Button></div>
             </Alert>
         );
         const chooseButton = (
-            <Button variant="link" size="sm" className="p-0" onClick={() => { setPickerFile(file); setPhase("picker"); }}>
+            <Button variant="link" size="sm" className="tw-p-0" onClick={() => { setPickerFile(file); setPhase("picker"); }}>
                 {place.placement ? "Pokaż lub zmień miejsce" : "Wskaż miejsce"}
             </Button>
         );
         if (place.placement) return (
-            <div className="small text-muted mt-1" style={{ overflowWrap: "anywhere" }}>
+            <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1" style={{ overflowWrap: "anywhere" }}>
                 <div>{place.label !== undefined
                     ? `Grafika stanie na stronie ${place.placement.page}, przy napisie „${place.label}”.`
                     : `Grafika stanie na stronie ${place.placement.page}, w miejscu wskazanym przez Ciebie.`}</div>
@@ -452,7 +452,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         );
         const count = pluralPlaces(place.search.candidates.length);
         return (
-            <Alert variant="warning" className="small py-2 mt-2 mb-0">
+            <Alert variant="warning" className="tw-text-ps-sm tw-py-2 tw-mt-2 tw-mb-0">
                 <div>{place.search.candidates.length === 0
                     ? "Nie znalazłem w dokumencie miejsca na podpis. Wskaż, gdzie ma stanąć grafika."
                     : `W dokumencie ${count.endsWith("miejsca") ? "są" : "jest"} ${count} na podpis. Wskaż właściwe.`}</div>
@@ -497,28 +497,28 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
 
         return (
             <>
-                <p className="mb-1">
+                <p className="tw-mb-1">
                     <strong>Zaznacz pliki, które mają zostać podpisane kartą kwalifikowaną.</strong>
                 </p>
-                <p className="text-muted small">
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                     Podpisane kopie zapiszę {hasSubfolders ? "w folderach źródłowych" : texts.inFolder} na Dysku Google
                     jako „nazwa_pdp.pdf”. Po kliknięciu „Podpisz” otworzy się ENVI Podpis, gdzie wybierzesz
                     certyfikat i wpiszesz PIN.
                 </p>
 
                 {existing.length > 0 && (
-                    <Alert variant="warning" className="py-2 small">
+                    <Alert variant="warning" className="tw-py-2 tw-text-ps-sm">
                         {texts.thisHasAlready} {pluralSignedFiles(existing.length)} (ostatni: „{existing[0].signedName}”,{" "}
                         {existing[0].signerName}). Kolejny podpis doda nowy plik z datą w nazwie — niczego nie nadpisze.
                     </Alert>
                 )}
 
                 {startError && (
-                    <Alert variant="danger" className="py-2">
+                    <Alert variant="danger" className="tw-py-2">
                         <strong>Nie udało się rozpocząć podpisywania.</strong>
                         <br />
                         {startError}
-                        <div className="mt-2">
+                        <div className="tw-mt-2">
                             <Button size="sm" variant="outline-danger" onClick={loadFiles}>
                                 Odśwież listę plików
                             </Button>
@@ -527,7 +527,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                 )}
 
                 {rows.length > 1 && (
-                    <div className="d-flex flex-wrap gap-2 mb-2">
+                    <div className="tw-flex tw-flex-wrap tw-gap-2 tw-mb-2">
                         <Button size="sm" variant="outline-secondary" disabled={!canSelectAll}
                             onClick={() => setSign(rows, true)}>
                             Zaznacz wszystkie pliki
@@ -538,7 +538,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         </Button>
                     </div>
                 )}
-                <div className="mb-3">
+                <div className="tw-mb-4">
                     {rows.map((file, index) => {
                         const key = fileKey(file);
                         const choice = selection[key] ?? { sign: source.preselectFiles !== false && !file.folderId && !file.signedNameHint, graphic: file.withGraphic };
@@ -552,8 +552,8 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         return (
                             <React.Fragment key={key}>
                             {startsFolder && (
-                                    <div className="d-flex flex-wrap justify-content-between align-items-center mt-3 mb-2 gap-2">
-                                        <span className="fw-semibold">{folderLabel}</span>
+                                    <div className="tw-flex tw-flex-wrap tw-justify-between tw-items-center tw-mt-4 tw-mb-2 tw-gap-2">
+                                        <span className="tw-font-ps-semibold">{folderLabel}</span>
                                         <Button size="sm" variant="outline-secondary"
                                             aria-label={groupAction + " „" + folderLabel + "”"}
                                             disabled={!select && !group.some((item) => selection[fileKey(item)]?.sign)}
@@ -563,28 +563,28 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                     </div>
                             )}
                             <div
-                                className="border rounded p-2 mb-2"
+                                className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-2"
                                 style={{ backgroundColor: choice.sign ? "#f7fbf8" : "transparent" }}
                             >
                                 <div
-                                    className="d-flex flex-wrap align-items-center justify-content-between"
+                                    className="tw-flex tw-flex-wrap tw-items-center tw-justify-between"
                                     style={{ gap: "8px 16px" }}
                                 >
                                     <div style={{ minWidth: 0, flex: "1 1 260px", wordBreak: "break-word" }}>
                                         <FontAwesomeIcon
                                             icon={isLetter ? faFileLines : faFilePdf}
-                                            className={isLetter ? "text-success me-2" : "text-danger me-2"}
+                                            className={isLetter ? "tw-text-ps-success-fg tw-mr-2" : "tw-text-ps-danger tw-mr-2"}
                                         />
                                         <strong>{file.name}</strong>
-                                        {file.signedNameHint && <span className="small text-muted ms-2">ma już podpis - dodamy kolejny</span>}
+                                        {file.signedNameHint && <span className="tw-text-ps-sm tw-text-ps-text-secondary tw-ml-2">ma już podpis - dodamy kolejny</span>}
                                         {isLetter && texts.mainDocBadge && (
-                                            <Badge bg="success" className="ms-2">
+                                            <Badge bg="success" className="tw-ml-2">
                                                 {texts.mainDocBadge}
                                             </Badge>
                                         )}
-                                        <div className="small text-muted">{describeFormat(file)}</div>
+                                        <div className="tw-text-ps-sm tw-text-ps-text-secondary">{describeFormat(file)}</div>
                                     </div>
-                                    <div className="d-flex" style={{ gap: "18px" }}>
+                                    <div className="tw-flex" style={{ gap: "18px" }}>
                                         <Form.Check
                                             type="checkbox"
                                             id={`sign-${key}`}
@@ -603,11 +603,11 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                     </div>
                                 </div>
                                 {source.graphicPlace ? (choice.sign && renderPlace(file)) : file.graphicLocked ? (
-                                    <div className="small text-muted mt-1">{texts.lockedGraphicNote}</div>
+                                    <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1">{texts.lockedGraphicNote}</div>
                                 ) : (
                                     choice.sign &&
                                     choice.graphic && (
-                                        <div className="small text-muted mt-1">
+                                        <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1">
                                             Grafika trafi do prawego dolnego rogu ostatniej strony.
                                         </div>
                                     )
@@ -617,20 +617,20 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         );
                     })}
                     {!letterFile && texts.noMainDocNote && (
-                        <div className="small text-muted">{texts.noMainDocNote}</div>
+                        <div className="tw-text-ps-sm tw-text-ps-text-secondary">{texts.noMainDocNote}</div>
                     )}
                 </div>
 
                 {signable.notSignable.length > 0 && (
-                    <div className="mb-3">
-                        <div className="small fw-semibold text-muted mb-1">Tych plików nie podpiszemy:</div>
+                    <div className="tw-mb-4">
+                        <div className="tw-text-ps-sm tw-font-ps-semibold tw-text-ps-text-secondary tw-mb-1">Tych plików nie podpiszemy:</div>
                         {signable.notSignable.map((file) => (
                             <div
                                 key={file.gdFileId}
-                                className="border rounded p-2 mb-1 small text-muted"
+                                className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary"
                                 style={{ backgroundColor: "#f3f4f4", wordBreak: "break-word" }}
                             >
-                                <FontAwesomeIcon icon={faFilePdf} className="me-2" style={{ opacity: 0.45 }} />
+                                <FontAwesomeIcon icon={faFilePdf} className="tw-mr-2" style={{ opacity: 0.45 }} />
                                 <span>{file.name}</span>
                                 {file.folderPath && <div>{file.folderPath}</div>}
                                 <div>{file.reason}</div>
@@ -640,15 +640,15 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                 )}
 
                 {tooManyFiles && (
-                    <Alert variant="warning" className="py-2">
+                    <Alert variant="warning" className="tw-py-2">
                         W jednej paczce możesz podpisać do {maxFiles} plików. Wybrano {selectedFiles.length}.
                     </Alert>
                 )}
 
                 {rows.length === 0 ? (
-                    <Alert variant="info" className="py-2">
+                    <Alert variant="info" className="tw-py-2">
                         Nie ma plików, które można podpisać {texts.inFolder} na Dysku Google. Dodaj pliki i odśwież listę.
-                        <div className="mt-2">
+                        <div className="tw-mt-2">
                             <Button size="sm" variant="outline-secondary" onClick={loadFiles}>
                                 Odśwież listę plików
                             </Button>
@@ -656,11 +656,11 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     </Alert>
                 ) : (
                     selectedFiles.length === 0 && (
-                        <div className="small text-danger">Zaznacz co najmniej jeden plik do podpisu.</div>
+                        <div className="tw-text-ps-sm tw-text-ps-danger">Zaznacz co najmniej jeden plik do podpisu.</div>
                     )
                 )}
                 {missingPlaces.length > 0 && (
-                    <div className="small text-muted" style={{ overflowWrap: "anywhere" }} role="status">
+                    <div className="tw-text-ps-sm tw-text-ps-text-secondary" style={{ overflowWrap: "anywhere" }} role="status">
                         {places[fileKey(missingPlaces[0])]?.status === "searching"
                             ? `Sprawdzam plik „${missingPlaces[0].name}”…`
                             : places[fileKey(missingPlaces[0])]?.status === "error"
@@ -680,12 +680,12 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         const skippedNotice = skipped.length > 0 && (
             <Alert variant="warning">
                 <strong>Pominięte pliki ({skipped.length})</strong>
-                <ul className="mb-0 mt-1">
+                <ul className="tw-mb-0 tw-mt-1">
                     {skipped.map((file) => (
                         <li key={file.index}>
                             {file.name}
                             {selectedFiles[file.index]?.folderPath && " · " + selectedFiles[file.index].folderPath}
-                            {file.skipReason && <div className="small">{file.skipReason}</div>}
+                            {file.skipReason && <div className="tw-text-ps-sm">{file.skipReason}</div>}
                         </li>
                     ))}
                 </ul>
@@ -694,7 +694,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         const expiresAt = state?.expiresAt ?? job.expiresAt;
 
         const problem = pollProblem && (
-            <Alert variant="warning" className="py-2 small">
+            <Alert variant="warning" className="tw-py-2 tw-text-ps-sm">
                 Chwilowo nie mam łączności z PS. Próbuję dalej — nic nie klikaj. Podpisywanie w programie trwa
                 niezależnie od tego okna.
             </Alert>
@@ -706,20 +706,20 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     <>
                         {problem}
                         <Alert variant="warning">
-                            <div className="d-flex align-items-start" style={{ gap: "10px" }}>
-                                <FontAwesomeIcon icon={faTriangleExclamation} className="mt-1" />
+                            <div className="tw-flex tw-items-start" style={{ gap: "10px" }}>
+                                <FontAwesomeIcon icon={faTriangleExclamation} className="tw-mt-1" />
                                 <div>
                                     <strong>Nie widzę programu ENVI Podpis.</strong>
-                                    <div className="mt-1">
+                                    <div className="tw-mt-1">
                                         Jeśli to Twój pierwszy podpis na tym komputerze, trzeba zainstalować program
                                         (jeden raz): pobierz go, kliknij dwa razy, wróć tu i kliknij „Podpisz”.
                                     </div>
                                 </div>
                             </div>
                         </Alert>
-                        <div className="d-flex flex-wrap mb-3" style={{ gap: "10px" }}>
-                            <a className="btn btn-primary" href={SigningApi.programDownloadUrl()}>
-                                <FontAwesomeIcon icon={faDownload} className="me-2" />
+                        <div className="tw-flex tw-flex-wrap tw-mb-4" style={{ gap: "10px" }}>
+                            <a className="ui-btn ui-btn-primary" href={SigningApi.programDownloadUrl()}>
+                                <FontAwesomeIcon icon={faDownload} className="tw-mr-2" />
                                 Pobierz program ENVI Podpis
                             </a>
                             <Button variant="outline-success" onClick={startJob}>
@@ -729,7 +729,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                 Wgraj podpisany
                             </Button>
                         </div>
-                        <ul className="small text-muted ps-3">
+                        <ul className="tw-text-ps-sm tw-text-ps-text-secondary tw-pl-4">
                             <li>
                                 Program już się otworzył i coś pokazał? Dokończ w nim — to okno odświeży się samo.
                                 Program może też prosić o nowszą wersję: wtedy pobierz ją przyciskiem wyżej.
@@ -743,7 +743,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                 plik w innym programie, a tutaj tylko go wgrasz.
                             </li>
                         </ul>
-                        <div className="small text-muted">
+                        <div className="tw-text-ps-sm tw-text-ps-text-secondary">
                             Nadal czekam na program. Zlecenie jest ważne do {formatClock(expiresAt)}.
                         </div>
                     </>
@@ -756,7 +756,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         Jeśli przeglądarka zapyta „otworzyć ENVI Podpis?”, pozwól otworzyć (możesz zaznaczyć „zawsze”).
                         Potem w programie wybierz certyfikat i postępuj według jego instrukcji.
                     </Waiting>
-                    <div className="small text-muted">
+                    <div className="tw-text-ps-sm tw-text-ps-text-secondary">
                         Okno programu się nie pojawiło?{" "}
                         <a href={job.protocolUrl}>Otwórz program jeszcze raz</a>. Zlecenie jest ważne do{" "}
                         {formatClock(expiresAt)}.
@@ -790,7 +790,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     ) : (
                         <Alert variant="info" role="status">
                             <strong>Pliki są gotowe do podpisu{state?.signer ? ` (podpisze: ${state.signer.name})` : ""}.</strong>
-                            <div className="mt-1">
+                            <div className="tw-mt-1">
                                 Obejrzyj je, porównaj kod kontrolny z kodem w programie ENVI Podpis, a potem wpisz PIN w
                                 programie. Jeśli coś się nie zgadza — anuluj. Czekam na Twoje potwierdzenie w programie
                                 (zlecenie ważne do {formatClock(expiresAt)}).
@@ -799,7 +799,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     )}
 
                     {state?.certChangedWarning && (
-                        <Alert variant="warning" className="py-2 small">
+                        <Alert variant="warning" className="tw-py-2 tw-text-ps-sm">
                             <strong>Uwaga:</strong> ta karta ma inny certyfikat niż ostatnio używany do podpisywania w
                             PS. Jeśli wymieniałeś kartę — to normalne. Jeśli nie, anuluj i sprawdź, czyją kartę
                             włożono.
@@ -807,15 +807,15 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     )}
 
                     {files.map((file) => (
-                        <div key={file.index} className="border rounded p-3 mb-2" style={{ wordBreak: "break-word" }}>
-                            <div className="d-flex flex-wrap justify-content-between" style={{ gap: "8px 16px" }}>
+                        <div key={file.index} className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4 tw-mb-2" style={{ wordBreak: "break-word" }}>
+                            <div className="tw-flex tw-flex-wrap tw-justify-between" style={{ gap: "8px 16px" }}>
                                 <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-                                    <FontAwesomeIcon icon={faFilePdf} className="text-danger me-2" />
+                                    <FontAwesomeIcon icon={faFilePdf} className="tw-text-ps-danger tw-mr-2" />
                                     <strong>{file.name}</strong>
                                     {selectedFiles[file.index]?.folderPath && (
-                                        <div className="small text-muted">{selectedFiles[file.index].folderPath}</div>
+                                        <div className="tw-text-ps-sm tw-text-ps-text-secondary">{selectedFiles[file.index].folderPath}</div>
                                     )}
-                                    <div className="small text-muted">
+                                    <div className="tw-text-ps-sm tw-text-ps-text-secondary">
                                         {file.pages ? pluralPages(file.pages) : ""}
                                         {file.withGraphic ? " · z grafiką podpisu" : " · bez grafiki"}
                                     </div>
@@ -824,7 +824,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                             href={SigningApi.previewUrl(job.jobId, file.index)}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="small"
+                                            className="tw-text-ps-sm"
                                         >
                                             Zobacz gotowy PDF w nowej karcie{" "}
                                             <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
@@ -832,8 +832,8 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                     )}
                                 </div>
                                 {file.checkCode && (
-                                    <div className="text-center" style={{ flex: "0 0 auto" }}>
-                                        <div className="small text-muted">kod kontrolny</div>
+                                    <div className="tw-text-center" style={{ flex: "0 0 auto" }}>
+                                        <div className="tw-text-ps-sm tw-text-ps-text-secondary">kod kontrolny</div>
                                         <div
                                             aria-label={`Kod kontrolny ${formatCheckCode(file.checkCode)}`}
                                             style={{
@@ -852,7 +852,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         </div>
                     ))}
                     {!finalizing && (
-                        <p className="small text-muted mt-2 mb-0">
+                        <p className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-2 tw-mb-0">
                             Porównaj kod z kodem w programie ENVI Podpis, potem wpisz PIN w programie.
                         </p>
                     )}
@@ -865,14 +865,14 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
             return (
                 <>
                     <Alert variant="success">
-                        <FontAwesomeIcon icon={faCircleCheck} className="me-2" />
+                        <FontAwesomeIcon icon={faCircleCheck} className="tw-mr-2" />
                         <strong>Gotowe. Podpisane pliki są już {selectedFiles.some((file) => file.folderId) ? "w folderach źródłowych" : texts.inFolder} na Dysku Google.</strong>
-                        {texts.doneNote && <div className="mt-1">{texts.doneNote}</div>}
+                        {texts.doneNote && <div className="tw-mt-1">{texts.doneNote}</div>}
                     </Alert>
                     {skippedNotice}
                     {saved.map((file) => (
-                        <div key={file.index} className="mb-2" style={{ wordBreak: "break-word" }}>
-                            <FontAwesomeIcon icon={faFilePdf} className="text-danger me-2" />
+                        <div key={file.index} className="tw-mb-2" style={{ wordBreak: "break-word" }}>
+                            <FontAwesomeIcon icon={faFilePdf} className="tw-text-ps-danger tw-mr-2" />
                             {file.signedUrl ? (
                                 <a href={file.signedUrl} target="_blank" rel="noopener noreferrer">
                                     {file.signedName ?? file.name}
@@ -881,7 +881,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                 <span>{file.signedName ?? file.name}</span>
                             )}
                             {selectedFiles[file.index]?.folderPath && (
-                                <div className="small text-muted">{selectedFiles[file.index].folderPath}</div>
+                                <div className="tw-text-ps-sm tw-text-ps-text-secondary">{selectedFiles[file.index].folderPath}</div>
                             )}
                         </div>
                     ))}
@@ -893,7 +893,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
             return (
                 <Alert variant="warning">
                     <strong>Zlecenie podpisu wygasło.</strong>
-                    <div className="mt-1">
+                    <div className="tw-mt-1">
                         Minął czas na dokończenie podpisywania w programie. Nic nie zostało podpisane ani zapisane.
                         Kliknij „Spróbuj ponownie”.
                     </div>
@@ -906,10 +906,10 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                 <>
                     <Alert variant="danger">
                         <strong>Podpisywanie się nie udało.</strong>
-                        <div className="mt-1">
+                        <div className="tw-mt-1">
                             {state?.failureMessage ?? "Coś poszło nie tak po stronie PS."}
                         </div>
-                        <div className="mt-1 small">
+                        <div className="tw-mt-1 tw-text-ps-sm">
                             Kliknij „Spróbuj ponownie”. Jeśli błąd się powtarza, użyj „Wgraj podpisany” albo zgłoś problem.
                         </div>
                     </Alert>
@@ -923,9 +923,9 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         return (
             <Alert variant="secondary">
                 <strong>Podpisywanie przerwane.</strong>
-                <div className="mt-1">{explanation.message}</div>
+                <div className="tw-mt-1">{explanation.message}</div>
                 {explanation.suggestUpload && (
-                    <div className="mt-1 small">Użyj „Wgraj podpisany”, żeby dokończyć sprawę bez karty w programie.</div>
+                    <div className="tw-mt-1 tw-text-ps-sm">Użyj „Wgraj podpisany”, żeby dokończyć sprawę bez karty w programie.</div>
                 )}
             </Alert>
         );
@@ -947,8 +947,8 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
             return (
                 <Alert variant="danger">
                     <strong>Nie udało się wczytać plików.</strong>
-                    <div className="mt-1">{loadError}</div>
-                    <div className="mt-1 small">Gdy przyczyna zniknie, kliknij „Spróbuj ponownie”.</div>
+                    <div className="tw-mt-1">{loadError}</div>
+                    <div className="tw-mt-1 tw-text-ps-sm">Gdy przyczyna zniknie, kliknij „Spróbuj ponownie”.</div>
                 </Alert>
             );
         }
@@ -1009,12 +1009,12 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
         }
         // job
         if (status === "finalizing") {
-            return <span className="text-muted small">Poczekaj, zapisuję pliki…</span>;
+            return <span className="tw-text-ps-text-secondary tw-text-ps-sm">Poczekaj, zapisuję pliki…</span>;
         }
         if (jobActive) {
             return (
                 <>
-                    {actionError && <span className="text-danger small me-auto">{actionError}</span>}
+                    {actionError && <span className="tw-text-ps-danger tw-text-ps-sm tw-mr-auto">{actionError}</span>}
                     <Button variant="outline-danger" disabled={cancelling} onClick={cancelFromPs}>
                         {cancelling ? "Anuluję…" : "Anuluj podpisywanie"}
                     </Button>
@@ -1090,7 +1090,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     <Modal.Body>
                         {phase !== "upload" && !jobStopped && <Stepper current={currentStep} />}
                         {phase === "upload" && (
-                            <h6 className="mb-2">Wgraj podpisany — plik podpisany poza PS</h6>
+                            <h6 className="tw-mb-2">Wgraj podpisany — plik podpisany poza PS</h6>
                         )}
                         {renderBody()}
                     </Modal.Body>

@@ -63,7 +63,7 @@ it.each(["link", "obcy stan", "adres", "utrata wyboru", "błędna odpowiedź"])(
     render(<MemoryRouter initialEntries={[entry]}>
         <Routes>
             <Route path="/" element={<FilterableTable id="contractsTest" repository={repo} initialObjects={repo.items}
-                appearance="ps" selectedObjectRoute="/contract/" tableStructure={[{ objectAttributeToShow: "name" }]} />} />
+                selectedObjectRoute="/contract/" tableStructure={[{ objectAttributeToShow: "name" }]} />} />
             <Route path="/contract/:id" element={<ContractMainViewTabs />} />
         </Routes>
     </MemoryRouter>);

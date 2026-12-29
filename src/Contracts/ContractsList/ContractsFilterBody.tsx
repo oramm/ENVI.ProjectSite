@@ -4,7 +4,7 @@ import {
     ContractTypeSelector,
     ProjectSelector,
 } from "../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 import { contractRangesRepository, projectsRepository } from "./ContractsController";
 import { ContractStatusSelector } from "../../View/Modals/CommonFormComponents/StatusSelectors";
@@ -77,11 +77,11 @@ export function ContractsFilterBody() {
                 umowy bez sprawy „umowa" (starsza struktura folderów) nie są sprawdzane i nie
                 wpadają tu, bo nie ma im czego zarzucić.
                 Warunek po stronie API: ContractRepository.makeContractDocumentCondition(). */}
-            <Form.Group as={Col} xl={3} className="d-flex align-items-end mb-2">
+            <Form.Group as={Col} xl={3} className="tw-flex tw-items-end tw-mb-2">
                 <Form.Check
                     type="checkbox"
                     id="contracts-only-missing-document"
-                    className="text-nowrap"
+                    className="tw-whitespace-nowrap"
                     label="Tylko z brakującą umową na dysku"
                     {...register("onlyMissingContractDocument")}
                 />
@@ -91,11 +91,11 @@ export function ContractsFilterBody() {
                 akcent na plakietce mówi „czy TA umowa jest nietypowa", ten filtr — „pokaż
                 WSZYSTKIE nietypowe". Warunek po stronie API: ContractRepository.
                 makeAtypicalSettlementCondition(). */}
-            <Form.Group as={Col} xl={4} className="d-flex align-items-end mb-2">
+            <Form.Group as={Col} xl={4} className="tw-flex tw-items-end tw-mb-2">
                 <Form.Check
                     type="checkbox"
                     id="contracts-only-atypical-settlement"
-                    className="text-nowrap"
+                    className="tw-whitespace-nowrap"
                     label="Tylko nietypowe rozliczenie"
                     {...register("onlyAtypicalSettlement")}
                 />
