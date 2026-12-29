@@ -185,7 +185,7 @@ export default function MilestoneConsolidationAction({ dataObject }: RowActionMe
     const choiceConflicts=preview?.conflicts.filter(c=>choiceCodes.has(c.code)&&!isPreparationNotice(c))??[];
     const technicalConflicts=preview?.conflicts.filter(c=>!choiceCodes.has(c.code))??[];
     return <>
-        <Button size="sm" variant="outline-primary" onClick={e => { e.stopPropagation(); show(); }}>Połącz kamienie</Button>
+        <Button variant="outline-primary" onClick={e => { e.stopPropagation(); show(); }}>Połącz kamienie</Button>
         <Modal show={open} size="xl" scrollable onHide={() => { if (!busy) setOpen(false); }} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
             <Modal.Header closeButton={!busy}><Modal.Title>Połącz dwa kamienie</Modal.Title></Modal.Header>
             <Modal.Body>

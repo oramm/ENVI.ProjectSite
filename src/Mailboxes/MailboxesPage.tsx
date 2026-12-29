@@ -53,7 +53,7 @@ export function MailboxesPage({ title }: { title: string }) {
         {boxes && (shown.length ? <Table responsive className="tw-align-middle">
             <thead><tr><th scope="col">Skrzynka</th><th scope="col">Ostatnio pobrana</th><th scope="col">Automatycznie</th></tr></thead>
             <tbody>{shown.map(box => <tr key={box.id}>
-                <td className="tw-break-words"><div className="tw-font-ps-semibold">{box.address}</div><div className="tw-text-ps-text-secondary tw-text-ps-sm">{box.projectOurId}</div>
+                <td className="[overflow-wrap:anywhere]"><div className="tw-font-ps-semibold">{box.address}</div><div className="tw-text-ps-text-secondary tw-text-ps-sm">{box.projectOurId}</div>
                     {box.error && <div className="tw-text-ps-danger tw-text-ps-sm">Błąd: {box.error}</div>}
                     {failed?.id === box.id && <div className="tw-text-ps-danger tw-text-ps-sm" role="alert">{failed.message}</div>}</td>
                 <td>{box.lastSuccessAt ? formatSyncTime(new Date(box.lastSuccessAt)) : "jeszcze nie"}</td>

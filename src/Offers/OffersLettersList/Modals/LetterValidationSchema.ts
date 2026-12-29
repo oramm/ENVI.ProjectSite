@@ -14,6 +14,7 @@ const commonFields = {
             return this.parent.registrationDate >= value;
         }),
     registrationDate: Yup.date()
+        .typeError("Podaj datę nadania")
         //.required('Data nadania jest wymagana')
         .max(new Date(), "Data nadania nie może być z przyszłości")
         .test(

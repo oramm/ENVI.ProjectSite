@@ -115,7 +115,7 @@ export function CopyButton({
 
     return (
         <>
-        <Button key="Kopiuj" variant="outline-secondary" size="sm" onClick={handleClick}>
+        <Button key="Kopiuj" variant="outline-secondary" onClick={handleClick}>
             <span className="tw-inline-flex tw-items-center">
                 Kopiuj
                 {requestPending && (
@@ -143,7 +143,7 @@ export function ChangeStatusButton({
     }
 
     return (
-        <Button key={`Ustaw jako ${newStatus}`} variant="primary" size="sm" onClick={handleChangeStatus}>
+        <Button key={`Ustaw jako ${newStatus}`} variant="primary" onClick={handleChangeStatus}>
             {`Ustaw jako ${newStatus}`}
         </Button>
     );

@@ -122,9 +122,6 @@ export default function ContractOurDetails() {
                 {MainSetup.canViewInvoices() && contractTyped.gdFolderId && (
                     <Button
                         variant="outline-secondary"
-                        // size="sm" jak w GeneralAddNewModalButton - inaczej ten przycisk
-                        // jest wyższy od sąsiada w tym samym rzędzie.
-                        size="sm"
                         className="tw-ml-2"
                         disabled={isGeneratingSummary}
                         onClick={generateSummarySheet}

@@ -14,7 +14,7 @@ const formatAmount = (amount: number) => amount.toLocaleString("pl-PL", { style:
 export function InvoiceSeriesButton({ invoice }: { invoice: Invoice }) {
     const [show, setShow] = useState(false);
     return <>
-        <Button variant="outline-secondary" size="sm" onClick={() => setShow(true)}>Utwórz serię</Button>
+        <Button variant="outline-secondary" onClick={() => setShow(true)}>Utwórz serię</Button>
         <InvoiceSeriesModal invoice={invoice} show={show} onHide={() => setShow(false)} />
     </>;
 }

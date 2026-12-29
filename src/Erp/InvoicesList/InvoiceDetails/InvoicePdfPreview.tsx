@@ -719,7 +719,7 @@ export default function InvoicePdfPreview() {
                             <QRCodeSVG value={ksefPreviewStatus?.qrVerificationUrl || ""} size={180} level="M" includeMargin />
                         </div>
                         {ksefInvoiceNumber && (
-                            <div className="tw-mt-2 tw-text-ps-sm tw-break-words">
+                            <div className="tw-mt-2 tw-text-ps-sm [overflow-wrap:anywhere]">
                                 <strong>Numer KSeF:</strong> {ksefInvoiceNumber}
                             </div>
                         )}
@@ -735,7 +735,7 @@ export default function InvoicePdfPreview() {
                                 Otwórz link
                             </Button>
                         </div>
-                        <div className="tw-hidden print:tw-block tw-mt-4 tw-text-ps-sm tw-break-words">
+                        <div className="tw-hidden print:tw-block tw-mt-4 tw-text-ps-sm [overflow-wrap:anywhere]">
                             <strong>Link weryfikacyjny:</strong>{" "}
                             <span className="invoice-mono">{ksefPreviewStatus?.qrVerificationUrl}</span>
                         </div>
@@ -750,11 +750,11 @@ export default function InvoicePdfPreview() {
                         <QRCodeSVG value={ksefPreviewStatus?.qrVerificationUrl || ""} size={180} level="M" includeMargin />
                     </div>
                     {ksefInvoiceNumber && (
-                        <div className="tw-mt-2 tw-text-ps-sm tw-break-words">
+                        <div className="tw-mt-2 tw-text-ps-sm [overflow-wrap:anywhere]">
                             <strong>Numer KSeF:</strong> {ksefInvoiceNumber}
                         </div>
                     )}
-                    <div className="tw-mt-4 tw-text-ps-sm tw-break-words">
+                    <div className="tw-mt-4 tw-text-ps-sm [overflow-wrap:anywhere]">
                         <strong>Link weryfikacyjny:</strong>{" "}
                         <span className="invoice-mono">{ksefPreviewStatus?.qrVerificationUrl}</span>
                     </div>

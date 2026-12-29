@@ -29,7 +29,7 @@ export function DeliveryProof({ item }: { item: Dispatch }) {
     const accepted = attempt?.outcome === "ACCEPTED" || attempt?.outcome === "PARTIAL";
     const note = item.resolutionNote ?? attempt?.resolutionNote;
     if (item.state !== "SENT" && item.state !== "TO_CLARIFY") return null;
-    return <div className="tw-break-words">
+    return <div className="[overflow-wrap:anywhere]">
         {missingPartialDetails(item) && <p role="alert">{partialWarning}</p>}
         {accepted ? <div className="delivery-proof">
             {attempt.outcome === "PARTIAL" ? "Serwer pocztowy przyjął tylko część adresów." : "Serwer pocztowy przyjął wiadomość."}

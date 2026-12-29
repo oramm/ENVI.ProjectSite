@@ -88,7 +88,14 @@ const checks = {
         await close(page, item);
         r.back = await until(page, (q) => !window.__ui.find(q), 2500, item.shows);
     },
-    async tip(page, item, r) {
+    async tip(page, item, r, trigger) {
+        // Strzalka wskazuje element, ktorego dymek dotyczy; w szerokim elemencie jego srodek.
+        r.placed = await trigger.evaluate((el) => {
+            const tip = window.__ui.opened, arrow = tip.querySelector('[class*="arrow"]').getBoundingClientRect(), box = el.getBoundingClientRect();
+            const side = /^(left|right)/.test(tip.getAttribute("data-popper-placement") || "") ? ["top", "height"] : ["left", "width"];
+            const middle = (b) => b[side[0]] + b[side[1]] / 2;
+            return Math.abs(middle(arrow) - middle(box)) <= 3;
+        });
         await page.keyboard.press("Escape");
         r.escape = await until(page, gone);
     },
@@ -122,7 +129,7 @@ async function run() {
     const problems = rows.flatMap((x) => {
         const old = baseline && baseline.get(x.id), list = [];
         if (!x.checks.opens) list.push("nie otwiera sie");
-        for (const [k, v] of Object.entries(x.checks)) if (v === false && k !== "opens" && (flag("strict") || old?.checks[k])) list.push(k);
+        for (const [k, v] of Object.entries(x.checks)) if (v === false && k !== "opens" && (flag("strict") || (old && (old.checks[k] ?? true)))) list.push(k);
         if (old) list.push(...x.console.filter((c) => !old.console.includes(c)).map((c) => "nowy komunikat: " + c));
         return list.length ? [`${x.id}: ${list.join("; ")}`] : [];
     });

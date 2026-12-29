@@ -398,6 +398,14 @@ export function ValueInPLNInput({ showValidationInfo = true, name = "value" }: V
                             value={watchedValue}
                             thousandSeparator=" "
                             decimalSeparator="."
+                            allowedDecimalSeparators={[".", ","]}
+                            onPaste={(event) => {
+                                // Biblioteka zamienia tylko wpisany przecinek; we wklejonym „1 234,56” gubi go i kwota rośnie 100 razy.
+                                const amount = event.clipboardData.getData("text").replace(/zł|PLN|\s/gi, "");
+                                if (!/^[\d.]+,\d{1,2}$/.test(amount)) return;
+                                event.preventDefault();
+                                setValue(name, Number(amount.replace(/\./g, "").replace(",", ".")));
+                            }}
                             decimalScale={2}
                             allowLeadingZeros={false}
                             fixedDecimalScale={true}

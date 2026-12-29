@@ -185,7 +185,7 @@ function SectionHeader<DataItemType extends RepositoryDataItem>({
             {expanded !== undefined && <button type="button" data-section-toggle className="tw-sr-only" aria-expanded={expanded} aria-labelledby={titleId} />}
             {/* LEWA STRONA – TITLE */}
             <div className="tw-flex tw-items-center tw-gap-2 tw-grow">
-                <div id={titleId} className={`tw-grow tw-break-words tw-text-ps-text ${titleClasses[Math.min(sectionNode.level, 3) - 1]}`}>
+                <div id={titleId} className={`tw-grow [overflow-wrap:anywhere] tw-text-ps-text ${titleClasses[Math.min(sectionNode.level, 3) - 1]}`}>
                     {sectionNode.title}
                 </div>
 

@@ -145,7 +145,7 @@ export function ExportOurOfferToPDFButton({
 
     return (
         <>
-            <Button key="Exportuj do PDF" variant="outline-secondary" size="sm" onClick={handleClick}>
+            <Button key="Exportuj do PDF" variant="outline-secondary" onClick={handleClick}>
                 Exportuj do PDF{" "}
                 {requestPending && <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />}
             </Button>

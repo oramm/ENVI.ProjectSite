@@ -59,7 +59,7 @@ function Link({ href, children }: { href: string; children: React.ReactNode }) {
  */
 function BeforeDownload({ packageVersion }: { packageVersion: string | null }) {
     return (
-        <Card as="section" aria-label="Zanim pobierzesz" className="tw-mb-6">
+        <Card as="section" aria-label="Zanim pobierzesz" className="tw-mb-6 tw-border-ps-warning-fg">
             <Card.Body>
                 <Card.Title>Zanim pobierzesz</Card.Title>
                 <ol className="tw-mb-0 tw-pl-4">

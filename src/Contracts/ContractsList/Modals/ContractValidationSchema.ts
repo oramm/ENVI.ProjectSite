@@ -40,7 +40,7 @@ const dateFields = {
         .test("endDateValidation", "Koniec musi być późniejszy niż początek", function (value: Date) {
             return value >= this.parent.startDate;
         }),
-    guaranteeEndDate: Yup.date().test(
+    guaranteeEndDate: Yup.date().typeError("Podaj datę końca gwarancji").test(
         "guaranteeEndDateValidation",
         "Gwarancja ma kończyć się zakończeniu umowy",
         function (value: Date | null | undefined) {

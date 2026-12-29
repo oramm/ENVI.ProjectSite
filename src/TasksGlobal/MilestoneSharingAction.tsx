@@ -148,7 +148,7 @@ export default function MilestoneSharingAction({ dataObject }: RowActionMenuItem
     }
 
     return <>
-        <Button size="sm" variant="outline-secondary" onClick={(event) => { event.stopPropagation(); void show(); }}>
+        <Button variant="outline-secondary" onClick={(event) => { event.stopPropagation(); void show(); }}>
             Przypięcia
         </Button>
         <Modal show={open} onHide={() => { if (!busy) setOpen(false); }} size="lg" onClick={(event: React.MouseEvent) => event.stopPropagation()}>

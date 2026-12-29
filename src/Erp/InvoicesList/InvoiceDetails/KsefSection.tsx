@@ -814,7 +814,7 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
                             </Col>
                             <Col md={8}>
                                 <div className="tw-font-ps-semibold tw-mb-2">Link weryfikacyjny KSeF</div>
-                                <div className="tw-text-ps-sm tw-break-words tw-mb-4">
+                                <div className="tw-text-ps-sm [overflow-wrap:anywhere] tw-mb-4">
                                     <code>{statusDetails.qrVerificationUrl}</code>
                                 </div>
                                 <div className="tw-flex tw-gap-2 tw-flex-wrap">

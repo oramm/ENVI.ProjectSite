@@ -4,7 +4,7 @@ import { AccessSource, AreaAccess } from "./accessOverviewApi";
 const SOURCE_TONE: Record<AccessSource, string> = {
     rola: "tw-bg-ps-info-bg tw-text-ps-info-fg",
     przypisanie: "tw-bg-ps-success-bg tw-text-ps-success-fg",
-    wyjątek: "tw-bg-ps-info-bg tw-text-ps-info-fg",
+    wyjątek: "tw-bg-ps-warning-bg tw-text-ps-warning-fg",
 };
 
 /** Skąd osoba ma dostęp - ta sama plakietka w przeglądzie, widoku osoby i podglądzie. */

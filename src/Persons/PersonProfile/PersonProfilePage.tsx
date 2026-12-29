@@ -428,7 +428,7 @@ function PersonProfile({ personId }: { personId: number }) {
                             {createdLinkUrl && (
                                 <Alert variant="info" className="tw-mt-2" dismissible onClose={() => setCreatedLinkUrl(null)}>
                                     <div className="tw-font-ps-bold tw-mb-1">Link wygenerowany:</div>
-                                    <a href={createdLinkUrl} target="_blank" rel="noreferrer" className="tw-break-words">
+                                    <a href={createdLinkUrl} target="_blank" rel="noreferrer" className="[overflow-wrap:anywhere]">
                                         {createdLinkUrl}
                                     </a>
                                 </Alert>

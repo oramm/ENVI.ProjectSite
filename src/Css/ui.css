@@ -125,7 +125,7 @@ summary { display: list-item; cursor: pointer; }
         outline: var(--ps-focus-width) solid var(--ps-focus); outline-offset: var(--ps-focus-offset);
     }
     .ui-btn:where(:disabled, .ui-disabled) { border-color: var(--ps-disabled-border); background-color: var(--ps-disabled-bg); color: var(--ps-disabled-text); cursor: not-allowed; }
-    .ui-btn-link:where(:disabled, .ui-disabled) { border-color: transparent; background-color: transparent; }
+    .ui-btn-link:where(:disabled, .ui-disabled) { border-color: transparent; background-color: transparent; text-decoration: none; opacity: .65; }
     .ui-btn:where(a.ui-disabled) { pointer-events: none; }
     .ui-btn-check { position: absolute; clip: rect(0, 0, 0, 0); pointer-events: none; }
 
@@ -356,11 +356,14 @@ summary { display: list-item; cursor: pointer; }
     .ui-offcanvas-body { flex-grow: 1; padding: 1rem; overflow-y: auto; }
 
     .ui-tooltip, .ui-popover { font-family: var(--ps-font-sans); font-style: normal; font-weight: 400; line-height: 1.5; text-align: left; text-transform: none; white-space: normal; overflow-wrap: break-word; }
+    /* Dymek od pierwszej klatki leży poza układem strony: jego szerokość i strzałkę mierzy się przed ustawieniem. Do tej chwili go nie widać. */
+    .ui-tooltip, .ui-popover { position: absolute; top: 0; left: 0; }
+    .ui-tooltip:where(:not([data-popper-placement])), .ui-popover:where(:not([data-popper-placement])) { opacity: 0; }
     .ui-tooltip { z-index: 1080; max-width: 260px; padding: .25rem .5rem; border-radius: var(--ps-radius-md); background-color: var(--ps-text); color: var(--ps-on-primary); font-size: var(--ps-text-sm); text-align: center; }
     .ui-popover { z-index: 1070; max-width: 276px; border: 1px solid var(--ps-border-floating); border-radius: var(--ps-radius-lg); background-color: var(--ps-surface); color: var(--ps-text); font-size: var(--ps-text-base); }
     .ui-popover-header { margin-bottom: 0; padding: .5rem 1rem; border-bottom: 1px solid var(--ps-border); border-radius: calc(var(--ps-radius-lg) - 1px) calc(var(--ps-radius-lg) - 1px) 0 0; background-color: var(--ps-surface-muted); font-size: 1rem; }
     .ui-popover-body { padding: 1rem; }
-    .ui-arrow { width: 10px; height: 10px; }
+    .ui-arrow { position: absolute; width: 10px; height: 10px; }
     .ui-arrow::before { content: ""; position: absolute; inset: 0; background-color: inherit; transform: rotate(45deg); }
     .ui-tooltip > :where(.ui-arrow) { background-color: inherit; }
     .ui-popover > :where(.ui-arrow)::before { border: 1px solid var(--ps-border-floating); border-right: 0; border-bottom: 0; background-color: var(--ps-surface-muted); }

@@ -49,6 +49,7 @@
     --ps-error-fg: var(--ps-danger-hover);
     --ps-info-bg: var(--ps-surface-selected);
     --ps-info-fg: var(--ps-text-selected);
+    --ps-info-bg-on-selected: #cfe2ff;
     --ps-alert-warning-bg: #fff3cd;
     --ps-alert-warning-fg: #664d03;
 

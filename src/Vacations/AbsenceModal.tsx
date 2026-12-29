@@ -281,7 +281,7 @@ export default function AbsenceModal({
                         <ToggleButton
                             id="absence-mode-whole"
                             type="radio"
-                            variant="outline-primary"
+                            variant={isPartial ? "outline-primary" : "primary"}
                             name="absence-mode"
                             value="whole"
                             checked={!isPartial}
@@ -292,7 +292,7 @@ export default function AbsenceModal({
                         <ToggleButton
                             id="absence-mode-partial"
                             type="radio"
-                            variant="outline-primary"
+                            variant={isPartial ? "primary" : "outline-primary"}
                             name="absence-mode"
                             value="partial"
                             checked={isPartial}

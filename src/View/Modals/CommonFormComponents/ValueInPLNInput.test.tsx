@@ -1,0 +1,25 @@
+import React from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
+import { FieldValues, useForm, UseFormReturn } from "react-hook-form";
+import { FormProvider } from "../FormContext";
+import { ValueInPLNInput } from "./GenericComponents";
+
+let form: UseFormReturn<FieldValues>;
+function Amount({ value }: { value?: string | number }) {
+    form = useForm<FieldValues>({ defaultValues: { value } });
+    return <FormProvider value={form as any}><ValueInPLNInput /></FormProvider>;
+}
+const input = () => screen.getByRole<HTMLInputElement>("textbox");
+
+it.each([["1 234,56", 1234.56], ["1.234,56 zł", 1234.56], ["21000,5", 21000.5]])(
+    "wklejona kwota „%s” nie rośnie 100 razy", (text, expected) => {
+        render(<Amount value={7} />);
+        fireEvent.paste(input(), { clipboardData: { getData: () => text } });
+        expect(form.getValues("value")).toBe(expected);
+    });
+
+it("kwota z serwera z kropką zostaje bez zmian", () => {
+    render(<Amount value="123456.78" />);
+    expect(input()).toHaveValue("123 456.78");
+});

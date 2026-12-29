@@ -351,7 +351,7 @@ export function IncomingLetterModalBody(props: Props) {
                                 {numberCheck.conflicts.map((conflict) => (
                                     <div key={conflict.id} className={numberCheck.conflicts.length > 1 ? "tw-mb-2" : undefined}>
                                         <div className="tw-flex tw-items-start tw-gap-2">
-                                            <div className="tw-grow tw-break-words" style={{ minWidth: 0 }}>
+                                            <div className="tw-grow [overflow-wrap:anywhere]" style={{ minWidth: 0 }}>
                                                 <strong>{conflict.number}</strong>, {conflict.senderNames || "podmiot nieustalony"}, kontrakt {conflict.contractNumber}, data pisma {String(conflict.creationDate).slice(0, 10)}
                                                 {conflict.description ? `, ${conflict.description}` : ""}
                                             </div>

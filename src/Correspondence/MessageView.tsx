@@ -294,7 +294,7 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
                         <Button size="sm" variant="outline-secondary" disabled={busy} onClick={changeVisibility}>{visibility === "hide" ? "Ukryj" : "Przywróć"}</Button>
                     </div>}
                 {replyFrom && <div className="tw-flex tw-flex-wrap tw-gap-2 tw-mb-2">
-                    <div className="tw-w-full tw-text-ps-sm tw-break-words">Odpowiesz ze skrzynki: <bdi>{replyFrom.address}</bdi></div>
+                    <div className="tw-w-full tw-text-ps-sm [overflow-wrap:anywhere]">Odpowiesz ze skrzynki: <bdi>{replyFrom.address}</bdi></div>
                     {actions.map(([kind, label]) => <Button key={kind} size="sm" variant="outline-primary"
                         disabled={busy} onClick={() => void reply(kind)}>{label}</Button>)}
                 </div>}

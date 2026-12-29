@@ -170,7 +170,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                                 <h5>
                                     <Link
                                         to={`/contract/${invoice._contract.id}`}
-                                        className="tw-text-ps-text tw-no-underline hover:tw-underline"
+                                        className="tw-text-ps-text"
                                     >
                                         {invoice._contract.ourId}
                                     </Link>
