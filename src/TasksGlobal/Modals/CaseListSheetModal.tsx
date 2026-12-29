@@ -163,7 +163,7 @@ export function CaseListSheetModal({
                 <Modal.Header closeButton>
                     <div className="tw-mr-2">
                         <div className="tw-flex tw-items-center tw-mb-1">
-                            <h5 className="tw-mb-0">Spis spraw</h5>
+                            <Modal.Title as="h5">Spis spraw</Modal.Title>
                             {/* Link pojawia się dopiero, gdy podfolder istnieje — czyli po
                                 pierwszym wygenerowaniu spisu w tym kontrakcie/projekcie. */}
                             {folderUrl && (

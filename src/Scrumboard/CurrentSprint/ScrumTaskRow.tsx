@@ -34,8 +34,8 @@ export default function ScrumTaskRow({ task, isActive = false, onChanged }: Prop
 
     return (
         <div className="scrum-task-row">
-            <div className="tw-flex tw-items-center tw-gap-4">
-                <span className={`scrum-task-name tw-grow ${isActive ? "tw-break-words" : "tw-truncate"}`}>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 md:tw-flex-nowrap">
+                <span className={`scrum-task-name tw-grow tw-basis-full md:tw-basis-auto ${isActive ? "tw-break-words" : "tw-truncate"}`}>
                     {task.name}
                 </span>
                 <div className="scrum-task-field tw-text-ps-text-secondary tw-text-ps-sm">{toYmd(task.deadline)}</div>

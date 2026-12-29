@@ -42,16 +42,18 @@ export default function Tasks() {
                     FilterBodyComponent={TasksFilterBody}
                     EditButtonComponent={TaskEditModalButton}
                     tableStructure={[
-                        { header: "Nazwa", objectAttributeToShow: "name" },
-                        { header: "Opis", objectAttributeToShow: "description" },
-                        { header: "Termin", objectAttributeToShow: "deadline" },
+                        { header: "Nazwa", objectAttributeToShow: "name", colMd: 3 },
+                        { header: "Opis", objectAttributeToShow: "description", colMd: 4 },
+                        { header: "Termin", objectAttributeToShow: "deadline", colMd: 1 },
                         {
                             header: "Status",
+                            colMd: 2,
                             renderTdBody: (task: Task) => <TaskStatusBadge status={task.status} />,
                         },
                         {
                             header: "Właściciel",
-                            renderTdBody: (task: Task) => <>{`${task._owner?.name} ${task._owner?.surname}`}</>,
+                            colMd: 2,
+                            renderTdBody: (task: Task) => <>{task._owner?.name} {task._owner?.surname}</>,
                         },
                     ]}
                 />
