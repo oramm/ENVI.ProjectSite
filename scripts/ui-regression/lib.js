@@ -186,8 +186,10 @@ function pageFunctions(now) {
         const all = focusables(el).filter((x) => !x.closest("[aria-hidden=true]") && !CLOSING.test(name(x))), fields = all.filter((x) => x.matches("input,select,textarea"));
         return fields.length || el.querySelector("form") ? fields : all;
     };
-    const LOADING = /Ładuję|Ładowanie|Wczytuję|Wczytywanie/;
-    const waiting = (el) => LOADING.test(el.innerText) || [...el.querySelectorAll("[aria-label]")].some((x) => LOADING.test(x.getAttribute("aria-label")) && visible(x));
+    /** Okno czeka na serwer: mowi o tym tekstem albo krecacym sie kolkiem (animacja bez konca). */
+    const LOADING = /Ładuję|Ładowanie|Wczytuję|Wczytywanie|Pobieranie|Sprawdzam|Przygotowuję/;
+    const waiting = (el) => LOADING.test(el.innerText) || [...el.querySelectorAll("[aria-label]")].some((x) => LOADING.test(x.getAttribute("aria-label")) && visible(x))
+        || document.getAnimations().some((a) => a.effect?.getComputedTiming?.().iterations === Infinity && el.contains(a.effect.target) && visible(a.effect.target));
     const settled = (ms) => net.pending === 0 && performance.now() - Math.max(net.last, ui.mutated || 0) > ms;
     const ui = window.__ui = { net, clean, visible, name, opacity, focusables, dialogs, menuOf, usable, settled, mutated: 0 };
     // Dymek "Dobra rada" pojawia sie losowo i co 50 ms zmienia DOM: test go chowa i nie liczy.
