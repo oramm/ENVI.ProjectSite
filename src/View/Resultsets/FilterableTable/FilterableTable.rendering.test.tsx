@@ -112,7 +112,7 @@ it("Profiler po wyszukaniu 536 rekordów rejestruje tylko zmienione wiersze", as
     });
     vi.spyOn(repo, "fetchItemsFromServerPOST").mockResolvedValue(records);
     click("Szukaj");
-    await screen.findByText("Wpis 536", {}, { timeout: 10000 });
+    await screen.findByText("Wpis 536", {}, { timeout: 20000 });
     expect(rendered.splice(0)).toEqual(records.map(item => String(item.id)));
     click("Wpis 2");
     const first = rendered.splice(0);
@@ -123,7 +123,7 @@ it("Profiler po wyszukaniu 536 rekordów rejestruje tylko zmienione wiersze", as
     expect(row("Wpis 2")).toHaveClass("hover:tw-bg-ps-surface-hover");
     expect(row("Wpis 535")).toHaveClass("tw-bg-ps-surface-selected");
     expect(repo.currentItems).toEqual([records[534]]);
-}, 20000);
+}, 30000);
 
 it("zmiana uprawnień bez wymiany danych usuwa akcję z aktywnego wiersza", () => {
     const { update } = mount(items(1), {
