@@ -171,15 +171,23 @@ function pageFunctions(now) {
         return a.playState === "running" && t && timing?.iterations !== Infinity && (t.contains(el) || el.contains(t));
     });
     /** Okno jest uzywalne: pelna nieprzezroczystosc, bez animacji, a jego element przyjmuje klikniecie. */
-    const usable = (el) => {
+    const usable = (el, among = focusables(el)) => {
         if (el.getAttribute("role") === "tooltip") return !animated(el); // dymek jest tylko do czytania i bywa polprzezroczysty
-        const target = focusables(el).find((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && r.left >= 0 && r.left < innerWidth; }) || el;
+        const target = among.find((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && r.left >= 0 && r.left < innerWidth; }) || el;
         // Sam przycisk moze byc z zalozenia przygaszony (krzyzyk zamykania), wiec liczy sie to, w czym lezy.
         if (opacity(target === el ? el : target.parentElement) < 0.999 || animated(el)) return false;
         const r = target.getBoundingClientRect();
         const hit = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
         return !!hit && (el.contains(hit) || hit.contains(target));
     };
+    /** Pole albo dzialanie, dla ktorego otwarto okno. Zamkniecie sie nie liczy, a w formularzu przyciski stopki sa przed polami, wiec liczy sie dopiero pole. */
+    const CLOSING = /^(Close|Zamknij|Anuluj|Zamknij okno|Zamknij panel)$/;
+    const purpose = (el) => {
+        const all = focusables(el).filter((x) => !x.closest("[aria-hidden=true]") && !CLOSING.test(name(x))), fields = all.filter((x) => x.matches("input,select,textarea"));
+        return fields.length || el.querySelector("form") ? fields : all;
+    };
+    const LOADING = /Ładuję|Ładowanie|Wczytuję|Wczytywanie/;
+    const waiting = (el) => LOADING.test(el.innerText) || [...el.querySelectorAll("[aria-label]")].some((x) => LOADING.test(x.getAttribute("aria-label")) && visible(x));
     const settled = (ms) => net.pending === 0 && performance.now() - Math.max(net.last, ui.mutated || 0) > ms;
     const ui = window.__ui = { net, clean, visible, name, opacity, focusables, dialogs, menuOf, usable, settled, mutated: 0 };
     // Dymek "Dobra rada" pojawia sie losowo i co 50 ms zmienia DOM: test go chowa i nie liczy.
@@ -228,6 +236,8 @@ function pageFunctions(now) {
             && (q.name === undefined || same(name(el), q.name) || same(clean(el.innerText), q.name) || same(clean(el.getAttribute("title")), q.name)));
         return hits.at(q.nth || 0) || null;
     };
+    /** Panel obok listy spis rozpoznaje po jego przycisku zamykania; liczy sie cala jego tresc. */
+    const scopeOf = (el) => (CLOSING.test(name(el)) && el.closest('[aria-labelledby],aside,section')) || el;
     /** Co ma sie pojawic po kliknieciu: okno, menu, podpowiedzi, dymek, zawartosc zakladki albo element `shows`. */
     const targetOf = (kind, trigger, shows) => {
         if (kind === "dialog") { const before = new Set(dialogs()); return () => dialogs().find((d) => !before.has(d)); }
@@ -238,22 +248,33 @@ function pageFunctions(now) {
         const old = ui.find(shows);
         return () => { const el = ui.find(shows); return el !== old && el; };
     };
-    /** Mierzy od zdarzenia klikniecia do klatki, w ktorej cel jest narysowany i uzywalny (open), i do pelnych danych (data). Wynik: ui.result. */
+    /**
+     * Mierzy od zdarzenia klikniecia do klatki, w ktorej cel jest narysowany i uzywalny (open), i do pelnych danych (data). Wynik: ui.result.
+     * Okno i panel sa uzywalne z pierwszym polem albo dzialaniem poza zamykaniem (field). Dwa wyjatki: okno, ktore pokazuje „Ładuję…”,
+     * liczy sie od stanu ladowania (waits: true), a okno bez pol i dzialan od chwili, gdy da sie je zamknac.
+     */
     ui.armOpen = (kind, trigger, shows, timeout = 8000) => {
         const target = targetOf(kind, trigger, shows);
         ui.opened = null;
         ui.result = new Promise((resolve) => {
-            let t0, open;
+            let t0, open, field, waits = false;
+            const strict = kind === "dialog" || kind === "panel";
             document.addEventListener("click", (e) => { t0 = e.timeStamp; }, { capture: true, once: true });
             const giveUp = performance.now() + timeout;
             // Wiadomosc wyslana w klatce wraca zaraz po jej narysowaniu.
             const painted = (fn) => { const c = new MessageChannel(); c.port1.onmessage = fn; c.port2.postMessage(0); };
             const tick = () => {
-                if (performance.now() > giveUp) return resolve(open === undefined ? { error: "nie otwarto" } : { open, data: null });
-                const el = t0 !== undefined && open === undefined && target();
+                const result = (data) => ({ open: waits ? open : field ?? open, field, waits, data });
+                if (performance.now() > giveUp) return resolve(open === undefined ? { error: "nie otwarto" } : result(null));
+                const el = t0 !== undefined && (open === undefined || (strict && field === undefined)) && target();
                 // Ekran bez znaku rozpoznawczego: wystarczy, ze zastapil pulpit (caly #root zawiera tez animowane odnosniki menu).
-                if (el && ((kind === "screen" && !shows) || usable(el))) { ui.opened = el; painted(() => { open = performance.now() - t0; }); }
-                if (open !== undefined && settled(150)) return resolve({ open, data: Math.max(open, net.last - t0, ui.mutated - t0) });
+                if (el && ((kind === "screen" && !shows) || usable(el))) {
+                    const scope = strict && scopeOf(el), among = strict ? purpose(scope) : [], loads = strict && !among.some((x) => x.matches("input,select,textarea")) && waiting(scope);
+                    const ready = among.length > 0 && !loads && usable(scope, among);
+                    if (open === undefined) { ui.opened = el; waits = loads; }
+                    painted(() => { const now = performance.now() - t0; open ??= now; if (ready) field ??= now; });
+                }
+                if (open !== undefined && settled(150)) return resolve(result(Math.max(field ?? open, net.last - t0, ui.mutated - t0)));
                 requestAnimationFrame(tick);
             };
             requestAnimationFrame(tick);
