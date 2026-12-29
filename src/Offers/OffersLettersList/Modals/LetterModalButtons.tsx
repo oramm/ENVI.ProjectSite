@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { GeneralAddNewModalButton, GeneralEditModalButton } from "../../../View/Modals/GeneralModalButtons";
 import { SpecificAddNewModalButtonProps, SpecificEditModalButtonProps } from "../../../View/Modals/ModalsTypes";
 import { makeOtherLetterValidationSchema, ourLetterValidationSchema } from "./LetterValidationSchema";
@@ -22,10 +22,6 @@ export function LetterEditModalButton({
     modalProps: { onEdit, initialData },
     buttonProps,
 }: SpecificEditModalButtonProps<OurLetterOffer | IncomingLetterOffer>) {
-    useEffect(() => {
-        console.log("LetterEditModalButton initialData", initialData);
-    }, [initialData]);
-
     return initialData.isOur ? (
         <OurLetterEditModalButton modalProps={{ onEdit, initialData }} buttonProps={buttonProps} />
     ) : (

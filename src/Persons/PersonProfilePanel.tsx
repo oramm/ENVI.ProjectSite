@@ -153,7 +153,7 @@ export default function PersonProfilePanel({ person, onClose }: PersonProfilePan
                 </strong>
                 <CloseButton onClick={onClose} />
             </Card.Header>
-            <Card.Body style={{ overflowY: "auto" }}>
+            <Card.Body className="tw-overflow-y-auto">
                 {isLoading && (
                     <div className="tw-text-center tw-py-4">
                         <Spinner animation="border" size="sm" />

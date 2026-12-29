@@ -38,7 +38,7 @@ export default function PersonsSearch({ title }: { title: string }) {
     function renderSkills(person: PersonData) {
         if (!person._skillNames) return null;
         return (
-            <div className="tw-text-ps-text-secondary tw-text-ps-sm" style={{ whiteSpace: "pre-line" }}>
+            <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-pre-line">
                 <span className="tw-font-ps-bold">Specjalizacje:</span> {person._skillNames}
             </div>
         );

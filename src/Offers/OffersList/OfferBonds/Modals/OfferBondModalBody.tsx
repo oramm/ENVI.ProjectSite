@@ -36,10 +36,6 @@ export function OfferBondModalBody({ isEditing, initialData }: ModalBodyProps<Ex
         trigger();
     }, [initialData, reset, trigger]);
 
-    useEffect(() => {
-        console.log(errors); // This logs only when 'errors' object changes
-    }, [errors]);
-
     return (
         <>
             <Row>

@@ -313,7 +313,7 @@ export default function PublicProfileSubmissionPage() {
     }
 
     return (
-        <Container className="tw-py-6" style={{ maxWidth: 800 }}>
+        <Container className="tw-py-6 tw-max-w-[800px]">
             <h1 className="tw-text-ps-xl tw-font-ps-semibold tw-mb-4">Zgloszenie profilu</h1>
 
             {errorMessage && (
@@ -453,7 +453,7 @@ export default function PublicProfileSubmissionPage() {
                                         onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                                         placeholder="000000"
                                         disabled={isConfirmingCode}
-                                        style={{ maxWidth: 200, letterSpacing: "0.3em", fontWeight: 600 }}
+                                        className="tw-max-w-[200px] tw-tracking-[0.3em] tw-font-ps-semibold"
                                     />
                                 </Form.Group>
 

@@ -18,8 +18,8 @@ export function EducationModalBody({ isEditing, initialData }: ModalBodyProps<Pe
             schoolName: initialData?.schoolName,
             degreeName: initialData?.degreeName,
             fieldOfStudy: initialData?.fieldOfStudy,
-            dateFrom: initialData?.dateFrom,
-            dateTo: initialData?.dateTo,
+            dateFrom: initialData?.dateFrom?.slice(0, 10),
+            dateTo: initialData?.dateTo?.slice(0, 10),
         };
         reset(resetData);
         trigger();
