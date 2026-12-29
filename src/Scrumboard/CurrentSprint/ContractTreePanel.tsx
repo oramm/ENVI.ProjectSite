@@ -87,7 +87,7 @@ export default function ContractTreePanel({ contract }: Props) {
                 <Form.Label className="tw-mb-0 tw-text-ps-sm tw-text-ps-text-secondary">Filtruj zadania osoby:</Form.Label>
                 <Form.Select
                     size="sm"
-                    style={{ width: "auto" }}
+                    className="tw-w-auto"
                     value={ownerId ?? ""}
                     onChange={(e) => {
                         setOwnerId(e.target.value ? Number(e.target.value) : undefined);

@@ -23,7 +23,6 @@ export function CaseModalBody({ isEditing, initialData, contextData, additionalP
     const preselectedCaseType = additionalProps?.preselectedCaseType as CaseType | undefined;
 
     useEffect(() => {
-        console.log("CaseModalBody useEffect", initialData);
         const resetData = {
             _parent,
             _type: initialData?._type ?? preselectedCaseType,
