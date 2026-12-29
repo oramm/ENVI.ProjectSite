@@ -2,7 +2,6 @@ import * as Yup from "yup";
 
 const commonFields = {
     skillId: Yup.number()
-        .typeError("Wybierz specjalizację")
         .required("Wybierz specjalizację")
         .positive("Wybierz specjalizację"),
     levelCode: Yup.string().nullable().notRequired(),
