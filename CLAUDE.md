@@ -26,7 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Tech Stack
 
 - **Language:** TypeScript 5.x with strict mode enabled
-- **Frontend:** React 18.2, React Router 6.17 (HashRouter), React Bootstrap 2.7
+- **Frontend:** React 18.2, React Router 6.17 (HashRouter), Tailwind 3.4 (prefiks `tw-`) i elementy z `src/View/ui`
 - **Forms:** react-hook-form 7.x + yup 1.x validation
 - **Auth:** Google OAuth (@react-oauth/google 0.9.x)
 - **Build:** Webpack 5.75 + ts-loader 9.x

@@ -1,6 +1,6 @@
 # ENVI.ProjectSite — Copilot Instructions
 
-React 18 + TypeScript SPA (HashRouter, React Bootstrap, react-hook-form + yup, Webpack).
+React 18 + TypeScript SPA (HashRouter, Tailwind 3 `tw-` + `src/View/ui`, react-hook-form + yup, Webpack).
 Backend lives in a separate repo: `C:\Apache24\htdocs\PS-nodeJS`.
 
 ## Read first
