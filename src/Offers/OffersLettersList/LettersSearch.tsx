@@ -41,7 +41,7 @@ export default function OffersLettersSearch({ title }: { title: string }) {
             label += "\n\nDW: " + ccEntitiesLabel;
         }
 
-        return <div style={{ whiteSpace: "pre-line" }}>{label}</div>;
+        return <div className="tw-whitespace-pre-line">{label}</div>;
     }
 
     function renderIconTdBody(letter: OurLetterOffer | IncomingLetterOffer) {

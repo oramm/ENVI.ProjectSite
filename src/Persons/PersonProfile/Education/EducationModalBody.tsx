@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { PersonProfileEducationV2Record } from "../../../../Typings/bussinesTypes";
@@ -18,8 +18,8 @@ export function EducationModalBody({ isEditing, initialData }: ModalBodyProps<Pe
             schoolName: initialData?.schoolName,
             degreeName: initialData?.degreeName,
             fieldOfStudy: initialData?.fieldOfStudy,
-            dateFrom: initialData?.dateFrom,
-            dateTo: initialData?.dateTo,
+            dateFrom: initialData?.dateFrom?.slice(0, 10),
+            dateTo: initialData?.dateTo?.slice(0, 10),
         };
         reset(resetData);
         trigger();
@@ -27,7 +27,7 @@ export function EducationModalBody({ isEditing, initialData }: ModalBodyProps<Pe
 
     return (
         <>
-            <Form.Group controlId="schoolName" className="mb-3">
+            <Form.Group controlId="schoolName" className="tw-mb-4">
                 <Form.Label>Nazwa szkoły/uczelni</Form.Label>
                 <Form.Control
                     type="text"
@@ -39,7 +39,7 @@ export function EducationModalBody({ isEditing, initialData }: ModalBodyProps<Pe
                 <ErrorMessage name="schoolName" errors={errors} />
             </Form.Group>
 
-            <Form.Group controlId="degreeName" className="mb-3">
+            <Form.Group controlId="degreeName" className="tw-mb-4">
                 <Form.Label>Tytuł/stopień</Form.Label>
                 <Form.Control
                     type="text"
@@ -51,7 +51,7 @@ export function EducationModalBody({ isEditing, initialData }: ModalBodyProps<Pe
                 <ErrorMessage name="degreeName" errors={errors} />
             </Form.Group>
 
-            <Form.Group controlId="fieldOfStudy" className="mb-3">
+            <Form.Group controlId="fieldOfStudy" className="tw-mb-4">
                 <Form.Label>Kierunek</Form.Label>
                 <Form.Control
                     type="text"
@@ -63,12 +63,12 @@ export function EducationModalBody({ isEditing, initialData }: ModalBodyProps<Pe
                 <ErrorMessage name="fieldOfStudy" errors={errors} />
             </Form.Group>
 
-            <Form.Group controlId="dateFrom" className="mb-3">
+            <Form.Group controlId="dateFrom" className="tw-mb-4">
                 <Form.Label>Data od</Form.Label>
                 <Form.Control type="date" {...register("dateFrom")} />
             </Form.Group>
 
-            <Form.Group controlId="dateTo" className="mb-3">
+            <Form.Group controlId="dateTo" className="tw-mb-4">
                 <Form.Label>Data do</Form.Label>
                 <Form.Control type="date" {...register("dateTo")} />
             </Form.Group>

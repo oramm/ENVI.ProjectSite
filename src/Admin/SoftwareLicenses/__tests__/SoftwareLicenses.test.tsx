@@ -23,10 +23,10 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstub
 describe("license secret boundaries", () => {
     it("shows a Google Drive action only when the link is present", () => {
         const { rerender } = render(<SoftwareLicenseGoogleDriveAction dataObject={item} layout="vertical" />);
-        expect(screen.queryByRole("link", { name: "Dysk Google" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Folder na Dysku Google" })).toBeNull();
         rerender(<SoftwareLicenseGoogleDriveAction dataObject={{ ...item, googleDriveUrl: "https://drive.google.com/drive/folders/abc" }} layout="vertical" />);
-        expect(screen.getByRole("link", { name: "Dysk Google" })).toHaveAttribute("href", "https://drive.google.com/drive/folders/abc");
-        expect(screen.getByRole("link", { name: "Dysk Google" })).toHaveAttribute("target", "_blank");
+        expect(screen.getByRole("link", { name: "Folder na Dysku Google" })).toHaveAttribute("href", "https://drive.google.com/drive/folders/abc");
+        expect(screen.getByRole("link", { name: "Folder na Dysku Google" })).toHaveAttribute("target", "_blank");
     });
     it("one click produces one request under StrictMode", async () => {
         fetchMock.mockResolvedValue(response({ licenseKey: "temporary" }));

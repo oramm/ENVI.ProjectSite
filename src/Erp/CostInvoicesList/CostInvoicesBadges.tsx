@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge, OverlayTrigger, Tooltip } from "react-bootstrap";
+import { Badge, OverlayTrigger, Tooltip } from "../../View/ui";
 import { PaymentStatuses, PaymentStatus } from "./CostInvoicesController";
 import ToolsDate from "../../React/Tools/ToolsDate";
 
@@ -129,7 +129,7 @@ export function PaymentStatusBadge({
 export function PaymentMethodBadge({ paymentMethod }: { paymentMethod?: string | null }) {
     if (!paymentMethod) {
         return (
-            <Badge bg="light" text="dark" className="border">
+            <Badge bg="light" text="dark" className="tw-border-ps tw-border-solid tw-border-ps-border">
                 Brak formy platnosci
             </Badge>
         );

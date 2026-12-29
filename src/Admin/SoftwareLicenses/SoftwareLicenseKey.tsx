@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Button, Form, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner } from "../../View/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye } from "@fortawesome/free-solid-svg-icons";
 import MainSetup from "../../React/MainSetupReact";
@@ -52,17 +52,17 @@ export function SoftwareLicenseKey({ license }: { license: SoftwareLicenseData }
     return <div onClick={event => event.stopPropagation()}>
         {license.hasLicenseKey ? <>
             <span aria-label="Klucz zasłonięty">••••••••</span>
-            {admin && <Button variant="link" className="p-0 ms-2 text-secondary" aria-label="Pokaż klucz" title="Pokaż klucz" onClick={reveal}>
+            {admin && <Button variant="link" className="tw-p-0 tw-ml-2 tw-text-ps-text-secondary" aria-label="Pokaż klucz" title="Pokaż klucz" onClick={reveal}>
                 <FontAwesomeIcon icon={faEye} size="lg" />
             </Button>}
-        </> : <span className="text-muted">Brak klucza</span>}
+        </> : <span className="tw-text-ps-text-secondary">Brak klucza</span>}
         {open && admin && <Modal show onHide={hide}>
             <Modal.Header closeButton><Modal.Title>Klucz licencyjny</Modal.Title></Modal.Header>
             <Modal.Body>
                 {failed ? <Alert variant="danger">Nie można odsłonić klucza. Sprawdź połączenie i uprawnienia.</Alert>
-                    : key === null ? <Spinner animation="border" role="status"><span className="visually-hidden">Ładowanie klucza</span></Spinner>
+                    : key === null ? <Spinner animation="border" role="status"><span className="tw-sr-only">Ładowanie klucza</span></Spinner>
                     : <Form.Control as="textarea" readOnly aria-label="Klucz licencyjny" value={key} rows={4} autoComplete="off" spellCheck={false} />}
-                <p className="text-muted mt-3 mb-0">Klucz zostanie ukryty po 30 sekundach lub opuszczeniu okna. Odsłonięcie jest rejestrowane.</p>
+                <p className="tw-text-ps-text-secondary tw-mt-4 tw-mb-0">Klucz zostanie ukryty po 30 sekundach lub opuszczeniu okna. Odsłonięcie jest rejestrowane.</p>
             </Modal.Body>
             <Modal.Footer><Button onClick={hide}>Ukryj</Button></Modal.Footer>
         </Modal>}

@@ -10,7 +10,7 @@ import { ContractStatusBadge, DaysLeftBadge, MilestoneStatusBadge } from "../../
 import { PartialEditTrigger } from "../../View/Modals/GeneralModalButtons";
 import { ContractModalBodyStatus, MilestoneModalBodyStatus } from "./Modals/MilestoneDateBodiesPartial";
 import { useRowActions } from "../../View/Resultsets/FilterableTable/FilterableTableContext";
-import { Alert } from "react-bootstrap";
+import { Alert } from "../../View/ui";
 import MainSetup from "../../React/MainSetupReact";
 
 export default function MilestoneDatesSearch({ title }: { title: string }) {
@@ -28,48 +28,48 @@ export default function MilestoneDatesSearch({ title }: { title: string }) {
         return (
             <div>
                 {/* Nagłówek */}
-                <div className="mb-2">
+                <div className="tw-mb-2">
                     <span>
                         [{_contract?.projectOurId}] {_contract?._ourIdOrNumber_Alias}
                     </span>{" "}
-                    | <span className="fw-bold">{_milestone?._type.name}</span> <span>{_milestone?.name || ""}</span>{" "}
+                    | <span className="tw-font-ps-bold">{_milestone?._type.name}</span> <span>{_milestone?.name || ""}</span>{" "}
                     {<MilestoneStatusCell item={item} />}
                 </div>
 
                 {/* Opis */}
-                <div className="mb-2">
-                    <div className="text-dark">{item._milestone?.description}</div>
-                    <div className="text-muted small">{item.description}</div>
+                <div className="tw-mb-2">
+                    <div className="tw-text-ps-text">{item._milestone?.description}</div>
+                    <div className="tw-text-ps-text-secondary tw-text-ps-sm">{item.description}</div>
                 </div>
 
                 {/* Kontrakt i admin */}
-                <div className="mb-2 small text-muted">
+                <div className="tw-mb-2 tw-text-ps-sm tw-text-ps-text-secondary">
                     <div>
                         Kontrakt:{" "}
-                        <span className="fw-semibold">
+                        <span className="tw-font-ps-semibold">
                             [{_contract?._type?.name}] {_contract?.name || "⚠️ Brak nazwy kontraktu"}
                         </span>{" "}
                         {<ContractStatusCell item={item} />}
                     </div>
                     <div>
                         Administrator:{" "}
-                        <span className="fw-semibold">
+                        <span className="tw-font-ps-semibold">
                             {_admin ? `${_admin.name} ${_admin.surname}` : "⚠️ brak administratora"}
                         </span>
                     </div>
                 </div>
 
                 {/* Daty */}
-                <div className="mb-2">
-                    <span className="fw-bold">Od:</span>{" "}
-                    <span className="fs-5">{ToolsDate.dateISOToDMY(item.startDate)}</span>{" "}
-                    <span className="fw-bold">do:</span>{" "}
-                    <span className="fs-5">{ToolsDate.dateISOToDMY(item.endDate)}</span>{" "}
+                <div className="tw-mb-2">
+                    <span className="tw-font-ps-bold">Od:</span>{" "}
+                    <span className="tw-text-ps-xl">{ToolsDate.dateISOToDMY(item.startDate)}</span>{" "}
+                    <span className="tw-font-ps-bold">do:</span>{" "}
+                    <span className="tw-text-ps-xl">{ToolsDate.dateISOToDMY(item.endDate)}</span>{" "}
                     <span>{renderDaysLeft(item)}</span>
                 </div>
 
                 {/* Ostatnia aktualizacja */}
-                <div className="text-secondary small">
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm">
                     Ostatnia aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(item.lastUpdated)}
                 </div>
             </div>

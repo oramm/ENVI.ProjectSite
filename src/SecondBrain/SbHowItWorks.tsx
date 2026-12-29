@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button } from "react-bootstrap";
+import { Button } from "../View/ui";
 import { HAND, INK, ROLE, SketchDefs } from "./SbInstallerComic";
 import {
     DOORS, DoorId, EXAMPLE_FILTERS, EXAMPLES, Example, FLOWS, FlowText, GUIDE, MAP, MapNodeId, SCREENS, ScreenId, SYNC, SyncState,
@@ -96,13 +96,13 @@ export function ExampleCard({ example }: { example: Example }) {
     );
     return (
         <article aria-label={example.says ?? example.action} style={box({ display: "flex", flexDirection: "column", borderRadius: 16 })}>
-            <div className="d-flex flex-wrap align-items-center mb-2" style={{ gap: 8, fontSize: 14 }}>
-                <span className="text-muted">{example.where}</span>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-mb-2" style={{ gap: 8, fontSize: 14 }}>
+                <span className="tw-text-ps-text-secondary">{example.where}</span>
                 {example.kind && <KindTag kind={example.kind} />}
             </div>
             {field(example.says && !example.action ? GUIDE.cardFields.says : GUIDE.cardFields.action, <>
                 {example.action && <div>{example.action}</div>}
-                {example.says && <div className="d-flex flex-wrap align-items-start justify-content-between" style={{ gap: 8 }}>
+                {example.says && <div className="tw-flex tw-flex-wrap tw-items-start tw-justify-between" style={{ gap: 8 }}>
                     <span style={{ fontFamily: HAND, fontSize: 23, lineHeight: 1.15 }}>„{example.says}”</span>
                     <CopyButton text={example.says} />
                 </div>}
@@ -111,7 +111,7 @@ export function ExampleCard({ example }: { example: Example }) {
             {field(GUIDE.cardFields.gets, <div>{example.gets}</div>, ROLE.agent)}
             {arrow}
             {field(GUIDE.cardFields.decision, <div>{example.decision}</div>, "#fff")}
-            {example.note && <div className="text-muted mt-2" style={{ fontSize: 14 }}>{example.note}</div>}
+            {example.note && <div className="tw-text-ps-text-secondary tw-mt-2" style={{ fontSize: 14 }}>{example.note}</div>}
         </article>
     );
 }
@@ -133,7 +133,7 @@ function FlowDiagram({ id, title, box: viewBox, nodes, arrows, steps }: {
     const [, , boxW, boxH] = viewBox.split(" ").map(Number);
 
     return (
-        <figure className="mb-4" style={{ color: INK }}>
+        <figure className="tw-mb-6" style={{ color: INK }}>
             <svg viewBox={viewBox} role="img" aria-label={title} aria-describedby={`${id}-opis`}
                 style={{ width: "100%", maxWidth: 640, height: "auto", display: "block", margin: "0 auto" }}>
                 <defs>
@@ -184,7 +184,7 @@ function FlowDiagram({ id, title, box: viewBox, nodes, arrows, steps }: {
                     </g>
                 ))}
             </svg>
-            <div role="group" aria-label={`Kroki: ${title}`} className="d-flex flex-wrap mt-3" style={{ gap: 8 }}>
+            <div role="group" aria-label={`Kroki: ${title}`} className="tw-flex tw-flex-wrap tw-mt-4" style={{ gap: 8 }}>
                 {steps.map((s, i) => (
                     <button key={s.id} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} style={{
                         minHeight: 44, padding: "4px 14px", fontFamily: HAND, fontSize: 21, color: INK, cursor: "pointer",
@@ -193,12 +193,12 @@ function FlowDiagram({ id, title, box: viewBox, nodes, arrows, steps }: {
                     }}>{s.label}</button>
                 ))}
             </div>
-            <figcaption id={`${id}-opis`} aria-live="polite" className="mt-3"
+            <figcaption id={`${id}-opis`} aria-live="polite" className="tw-mt-4"
                 style={box({ boxShadow: "3px 4px 0 rgba(47,52,55,.10)", fontSize: 17, lineHeight: 1.5 })}>
                 {step.text}
             </figcaption>
-            {step.card && <div className="mt-3"><ExampleCard example={step.card} /></div>}
-            {index < steps.length - 1 && <div className="mt-2">
+            {step.card && <div className="tw-mt-4"><ExampleCard example={step.card} /></div>}
+            {index < steps.length - 1 && <div className="tw-mt-2">
                 <Button variant="outline-dark" size="sm" onClick={() => setIndex(index + 1)}>{GUIDE.nextStep}: {steps[index + 1].label} ↓</Button>
             </div>}
         </figure>
@@ -436,10 +436,10 @@ function EcosystemMap({ selected, onSelect, onOpen }: {
                         selected={id === selected} onSelect={() => onSelect(id)} />
                 ))}
             </svg>
-            <div aria-live="polite" className="mt-3" style={box({ boxShadow: "3px 4px 0 rgba(47,52,55,.10)" })}>
+            <div aria-live="polite" className="tw-mt-4" style={box({ boxShadow: "3px 4px 0 rgba(47,52,55,.10)" })}>
                 <div style={{ fontFamily: HAND, fontSize: 26, fontWeight: 700, lineHeight: 1.1 }}>{node.sub ? `${node.title} (${node.sub})` : node.title}</div>
                 <div style={{ fontSize: 17, lineHeight: 1.5 }}>{node.text}</div>
-                <Button variant="dark" size="sm" className="mt-2" onClick={() => onOpen(node.screen)}>
+                <Button variant="dark" size="sm" className="tw-mt-2" onClick={() => onOpen(node.screen)}>
                     {GUIDE.goTo} {SCREENS.indexOf(target) + 1}: {target.short} ›
                 </Button>
             </div>
@@ -487,7 +487,7 @@ function Doors() {
                     );
                 })}
             </svg>
-            <div className="mt-3"><ExampleCard example={DOORS[open].card} /></div>
+            <div className="tw-mt-4"><ExampleCard example={DOORS[open].card} /></div>
         </div>
     );
 }
@@ -500,7 +500,7 @@ function SyncIcon() {
     const s = SYNC.states[state];
     const spin = state === "pracuje" && motionAllowed();
     return (
-        <figure className="mb-0">
+        <figure className="tw-mb-0">
             <h6 style={{ fontFamily: HAND, fontSize: 27, fontWeight: 700, lineHeight: 1.1 }}>{SYNC.title}</h6>
             <p style={{ fontSize: 17 }}>{SYNC.lead}</p>
             <svg viewBox="0 0 360 170" role="img" aria-label={`${SYNC.title}: ${s.word}, ${s.look}`}
@@ -526,7 +526,7 @@ function SyncIcon() {
                     <circle r={16} fill="#fff" /><path d="M0 -9V0L7 4" />
                 </g>
             </svg>
-            <div role="group" aria-label={`Stany: ${SYNC.title}`} className="d-flex flex-wrap mt-3" style={{ gap: 8 }}>
+            <div role="group" aria-label={`Stany: ${SYNC.title}`} className="tw-flex tw-flex-wrap tw-mt-4" style={{ gap: 8 }}>
                 {(Object.keys(SYNC.states) as SyncState[]).map(k => (
                     <button key={k} type="button" aria-pressed={k === state} onClick={() => setState(k)} style={{
                         minHeight: 44, padding: "4px 12px", fontSize: 15, color: INK, cursor: "pointer",
@@ -535,9 +535,9 @@ function SyncIcon() {
                     }}>{SYNC.states[k].word}</button>
                 ))}
             </div>
-            <figcaption aria-live="polite" className="mt-3" style={box({ fontSize: 17, lineHeight: 1.5 })}>
+            <figcaption aria-live="polite" className="tw-mt-4" style={box({ fontSize: 17, lineHeight: 1.5 })}>
                 <strong>{s.look}:</strong> {s.text}
-                <div className="text-muted mt-1" style={{ fontSize: 14 }}>{SYNC.hint}</div>
+                <div className="tw-text-ps-text-secondary tw-mt-1" style={{ fontSize: 14 }}>{SYNC.hint}</div>
             </figcaption>
         </figure>
     );
@@ -548,7 +548,7 @@ function Examples() {
     const shown = EXAMPLES.filter(e => filter === "all" || e.kind === filter);
     return (
         <div>
-            <div role="group" aria-label="Pokaż karty" className="d-flex flex-wrap mb-3" style={{ gap: 8 }}>
+            <div role="group" aria-label="Pokaż karty" className="tw-flex tw-flex-wrap tw-mb-4" style={{ gap: 8 }}>
                 {(Object.keys(EXAMPLE_FILTERS) as (keyof typeof EXAMPLE_FILTERS)[]).map(k => (
                     <button key={k} type="button" aria-pressed={k === filter} onClick={() => setFilter(k)} style={{
                         minHeight: 44, padding: "4px 14px", fontFamily: HAND, fontSize: 21, color: INK, cursor: "pointer",
@@ -560,7 +560,7 @@ function Examples() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 16 }}>
                 {shown.map(e => <ExampleCard key={e.says} example={e} />)}
             </div>
-            <p className="mt-3 mb-0" style={{ fontSize: 17 }}>{GUIDE.fillIn}</p>
+            <p className="tw-mt-4 tw-mb-0" style={{ fontSize: 17 }}>{GUIDE.fillIn}</p>
         </div>
     );
 }
@@ -611,8 +611,8 @@ export default function SbHowItWorks({ onShowPostInstall }: { onShowPostInstall:
         <section aria-label="Jak to działa" style={{ color: INK }}>
             <SketchDefs />
             <style>{`.sb-hot:focus{outline:none}.sb-hot:focus-visible .sb-hot-box{stroke:#1a5fb4;stroke-width:5px}@media (max-width:575.98px){.sb-map-sub{display:none}.sb-map-title-sub{transform:translateY(10px)}}`}</style>
-            <nav aria-label={GUIDE.navLabel} className="mb-3">
-                <ol className="list-unstyled d-flex flex-wrap m-0" style={{ gap: 6 }}>
+            <nav aria-label={GUIDE.navLabel} className="tw-mb-4">
+                <ol className="tw-list-none tw-pl-0 tw-flex tw-flex-wrap tw-m-0" style={{ gap: 6 }}>
                     {SCREENS.map((s, i) => {
                         const active = s.id === screen;
                         return (
@@ -627,8 +627,8 @@ export default function SbHowItWorks({ onShowPostInstall }: { onShowPostInstall:
                 </ol>
             </nav>
 
-            <div className="d-flex flex-wrap align-items-center justify-content-between mb-2" style={{ gap: 8 }}>
-                <span className="text-muted" style={{ fontSize: 14 }}>{GUIDE.screenOf(index + 1, SCREENS.length)}</span>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-mb-2" style={{ gap: 8 }}>
+                <span className="tw-text-ps-text-secondary" style={{ fontSize: 14 }}>{GUIDE.screenOf(index + 1, SCREENS.length)}</span>
                 {screen !== "mapa" && <Button variant="outline-dark" size="sm" onClick={() => goTo("mapa")}>‹ {GUIDE.backToMap}</Button>}
             </div>
             <h5 ref={heading} tabIndex={-1} style={{ fontFamily: HAND, fontSize: 34, fontWeight: 700, lineHeight: 1.1, outline: "none" }}>
@@ -639,19 +639,19 @@ export default function SbHowItWorks({ onShowPostInstall }: { onShowPostInstall:
             {/* Klucz ekranu: stan wewnątrz ekranu (wybrany krok, drzwi, filtr) zaczyna się od nowa po zmianie ekranu. */}
             <ScreenBody key={screen} id={screen} mapSel={mapSel} onMapSelect={setMapSel} onOpen={goTo} />
 
-            <div className="mt-4 d-flex flex-wrap align-items-center justify-content-between"
+            <div className="tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-justify-between"
                 style={box({ gap: 8, borderRadius: "16px 16px 3px 16px", background: "#f3f8ff" })}>
                 <div>
-                    <div className="text-muted" style={{ fontSize: 14 }}>{GUIDE.copySentence}</div>
+                    <div className="tw-text-ps-text-secondary" style={{ fontSize: 14 }}>{GUIDE.copySentence}</div>
                     <div style={{ fontFamily: HAND, fontSize: 23, lineHeight: 1.15 }}>„{current.copy}”</div>
                 </div>
                 <CopyButton text={current.copy} />
             </div>
-            {screen === "mapa" && <p className="mt-3 mb-0">
+            {screen === "mapa" && <p className="tw-mt-4 tw-mb-0">
                 {GUIDE.postInstall.before}{" "}
-                <Button variant="link" className="p-0 align-baseline" onClick={onShowPostInstall}>{GUIDE.postInstall.link}</Button>.
+                <Button variant="link" className="tw-p-0 tw-align-baseline" onClick={onShowPostInstall}>{GUIDE.postInstall.link}</Button>.
             </p>}
-            {index < SCREENS.length - 1 && <div className="mt-3 text-end">
+            {index < SCREENS.length - 1 && <div className="tw-mt-4 tw-text-right">
                 <Button variant="dark" onClick={() => goTo(SCREENS[index + 1].id)}>
                     {GUIDE.next}: {index + 2}. {SCREENS[index + 1].short} ›
                 </Button>

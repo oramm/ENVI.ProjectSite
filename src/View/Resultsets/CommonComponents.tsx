@@ -1,13 +1,12 @@
 import React, { ComponentProps, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Spinner, Alert, Badge, Dropdown, Tooltip, OverlayTrigger, Toast, ToastContainer } from "react-bootstrap";
-import "react-bootstrap-typeahead/css/Typeahead.css";
+import { Spinner, Badge, Dropdown, Tooltip, OverlayTrigger, Toast, ToastContainer } from "../ui";
 import GDFolderIcon from "../../Resources/View/Google-Drive-icon.png";
 import GDDocFileIcon from "../../Resources/View/Google-Docs-icon.png";
 import "../../Css/styles.css";
-import { PsAppearance, psAlertBase, psAlertTone, psIconButton, psIconButtonBase, psStatusBase, psTone } from "../psAppearance";
+import { psAlertBase, psAlertTone, psIconButton, psIconButtonBase, psStatusBase, psTone } from "../psAppearance";
 import MainSetup from "../../React/MainSetupReact";
-import { Color } from "react-bootstrap/esm/types";
+import { Color } from "../ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faCopy,
@@ -19,7 +18,6 @@ import {
     faEllipsisV,
     faEllipsisH,
     faListCheck,
-    faLocationDot,
     faFilePdf,
     faFileSignature,
     faFileArrowUp,
@@ -27,7 +25,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 
 export function ProgressBar() {
-    return <progress style={{ height: "5px" }} />;
+    return <progress className="tw-h-ps-5" />;
 }
 
 export function SpinnerBootstrap() {
@@ -39,46 +37,35 @@ export type AlertType = "success" | "danger" | "warning" | "info";
 interface AlertComponentProps {
     message: string;
     type: AlertType;
-    /** legacy: domyslnie 3000 ms; ps: bez automatycznego znikania, chyba ze podano dodatni czas (np. krotkie potwierdzenie) */
+    /** Po ilu ms komunikat znika sam; zero albo mniej: zostaje do zamknięcia. */
     timeout?: number;
-    appearance?: PsAppearance;
 }
 
-export const AlertComponent: React.FC<AlertComponentProps> = ({ message, type, timeout, appearance = "legacy" }) => {
+export const AlertComponent: React.FC<AlertComponentProps> = ({ message, type, timeout = 3000 }) => {
     const [show, setShow] = useState(true);
-    const ps = appearance === "ps";
-    const delay = timeout ?? (ps ? undefined : 3000);
 
     useEffect(() => {
-        if (delay === undefined || (ps && delay <= 0)) return;
+        if (timeout <= 0) return;
         const timer = setTimeout(() => {
             setShow(false);
-        }, delay);
+        }, timeout);
 
         return () => {
             clearTimeout(timer);
         };
-    }, [delay, ps]);
+    }, [timeout]);
 
     if (!show) {
         return null;
     }
 
-    if (ps) {
-        return (
-            <div role={type === "danger" ? "alert" : "status"} className={`${psAlertBase} ${psAlertTone[type]}`}>
-                <span className="tw-min-w-0 tw-flex-1">{message}</span>
-                <button type="button" aria-label="Zamknij komunikat" onClick={() => setShow(false)} className={`${psIconButtonBase} tw-text-current tw-text-ps-xl tw-leading-none`}>
-                    <span aria-hidden="true">×</span>
-                </button>
-            </div>
-        );
-    }
-
     return (
-        <Alert variant={type} onClose={() => setShow(false)} dismissible>
-            {message}
-        </Alert>
+        <div role={type === "danger" ? "alert" : "status"} className={`${psAlertBase} ${psAlertTone[type]} tw-mb-4`}>
+            <span className="tw-min-w-0 tw-flex-1">{message}</span>
+            <button type="button" aria-label="Zamknij komunikat" onClick={() => setShow(false)} className={`${psIconButtonBase} tw-text-current tw-text-ps-xl tw-leading-none`}>
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
     );
 };
 
@@ -87,7 +74,7 @@ interface ToastComponentProps {
     message: string;
     show: boolean;
     onClose: () => void;
-    /** wariant tła Bootstrapa — "danger" dla błędów; domyślnie neutralny */
+    /** wariant tła: "danger" dla błędów; domyślnie neutralny */
     bg?: string;
 }
 
@@ -96,12 +83,12 @@ export function SuccessToast({ header = "Sukces", message, show, onClose, bg }: 
     // Portal do body + pozycja fixed bottom-end — inaczej wewnątrz modala toast
     // pozycjonuje się względem modala (ląduje na środku ekranu), nie viewportu.
     return createPortal(
-        <ToastContainer position="bottom-end" className="p-3" style={{ position: "fixed", zIndex: 9999 }}>
+        <ToastContainer position="bottom-end" className="tw-p-4 tw-fixed tw-z-[9999]">
             <Toast onClose={onClose} show={show} delay={5000} autohide bg={bg}>
                 <Toast.Header>
-                    <strong className="me-auto">{header}</strong>
+                    <strong className="tw-mr-auto">{header}</strong>
                 </Toast.Header>
-                <Toast.Body className={bg === "danger" ? "text-white" : undefined}>{message}</Toast.Body>
+                <Toast.Body>{message}</Toast.Body>
             </Toast>
         </ToastContainer>,
         document.body
@@ -109,16 +96,14 @@ export function SuccessToast({ header = "Sukces", message, show, onClose, bg }: 
 }
 
 export type IconProps = {
-    appearance?: PsAppearance;
     layout?: ActionLayout;
     folderUrl: string;
 };
 
-export function GDFolderIconLink({ folderUrl, appearance, layout = "vertical" }: IconProps) {
-    const className = layout === "vertical" ? "icon icon-vertical" : "icon icon-horizontal";
+export function GDFolderIconLink({ folderUrl }: IconProps) {
     return (
-        <a href={folderUrl} target="_blank" rel="noopener noreferrer" className={appearance === "ps" ? psIconButtonBase : undefined}>
-            <img src={GDFolderIcon} alt={appearance === "ps" ? "Folder na Dysku Google" : "Dysk Google"} className={appearance === "ps" ? "icon" : className} />
+        <a href={folderUrl} target="_blank" rel="noopener noreferrer" className={psIconButtonBase}>
+            <img src={GDFolderIcon} alt="Folder na Dysku Google" className="icon" />
         </a>
     );
 }
@@ -142,11 +127,10 @@ export function MenuIconLink({ folderUrl, layout = "vertical" }: IconProps) {
     );
 }
 
-export function GDDocFileIconLink({ folderUrl, appearance, layout = "vertical" }: IconProps) {
-    const className = layout === "vertical" ? "icon icon-vertical" : "icon icon-horizontal";
+export function GDDocFileIconLink({ folderUrl }: IconProps) {
     return (
-        <a href={folderUrl} target="_blank" className={appearance === "ps" ? psIconButtonBase : undefined}>
-            <img src={GDDocFileIcon} alt={appearance === "ps" ? "Dokument na Dysku Google" : "Dysk Google"} className={appearance === "ps" ? "icon" : className} />
+        <a href={folderUrl} target="_blank" rel="noopener noreferrer" className={psIconButtonBase}>
+            <img src={GDDocFileIcon} alt="Dokument na Dysku Google" className="icon" />
         </a>
     );
 }
@@ -155,15 +139,10 @@ type GeneralIconButtonProps = SpecificIconButtonProps & {
     /** nazwa pozycji przy layout="menu" */
     menuLabel?: string;
     icon: IconDefinition;
-    className: string;
+    className?: string;
     /** Podpowiedź po najechaniu i nazwa dla czytnika ekranu; ikona sama nic nie mówi. */
-    title?: string;
-    /** nazwa przycisku w wygladzie ps, gdy brak title */
-    psLabel?: string;
-    /** klasy w wygladzie ps, gdy kolor ma znaczenie (kosz jest czerwony) */
-    psClassName?: string;
+    label: string;
     expanded?: boolean;
-    /** tylko wyglad ps (natywny przycisk); dotychczasowy span nie ma stanu wylaczonego i go nie dostaje */
     disabled?: boolean;
 };
 
@@ -173,111 +152,83 @@ export type ActionLayout = "horizontal" | "vertical" | "menu";
 export type SpecificIconButtonProps = {
     layout: ActionLayout;
     onClick: () => void;
-    appearance?: PsAppearance;
 };
 
-function IconButton({ icon, layout, onClick, className, title, appearance = "legacy", psLabel, psClassName = psIconButton, disabled, expanded, menuLabel }: GeneralIconButtonProps) {
-    if (layout === "menu") return <Dropdown.Item as="button" type="button" disabled={disabled} onClick={onClick}>{menuLabel ?? psLabel ?? title}</Dropdown.Item>;
-    if (appearance === "ps") {
-        // Natywny przycisk: Enter i Spacja dzialaja, dostepna nazwa z title albo psLabel, ikona dekoracyjna (aria-hidden z FontAwesomeIcon).
-        return (
-            <button
-                type="button"
-                disabled={disabled}
-                onClick={(e) => {
-                    e.preventDefault();
-                    onClick();
-                }}
-                className={psClassName}
-                title={title ?? psLabel}
-                aria-expanded={expanded}
-                aria-label={title ?? psLabel}
-            >
-                <FontAwesomeIcon icon={icon} size="lg" aria-hidden="true" />
-            </button>
-        );
-    }
-    className += layout === "vertical" ? " icon icon-vertical" : " icon icon-horizontal";
-
+function IconButton({ icon, layout, onClick, className = psIconButton, label, disabled, expanded, menuLabel = label }: GeneralIconButtonProps) {
+    if (layout === "menu") return <Dropdown.Item as="button" type="button" disabled={disabled} onClick={onClick}>{menuLabel}</Dropdown.Item>;
     return (
-        <span
+        <button
+            type="button"
+            disabled={disabled}
             onClick={(e) => {
                 e.preventDefault();
                 onClick();
             }}
-            className={`${className}`}
-            style={{ cursor: "pointer" }}
-            title={title}
-            aria-label={title}
+            className={className}
+            title={label}
+            aria-expanded={expanded}
+            aria-label={label}
         >
-            <FontAwesomeIcon icon={icon} size="lg" />
-        </span>
+            <FontAwesomeIcon icon={icon} size="lg" aria-hidden="true" />
+        </button>
     );
 }
 
-export function EditIconButton({ layout, onClick, appearance, disabled }: SpecificIconButtonProps & { disabled?: boolean }) {
-    return <IconButton appearance={appearance} disabled={disabled} psLabel="Edytuj" icon={faPencil} layout={layout} onClick={onClick} className="text-primary" />;
+export function EditIconButton({ layout, onClick, disabled }: SpecificIconButtonProps & { disabled?: boolean }) {
+    return <IconButton disabled={disabled} label="Edytuj" icon={faPencil} layout={layout} onClick={onClick} />;
 }
 
-export function DeleteIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Usuń" menuLabel="Usuń pismo" psClassName={`${psIconButtonBase} tw-text-ps-danger`} icon={faTrash} layout={layout} onClick={onClick} className="text-danger" />;
+export function DeleteIconButton({ layout, onClick }: SpecificIconButtonProps) {
+    return <IconButton label="Usuń" menuLabel="Usuń pismo" className={`${psIconButtonBase} tw-text-ps-danger`} icon={faTrash} layout={layout} onClick={onClick} />;
 }
 
-export function CopyIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Kopiuj" icon={faCopy} layout={layout} onClick={onClick} className="text-info" />;
+export function CopyIconButton({ layout, onClick }: SpecificIconButtonProps) {
+    return <IconButton label="Kopiuj" icon={faCopy} layout={layout} onClick={onClick} />;
 }
 
-export function ReplyIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Odpowiedz" menuLabel="Odpowiedz pismem" icon={faReply} layout={layout} onClick={onClick} className="text-success" />;
+export function ReplyIconButton({ layout, onClick }: SpecificIconButtonProps) {
+    return <IconButton label="Odpowiedz" menuLabel="Odpowiedz pismem" icon={faReply} layout={layout} onClick={onClick} />;
 }
 
-export function PdfIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Pokaż PDF" menuLabel="Eksportuj do PDF" icon={faFilePdf} layout={layout} onClick={onClick} className="text-danger" />;
+export function PdfIconButton({ layout, onClick }: SpecificIconButtonProps) {
+    return <IconButton label="Pokaż PDF" menuLabel="Eksportuj do PDF" icon={faFilePdf} layout={layout} onClick={onClick} />;
 }
 
 /** PDF pisma z podpisem kwalifikowanym (okno podpisu) */
-export function SignedPdfIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
+export function SignedPdfIconButton({ layout, onClick }: SpecificIconButtonProps) {
     return (
-        <IconButton appearance={appearance} psLabel="PDF z podpisem kwalifikowanym" menuLabel="Podpisz"
+        <IconButton label="PDF z podpisem kwalifikowanym" menuLabel="Podpisz"
             icon={faFileSignature}
             layout={layout}
             onClick={onClick}
-            className="text-success"
-            title="PDF z podpisem kwalifikowanym"
         />
     );
 }
 
 /** Wgranie PDF-a podpisanego poza PS (okno „Wgraj podpisany”) */
-export function UploadSignedPdfIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
+export function UploadSignedPdfIconButton({ layout, onClick }: SpecificIconButtonProps) {
     return (
-        <IconButton appearance={appearance} psLabel="Wgraj podpisany PDF"
+        <IconButton label="Wgraj podpisany PDF"
             icon={faFileArrowUp}
             layout={layout}
             onClick={onClick}
-            className="text-primary"
-            title="Wgraj podpisany PDF"
         />
     );
 }
 
 /** Generowanie spisu spraw kontraktu (arkusz Google) */
-export function CaseListIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Spis spraw" icon={faListCheck} layout={layout} onClick={onClick} className="text-success" />;
+export function CaseListIconButton({ layout, onClick }: SpecificIconButtonProps) {
+    return <IconButton label="Spis spraw" icon={faListCheck} layout={layout} onClick={onClick} />;
 }
 
 /** Przejście z osoby do jej konta i uprawnień (okno „Personel i uprawnienia”) */
-export function PermissionsIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Uprawnienia" icon={faUserShield} layout={layout} onClick={onClick} className="text-success" />;
+export function PermissionsIconButton({ layout, onClick }: SpecificIconButtonProps) {
+    return <IconButton label="Uprawnienia" icon={faUserShield} layout={layout} onClick={onClick} />;
 }
 
-export function MenuExpandIconButton({ layout, onClick, appearance, expanded }: SpecificIconButtonProps & { expanded?: boolean }) {
+export function MenuExpandIconButton({ layout, onClick, expanded }: SpecificIconButtonProps & { expanded?: boolean }) {
     const icon = layout === "vertical" ? faEllipsisV : faEllipsisH;
-    return <IconButton appearance={appearance} expanded={expanded} psLabel="Więcej działań" icon={icon} layout={layout} onClick={onClick} className="text-secondary" />;
-}
-
-export function MapIconButton({ layout, onClick, appearance }: SpecificIconButtonProps) {
-    return <IconButton appearance={appearance} psLabel="Pokaż na mapie" icon={faLocationDot} layout={layout} onClick={onClick} className="text-danger" />;
+    return <IconButton expanded={expanded} label="Więcej działań" icon={icon} layout={layout} onClick={onClick} />;
 }
 
 export function InvoiceStatusBadge({ status }: { status: string }) {
@@ -448,13 +399,12 @@ export function ContractTypeBadge({
         : {};
     // akcent jest wyłącznie wizualny — czytnik ekranu dostaje go słowem
     const accentLabel = hasAccent ? (
-        <span className="visually-hidden">
+        <span className="tw-sr-only">
             {settlementMethod === "LUMP_SUM" ? " — rozliczany ryczałtem" : " — rozliczany obmiarem"}
         </span>
     ) : null;
     const badge = base ? (
-        // bg="" wyłącza domyślne `bg-primary` — Bootstrap daje mu `!important`, więc bez tego
-        // inline `backgroundColor` nie wchodzi w życie i baza zostaje niebieska (błąd z TY-1)
+        // bg="" zostawia kolory wyłącznie w `style`
         <Badge bg="" style={style}>
             {first}
             {accentLabel}
@@ -780,56 +730,35 @@ export function DaysLeftBadge({ daysLeft }: { daysLeft: number }) {
         </Badge>
     );
 }
-export function LetterStatusBadge({ status, appearance = "legacy" }: { status: string; appearance?: PsAppearance }) {
-    let variant;
-    let textMode: Color = "light";
-    let tone: keyof typeof psTone = "neutral"; // wyglad ps (spojny z legacy: kolor wg znaczenia, nie wg koloru Bootstrapa)
+export function LetterStatusBadge({ status }: { status: string }) {
+    let tone: keyof typeof psTone = "neutral";
 
-    if (appearance === "ps" && status === "CREATED") status = MainSetup.OurLetterStatus.CREATED;
+    if (status === "CREATED") status = MainSetup.OurLetterStatus.CREATED;
     switch (status) {
         case MainSetup.OurLetterStatus.CREATED:
-            variant = "secondary"; tone = "neutral";
+        case MainSetup.IncomingLetterStatus.REGISTERED:
+        case MainSetup.IncomingLetterStatus.NO_RESPONSE_REQUIRED:
             break;
         case MainSetup.OurLetterStatus.TO_CORRECT:
-            variant = "warning"; tone = "warning";
-            textMode = "dark";
+            tone = "warning";
             break;
         case MainSetup.OurLetterStatus.CHANGED:
-            variant = "info"; tone = "info";
+            tone = "info";
             break;
         case MainSetup.OurLetterStatus.APPROVED:
-            variant = "success"; tone = "success";
+        case MainSetup.IncomingLetterStatus.RESPONSE_SENT:
+            tone = "success";
             break;
         case MainSetup.OurLetterStatus.SENT:
-            variant = "primary"; tone = "sent";
-            break;
-        case MainSetup.IncomingLetterStatus.REGISTERED:
-            variant = "secondary"; tone = "neutral";
-            break;
-        case MainSetup.IncomingLetterStatus.RESPONSE_SENT:
-            variant = "success"; tone = "success";
+            tone = "sent";
             break;
         case MainSetup.IncomingLetterStatus.RESPONSE_REQUIRED:
-            variant = "danger"; tone = "attention";
-            break;
-        case MainSetup.IncomingLetterStatus.NO_RESPONSE_REQUIRED:
-            variant = "info"; tone = "neutral";
+            tone = "attention";
             break;
         default:
-            if (appearance === "ps" && status) status = "Status: " + status;
-            variant = "light";
-            textMode = "dark";
-            break;
+            if (status) status = "Status: " + status;
     }
 
-    if (appearance === "ps") {
-        // Pusty status: nic do pokazania (pusta kapsulka bylaby szumem).
-        return status ? <span className={`${psStatusBase} ${psTone[tone]}`}>{status}</span> : null;
-    }
-
-    return (
-        <Badge bg={variant} text={textMode}>
-            {status}
-        </Badge>
-    );
+    // Pusty status: nic do pokazania (pusta kapsulka bylaby szumem).
+    return status ? <span className={`${psStatusBase} ${psTone[tone]}`}>{status}</span> : null;
 }

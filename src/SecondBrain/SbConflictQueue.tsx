@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Modal } from "react-bootstrap";
+import { Alert, Button, Modal } from "../View/ui";
 import { ConflictChoice, decideSbConflict, fetchSbConflicts, SbConflict, SbEntry } from "./sbManageApi";
 
 // Numery w odpowiedzi agenta muszą pasować po odświeżeniu i po rozstrzygnięciu innej sprawy.
@@ -83,31 +83,31 @@ export default function SbConflictQueue({ entries, onHide }: { entries: SbEntry[
 
     return <Modal show size="lg" scrollable onHide={onHide} aria-labelledby="conflict-title">
         <Modal.Header closeButton><Modal.Title id="conflict-title">Konflikty synchronizacji</Modal.Title></Modal.Header>
-        <Modal.Body style={{ overflowWrap: "anywhere" }}>
-            <div className="d-flex gap-2 flex-wrap align-items-center mb-3">
-                <strong className="me-auto">{busy ? "Pobieranie…" : `Do rozstrzygnięcia · ${pending.length}`}</strong>
+        <Modal.Body className="[overflow-wrap:anywhere]">
+            <div className="tw-flex tw-gap-2 tw-flex-wrap tw-items-center tw-mb-4">
+                <strong className="tw-mr-auto">{busy ? "Pobieranie…" : `Do rozstrzygnięcia · ${pending.length}`}</strong>
                 <Button size="sm" variant="outline-secondary" disabled={busy}
                     onClick={() => { setMessage(""); refresh(r => r + 1); }}>Odśwież kolejkę</Button>
                 {!!pending.length && <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={copyPrompt}>Kopiuj fragmenty dla firmowego agenta</Button>}
             </div>
             {error && <Alert variant="danger">{error}</Alert>}
-            {message && <p role="status" className="text-muted">{message}</p>}
+            {message && <p role="status" className="tw-text-ps-text-secondary">{message}</p>}
             {!busy && !error && !queue.length && <p>Nie ma zaległych zgłoszeń.</p>}
-            {pending.map(c => <section key={c.id} className="border rounded p-3 mb-3">
+            {pending.map(c => <section key={c.id} className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4 tw-mb-4">
                 <h5>Sprawa {c.number} · {person(c)}</h5>
-                {c.items.map((item, j) => <fieldset key={item.key} className="my-3" disabled={busy}>
-                    <legend className="fs-6 mb-1">Fragment {j + 1} z {c.items.length} · Którą wersję zachować?</legend>
-                    {item.hint && <p className="small bg-light rounded p-2 mb-2"><strong>Podpowiedź · </strong>{item.hint}</p>}
-                    <div className="row g-2">
+                {c.items.map((item, j) => <fieldset key={item.key} className="tw-my-4" disabled={busy}>
+                    <legend className="tw-text-ps-lg tw-mb-1">Fragment {j + 1} z {c.items.length} · Którą wersję zachować?</legend>
+                    {item.hint && <p className="tw-text-ps-sm tw-bg-ps-surface-subtle tw-rounded-ps-md tw-p-2 tw-mb-2"><strong>Podpowiedź · </strong>{item.hint}</p>}
+                    <div className="ui-row ui-g-2">
                         {(["mine", "theirs"] as const).map(choice => {
                             const checked = choices[c.id]?.[item.key] === choice;
-                            return <div key={choice} className="col-md-6">
-                                <label className={`border rounded p-2 w-100 h-100 ${checked ? "border-primary bg-primary bg-opacity-10" : ""}`}>
-                                    <input type="radio" className="me-2" name={c.id + item.key} checked={checked}
+                            return <div key={choice} className="ui-col-md-6">
+                                <label className={`tw-border-ps tw-border-solid tw-rounded-ps-md tw-p-2 tw-w-full tw-h-full ${checked ? "tw-border-ps-primary tw-bg-ps-surface-selected" : "tw-border-ps-border"}`}>
+                                    <input type="radio" className="tw-mr-2" name={c.id + item.key} checked={checked}
                                         onChange={() => setChoices(old => ({ ...old, [c.id]: { ...old[c.id], [item.key]: choice } }))} />
                                     <strong>{labels[choice]}</strong>
-                                    <span className="d-block mt-2" style={{ whiteSpace: "pre-wrap" }}>{item[choice] || "(pusty fragment)"}</span>
+                                    <span className="tw-block tw-mt-2 tw-whitespace-pre-wrap">{item[choice] || "(pusty fragment)"}</span>
                                 </label>
                             </div>;
                         })}

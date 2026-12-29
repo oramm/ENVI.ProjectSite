@@ -11,7 +11,7 @@ vi.mock("./SigningApi", () => ({ SigningApi: api }));
 
 import EnviPodpisPage from "./EnviPodpisPage";
 
-/** Przycisk to kotwica z href (react-bootstrap nadaje jej rolę przycisku, więc szukamy po tekście). */
+/** Przycisk to kotwica z href (element Button nadaje jej rolę przycisku, więc szukamy po tekście). */
 const downloadLink = () => screen.getByText("Pobierz ENVI Podpis").closest("a");
 
 afterEach(() => {

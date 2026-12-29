@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Alert, Col, Form, Row } from "react-bootstrap";
+import { Alert, Col, Form, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { AbsenceTypeData } from "../../../../Typings/bussinesTypes";
@@ -84,18 +84,18 @@ export function AbsenceTypeModalBody({ isEditing, initialData }: ModalBodyProps<
                 </Form.Select>
             </Form.Group>
 
-            <Form.Group controlId="allowsPartialDay" className="mt-3">
+            <Form.Group controlId="allowsPartialDay" className="tw-mt-4">
                 <Form.Check
                     type="checkbox"
                     label="Można brać na godziny (część dnia)"
                     {...register("allowsPartialDay")}
                 />
-                <Form.Text muted className="d-block">
+                <Form.Text muted className="tw-block">
                     Zdjęta kratka znaczy, że ten typ wpisuje się wyłącznie na całe dni. Poza tym wyborem nic tego nie
                     narzuca - system nie zna prawnych różnic między typami nieobecności.
                 </Form.Text>
                 {warnAboutPartial && (
-                    <Alert variant="warning" className="py-2 mt-2 mb-0">
+                    <Alert variant="warning" className="tw-py-2 tw-mt-2 tw-mb-0">
                         Ten typ ma <strong>{partialUsageCount}</strong>{" "}
                         {partialUsageCount === 1
                             ? "nieobecność wpisaną"
@@ -107,7 +107,7 @@ export function AbsenceTypeModalBody({ isEditing, initialData }: ModalBodyProps<
                 )}
             </Form.Group>
 
-            <Form.Text muted className="d-block mt-2">
+            <Form.Text muted className="tw-block tw-mt-2">
                 To reguła, a nie opis - kod wylicza na tej podstawie, z której puli schodzi nieobecność. Pule są
                 rozłączne, dlatego jest to wybór, a nie zestaw przełączników.
                 {isEditing && usageCount > 0 && (

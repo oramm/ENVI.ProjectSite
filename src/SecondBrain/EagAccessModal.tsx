@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Badge, Button, Form, Modal } from "react-bootstrap";
+import { Alert, Badge, Button, Form, Modal } from "../View/ui";
 import { EagAccess, fetchEagAccess, setEagAccess } from "./sbManageApi";
 import { formatHealthDate } from "./sbManageView";
 
@@ -79,39 +79,39 @@ export default function EagAccessModal({ onHide }: { onHide: () => void }) {
 
     return <Modal show size="lg" scrollable aria-labelledby="eag-title" onHide={busy ? undefined : onHide}>
         <Modal.Header closeButton={!busy}><Modal.Title id="eag-title">Dostęp do EAG</Modal.Title></Modal.Header>
-        <Modal.Body style={{ overflowWrap: "anywhere" }}>
+        <Modal.Body className="[overflow-wrap:anywhere]">
             <p>To ustawienie obowiązuje we wszystkich aplikacjach ENVI. Pracownicy mają dostęp domyślnie.
                 Zmiana nie przyznaje dostępu do Second Brain ani do danych w aplikacjach.</p>
             {error && <Alert variant="warning">{error}</Alert>}
-            {notice && <p className="text-success" role="status">{notice}</p>}
+            {notice && <p className="tw-text-ps-success-fg" role="status">{notice}</p>}
             {busy === "loading" ? <p role="status">Sprawdzam dostęp w PS…</p> : selected ? <>
-                <Button variant="link" className="px-0" disabled={!!busy} onClick={() => select()}>← Wróć do listy</Button>
+                <Button variant="link" className="tw-px-0" disabled={!!busy} onClick={() => select()}>← Wróć do listy</Button>
                 <h5>{selected.label}</h5>
                 <p><strong>{status(selected.allowed)}</strong> · {source[selected.mode]}</p>
-                {selected.updatedAt && <p className="small text-muted">Ostatnia zmiana · {formatHealthDate(selected.updatedAt)}
+                {selected.updatedAt && <p className="tw-text-ps-sm tw-text-ps-text-secondary">Ostatnia zmiana · {formatHealthDate(selected.updatedAt)}
                     {selected.updatedBy && " · " + selected.updatedBy}{selected.reason && <><br />{selected.reason}</>}</p>}
                 <fieldset disabled={!!busy}>
-                    <legend className="fs-6 fw-bold">Ustawienie dla tej osoby</legend>
+                    <legend className="tw-text-ps-lg tw-font-ps-bold">Ustawienie dla tej osoby</legend>
                     {(["inherit", "grant", "deny"] as const).map(value =>
                         <Form.Check key={value} type="radio" name="eag-mode" id={"eag-" + value}
                             label={value === "inherit" ? "Domyślnie według roli w PS · " + status(selected.defaultAllowed)
                                 : value === "grant" ? "Nadaj dostęp indywidualnie" : "Odbierz dostęp indywidualnie"}
                             checked={mode === value} onChange={() => { setMode(value); setNotice(""); }} />)}
-                    <Form.Group controlId="eag-reason" className="mt-3">
+                    <Form.Group controlId="eag-reason" className="tw-mt-4">
                         <Form.Label>Uzasadnienie zmiany (3–500 znaków)</Form.Label>
                         <Form.Control as="textarea" rows={2} maxLength={500} required value={reason} onChange={event => setReason(event.target.value)} />
                     </Form.Group>
                 </fieldset>
             </> : !denied && <>
-                <Form.Group controlId="eag-search" className="mb-2">
+                <Form.Group controlId="eag-search" className="tw-mb-2">
                     <Form.Label>Wyszukaj osobę, również bez Second Brain</Form.Label>
                     <Form.Control type="search" value={query} onChange={event => setQuery(event.target.value)} />
                 </Form.Group>
                 {!matches.length && !error && <p>Brak pasujących osób.</p>}
-                <div className="list-group">
-                    {matches.map(row => <button key={row.personId} type="button" className="list-group-item list-group-item-action d-flex align-items-center gap-2 justify-content-between"
+                <div className="ui-list-group">
+                    {matches.map(row => <button key={row.personId} type="button" className="ui-list-group-item ui-list-group-action tw-flex tw-items-center tw-gap-2 tw-justify-between"
                         onClick={() => select(row)}>
-                        <span>{row.label}<small className="d-block text-muted">{source[row.mode]}</small></span>
+                        <span>{row.label}<small className="tw-block tw-text-ps-text-secondary">{source[row.mode]}</small></span>
                         <Badge bg={row.allowed ? "success" : "secondary"}>{status(row.allowed)}</Badge>
                     </button>)}
                 </div>

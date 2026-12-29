@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Button } from "react-bootstrap";
+import { Button } from "../View/ui";
 import RepositoryReact from "../React/RepositoryReact";
 import { fetchSyncStatus, LetterOption, mailboxLetters } from "./correspondenceApi";
 import { Dispatch, dispatchApi, DispatchBox, DraftChanges } from "./dispatchApi";
@@ -56,7 +56,7 @@ export function DraftLinks({ draft, disabled, save }: {
         </div>;
     }
     return <section className="tw-grid tw-gap-ps-8 tw-mb-ps-16" aria-label="Powiązania">
-        <h3 className="h6 mb-0">Powiązania wiadomości roboczej</h3>
+        <h3 className="tw-text-ps-md tw-font-ps-semibold tw-mb-0">Powiązania wiadomości roboczej</h3>
         {error && <div role="alert">{error} <Button size="sm" onClick={() => retry(n => n + 1)}>Ponów</Button></div>}
         {draft.caseId && !contractId ? <small>Kontrakt wynika ze sprawy.</small> : contractId ? link("Kontrakt", contractId, contracts, box?.contractId || !box ? undefined :
             () => save({ contractId: null, caseId: null })) :

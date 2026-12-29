@@ -15,7 +15,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
     pendingRequests: Map<string, Promise<any>> = new Map();
 
     constructor(initParameter: { name: string; actionRoutes: ActionRoutes }) {
-        //console.log('tworzę repozytorium: %o', initParameter);
         this.name = initParameter.name;
         this.actionRoutes = initParameter.actionRoutes;
         this.items = [];
@@ -99,7 +98,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
             this.items = data.items;
             this.currentItems = [];
         }
-        console.log(this.name + " items from SessionStorage: %o", this.items);
     }
     /**
      * Ładuje items z serwera i resetuje currentitems
@@ -195,7 +193,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
             this.items = this.items.map((item) => (item.id === detailedItem.id ? detailedItem : item));
             this.currentItems[0] = detailedItem;
             this.saveToSessionStorage();
-            console.log("CurrentItemDetailsLoaded: " + this.name + ": %o", this.items);
             return this.currentItems[0];
         } catch (error) {
             ToolsFetch.sendClientErrorReport(error, {
@@ -257,7 +254,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
                 this.items.push(item);
                 this.currentItems = [item];
                 this.saveToSessionStorage();
-                console.log("%s:: synchronicznie utworzono: %o", this.name, item);
                 return item;
             }
 
@@ -282,7 +278,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
             this.currentItems = [newItemFromServer];
             this.saveToSessionStorage();
 
-            console.log("%s:: asynchronicznie utworzono: %o", this.name, newItemFromServer);
             return newItemFromServer;
         } catch (error) {
             ToolsFetch.sendClientErrorReport(error, {
@@ -375,7 +370,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
             // 🔁 Stara wersja (od razu gotowy obiekt)
             if ("authorizeUrl" in response) {
                 window.open(response.authorizeUrl as string);
-                console.log("Konieczna autoryzacja w Google - nie wyedytowano obiektu %o", item);
                 return item as DataItemType;
             }
 
@@ -383,7 +377,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
             this.replaceCurrentItemById(response.id, response);
             this.items = this.items.map((x) => (x.id === response.id ? response : x));
             this.saveToSessionStorage();
-            console.log("Obiekt po edycji z serwera: %o", response);
             return response;
         } catch (error) {
             ToolsFetch.sendClientErrorReport(error, {
@@ -459,7 +452,6 @@ export default class RepositoryReact<DataItemType extends RepositoryDataItem = R
             this.deleteFromCurrentItemsById(oldItem.id);
             this.items = this.items.filter((item) => item.id != oldItem.id);
             this.saveToSessionStorage();
-            console.log("%s:: usunięto obiekt: %o", this.name, oldItem);
         } catch (localUpdateError) {
             ToolsFetch.sendClientErrorReport(localUpdateError, {
                 repositoryName: this.name,

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Dropdown, Form, Modal } from "react-bootstrap";
+import { Dropdown, Form, Modal } from "../View/ui";
 import { psButtonClass } from "../View/psAppearance";
 import { dispatchApi, DispatchBox, dispatchError } from "./dispatchApi";
 import { DispatchInfo } from "./feed";
@@ -109,7 +109,7 @@ export function NewMessage({ caseId, place = {}, onChanged, inMenu }: { caseId?:
                         <option value="">Wybierz skrzynkę projektu…</option>
                         {boxes.map(box => <option key={box.id} value={box.id}>{box.address} · {box.project}</option>)}
                     </Form.Select>
-                    {place.projectOurId && !suggestSender(boxes, place) && <p role="status" className="mb-1">Projekt {place.projectOurId} nie ma skrzynki, którą można podpowiedzieć. Sprawdź nadawcę.</p>}
+                    {place.projectOurId && !suggestSender(boxes, place) && <p role="status" className="tw-mb-1">Projekt {place.projectOurId} nie ma skrzynki, którą można podpowiedzieć. Sprawdź nadawcę.</p>}
                     <Form.Text>Po utworzeniu szkicu nie można zmienić nadawcy.</Form.Text>
                 </Form.Group>}
             </Modal.Body>

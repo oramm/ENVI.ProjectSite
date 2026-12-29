@@ -70,9 +70,22 @@ describe("FilterableTable – źródło danych i wybór", () => {
         expect(onRowClick.mock.calls[0][0]).toBe(rows[1]);
         expect(repo.currentItems[0]).toBe(rows[1]);
         fireEvent.click(screen.getByText("Wpis 1"));
-        expect(row("Wpis 1")).toHaveClass("bg-primary");
-        expect(row("Wpis 2")).toHaveClass("row-hover");
+        expect(row("Wpis 1")).toHaveClass("tw-bg-ps-surface-selected");
+        expect(row("Wpis 2")).toHaveClass("hover:tw-bg-ps-surface-hover");
         expect(snapshot().activeRowId).toBe(1);
+    });
+
+    it("ponowny klik wybranego wiersza zapisuje rekord podmieniony w tej samej tablicy", () => {
+        const rows = items(1, 2);
+        const { update } = mount(rows);
+        update({ externalUpdate: 1 });
+        fireEvent.click(screen.getByText("Wpis 2"));
+        const write = vi.spyOn(Storage.prototype, "setItem");
+        fireEvent.click(screen.getByText("Wpis 2"));
+        expect(write).not.toHaveBeenCalled();
+        rows.splice(1, 1, { id: 2, name: "Nowy" });
+        fireEvent.click(screen.getByText("Wpis 2"));
+        expect(snapshot().storedObjects[1].name).toBe("Nowy");
     });
 
     it("powrót na posortowaną listę ze wspólnym ID przywraca zaznaczenie i aktualne currentItems", () => {
@@ -81,7 +94,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         first.unmount();
         const next = items(2, 1);
         const { repo } = mount(next);
-        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
         expect(repo.currentItems[0]).toBe(next[0]);
         fireEvent.click(screen.getByText("Wpis 2"));
         expect(repo.currentItems[0]).toBe(next[0]);
@@ -92,7 +105,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         fireEvent.click(screen.getByText("Wpis 1"));
         first.unmount();
         mount(items(1), { id: "inna" });
-        expect(row("Wpis 1")).toHaveClass("row-hover");
+        expect(row("Wpis 1")).toHaveClass("hover:tw-bg-ps-surface-hover");
     });
 
     // N (commit 4) – odrzucić wyniki i zaznaczenie A w zakresie B.
@@ -104,7 +117,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         first.unmount();
         const restore = (scope: string) => mount([], { id, initialObjects: undefined, FilterBodyComponent: () => null, fixedCriteria: { scope } });
         const same = restore("A");
-        expect(row("Wpis 8")).toHaveClass("bg-primary");
+        expect(row("Wpis 8")).toHaveClass("tw-bg-ps-surface-selected");
         expect(same.repo.currentItems[0]).toBe(same.repo.items[0]);
         same.unmount();
         const other = restore("B");
@@ -118,7 +131,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         fireEvent.click(screen.getByText("Wpis 1"));
         first.unmount();
         mount(items(1), { snapshotScope: "contract:2" });
-        expect(row("Wpis 1")).toHaveClass("row-hover");
+        expect(row("Wpis 1")).toHaveClass("hover:tw-bg-ps-surface-hover");
     });
 
     it("filtr zastępuje listę i obiekt kliknięcia, render rodzica nie cofa filtra", async () => {
@@ -145,7 +158,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         update({ initialObjects: [fresh], externalUpdate: 1 });
         expect(repo.items[0]).toBe(fresh);
         expect(repo.currentItems[0]).toBe(fresh);
-        expect(row(fresh.name)).toHaveClass("bg-primary");
+        expect(row(fresh.name)).toHaveClass("tw-bg-ps-surface-selected");
         expect(screen.queryByText("Wpis 1")).toBeNull();
         fireEvent.click(screen.getByText(fresh.name));
         expect(onRowClick.mock.calls[1][0]).toBe(fresh);
@@ -156,7 +169,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         expect(repo.currentItems).toEqual([]);
         expect(snapshot().activeRowId).toBe(0);
         update({ initialObjects: [fresh], externalUpdate: 3 });
-        expect(row(fresh.name)).toHaveClass("row-hover");
+        expect(row(fresh.name)).toHaveClass("hover:tw-bg-ps-surface-hover");
     });
 
     it("externalUpdate odświeża status mimo tej samej tablicy i referencji rekordu", () => {
@@ -167,7 +180,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         expect(screen.getByText("Roboczy")).toBeInTheDocument();
         rows[0].status = "Gotowy";
         update({ externalUpdate: 1 });
-        expect(row("Gotowy")).toHaveClass("bg-primary");
+        expect(row("Gotowy")).toHaveClass("tw-bg-ps-surface-selected");
         expect(repo.currentItems[0]).toBe(rows[0]);
         expect(repo.items[0]).toBe(rows[0]);
         expect(repo.currentItems[0].status).toBe("Gotowy");
@@ -191,7 +204,7 @@ describe("FilterableTable – źródło danych i wybór", () => {
         update({ initialObjects: [...rows].reverse(), externalUpdate: 1 });
         expect(screen.getByLabelText("Pole 2")).toHaveValue("Szkic");
         fireEvent.blur(screen.getByLabelText("Pole 2"));
-        expect(row("Szkic")).toHaveClass("bg-primary");
+        expect(row("Szkic")).toHaveClass("tw-bg-ps-surface-selected");
         const saved: Item[] = snapshot().storedObjects;
         expect(saved.find(item => item.id === 2)?.name).toBe("Szkic");
         // N (commit 4) – po zapisie zachować kolejność [2, 1].
@@ -239,7 +252,7 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
         expect(screen.getByText("Znaleziono: 0 pozycji")).toBeInTheDocument();
         update({ externalUpdate: 1, initialObjects: items(3) });
         fireEvent.click(screen.getByText("Wpis 3"));
-        expect(row("Wpis 3")).toHaveClass("bg-primary");
+        expect(row("Wpis 3")).toHaveClass("tw-bg-ps-surface-selected");
     });
 
     // N (commit 4) – ponownie ustalić źródło i wybór.
@@ -248,7 +261,7 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
         fireEvent.click(screen.getByText("Wpis 1"));
         const next = items(2);
         first.update({ initialObjects: next, ...(field === "id" ? { id: "inna" } : { repository: repository(next) }) });
-        expect(row("Wpis 2")).toHaveClass("row-hover");
+        expect(row("Wpis 2")).toHaveClass("hover:tw-bg-ps-surface-hover");
         expect(screen.queryByText("Wpis 1")).toBeNull();
     });
 
@@ -313,7 +326,7 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
         </MemoryRouter></React.StrictMode>);
         await screen.findByText("Wpis 2");
         expect(transport).toHaveBeenCalledTimes(1);
-        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
         expect(screen.queryByText("Wpis 9")).toBeNull();
         expect(repo.items).toEqual(rows);
         expect(repo.currentItems[0]).toBe(rows[0]);
@@ -393,13 +406,13 @@ describe("Inicjalizacja i transport FilterPanel w tabeli", () => {
         expect(loading()).toBeNull();
         expect(repo.items[0]).toBe(newer[0]);
         expect(repo.currentItems[0]).toBe(newer[0]);
-        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
         expect(snapshot()).toMatchObject({ criteria: { scope: "B" }, activeRowId: 2, storedObjects: newer });
         const cache = sessionStorage.getItem(repo.name);
         const saved = snapshot();
         await act(async () => finishA(items(1)));
         expect(screen.queryByText("Wpis 1")).toBeNull();
-        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
         expect(repo.items[0]).toBe(newer[0]);
         expect(repo.currentItems[0]).toBe(newer[0]);
         expect(snapshot()).toEqual(saved);

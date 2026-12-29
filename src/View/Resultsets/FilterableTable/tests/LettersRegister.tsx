@@ -27,7 +27,7 @@ export function LettersRegister({ title }: { title: string }) {
         title={title}
         FilterBodyComponent={() => null}
         tableStructure={[
-            { selectionIcon: true, renderThBody: () => <></>, renderTdBody: letter => <LetterRowMarkers letter={letter} />, colLg: 1 },
+            { renderThBody: () => <></>, renderTdBody: letter => <LetterRowMarkers letter={letter} />, colLg: 1 },
             { header: "Pismo", colLg: 7, renderTdBody: letter => <LetterRowContent letter={letter} context="contract"
                 renderStatus={() => <StatusCell letter={letter} readOnly={readOnly} />} /> },
         ]}

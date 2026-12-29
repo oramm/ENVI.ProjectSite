@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { InvoiceItem } from "../../../../Typings/bussinesTypes";
@@ -18,7 +18,6 @@ export function InvoiceItemModalBody({ initialData }: ModalBodyProps<InvoiceItem
     const { invoice } = useInvoice();
     const descriptionLength = (watch("description") as string | undefined)?.length || 0;
     useEffect(() => {
-        console.log("InvoiceModalBody useEffect", initialData);
         const resetData = {
             _parent: initialData?._parent || invoice,
             description: initialData?.description || "",
@@ -34,9 +33,9 @@ export function InvoiceItemModalBody({ initialData }: ModalBodyProps<InvoiceItem
     return (
         <>
             <Form.Group controlId="description">
-                <div className="d-flex justify-content-between align-items-center">
-                    <Form.Label className="mb-0">Opis</Form.Label>
-                    <Form.Text className={`mb-0 ${descriptionLength >= 512 ? "text-danger" : "text-muted"}`}>
+                <div className="tw-flex tw-justify-between tw-items-center">
+                    <Form.Label className="tw-mb-0">Opis</Form.Label>
+                    <Form.Text className={`tw-mb-0 ${descriptionLength >= 512 ? "tw-text-ps-danger" : "tw-text-ps-text-secondary"}`}>
                         {descriptionLength}/512 znaków
                     </Form.Text>
                 </div>
@@ -52,7 +51,7 @@ export function InvoiceItemModalBody({ initialData }: ModalBodyProps<InvoiceItem
                 <ErrorMessage name="description" errors={errors} />
             </Form.Group>
             <Row>
-                <Form.Group as={Col} controlId="quantity">
+                <Form.Group as={Col} xs={12} sm={4} controlId="quantity">
                     <Form.Label>Ilość</Form.Label>
                     <Form.Control
                         type="number"
@@ -63,11 +62,11 @@ export function InvoiceItemModalBody({ initialData }: ModalBodyProps<InvoiceItem
                     />
                     <ErrorMessage name="quantity" errors={errors} />
                 </Form.Group>
-                <Form.Group as={Col} controlId="unitPrice">
+                <Form.Group as={Col} xs={12} sm={4} controlId="unitPrice">
                     <Form.Label>Cena jedn.</Form.Label>
                     <ValueInPLNInput name="unitPrice" />
                 </Form.Group>
-                <Form.Group as={Col} controlId="vatTax">
+                <Form.Group as={Col} xs={12} sm={4} controlId="vatTax">
                     <Form.Label>Stawka VAT</Form.Label>
                     <Form.Control
                         type="number"

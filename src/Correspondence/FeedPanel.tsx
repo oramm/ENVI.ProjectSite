@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert } from "react-bootstrap";
+import { Alert } from "../View/ui";
 import { useLetterSignatures } from "../Letters/Signing/letterSignaturesStore";
 import { entitiesLabel, formatDate } from "../Letters/LettersList/LetterRowContent";
 import MainSetup from "../React/MainSetupReact";
@@ -189,7 +189,7 @@ function MailPreview({ row, actions, assignCase, onClose }: PreviewProps & { row
         <MessageView messageId={row.id} viewedMailboxId={delivery?.state !== "SENDING" ? delivery?.mailboxId ?? mail.mailboxId : mail.mailboxId}
             olderCardMailboxId={delivery && delivery.state !== "SENDING" ? mail.mailboxId : undefined}
             deliveryAt={delivery?.state === "SENDING" ? undefined : delivery?.sentAt}
-            appearance="ps" panel={{ footer, assignCase }} needsAction={row.attention} onChanged={() => actions.changed()} />
+            panel={{ footer, assignCase }} needsAction={row.attention} onChanged={() => actions.changed()} />
     </PanelFrame>;
 }
 

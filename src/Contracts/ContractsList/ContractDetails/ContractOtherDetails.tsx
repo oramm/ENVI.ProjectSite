@@ -1,39 +1,14 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { Container, Card, Col, Row, Button, Alert } from "react-bootstrap";
-import { ContractsSettlementData, EntityData, Invoice } from "../../../../Typings/bussinesTypes";
-import MainSetup from "../../../React/MainSetupReact";
+import React from "react";
+import { Alert, Card, Col, Container, Row } from "../../../View/ui";
+import { EntityData } from "../../../../Typings/bussinesTypes";
 import ToolsDate from "../../../React/Tools/ToolsDate";
-import { contractsSettlementRepository, invoicesRepository } from "../ContractsController";
 import { useContractDetails } from "./ContractDetailsContext";
 
 export default function ContractOtherDetails() {
-    const { contract, setContract, contractsRepository } = useContractDetails();
-    const [settlemenData, setSettlemenData] = useState(undefined as ContractsSettlementData | undefined);
-    const [invoices, setInvoices] = useState(undefined as Invoice[] | undefined);
+    const { contract } = useContractDetails();
 
     if (!contract) return <Alert variant="danger">Nie wybrano umowy</Alert>;
     if (!contract._lastUpdated) return <Alert variant="danger">Umowa nie ma daty aktualizacji</Alert>;
-
-    //fetch data
-    useEffect(() => {
-        async function fetchData() {
-            if (!contract?.id) throw new Error("Nie kontraktu");
-            const params = [{ id: contract.id }];
-            const fetchSettlementData = (await contractsSettlementRepository.loadItemsFromServerPOST(params))[0];
-            // Faktury sprzedaży dostają tylko pracownicy ENVI - reszta dostałaby 403.
-            const fetchInvoicesData = MainSetup.canViewInvoices() ? await invoicesRepository.loadItemsFromServerPOST(params) : [];
-            try {
-                const [settlementData] = await Promise.all([fetchSettlementData, fetchInvoicesData]);
-                setSettlemenData(settlementData);
-                setInvoices(fetchInvoicesData);
-            } catch (error) {
-                console.error("Error fetching data", error);
-                // Handle error as you see fit
-            }
-        }
-
-        fetchData();
-    }, []);
 
     return (
         <Card>
@@ -45,7 +20,7 @@ export default function ContractOtherDetails() {
                                 <div>Wykonawcy:</div>
                                 <h5>
                                     {contract._contractors.map((contractor: EntityData) => (
-                                        <span>{contractor.name}</span>
+                                        <div key={contractor.id}>{contractor.name}</div>
                                     ))}
                                 </h5>
                             </Col>
@@ -56,7 +31,7 @@ export default function ContractOtherDetails() {
                     </Row>
                 </Container>
 
-                <p className="tekst-muted small">
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                     Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(contract._lastUpdated)}
                 </p>
             </Card.Body>

@@ -1,7 +1,6 @@
 import React, { forwardRef, Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ButtonGroup, Col, Form, InputGroup, ToggleButton } from "react-bootstrap";
+import { ButtonGroup, Col, Form, InputGroup, ToggleButton } from "../../ui";
 import { AsyncTypeahead, Menu, MenuItem, Typeahead } from "react-bootstrap-typeahead";
-import "react-bootstrap-typeahead/css/Typeahead.css";
 import "../../../Css/styles.css";
 
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -12,7 +11,7 @@ import * as Yup from "yup";
 import { TypeaheadManagerChildProps } from "react-bootstrap-typeahead/types/types";
 import { RenderMenuItemChildren } from "react-bootstrap-typeahead/types/components/TypeaheadMenu";
 import { hasError } from "../../Resultsets/CommonComponentsController";
-import { ColProps } from "react-bootstrap";
+import { ColProps } from "../../ui";
 import { ensureLabelKey } from "../../../React/Tools/ToolsForms";
 
 export type ErrorMessageProps = { errors: FieldErrors<any>; name: string };
@@ -34,7 +33,7 @@ export function ErrorMessage({ errors, name }: ErrorMessageProps) {
 
     const error = getNestedError(errors, name);
 
-    return <>{error && <Form.Text className="text-danger">{error.message}</Form.Text>}</>;
+    return <>{error && <Form.Text className="tw-text-ps-danger">{error.message}</Form.Text>}</>;
 }
 
 type MyAsyncTypeaheadProps = {
@@ -95,7 +94,6 @@ export function MyAsyncTypeahead({
     const requestIdRef = useRef(0);
 
     async function handleSearch(query: string) {
-        console.log(`🔍 [${name}] handleSearch rozpoczęty dla query:`, query);
         lastQueryRef.current = query;
         const requestId = ++requestIdRef.current;
         setIsLoading(true);
@@ -109,8 +107,6 @@ export function MyAsyncTypeahead({
                 skipCache: true,
             });
 
-            console.log(`📦 [${name}] Otrzymano ${items.length} obiektów z API`, items);
-
             // ✅ WALIDACJA: Upewnij się że każdy obiekt ma labelKey
             const validatedData = items.map((item: any) => {
                 if (typeof item === "string") {
@@ -118,9 +114,6 @@ export function MyAsyncTypeahead({
                 }
                 return ensureLabelKey(item, labelKey, `MyAsyncTypeahead[${name}]`);
             });
-
-            console.log(`✅ [${name}] Po walidacji:`, validatedData);
-            console.log(`🏷️ [${name}] labelKey="${labelKey}", pierwszy obiekt:`, validatedData[0]);
 
             if (requestId !== requestIdRef.current) return; // nieaktualna odpowiedź
 
@@ -181,11 +174,6 @@ export function MyAsyncTypeahead({
                                 return { [labelKey]: item, customOption: true };
                             }
                             return ensureLabelKey(item, labelKey, name);
-                        });
-
-                        console.log(`🏷️ [${name}] Walidacja selected values:`, {
-                            original: field.value,
-                            validated: validated,
                         });
 
                         return validated;
@@ -392,23 +380,35 @@ export function ValueInPLNInput({ showValidationInfo = true, name = "value" }: V
         setValue(name, watchedValue ?? "", { shouldValidate: true });
     }, [watchedValue, setValue]);
 
-    const classNames = ["form-control"];
+    const classNames = ["ui-form-control"];
     if (showValidationInfo) {
-        classNames.push(hasError(errors, name) ? "is-invalid" : "is-valid");
+        classNames.push(hasError(errors, name) ? "ui-is-invalid" : "ui-is-valid");
     }
 
     return (
         <>
-            <InputGroup className="mb-3">
+            <InputGroup className="tw-mb-4">
                 <Controller
                     control={control}
                     name={name}
-                    render={({ field }) => (
+                    render={({ field: { ref, ...field } }) => (
                         <NumericFormat
                             {...field}
+                            getInputRef={ref}
                             value={watchedValue}
                             thousandSeparator=" "
                             decimalSeparator="."
+                            allowedDecimalSeparators={[".", ","]}
+                            onPaste={(event) => {
+                                // Biblioteka zamienia tylko wpisany przecinek; we wklejonym „1 234,56” gubi go i kwota rośnie 100 razy.
+                                // „1,234.56” i „1,234,567” to zapis z przecinkiem tysięcy: biblioteka czyta go dobrze.
+                                const amount = event.clipboardData.getData("text").match(/(?<![\d,])(\d[\d\s.]*),(\d+)(?![\d,]|\.\d)/);
+                                if (!amount) return;
+                                event.preventDefault();
+                                const input = event.currentTarget;
+                                input.setRangeText(`${amount[1].replace(/[\s.]/g, "")}.${amount[2]}`, input.selectionStart ?? 0, input.selectionEnd ?? 0, "end");
+                                input.dispatchEvent(new Event("input", { bubbles: true }));
+                            }}
                             decimalScale={2}
                             allowLeadingZeros={false}
                             fixedDecimalScale={true}
@@ -423,7 +423,7 @@ export function ValueInPLNInput({ showValidationInfo = true, name = "value" }: V
                         />
                     )}
                 />
-                <InputGroup.Text id="basic-addon1">PLN</InputGroup.Text>
+                <InputGroup.Text>PLN</InputGroup.Text>
             </InputGroup>
             <ErrorMessage name={name} errors={errors} />
         </>
@@ -466,9 +466,9 @@ export const DateRangeInput = forwardRef<HTMLDivElement, DateRangeInputProps>(
         }, [watchedFromValue, watchedToValue, setValue]);
 
         const getClassName = (name: string) => {
-            const classNames = ["form-control"];
+            const classNames = ["ui-form-control"];
             if (showValidationInfo) {
-                classNames.push(hasError(errors, name) ? "is-invalid" : "is-valid");
+                classNames.push(hasError(errors, name) ? "ui-is-invalid" : "ui-is-valid");
             }
             return classNames.join(" ");
         };
@@ -494,7 +494,7 @@ export const DateRangeInput = forwardRef<HTMLDivElement, DateRangeInputProps>(
                             />
                         )}
                     />
-                    <InputGroup.Text id="date-to-label">-</InputGroup.Text>
+                    <InputGroup.Text>-</InputGroup.Text>
                     <Controller
                         control={control}
                         name={toName}

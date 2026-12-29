@@ -36,6 +36,16 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         expect(screen.getByText("tabela")).toBeInTheDocument();
     });
 
+    it("klik w przycisk w komórce niewybranego wiersza wybiera ten wiersz", () => {
+        const { repo } = mount(items(1, 2), {
+            tableStructure: [{ header: "Nazwa", renderTdBody: (item: Item) => <><span>{item.name}</span><button>Otwórz {item.id}</button></> }],
+        });
+        fireEvent.click(screen.getByText("Wpis 1"));
+        expect(repo.currentItems[0].id).toBe(1);
+        fireEvent.click(screen.getByText("Otwórz 2"));
+        expect(repo.currentItems[0].id).toBe(2);
+    });
+
     it("zapis A po wyborze B zachowuje wybór i menu B", async () => {
         let finish!: () => void;
         const { repo } = mount(items(1, 2), {
@@ -99,7 +109,7 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
             if (blocked) expect(rejected).toEqual([true, false]);
             await act(async () => finish({ id: 1, name: "Po A" }));
             expect(row("Po A")).toBeInTheDocument();
-            expect(row("Wpis 2")).toHaveClass("bg-primary");
+            expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
             expect(icon("pencil", row("Wpis 2")!)).toBeInTheDocument();
             expect(snapshot().activeRowId).toBe(blocked ? 1 : 2);
             expect.soft(repo.currentItems).toEqual(items(2));
@@ -161,18 +171,18 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         fireEvent.change(input, { target: { value: "Poprawiony" } });
         await submitModal();
         expect(edit.mock.calls[0][0]).toMatchObject({ id: 2, name: "Poprawiony" });
-        expect(row("Zapisany")).toHaveClass("bg-primary");
+        expect(row("Zapisany")).toHaveClass("tw-bg-ps-surface-selected");
         expect(icon("pencil")).toBeInTheDocument();
         update({ EditButtonComponent: undefined });
         expect(icon("pencil")).toBeNull();
     });
 
-    it("przenosi menu między wierszami i zachowuje klasy legacy", () => {
+    it("przenosi menu i wyróżnienie między wierszami", () => {
         mount(items(1, 2), { RowActionMenuComponents: [({ dataObject }) => <span>Akcja {dataObject.id}</span>] });
         expect(screen.queryByText(/^Akcja/)).toBeNull();
-        expect(row("Wpis 2")).toHaveClass("row-hover", "shadow-sm", "rounded");
+        expect(row("Wpis 2")).toHaveClass("hover:tw-bg-ps-surface-hover", "tw-rounded-ps-md");
         select();
-        expect(row("Wpis 2")).toHaveClass("bg-primary", "border-start");
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
         expect(row("Wpis 2")).toContainElement(screen.getByText("Akcja 2"));
         fireEvent.click(screen.getByText("Wpis 1"));
         expect(screen.queryByText("Akcja 2")).toBeNull();
@@ -277,7 +287,7 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         expect(edit).toHaveBeenCalledWith(expect.objectContaining({
             repository: repo, initialData: original, shouldRetrieveDataBeforeEdit: true, specialRetrieveActionRoute: "szczegóły",
         }));
-        expect(row("Zapisany")).toHaveClass("bg-primary");
+        expect(row("Zapisany")).toHaveClass("tw-bg-ps-surface-selected");
         expect(snapshot().storedObjects[0].name).toBe("Zapisany");
     });
 
@@ -302,9 +312,9 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
         expect(screen.getByText(path)).toBeInTheDocument();
     });
 
-    it.each(["legacy", "ps"] as const)("klik i dwuklik w portalu nie wybierają ponownie ani nie nawigują (%s)", async appearance => {
+    it("klik i dwuklik w portalu nie wybierają ponownie ani nie nawigują", async () => {
         const onRowClick = vi.fn();
-        mount(items(2), { appearance, onRowClick, isCopyable: true, selectedObjectRoute: "wpisy", RowActionMenuComponents: [Path] });
+        mount(items(2), { onRowClick, isCopyable: true, selectedObjectRoute: "wpisy", RowActionMenuComponents: [Path] });
         select();
         fireEvent.click(icon("copy")!);
         const title = await screen.findByText("Kopiowanie Wpis 2");
@@ -317,31 +327,23 @@ describe("FilterableTableRow – akcje aktywnego wiersza", () => {
 });
 
 describe("FilterableTableRow – wygląd", () => {
-    it("domyślny i jawny legacy mają identyczny DOM, zmiana na ps odświeża wiersze", () => {
-        const { update } = mount(items(1, 2, 3, 4, 5, 6));
-        const legacy = row("Wpis 2")!.outerHTML;
-        expect(row("Wpis 2")).toHaveClass("p-3", "shadow-sm", "bg-light", "row-hover");
-        update({ appearance: "legacy" });
-        expect(row("Wpis 2")!.outerHTML).toBe(legacy);
-        update({ appearance: "ps" });
+    it("pasy, wyróżnienie wybranego i reakcja na wskazanie", () => {
+        mount(items(1, 2, 3, 4, 5, 6));
         expect(row("Wpis 1")).toHaveClass("tw-bg-ps-surface", "hover:tw-bg-ps-surface-hover");
         expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-subtle", "tw-py-ps-12", "tw-border-solid");
         select();
-        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected", "tw-border-l-ps-primary");
-        for (const name of ["Wpis 1", "Wpis 2"]) {
-            for (const cls of ["p-3", "shadow-sm", "bg-light", "bg-primary", "rounded", "mx-0", "row-hover"])
-                expect(row(name)).not.toHaveClass(cls);
-        }
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
         expect(row("Wpis 2")).not.toHaveClass("hover:tw-bg-ps-surface-hover");
+        expect(row("Wpis 2")).not.toHaveClass("tw-bg-ps-surface-subtle");
     });
 
     it.each(["Enter", " "])("natywny wybór z klawiatury (%s) i link do szczegółów", key => {
         const onRowClick = vi.fn();
-        mount(items(1, 2), { appearance: "ps", onRowClick, selectedObjectRoute: "wpisy", RowActionMenuComponents: [Path] });
+        mount(items(1, 2), { onRowClick, selectedObjectRoute: "wpisy", RowActionMenuComponents: [Path] });
         const button = screen.getByRole("button", { name: "Wybierz wiersz 2", pressed: false });
         expect(button).toBeInstanceOf(HTMLButtonElement);
         expect(button).toHaveAttribute("type", "button");
-        expect(button).toHaveClass("focus-visible:tw-outline-ps-focus");
+        expect(row("Wpis 2")).toHaveClass("has-[[aria-pressed]:focus-visible]:tw-outline-ps-focus");
         button.focus();
         // jsdom nie generuje natywnego kliknięcia z klawisza.
         expect(fireEvent.keyDown(button, { key })).toBe(true);
@@ -358,11 +360,11 @@ describe("FilterableTableRow – wygląd", () => {
         expect(onRowClick).toHaveBeenCalledWith(items(2)[0]);
     });
 
-    it("przekazuje ps do akcji i modali, ujawnia stan menu i blokuje edycję", () => {
+    it("ujawnia stan menu i blokuje edycję", () => {
         const onRowClick = vi.fn();
         const record = { ...items(2)[0], _gdFolderUrl: "/folder", _documentOpenUrl: "/dokument" };
-        mount([record], { appearance: "ps", onRowClick, isCopyable: true,
-            RowActionMenuComponents: [({ appearance }) => <span>Akcja {appearance}</span>],
+        mount([record], { onRowClick, isCopyable: true,
+            RowActionMenuComponents: [({ layout }) => <span>Akcja {layout}</span>],
             EditButtonComponent: ({ modalProps, buttonProps }) => <GeneralEditModalButton<Item>
                 buttonProps={{ ...buttonProps, buttonIsDisabled: true }}
                 modalProps={{ ...modalProps, repository: modalProps.repository!, ModalBodyComponent: NameField, modalTitle: "Edycja" }} />,
@@ -370,9 +372,9 @@ describe("FilterableTableRow – wygląd", () => {
         expect(screen.queryByRole("button", { name: "Kopiuj" })).toBeNull();
         select();
         for (const name of ["Folder na Dysku Google", "Dokument na Dysku Google"]) {
-            expect(screen.getByRole("link", { name })).toHaveClass("focus-visible:tw-outline-ps-focus");
+            expect(screen.getByRole("link", { name })).toHaveClass("ui-icon-btn");
         }
-        expect(screen.getByText("Akcja ps")).toBeInTheDocument();
+        expect(screen.getByText("Akcja vertical")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Kopiuj" })).toBeEnabled();
         const edit = screen.getByRole("button", { name: "Edytuj" });
         expect(edit).toBeDisabled();
@@ -383,9 +385,9 @@ describe("FilterableTableRow – wygląd", () => {
         expect(toggle).toHaveAttribute("aria-expanded", "true");
         expect(screen.getByRole("button", { name: "Usuń" })).toBeEnabled();
         expect(screen.getByRole("button", { name: "Usuń" })).toHaveClass("tw-text-ps-danger");
-        expect(screen.getByRole("button", { name: "Usuń" })).not.toHaveClass("tw-text-ps-primary-outline");
+        expect(screen.getByRole("button", { name: "Usuń" })).not.toHaveClass("ui-icon-btn-primary");
         fireEvent.click(toggle);
         expect(screen.queryByRole("button", { name: "Usuń" })).toBeNull();
-        expect(onRowClick).toHaveBeenCalledTimes(1);
+        expect(onRowClick).toHaveBeenLastCalledWith(record);
     });
 });

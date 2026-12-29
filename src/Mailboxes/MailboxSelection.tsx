@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../View/ui";
 import { ProjectData } from "../../Typings/bussinesTypes";
 import { useFormContext } from "../View/Modals/FormContext";
 import { fetchMailboxes, MailboxSelectionValue, suggestMailboxAddress } from "./mailboxesService";
@@ -39,7 +39,7 @@ export function MailboxSelection({ contract = false }: { contract?: boolean }) {
     }, [code, mode, contract, project?.id]);
 
     return (
-        <Form.Group className="mt-3">
+        <Form.Group className="tw-mt-4">
             <Form.Label>Skrzynka e-mail</Form.Label>
             <div>
                 {([
@@ -52,7 +52,7 @@ export function MailboxSelection({ contract = false }: { contract?: boolean }) {
                 ))}
             </div>
             {mode !== "none" && <>
-                <Form.Label htmlFor="mailboxAddress" className="mt-2">Adres skrzynki</Form.Label>
+                <Form.Label htmlFor="mailboxAddress" className="tw-mt-2">Adres skrzynki</Form.Label>
                 <Form.Control id="mailboxAddress" type="email" maxLength={254}
                     required={addressRequired}
                     readOnly={contract && mode === "project"}
@@ -66,7 +66,7 @@ export function MailboxSelection({ contract = false }: { contract?: boolean }) {
                         ? "Jeśli projekt ma już skrzynkę, zostanie użyta. W przeciwnym razie powstanie po zapisie umowy z adresu wynikającego z oznaczenia projektu."
                         : "Adres trafi do klientów. Pozostaw puste, aby użyć oznaczenia nadanego przy zapisie."}
                 </Form.Text>
-                {error && <div className="small text-warning">{error}</div>}
+                {error && <div className="tw-text-ps-sm tw-text-ps-warning-fg">{error}</div>}
             </>}
         </Form.Group>
     );

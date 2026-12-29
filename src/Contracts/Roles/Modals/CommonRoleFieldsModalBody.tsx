@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ErrorMessage } from "../../../View/Modals/CommonFormComponents/GenericComponents";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
@@ -61,27 +61,27 @@ export function CommonRoleFieldsModalBody({
                 />
                 <ErrorMessage name="description" errors={errors} />
             </Form.Group>
-            <Form.Group controlId="_person" className="mb-4">
+            <Form.Group controlId="_person" className="tw-mb-6">
                 <Form.Label>Osoba</Form.Label>
                 <PersonSelector name="_person" />
             </Form.Group>
 
-            <div className="border rounded p-2 mb-3" style={{ background: "#f3f8ff", borderColor: "#b6d4fe" }}>
+            <div className="tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface-subtle tw-rounded-ps-md tw-p-2 tw-mb-4">
                 <Form.Check
                     type="checkbox"
                     id="fidmanPhoneConsent"
-                    className="fw-medium"
+                    className="tw-font-ps-medium"
                     label="Pokaż telefon tej osoby stronom kontraktu w FIDmanie"
                     {...register("fidmanPhoneConsent")}
                 />
                 {watch("_person") && (
-                    <div className="small text-secondary ps-4">
+                    <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-pl-6">
                         {cellphone
                             ? `Telefon komórkowy z danych osoby w PS: ${cellphone}.`
                             : "Ta osoba nie ma telefonu komórkowego w swoich danych w PS. Zgoda zostanie zapisana, a telefon pokaże się stronom, gdy ktoś go dopisze."}
                     </div>
                 )}
-                <div className="small text-muted ps-4">
+                <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-pl-6">
                     {isProjectRole
                         ? "Dotyczy wszystkich kontraktów tego projektu, które PS wysyła do FIDmana (zakładka „Zespół”)."
                         : "Dotyczy tylko tego kontraktu i tylko wtedy, gdy PS wysyła go do FIDmana (zakładka „Zespół”)."}{" "}

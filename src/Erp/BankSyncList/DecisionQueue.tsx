@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Badge, Button, Form, Table } from 'react-bootstrap';
+import { Badge, Button, Form, Table } from '../../View/ui';
 import { BankMatchingCandidate, BankStatement, PendingBankTransfer } from '../../../Typings/bussinesTypes';
-import { BankTransferDescription, fmt, fmtDate, fmtPeriod } from './BankSyncViews';
+import { BankTransferDescription, fmt, fmtDate, fmtPeriod, stackedCell, stackedRow } from './BankSyncViews';
 
 function category(transfer: PendingBankTransfer) {
     if (transfer.importNeedsReview) return 'review';
@@ -35,7 +35,7 @@ function CandidateDescription({ candidate }: { candidate: BankMatchingCandidate 
             {candidate.paymentDeadline && ` · termin ${fmtDate(candidate.paymentDeadline)}`}
             {paid > 0 && ` · wpłacono już ${fmt(paid)}`}
         </div>
-        {(numberMatch || amountMatch) && <div className="text-muted small">
+        {(numberMatch || amountMatch) && <div className="tw-text-ps-text-secondary tw-text-ps-sm">
             {[numberMatch && 'Numer faktury zgadza się z danymi przelewu', amountMatch && 'Kwota odpowiada pozostałej należności']
                 .filter(Boolean).join('. ')}.
         </div>}
@@ -74,7 +74,7 @@ export default function DecisionQueue({
     for (const row of rows) counts[category(row)]++;
 
     return <>
-        <div className="d-flex flex-wrap gap-3 mb-3">
+        <div className="tw-grid sm:tw-flex sm:tw-flex-wrap tw-gap-4 tw-mb-4">
             <Form.Group controlId="bank-queue-kind">
                 <Form.Label>Pokaż</Form.Label>
                 <Form.Select size="sm" value={kind} onChange={event => setKind(event.target.value)}>
@@ -105,22 +105,22 @@ export default function DecisionQueue({
                 <Form.Control size="sm" type="search" value={search} onChange={event => setSearch(event.target.value)} />
             </Form.Group>
         </div>
-        {rows.length === 0 ? <p className="text-muted">Brak operacji do decyzji dla wybranych filtrów.</p> : <>
-            <p className="small">
+        {rows.length === 0 ? <p className="tw-text-ps-text-secondary">Brak operacji do decyzji dla wybranych filtrów.</p> : <>
+            <p className="tw-text-ps-sm">
                 Do decyzji <strong>{rows.length}</strong> · z propozycją {counts.proposal} · do wyboru {counts.choice} ·
                 {' '}bez propozycji {counts.none}{counts.review > 0 && ` · do sprawdzenia ${counts.review}`}.
                 {' '}Najstarsza operacja z {fmtDate(rows[rows.length - 1].execDate)}.
             </p>
             <Table responsive hover>
-                <thead><tr>
-                    <th>Przelew</th><th>Faktura, którą proponuje system</th><th><span className="visually-hidden">Działania</span></th>
+                <thead className="max-md:tw-sr-only"><tr>
+                    <th>Przelew</th><th>Faktura, którą proponuje system</th><th><span className="tw-sr-only">Działania</span></th>
                 </tr></thead>
                 <tbody>{rows.map(transfer => <DecisionRow key={transfer.id} {...{
                     transfer, statement: statements.find(statement => statement.id === transfer.bankStatementId),
                     onManage, onApprove, onDismiss, disabled: busy !== null,
                 }} />)}</tbody>
             </Table>
-            <p className="text-muted small">Przelewy własne znajdziesz na zakładce „Wszystkie przelewy”.</p>
+            <p className="tw-text-ps-text-secondary tw-text-ps-sm">Przelewy własne znajdziesz na zakładce „Wszystkie przelewy”.</p>
         </>}
     </>;
 }
@@ -141,19 +141,19 @@ function DecisionRow({ transfer, statement, onManage, onApprove, onDismiss, disa
         ? transfer.matchingCandidates.find(item => item.invoiceId === selected)
         : kind === 'proposal' ? first : undefined;
 
-    return <tr>
-        <td className="w-25">
+    return <tr className={stackedRow}>
+        <td className={`${stackedCell} md:tw-w-1/4`}>
             <BankTransferDescription transfer={transfer} amount={signedRemainingAmount(transfer)}>
                 <Badge bg={kind === 'none' ? 'secondary' : 'warning'} text={kind === 'none' ? undefined : 'dark'}>{labels[kind]}</Badge>
             </BankTransferDescription>
-            {transfer.remainingAmount < transfer.amount && <div className="text-muted small">
+            {transfer.remainingAmount < transfer.amount && <div className="tw-text-ps-text-secondary tw-text-ps-sm">
                 Pozostało z przelewu na {fmt(transfer.amount, transfer.currency)}
             </div>}
-            {statement && <div className="text-muted small">Wyciąg {fmtPeriod(statement)}</div>}
+            {statement && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Wyciąg {fmtPeriod(statement)}</div>}
         </td>
-        <td>
+        <td className={stackedCell}>
             {kind === 'review' ? <div>Porównaj operację z wcześniejszymi wyciągami.</div> : kind === 'choice' ? <fieldset>
-                <legend className="fs-6">Pasuje kilka faktur. Wybierz, którą zapłacono.</legend>
+                <legend className="tw-text-ps-lg">Pasuje kilka faktur. Wybierz, którą zapłacono.</legend>
                 {transfer.matchingCandidates.map(item => <Form.Check
                     key={item.invoiceId} type="radio" name={`bank-candidate-${transfer.id}`}
                     id={`bank-candidate-${transfer.id}-${item.invoiceId}`}
@@ -163,16 +163,16 @@ function DecisionRow({ transfer, statement, onManage, onApprove, onDismiss, disa
                     disabled={disabled}
                 />)}
             </fieldset> : kind === 'proposal' ? <CandidateDescription candidate={first} /> : <>
-                <div className="text-muted">System nie znalazł wystarczająco pewnego dopasowania.</div>
-                {first && <div className="mt-1">Najbliższe dopasowanie <CandidateDescription candidate={first} /></div>}
+                <div className="tw-text-ps-text-secondary">System nie znalazł wystarczająco pewnego dopasowania.</div>
+                {first && <div className="tw-mt-1">Najbliższe dopasowanie <CandidateDescription candidate={first} /></div>}
             </>}
         </td>
-        <td className="text-end">
+        <td className={`${stackedCell} md:tw-text-right`}>
             {(kind === 'proposal' || kind === 'choice') && <Button size="sm" variant="success" disabled={disabled || !candidate}
                 onClick={() => candidate && onApprove(transfer, candidate)}>Zatwierdź</Button>}
-            {kind === 'choice' && !candidate && <div className="text-muted small">Najpierw wybierz fakturę</div>}
+            {kind === 'choice' && !candidate && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Najpierw wybierz fakturę</div>}
             {(kind !== 'review' || canAssignReview) && <div>
-                <Button size="sm" className="mt-1 text-nowrap" variant="outline-secondary" disabled={disabled}
+                <Button size="sm" className="tw-mt-1 tw-whitespace-nowrap" variant="outline-secondary" disabled={disabled}
                     onClick={() => onManage(transfer)}>{kind === 'none' || kind === 'review' ? 'Przypisz ręcznie…' : 'Inna faktura…'}</Button>
             </div>}
             {kind === 'review' && <Button size="sm" variant="link" disabled={disabled}

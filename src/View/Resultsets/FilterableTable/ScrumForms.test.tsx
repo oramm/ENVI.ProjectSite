@@ -77,7 +77,7 @@ function sprint(mine = false) {
 async function edit(name: string) {
     const target = await screen.findByText(name);
     fireEvent.click(target);
-    fireEvent.click(icon("pencil", target.closest(".row") ?? document)!);
+    fireEvent.click(icon("pencil", target.closest(".ui-row") ?? document)!);
     return screen.findByPlaceholderText("Dodaj komentarz");
 }
 
@@ -658,7 +658,7 @@ it("formularz zapisuje pustkę, właściciela, termin i status bez pozostałych 
     render(<MemoryRouter><MyTasksTab /></MemoryRouter>);
     fireEvent.change(await edit("Pierwsze"), { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Szacowany czas [h]"), { target: { value: "" } });
-    fireEvent.change(document.querySelector('.modal [placeholder="PO"]')!, { target: { value: "" } });
+    fireEvent.change(document.querySelector('.ui-modal [placeholder="PO"]')!, { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Termin"), { target: { value: "2030-07-14" } });
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "Zrobione" } });
     const person = screen.getByPlaceholderText("-- Wybierz osobę --");
@@ -758,7 +758,7 @@ it("P1-N1 i P1-5: odpowiedź osoby po zapisie w Sprincie i odczycie pełnego drz
     expect(scrumMyTasksRepository.items[0].estimatedHours).toBe(6);
     const row = firstTask(0);
     fireEvent.click(row.querySelector(".scrum-task-name")!);
-    fireEvent.click(icon("pencil", row.closest(".row")!)!);
+    fireEvent.click(icon("pencil", row.closest(".ui-row")!)!);
     fireEvent.change(await screen.findByPlaceholderText("Dodaj komentarz"), { target: { value: "Tylko komentarz" } });
     await submitModal();
     expectComment(writes[2]);

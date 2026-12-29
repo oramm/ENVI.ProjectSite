@@ -6,7 +6,7 @@ import {
     ProjectSelector,
     RegisteringEditorSelector,
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Alert, Col, Form, Row } from "react-bootstrap";
+import { Alert, Col, Form, Row } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import {
@@ -34,6 +34,37 @@ import {
 // opcję dodania pisma do „Dokumentacji zatwierdzonej”. Odpowiednik Setup.MilestoneTypes.DESIGN_SUPERVISION.
 const DESIGN_SUPERVISION_MILESTONE_TYPE_ID = 6;
 
+function getContractFromCases(_cases: Case[] | undefined) {
+    if (!_cases || _cases.length === 0) return undefined;
+    return _cases[0]._parent?._contract as Contract;
+}
+
+export function letterInitialValues(
+    { isEditing, initialData }: LetterModalBodyProps,
+    _project: ProjectData | undefined = initialData?._project
+) {
+    const nowUTC = new Date().toISOString().split("T")[0];
+    const toDateInput = (value: string | undefined | null): string => {
+        if (!value) return "";
+        const iso = value.match(/^(\d{4}-\d{2}-\d{2})/);
+        return iso ? iso[1] : "";
+    };
+
+    return {
+        id: initialData?.id,
+        _contract: getContractFromCases(initialData?._cases),
+        _cases: initialData?._cases || [],
+        description: initialData?.description || "",
+        creationDate: initialData?.creationDate || nowUTC,
+        registrationDate: initialData?.registrationDate || nowUTC,
+        _editor: initialData?._editor,
+        relatedLetterNumber: initialData?.relatedLetterNumber || "",
+        responseDueDate: toDateInput(initialData?.responseDueDate),
+        addedToApprovedDocumentation: initialData?.addedToApprovedDocumentation ? 1 : 0,
+        ...(!isEditing && { _project }),
+    };
+}
+
 export function LetterModalBody({
     isEditing,
     initialData,
@@ -42,6 +73,7 @@ export function LetterModalBody({
 }: LetterModalBodyProps & { fileInputRef?: React.RefObject<HTMLInputElement> }) {
     const {
         register,
+        getValues,
         reset,
         setValue,
         watch,
@@ -74,11 +106,6 @@ export function LetterModalBody({
     const registrationDate = watch("registrationDate");
     const responseDueDate = watch("responseDueDate");
 
-    function getContractFromCases(_cases: Case[] | undefined) {
-        if (!_cases || _cases.length === 0) return undefined;
-        return _cases[0]._parent?._contract as Contract;
-    }
-
     // Po utworzeniu sprawy w panelu: addNewItem dopisał ją już do casesRepository.items
     // (źródło prawdy). Auto-zaznaczamy ją w `_cases` i podbijamy token, by selektor
     // przebudował opcje z repository.items. Nie mutujemy stanu poza setValue/setState.
@@ -101,28 +128,11 @@ export function LetterModalBody({
         setCaseOptionsRefreshToken((token) => token + 1);
     }
 
+    // Okno mogło już dostać wartości z `initialValues`.
+    const filled = useRef(getValues("creationDate") !== undefined);
     useEffect(() => {
-        const nowUTC = new Date().toISOString().split("T")[0];
-        const toDateInput = (value: string | undefined | null): string => {
-            if (!value) return "";
-            const iso = value.match(/^(\d{4}-\d{2}-\d{2})/);
-            return iso ? iso[1] : "";
-        };
-
-        const resetData: any = {
-            id: initialData?.id,
-            _contract: getContractFromCases(initialData?._cases),
-            _cases: initialData?._cases || [],
-            description: initialData?.description || "",
-            creationDate: initialData?.creationDate || nowUTC,
-            registrationDate: initialData?.registrationDate || nowUTC,
-            _editor: initialData?._editor,
-            relatedLetterNumber: initialData?.relatedLetterNumber || "",
-            responseDueDate: toDateInput(initialData?.responseDueDate),
-            addedToApprovedDocumentation: initialData?.addedToApprovedDocumentation ? 1 : 0,
-        };
-        if (!isEditing) resetData._project = _project;
-        reset(resetData);
+        if (filled.current) filled.current = false;
+        else reset(letterInitialValues({ isEditing, initialData }, _project));
 
         trigger();
     }, [initialData, reset]);
@@ -170,7 +180,7 @@ export function LetterModalBody({
             </Form.Group>
 
             {approvedDocsApplicable && (
-                <Form.Group controlId="addedToApprovedDocumentation" className="mt-2">
+                <Form.Group controlId="addedToApprovedDocumentation" className="tw-mt-2">
                     {/* Zapisujemy 1/0 (nie boolean), bo przy piśmie z plikiem payload idzie
                         jako FormData, a serializer gubi wartości boolean. Backend robi !!. */}
                     <Form.Check
@@ -265,7 +275,7 @@ export function LetterModalBody({
                 <Form.Label>Plik</Form.Label>
                 <FileInput {...register("file")} inputRef={fileInputRef} />
                 {isEditing && (
-                    <Form.Text className="text-muted small">
+                    <Form.Text className="tw-text-ps-text-secondary tw-text-ps-sm">
                         Wcześniej załączone pliki są widoczne na dysku w folderze pisma. System nie zapamiętuje tych
                         plików jako wartości pola wyboru pliku.
                     </Form.Text>

@@ -7,7 +7,7 @@ import { isOurContract } from "../../../../../Typings/typeGuards";
 import { PartialEditTrigger } from "../../../../View/Modals/GeneralModalButtons";
 import { useDashboardCardContext } from "../../../../View/Resultsets/DashboardCard/DashboardCardContext";
 import { milestoneDatesRepository } from "../../MainWindowController";
-import { Alert } from "react-bootstrap";
+import { Alert } from "../../../../View/ui";
 import {
     ContractModalBodyStatus,
     MilestoneModalBodyStatus,
@@ -77,30 +77,30 @@ export default function MilestoneDateItem({ object: item, onClick }: MilestoneDa
         );
     }
     return (
-        <div onClick={onClick} style={{ cursor: onClick ? "pointer" : "default" }} className="p-2 border-bottom w-100">
+        <div onClick={onClick} className="tw-p-2 tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-w-full">
             {/* Kontrakt */}
-            <div className="d-flex align-items-center gap-2 mb-2">
-                <span className="fw-semibold">{contractLabel}</span>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-2">
+                <span className="tw-font-ps-semibold">{contractLabel}</span>
                 {renderContractStatus(item)}
             </div>
 
             {/* Kamień milowy */}
-            <div className="d-flex align-items-center gap-2 mb-2">
-                <span className="small text-muted">Kamień:</span>
-                <span className="fw-bold">{_milestone?._type.name}</span>
-                {_milestone?.name && <span className="text-secondary">({_milestone.name})</span>}
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-2">
+                <span className="tw-text-ps-sm tw-text-ps-text-secondary">Kamień:</span>
+                <span className="tw-font-ps-bold">{_milestone?._type.name}</span>
+                {_milestone?.name && <span className="tw-text-ps-text-secondary">({_milestone.name})</span>}
                 {renderMilestoneStatus(item)}
             </div>
 
             {/* Daty */}
-            <div className="d-flex align-items-center gap-3">
-                <div className="d-flex align-items-center gap-1">
-                    <span className="small text-muted">Od:</span>
-                    <span className="badge bg-light text-dark">{ToolsDate.dateISOToDMY(item.startDate)}</span>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 tw-whitespace-nowrap">
+                <div className="tw-flex tw-items-center tw-gap-1">
+                    <span className="tw-text-ps-sm tw-text-ps-text-secondary">Od:</span>
+                    <span className="ui-badge ui-tone-light">{ToolsDate.dateISOToDMY(item.startDate)}</span>
                 </div>
-                <div className="d-flex align-items-center gap-1">
-                    <span className="small text-muted">do:</span>
-                    <span className="badge bg-light text-dark">{ToolsDate.dateISOToDMY(item.endDate)}</span>
+                <div className="tw-flex tw-items-center tw-gap-1">
+                    <span className="tw-text-ps-sm tw-text-ps-text-secondary">do:</span>
+                    <span className="ui-badge ui-tone-light">{ToolsDate.dateISOToDMY(item.endDate)}</span>
                 </div>
                 {renderDaysLeft()}
             </div>

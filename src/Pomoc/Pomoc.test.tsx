@@ -60,7 +60,7 @@ test('available pokazuje przycisk, F1 otwiera panel, Escape oddaje fokus', async
 test('nie przejmuje F1 aktywnemu modalowi', async () => {
     const { container } = renderPomoc();
     await screen.findByRole('button', { name: 'Pomoc' });
-    container.insertAdjacentHTML('beforeend', '<div class="modal show"></div>');
+    container.insertAdjacentHTML('beforeend', '<div data-ui-open></div>');
     fireEvent.keyDown(window, { key: 'F1' });
     expect(screen.queryByRole('textbox')).toBeNull();
 });

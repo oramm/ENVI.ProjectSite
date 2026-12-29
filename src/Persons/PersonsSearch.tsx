@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Col, Container, Row } from "react-bootstrap";
+import { Col, Container, Row } from "../View/ui";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
 import { PersonData } from "../../Typings/bussinesTypes";
 import { PersonsFilterBody } from "./PersonFilterBody";
@@ -27,9 +27,9 @@ export default function PersonsSearch({ title }: { title: string }) {
         const email = person.email || "-";
 
         return (
-            <div className="mb-2">
-                <span className="text-muted">Kontakt:</span> <span className="fw-bold">{phone}</span>
-                <span className="text-muted"> | </span>
+            <div className="tw-mb-2">
+                <span className="tw-text-ps-text-secondary">Kontakt:</span> <span className="tw-font-ps-bold">{phone}</span>
+                <span className="tw-text-ps-text-secondary"> | </span>
                 <span>{email}</span>
             </div>
         );
@@ -38,8 +38,8 @@ export default function PersonsSearch({ title }: { title: string }) {
     function renderSkills(person: PersonData) {
         if (!person._skillNames) return null;
         return (
-            <div className="text-muted small" style={{ whiteSpace: "pre-line" }}>
-                <span className="fw-bold">Specjalizacje:</span> {person._skillNames}
+            <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-pre-line">
+                <span className="tw-font-ps-bold">Specjalizacje:</span> {person._skillNames}
             </div>
         );
     }
@@ -47,15 +47,15 @@ export default function PersonsSearch({ title }: { title: string }) {
     function renderRowContent(person: PersonData) {
         return (
             <>
-                <div className="d-flex align-items-center gap-2 mb-2">
-                    <h5 className="mb-0">
+                <div className="tw-flex tw-items-center tw-gap-2 tw-mb-2">
+                    <h5 className="tw-mb-0">
                         {person.name} {person.surname}
                     </h5>
-                    {person.position && <small className="text-muted">{person.position}</small>}
+                    {person.position && <small className="tw-text-ps-text-secondary">{person.position}</small>}
                 </div>
-                <div className="mb-2">
-                    <span className="text-muted">Firma:</span>{" "}
-                    <span className="fw-bold">{renderEntityName(person)}</span>
+                <div className="tw-mb-2">
+                    <span className="tw-text-ps-text-secondary">Firma:</span>{" "}
+                    <span className="tw-font-ps-bold">{renderEntityName(person)}</span>
                 </div>
                 {renderContact(person)}
                 {renderSkills(person)}
@@ -73,7 +73,7 @@ export default function PersonsSearch({ title }: { title: string }) {
 
     return (
         // Kontener jest tu konieczny, nie ozdobny (uwaga ownera 2026-09-04): wiersz siatki
-        // Bootstrapa ma ujemne marginesy po obu stronach, które równoważy dopiero wypełnienie
+        // ma ujemne marginesy po obu stronach, które równoważy dopiero wypełnienie
         // kontenera. Bez niego wiersz wystawał 12 px poza prawą krawędź okna (pomiar: prawa
         // krawędź 1932 przy oknie 1920) i okno dostawało poziomy pasek przewijania -
         // jedyne okno z listą, bo tylko ono opakowuje tabelę w wiersz siatki (panel profilu obok).

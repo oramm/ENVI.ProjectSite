@@ -1,6 +1,5 @@
 import React, { useContext } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Col } from "react-bootstrap";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FilterableTableContext } from "./FilterableTableContext";
@@ -13,20 +12,11 @@ beforeEach(() => sessionStorage.clear());
 describe("ResultSetTable – kolejność i zawartość", () => {
     const names = () => screen.getAllByText(/^Wpis /).map(cell => cell.textContent);
 
-    it("legacy przekazuje treść komórki bez dodatkowej tablicy dzieci wariantu PS", () => {
-        const columns = vi.spyOn(Col as typeof Col & {
-            render: (props: React.ComponentProps<typeof Col>) => React.ReactNode;
-        }, "render");
-        try {
-            const content = <span>Treść</span>;
-            mount(items(1), { showTableHeader: false, tableStructure: [
-                { objectAttributeToShow: "name" }, { renderTdBody: () => content },
-            ] });
-            const cells = columns.mock.calls.filter(([props]) => "xs" in props);
-            expect(cells.map(([props]) => props.children)).toEqual(["Wpis 1", content]);
-        } finally {
-            columns.mockRestore();
-        }
+    it("pokazuje wartość pola i wynik renderTdBody", () => {
+        mount(items(1), { showTableHeader: false, tableStructure: [
+            { objectAttributeToShow: "name" }, { renderTdBody: () => <span>Treść</span> },
+        ] });
+        expect(row("Wpis 1")).toContainElement(screen.getByText("Treść"));
     });
 
     it("pokazuje komplet wyników w kolejności źródła", () => {
@@ -41,8 +31,8 @@ describe("ResultSetTable – kolejność i zawartość", () => {
         fireEvent.click(screen.getByText("Wpis 3"));
         update({ initialObjects: [rows[2], rows[0], rows[1]], externalUpdate: 1 });
         expect(names()).toEqual(["Wpis 2", "Wpis 3", "Wpis 1"]);
-        expect(row("Wpis 3")).toHaveClass("bg-primary");
-        expect(row("Wpis 2")).toHaveClass("row-hover");
+        expect(row("Wpis 3")).toHaveClass("tw-bg-ps-surface-selected");
+        expect(row("Wpis 2")).toHaveClass("hover:tw-bg-ps-surface-hover");
         fireEvent.click(screen.getByText("Wpis 2"));
         expect(repo.currentItems[0]).toBe(rows[2]);
     });
@@ -94,10 +84,10 @@ describe("ResultSetTable – kolejność i zawartość", () => {
 
     it.each([5, 6])("naprzemienne tło dla %i wyników zależy od progu i zaznaczenia", count => {
         mount(items(...[1, 2, 3, 4, 5, 6].slice(0, count)));
-        expect(row("Wpis 1")).not.toHaveClass("bg-light");
-        expect(row("Wpis 2")?.classList.contains("bg-light")).toBe(count > 5);
+        expect(row("Wpis 1")).not.toHaveClass("tw-bg-ps-surface-subtle");
+        expect(row("Wpis 2")?.classList.contains("tw-bg-ps-surface-subtle")).toBe(count > 5);
         fireEvent.click(screen.getByText("Wpis 2"));
-        expect(row("Wpis 2")).not.toHaveClass("bg-light");
+        expect(row("Wpis 2")).not.toHaveClass("tw-bg-ps-surface-subtle");
     });
 
     it("ukrywa nagłówek bez ukrywania komórek", () => {

@@ -8,6 +8,7 @@ import { FavoriteProjects, ProjectPicker, useFavorites } from "../Correspondence
 import { useNarrow, useSplitTop } from "../Correspondence/splitLayout";
 import MainSetup from "../React/MainSetupReact";
 import { useSbAccess } from "../SecondBrain/sbAccessApi";
+import { hasOpenOverlay } from "../View/ui";
 import { contractName, counted, longDay, warsawDay } from "./boardText";
 import { Filter, Item, Lead, Scope, visibleItems, visibleTopics } from "./boardView";
 import { DictationProvider } from "./Dictation";
@@ -211,7 +212,7 @@ export function TopicsScreen() {
     } : undefined;
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
-            if (event.key !== "Escape" || !escape.current || document.querySelector(".modal.show, .dropdown-menu.show, .popover")) return;
+            if (event.key !== "Escape" || !escape.current || hasOpenOverlay()) return;
             event.preventDefault();
             escape.current();
         };
@@ -234,6 +235,18 @@ export function TopicsScreen() {
         : `${counted.openTopics(shownTopics.length)} · ${counted.contracts(count(shownTopics.map(topic => topic.contractId)))}`;
     const favorite = favorites.items?.find(item => item.ourId === projectId);
     const project = projectId ? favorite ?? { id: 0, ourId: projectId, ...board?.projects.find(item => item.ourId === projectId) } : null;
+
+    // Otwarcie panelu rysuje ekran kilka razy z rzędu; tablica i wybór projektu zmieniają się tylko ze swoimi danymi.
+    const latest = useRef({ open, go });
+    latest.current = { open, go };
+    const boardTopic = side ? undefined : selected;
+    const boardView = useMemo(() => {
+        const now = () => latest.current.open;
+        return board && !view && !planning && <TopicsBoard key={projectId} board={board} scope={{ filter, lead, me }} selected={boardTopic} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)}
+            open={{ topic: (...args) => now().topic(...args), item: (...args) => now().item(...args), assign: letter => now().assign(letter), create: () => now().create(), feed: id => now().feed(id), notes: () => now().notes() }} />;
+    }, [board, view, planning, projectId, filter, lead, me, boardTopic, allClosed]);
+    const picker = useMemo(() => <ProjectPicker required project={project} favorites={favorites} onPick={picked => { if (picked) latest.current.go({ ...NO_PANEL, projekt: picked.ourId }); }} />,
+        [project?.id, project?.ourId, project?.alias, project?.name, favorites.items, favorites.busy]);
 
     const needsFavorites = view ? !whole : !projectId;
     const state = error?.status === 403 ? <div className="feed-empty" role="alert"><h2>Brak uprawnień</h2><p>Nie masz dostępu do tematów tego projektu. Może go nadać administrator.</p></div>
@@ -273,7 +286,7 @@ export function TopicsScreen() {
                         {view ? <div className="feed-segments" role="group" aria-label="Projekty">
                             <button type="button" aria-pressed={!whole} onClick={() => go({ zakres: undefined })}>Moje projekty ({favoriteIds.length})</button>
                             <button type="button" aria-pressed={whole} onClick={() => go({ zakres: "wszystkie" })}>Wszystkie projekty</button></div>
-                            : <ProjectPicker required project={project} favorites={favorites} onPick={picked => { if (picked) go({ ...NO_PANEL, projekt: picked.ourId }); }} />}
+                            : picker}
                         <FavoriteProjects project={view ? null : project} favorites={favorites} onPick={picked => { if (picked) go({ ...NO_PANEL, widok: undefined, projekt: picked.ourId }); }} />
                     </div>
                     <div className="feed-line">
@@ -291,7 +304,7 @@ export function TopicsScreen() {
                 {error && board && error.status !== 403 && <p role="alert" className="feed-message feed-due">Nie udało się odświeżyć tablicy, widzisz poprzedni stan. <button type="button" className="feed-link" onClick={reload}>Ponów</button></p>}
                 {state ?? (board && (view === "daty" ? <ByDate board={board} scope={scope} selected={selected} onOpen={open.item} onTopic={take.onTopic} />
                     : view === "osoby" ? <ByPerson board={board} scope={scope} selected={selected} onOpen={open.item} {...take} />
-                    : <TopicsBoard key={projectId} board={board} scope={scope} selected={side ? undefined : selected} open={open} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} />))}
+                    : boardView))}
                 </>}
             </section>
             {panelKey && <aside ref={aside} className={"feed-side" + (full ? " full" : "")} {...(side ? { "aria-labelledby": "panel-title" } : { "aria-label": path[path.length - 1]?.label ?? "Panel" })}>

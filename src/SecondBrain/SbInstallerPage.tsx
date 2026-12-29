@@ -1,11 +1,10 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useState } from "react";
-import { Alert, Badge, Button, Card, Container, ListGroup, Spinner, Tab, Tabs } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Container, ListGroup, Spinner, Tab, Tabs } from "../View/ui";
 import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 import MainSetup from "../React/MainSetupReact";
-import { SpinnerBootstrap } from "../View/Resultsets/CommonComponents";
 import SbHowItWorks from "./SbHowItWorks";
 import SbInstallerComic from "./SbInstallerComic";
 import { linkOwnGithubAccount, useSbAccess } from "./sbAccessApi";
@@ -60,21 +59,21 @@ function Link({ href, children }: { href: string; children: React.ReactNode }) {
  */
 function BeforeDownload({ packageVersion }: { packageVersion: string | null }) {
     return (
-        <Card as="section" aria-label="Zanim pobierzesz" className="mb-4 border-warning">
+        <Card as="section" aria-label="Zanim pobierzesz" className="tw-mb-6 tw-border-ps-warning-fg">
             <Card.Body>
                 <Card.Title>Zanim pobierzesz</Card.Title>
-                <ol className="mb-0 ps-3">
-                    <li className="mb-2">
+                <ol className="tw-mb-0 tw-pl-4">
+                    <li className="tw-mb-2">
                         <strong>Usuń stare pliki.</strong> W folderze <em>Pobrane</em> skasuj wszystko, co zaczyna się
                         od <em>ENVI-SB-instalator</em> - pliki ZIP i foldery z wcześniejszych prób. Inaczej łatwo
                         uruchomić starą wersję.
                         {packageVersion && <> Nowy plik będzie się nazywał <strong>{`ENVI-SB-instalator-${packageVersion}.zip`}</strong>.</>}
                     </li>
-                    <li className="mb-2">
+                    <li className="tw-mb-2">
                         <strong>Pobierz tylko raz.</strong> Każde pobranie unieważnia plik pobrany wcześniej - stary
                         instalator przestaje wtedy działać. Nie pobieraj na zapas.
                     </li>
-                    <li className="mb-2">
+                    <li className="tw-mb-2">
                         <strong>Odblokuj, potem rozpakuj.</strong> Prawy przycisk na pobranym pliku ZIP →{" "}
                         <em>Właściwości</em> → na dole zaznacz <em>Odblokuj</em> → <em>OK</em>. Jeśli pola{" "}
                         <em>Odblokuj</em> nie ma, Windows niczego nie zablokował. Potem prawy przycisk →{" "}
@@ -148,11 +147,19 @@ export default function SbInstallerPage() {
         }
     }
 
-    if (sb.state === "loading") return <SpinnerBootstrap />;
-    if (sb.state === "error") return <Container className="py-4"><Alert variant="danger">Nie udało się sprawdzić dostępu do Second Brain. Odśwież stronę.</Alert></Container>;
+    if (sb.state === "loading") return (
+        <Container className="tw-py-6 tw-max-w-[760px]">
+            <ScreenTitle title="Second Brain ENVI" className="tw-mb-2" />
+            <p className="tw-text-ps-text-secondary" role="status">
+                <Spinner as="span" animation="border" size="sm" className="tw-mr-2" aria-hidden="true" />
+                Sprawdzam Twój dostęp...
+            </p>
+        </Container>
+    );
+    if (sb.state === "error") return <Container className="tw-py-6"><Alert variant="danger">Nie udało się sprawdzić dostępu do Second Brain. Odśwież stronę.</Alert></Container>;
     if (sb.state === "denied" || !sb.access?.sb) return (
-        <Container className="py-4" style={{ maxWidth: 760 }}>
-            <ScreenTitle title="Second Brain ENVI" className="mb-2" />
+        <Container className="tw-py-6 tw-max-w-[760px]">
+            <ScreenTitle title="Second Brain ENVI" className="tw-mb-2" />
             <Alert variant="info">Nie masz jeszcze dostępu do Second Brain - poproś przełożonego o zaproszenie do SB w PS.</Alert>
         </Container>
     );
@@ -162,37 +169,37 @@ export default function SbInstallerPage() {
     const result = linkResult?.login === login ? linkResult : null;
 
     return (
-        <Container className="py-4" style={{ maxWidth: 760 }}>
-            <ScreenTitle title="Second Brain ENVI" className="mb-2" />
-            <p className="text-muted">
+        <Container className="tw-py-6 tw-max-w-[760px]">
+            <ScreenTitle title="Second Brain ENVI" className="tw-mb-2" />
+            <p className="tw-text-ps-text-secondary">
                 Second Brain to wspólna baza wiedzy firmy. Na Twoim komputerze widać ją jako zwykły folder
                 z notatkami, który sam odświeża się w tle. Instalacja to około 15 minut i jeden plik -
                 nie musisz znać się na niczym technicznym.
             </p>
 
-            <Card className="mb-4">
-                <Card.Body><Card.Title>Twój dostęp</Card.Title></Card.Body>
+            <Card className="tw-mb-6">
+                <Card.Header>Twój dostęp</Card.Header>
                 <ListGroup variant="flush">
                     <ListGroup.Item>
-                        <strong className="me-2">GitHub</strong>
+                        <strong className="tw-mr-2">GitHub</strong>
                         {access.isGrantedManually ? <Badge bg="success">Aktywny (nadany ręcznie)</Badge> : (
                             access.githubState === "PENDING" ? <>
                                 <Badge bg="warning" text="dark">Zaproszenie czeka na przyjęcie</Badge>
-                                <div className="text-muted mt-1">Sprawdź pocztę (adres logowania do PS) i kliknij Join, potem Continue with Google.</div>
+                                <div className="tw-text-ps-text-secondary tw-mt-1">Sprawdź pocztę (adres logowania do PS) i kliknij Join, potem Continue with Google.</div>
                             </> : access.githubState === "LINKED" ? <>
                                 <Badge bg="success">Aktywny</Badge>
-                                <div className="text-muted mt-1">Konto: {access.githubLogin}</div>
+                                <div className="tw-text-ps-text-secondary tw-mt-1">Konto: {access.githubLogin}</div>
                             </> : <>
                                 <Badge bg="secondary">Aktywny, konto niepowiązane</Badge>
-                                <div className="text-muted mt-1">Konto GitHub powiąże się po pierwszym uruchomieniu instalatora.</div>
+                                <div className="tw-text-ps-text-secondary tw-mt-1">Konto GitHub powiąże się po pierwszym uruchomieniu instalatora.</div>
                             </>
                         )}
                     </ListGroup.Item>
                     <ListGroup.Item>
-                        <strong className="me-2">Dysk Google</strong>
+                        <strong className="tw-mr-2">Dysk Google</strong>
                         {access.driveState === "READY" ? <Badge bg="success">Gotowy</Badge> : <>
                             <Badge bg="danger">Brak dostępu do Dysku</Badge>
-                            <div className="text-muted mt-1">Poproś przełożonego o sprawdzenie dostępu do SB w PS.</div>
+                            <div className="tw-text-ps-text-secondary tw-mt-1">Poproś przełożonego o sprawdzenie dostępu do SB w PS.</div>
                         </>}
                     </ListGroup.Item>
                 </ListGroup>
@@ -200,10 +207,10 @@ export default function SbInstallerPage() {
 
             {result && <Alert variant={result.success ? "success" : "danger"}>{result.message}</Alert>}
             {result?.note && <Alert variant="warning">{result.note}</Alert>}
-            {panelMode === "ask" && !result?.success && <Alert variant="light" className="border">
+            {panelMode === "ask" && !result?.success && <Alert variant="light" className="tw-border-ps tw-border-solid tw-border-ps-border">
                 <p>Instalator wykrył na tym komputerze konto GitHub: <strong>{login}</strong>. Czy to Twoje konto?</p>
                 <Button variant="primary" disabled={linking} onClick={linkAccount}>
-                    {linking && <Spinner animation="border" size="sm" className="me-2" aria-label="Trwa powiązanie konta" />}
+                    {linking && <Spinner animation="border" size="sm" aria-label="Trwa powiązanie konta" />}
                     To moje konto
                 </Button>
             </Alert>}
@@ -214,20 +221,20 @@ export default function SbInstallerPage() {
                 Masz już powiązane konto GitHub {access.githubLogin}, a instalator wykrył {login}. Zmianę konta zleć przełożonemu.
             </Alert>}
 
-            <Tabs activeKey={tab} onSelect={key => setTab(key ?? "instalator")} mountOnEnter unmountOnExit className="mb-4">
+            <Tabs activeKey={tab} onSelect={key => setTab(key ?? "instalator")} mountOnEnter unmountOnExit className="tw-mb-6">
             <Tab eventKey="instalator" title="Instalator">
             <BeforeDownload packageVersion={packageVersion} />
-            <Card className="mb-4">
-                <Card.Body className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <Card className="tw-mb-6">
+                <Card.Body className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
                     <div>
-                        <Card.Title className="mb-1">Instalator</Card.Title>
-                        <Card.Text className="text-muted mb-0">
+                        <Card.Title className="tw-mb-1">Instalator</Card.Title>
+                        <Card.Text className="tw-text-ps-text-secondary tw-mb-0">
                             Pobierzesz plik ZIP. Co z nim zrobić, pokazują rysunki niżej.
                         </Card.Text>
-                        {packageVersion && <div className="small text-muted mt-1">Wersja dostępna w PS: {packageVersion}</div>}
+                        {packageVersion && <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1">Wersja dostępna w PS: {packageVersion}</div>}
                     </div>
                     <Button href={PACKAGE_URL} variant="primary" size="lg">
-                        <FontAwesomeIcon icon={faDownload} className="me-2" />
+                        <FontAwesomeIcon icon={faDownload} />
                         Pobierz instalator
                     </Button>
                 </Card.Body>
@@ -236,7 +243,7 @@ export default function SbInstallerPage() {
             <h5>Instalacja krok po kroku</h5>
             <SbInstallerComic loginAddress={loginAddress} />
 
-            <Alert variant="light" className="border">
+            <Alert variant="light" className="tw-border-ps tw-border-solid tw-border-ps-border">
                 Konto GitHub zakładasz przez <em>Continue with Google</em>. Jeśli na stronie logowania nie ma
                 przycisku Google, wejdź przez{" "}
                 <Link href="https://github.com/signup">github.com/signup</Link> i tam wybierz{" "}
@@ -244,7 +251,7 @@ export default function SbInstallerPage() {
                 poczekaj i spróbuj ponownie.
             </Alert>
 
-            <Alert variant="light" className="border">
+            <Alert variant="light" className="tw-border-ps tw-border-solid tw-border-ps-border">
                 Instalator można uruchamiać wielokrotnie - jeśli przerwiesz go w połowie albo któryś krok
                 wyżej zrobisz później, po prostu odpal go jeszcze raz. Nic nie nadpisze i nic nie zepsuje.
                 Gdyby coś wyglądało na zawieszone, zwykle brakuje przyjętego zaproszenia na GitHubie
@@ -252,18 +259,18 @@ export default function SbInstallerPage() {
                 kontem niż to z PS.
             </Alert>
 
-            <Alert variant="light" className="border">
+            <Alert variant="light" className="tw-border-ps tw-border-solid tw-border-ps-border">
                 Jeśli poprosimy Cię o zapis przebiegu instalacji: to plik <code>bootstrap.log</code> w
                 folderze <code>%USERPROFILE%\.envi\instalator</code> (wklej tę ścieżkę w pasek adresu
                 Eksploratora). Instalator podaje pełną ścieżkę na końcu każdego przebiegu.
             </Alert>
 
-            <h5 id={POST_INSTALL_ID} className="mt-4">Po instalacji - co dalej</h5>
+            <h5 id={POST_INSTALL_ID} className="tw-mt-6">Po instalacji - co dalej</h5>
             <p>
                 Jak płynie wiedza i z czego korzysta agent, pokazuje zakładka{" "}
-                <Button variant="link" className="p-0 align-baseline" onClick={() => setTab(HOW_IT_WORKS)}>Jak to działa</Button>.
+                <Button variant="link" className="tw-p-0 tw-align-baseline" onClick={() => setTab(HOW_IT_WORKS)}>Jak to działa</Button>.
             </p>
-            <ListGroup numbered className="mb-4">
+            <ListGroup numbered className="tw-mb-6">
                 <ListGroup.Item>
                     <strong>Ikony na pulpicie.</strong> Instalator umieszcza na pulpicie ikony <em>Claude</em>,{" "}
                     <em>Codex (ChatGPT)</em> i <em>Aktualizuj Second Brain</em>. Chcesz je mieć na pasku zadań?

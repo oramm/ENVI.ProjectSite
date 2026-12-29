@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Modal, Spinner } from "../View/ui";
 import { fetchAttachmentBlob, isPreviewable, saveBlob } from "./correspondenceApi";
 
 /**
@@ -41,7 +41,7 @@ export function AttachmentPreview({ url, filename, onClose }: { url: string; fil
     if (!onClose) return preview;
     return (
         <Modal show size="xl" onHide={onClose}>
-            <Modal.Header closeButton><Modal.Title className="fs-6">{filename}</Modal.Title></Modal.Header>
+            <Modal.Header closeButton><Modal.Title className="tw-text-ps-lg">{filename}</Modal.Title></Modal.Header>
             <Modal.Body style={{ minHeight: "60vh" }}>
                 {preview}
             </Modal.Body>

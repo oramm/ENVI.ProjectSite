@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { BankTransfer, PendingBankTransfer } from '../../../Typings/bussinesTypes';
 import BankSyncSearch from './BankSyncSearch';
 import {
-    bankTransfersRepository, dismissTransfer, fetchBankStatementImport, fetchPendingTransfers,
+    bankTransfersRepository, dismissTransfer, fetchBankStatementImport, fetchDuplicates, fetchPendingTransfers,
     fetchStatements, restoreTransfer, uploadBankStatement,
 } from './BankSyncController';
 
@@ -13,6 +13,7 @@ vi.mock('./BankSyncController', async importOriginal => ({
     ...await importOriginal<typeof import('./BankSyncController')>(),
     dismissTransfer: vi.fn(),
     fetchBankStatementImport: vi.fn(),
+    fetchDuplicates: vi.fn(),
     fetchPendingTransfers: vi.fn(),
     fetchStatements: vi.fn(),
     restoreTransfer: vi.fn(),
@@ -206,4 +207,18 @@ it('dismisses only after confirmation and restores the transfer from the full li
     } finally {
         loadTransfers.mockRestore();
     }
+});
+
+it('po powrocie na zakładkę pokazuje komplet duplikatów w kolejności z serwera', async () => {
+    const signals = Array.from({ length: 65 }, (_, i) => `Kontrahent ${i}`);
+    vi.mocked(fetchPendingTransfers).mockResolvedValue([]);
+    vi.mocked(fetchStatements).mockResolvedValue([]);
+    vi.mocked(fetchDuplicates).mockResolvedValue(signals.map(signal => ({ type: 'COUNTERPARTY', signal, transfers: [] })));
+    render(<MemoryRouter><BankSyncSearch title="Wyciągi bankowe" /></MemoryRouter>);
+    for (const _visit of [1, 2]) {
+        fireEvent.click(await screen.findByRole('tab', { name: 'Duplikaty' }));
+        await waitFor(() => expect(screen.getAllByText(/^Kontrahent \d+$/).map(el => el.textContent)).toEqual(signals));
+        fireEvent.click(screen.getByRole('tab', { name: /^Do decyzji/ }));
+    }
+    expect(fetchDuplicates).toHaveBeenCalledTimes(1);
 });

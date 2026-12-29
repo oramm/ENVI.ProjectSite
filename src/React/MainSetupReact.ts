@@ -319,8 +319,7 @@ export default class MainSetup {
         CLIENT: {
             id: 7,
             systemName: "CLIENT",
-            description:
-                "Klient – zakres pracownika kontraktowego (tylko przypisane projekty) plus raporty z wizyt na budowie",
+            description: "Klient – zakres pracownika kontraktowego (tylko przypisane projekty)",
         },
     };
 
@@ -367,10 +366,6 @@ export default class MainSetup {
         ...MainSetup.STAFF_ROLES,
         ...MainSetup.PROJECT_SCOPED_ROLES.filter((role) => !MainSetup.LETTERS_READ_ONLY_ROLES.includes(role)),
     ];
-
-    /** Role z przeglądem cudzych wizyt na budowie – pracownicy ENVI oraz klient
-     * (klientowi backend zawęża wizyty do przypisanych projektów). */
-    static readonly VISITS_OVERVIEW_ROLES: SystemRoleName[] = [...MainSetup.STAFF_ROLES, "CLIENT"];
 
     /** Nazwa kręgu osoby do pokazania na ekranach uprawnień (DOSTEP-7). */
     static readonly ROLE_LABELS: Record<SystemRoleName, string> = {

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
+import { Alert, Button, Card, Col, Form, Row, Spinner } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 import { GusStatus, GusStatusBadge, formatGusCheckedAt } from "../EntitiesBadges";
 import {
@@ -170,14 +170,14 @@ export function EntityGusPanel({
     const checked = formatGusCheckedAt(checkedAt);
 
     return (
-        <Card className="mb-3">
-            <Card.Header className="d-flex flex-wrap align-items-center gap-2">
+        <Card className="tw-mb-4">
+            <Card.Header className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
                 <strong>Porównanie z rejestrem GUS</strong>
                 <GusStatusBadge status={status} checkedAt={checkedAt} />
-                {checked && <span className="text-muted small">sprawdzono {checked}</span>}
+                {checked && <span className="tw-text-ps-text-secondary tw-text-ps-sm">sprawdzono {checked}</span>}
             </Card.Header>
             <Card.Body>
-                <Row className="text-muted text-uppercase small border-bottom pb-1">
+                <Row className="tw-text-ps-text-secondary tw-uppercase tw-text-ps-sm tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-pb-1">
                     <Col xs={1} />
                     <Col xs={5}>w PS</Col>
                     <Col xs={6}>w rejestrze GUS</Col>
@@ -189,7 +189,7 @@ export function EntityGusPanel({
                     const hasGusValue = (inGus ?? "").trim().length > 0;
                     const isDifferent = hasGusValue && differs(inPs, inGus);
                     return (
-                        <Row key={field} className="border-bottom py-2 align-items-start">
+                        <Row key={field} className="tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-py-2 tw-items-start">
                             <Col xs={1}>
                                 <Form.Check
                                     type="checkbox"
@@ -201,25 +201,25 @@ export function EntityGusPanel({
                                 />
                             </Col>
                             <Col xs={5}>
-                                <div className="text-muted text-uppercase small">{FIELD_LABELS[field]}</div>
+                                <div className="tw-text-ps-text-secondary tw-uppercase tw-text-ps-sm">{FIELD_LABELS[field]}</div>
                                 <div>{shown(inPs)}</div>
                             </Col>
                             <Col xs={6}>
-                                <div className="text-muted text-uppercase small">{FIELD_LABELS[field]}</div>
-                                <div>{isDifferent ? <mark>{shown(inGus)}</mark> : shown(inGus)}</div>
+                                <div className="tw-text-ps-text-secondary tw-uppercase tw-text-ps-sm">{FIELD_LABELS[field]}</div>
+                                <div>{isDifferent ? <mark className="tw-rounded-ps-sm tw-bg-ps-alert-warning-bg tw-px-1 tw-text-ps-text">{shown(inGus)}</mark> : shown(inGus)}</div>
                             </Col>
                         </Row>
                     );
                 })}
 
                 {snapshot?.closedAt && (
-                    <Alert variant="dark" className="mt-3 mb-0">
+                    <Alert variant="dark" className="tw-mt-4 tw-mb-0">
                         Rejestr podaje zakończenie działalności: {snapshot.closedAt}. Podmiot zostaje w słowniku
                         razem z historią — niczego nie ukrywamy ani nie kasujemy.
                     </Alert>
                 )}
 
-                <div className="d-flex flex-wrap gap-2 pt-3">
+                <div className="tw-flex tw-flex-wrap tw-gap-2 tw-pt-4">
                     <Button
                         variant="primary"
                         size="sm"
@@ -228,7 +228,7 @@ export function EntityGusPanel({
                     >
                         {pending === "accept" ? (
                             <>
-                                <Spinner animation="border" size="sm" className="me-1" />
+                                <Spinner animation="border" size="sm" />
                                 Przyjmowanie...
                             </>
                         ) : (
@@ -238,7 +238,7 @@ export function EntityGusPanel({
                     <Button variant="outline-primary" size="sm" onClick={handleCheck} disabled={pending !== null}>
                         {pending === "check" ? (
                             <>
-                                <Spinner animation="border" size="sm" className="me-1" />
+                                <Spinner animation="border" size="sm" />
                                 Sprawdzanie...
                             </>
                         ) : (
@@ -248,12 +248,12 @@ export function EntityGusPanel({
                 </div>
 
                 {error && (
-                    <Alert variant="danger" className="mt-3 mb-0" onClose={() => setError(null)} dismissible>
+                    <Alert variant="danger" className="tw-mt-4 tw-mb-0" onClose={() => setError(null)} dismissible>
                         {error}
                     </Alert>
                 )}
                 {info && (
-                    <Alert variant="success" className="mt-3 mb-0" onClose={() => setInfo(null)} dismissible>
+                    <Alert variant="success" className="tw-mt-4 tw-mb-0" onClose={() => setInfo(null)} dismissible>
                         {info}
                     </Alert>
                 )}

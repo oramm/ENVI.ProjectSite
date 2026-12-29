@@ -1,5 +1,6 @@
 import React from "react";
 import { GoogleLogin } from "@react-oauth/google";
+import { Button } from "../View/ui";
 import MainSetup from "./MainSetupReact";
 
 interface Props {
@@ -39,25 +40,14 @@ export default function GoogleButton({ onServerResponse }: Props) {
 
     if (MainSetup.isDevEnvironment) {
         return (
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <GoogleLogin onSuccess={handleSuccess} onError={() => console.log("Login Failed")} />
-                <button
-                    onClick={handleDevLogin}
-                    style={{
-                        padding: "10px",
-                        backgroundColor: "#975a00",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "4px",
-                        cursor: "pointer",
-                        fontWeight: "bold",
-                    }}
-                >
+            <div className="tw-flex tw-flex-col tw-gap-ps-10">
+                <GoogleLogin onSuccess={handleSuccess} onError={() => console.error("Login Failed")} />
+                <Button variant="outline-secondary" onClick={handleDevLogin}>
                     🔧 DEV: Mock Login dla przeglądarek AI
-                </button>
+                </Button>
             </div>
         );
     }
 
-    return <GoogleLogin onSuccess={handleSuccess} onError={() => console.log("Login Failed")} />;
+    return <GoogleLogin onSuccess={handleSuccess} onError={() => console.error("Login Failed")} />;
 }

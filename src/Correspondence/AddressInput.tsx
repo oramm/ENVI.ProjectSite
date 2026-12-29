@@ -157,7 +157,7 @@ export function AddressInput({ id, value, onChange, readOnly, hold, mailboxId, t
                 else return;
                 event.preventDefault();
             }} />
-        <ul id={listId} role="listbox" aria-label="Podpowiedzi adresów" className={"dropdown-menu" + (found.length ? " show" : "")}>
+        <ul id={listId} role="listbox" aria-label="Podpowiedzi adresów" hidden={!found.length} data-ui-open={found.length ? "" : undefined} className="ui-dropdown-menu">
             {found.map((entry, i) => <li key={entry.address} id={`${listId}-${i}`} role="option" aria-selected={i === index}
                 // Kliknięcie nie może najpierw zabrać fokusu polu, bo lista by zniknęła.
                 onMouseDown={event => event.preventDefault()} onClick={() => pick(entry)}>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Button } from "react-bootstrap";
+import { Button } from "../../ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAngleDoubleUp, faAngleDoubleDown } from "@fortawesome/free-solid-svg-icons";
 
@@ -19,7 +19,7 @@ export function ToggleExpandButton({
     setExpandTrigger,
     collapseTitle = "Zwiń wszystko",
     expandTitle = "Rozwiń wszystko",
-    className = "d-flex align-items-center justify-content-center me-2",
+    className = "tw-flex tw-items-center tw-justify-center tw-mr-2",
     stopPropagation = false,
 }: ToggleExpandButtonProps) {
     const isCollapsed = expandTrigger?.action === "COLLAPSE";

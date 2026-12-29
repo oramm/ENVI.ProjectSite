@@ -3,18 +3,21 @@ import { flushSync } from "react-dom";
 import { useNavigationType } from "react-router-dom";
 
 export type IncrementalOptions<T> = {
-    prepare: (rows: T[]) => void;
-    searchPending: boolean;
-    resultNumber: number;
+    prepare?: (rows: T[]) => void;
+    searchPending?: boolean;
+    resultNumber?: number;
 };
 
-const FIRST_SCREEN = 30;
+/** Tyle wierszy, ile najwyżej widać: żaden nie jest niższy niż 40 px. */
+const firstScreen = () => Math.ceil(window.innerHeight / 40);
 const BATCH = 20;
 
+/** Długa lista: pierwszy ekran od razu, reszta w kolejnych klatkach. */
 export function IncrementalRows<T extends { id: number }>({
-    id, rows, prepare, searchPending, resultNumber, renderRow, rowKey, activeRowId, className,
+    id, rows, prepare, searchPending = false, resultNumber = 0, renderRow, rowKey, activeRowId, className, as: List = "div",
 }: IncrementalOptions<T> & {
     id: string;
+    as?: "div" | "ul";
     rowKey?: (row: T) => string;
     activeRowId: number | string;
     className: string;
@@ -23,13 +26,13 @@ export function IncrementalRows<T extends { id: number }>({
 }) {
     // Tylko nowe wyszukanie zaczyna od początku. Edycja i wybór zachowują zamontowane wiersze.
     const navigation = useNavigationType();
-    const list = useRef<HTMLDivElement>(null);
+    const list = useRef<any>(null);
     const [restoreIndex] = useState(() => navigation === "POP" && activeRowId
         ? rows.findIndex(row => (rowKey?.(row) ?? row.id) === activeRowId) : -1);
     const [progress, setProgress] = useState({
-        resultNumber, count: Math.max(FIRST_SCREEN, restoreIndex + BATCH),
+        resultNumber, count: Math.max(firstScreen(), restoreIndex + BATCH),
     });
-    if (progress.resultNumber !== resultNumber) setProgress({ resultNumber, count: FIRST_SCREEN });
+    if (progress.resultNumber !== resultNumber) setProgress({ resultNumber, count: firstScreen() });
     const complete = progress.count >= rows.length;
     const firstMark = useRef(-1);
     const lastMark = useRef(-1);
@@ -39,7 +42,7 @@ export function IncrementalRows<T extends { id: number }>({
         if (!(target instanceof HTMLElement) || target === document.activeElement) return;
         target.tabIndex = -1;
         target.focus({ preventScroll: true });
-        // Domyślne płynne przewijanie Bootstrapa przy długiej liście zostawia fokus poza ekranem.
+        // Płynne przewijanie przy długiej liście zostawia fokus poza ekranem.
         target.scrollIntoView?.({ block: "center", behavior: "instant" });
     }, [restoreIndex]);
 
@@ -60,7 +63,7 @@ export function IncrementalRows<T extends { id: number }>({
         };
     }, [complete, resultNumber, rows.length]);
 
-    useLayoutEffect(() => prepare(rows), [prepare, rows]);
+    useLayoutEffect(() => prepare?.(rows), [prepare, rows]);
     useLayoutEffect(() => {
         if (!rows.length || searchPending) return;
         if (firstMark.current !== resultNumber) {
@@ -86,12 +89,13 @@ export function IncrementalRows<T extends { id: number }>({
     }, [id, resultNumber, progress.count, rows.length, complete, searchPending]);
 
     return <>
-        <span className="visually-hidden" role="status">
+        {/* Pozostałe listy mają własny komunikat w filtrze. */}
+        {prepare && <span className="tw-sr-only" role="status">
             {searchPending ? "Wyszukiwanie…" : (rows.length > 0 || resultNumber > 0) &&
                 `${complete ? "Lista gotowa" : "Uzupełnianie listy"}. Liczba wyników: ${rows.length}.`}
-        </span>
-        <div ref={list} className={className}>
+        </span>}
+        <List ref={list} className={className}>
             {rows.slice(0, progress.count).map(renderRow)}
-        </div>
+        </List>
     </>;
 }

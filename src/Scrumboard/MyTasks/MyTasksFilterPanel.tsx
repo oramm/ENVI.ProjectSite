@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { Button, Form } from "react-bootstrap";
+import { Button, Form } from "../../View/ui";
 import { useForm } from "react-hook-form";
 import { Case } from "../../../Typings/bussinesTypes";
 import RepositoryReact from "../../React/RepositoryReact";
@@ -37,11 +37,11 @@ function Body() {
 
     return (
         <>
-            <Form.Group controlId="_contract" className="mb-2">
-                <Form.Label className="mb-1">Kontrakt</Form.Label>
+            <Form.Group controlId="_contract" className="tw-mb-2">
+                <Form.Label className="tw-mb-1">Kontrakt</Form.Label>
                 <ContractSelector showValidationInfo={false} />
             </Form.Group>
-            <Form.Group className="mb-2">
+            <Form.Group className="tw-mb-2">
                 <ContractStatusSelector
                     showValidationInfo={false}
                     multiple
@@ -49,8 +49,8 @@ function Body() {
                 />
             </Form.Group>
             {_contract && (
-                <Form.Group className="mb-2">
-                    <Form.Label className="mb-1">Sprawa</Form.Label>
+                <Form.Group className="tw-mb-2">
+                    <Form.Label className="tw-mb-1">Sprawa</Form.Label>
                     <CaseSelectMenuElement
                         name="_case"
                         repository={casesFilterRepository}
@@ -90,12 +90,12 @@ export default function MyTasksFilterPanel({
     };
 
     return (
-        <div className="border rounded-3 p-2 mb-3 bg-light">
-            <div className="d-flex flex-column gap-1 mb-2">
+        <div className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-lg tw-p-2 tw-mb-4 tw-bg-ps-surface-subtle">
+            <div className="tw-flex tw-flex-col tw-gap-1 tw-mb-2">
                 <Form.Check
                     type="switch"
                     id="scrum-mytasks-fulltree"
-                    className="mb-0"
+                    className="tw-mb-0"
                     label="Pokaż pełne drzewo kontraktów (wszystkie zadania)"
                     checked={toggles.fullTree}
                     onChange={(e) => toggles.setFullTree(e.target.checked)}
@@ -103,7 +103,7 @@ export default function MyTasksFilterPanel({
                 <Form.Check
                     type="switch"
                     id="scrum-mytasks-onlymine"
-                    className="mb-0"
+                    className="tw-mb-0"
                     label="Pokaż tylko moje zadania"
                     checked={toggles.onlyMine}
                     onChange={(e) => toggles.setOnlyMine(e.target.checked)}
@@ -111,7 +111,7 @@ export default function MyTasksFilterPanel({
                 <Form.Check
                     type="switch"
                     id="scrum-mytasks-hoursfilled"
-                    className="mb-0"
+                    className="tw-mb-0"
                     label="Pokaż tylko zadania z uzupełnionymi godzinami"
                     checked={toggles.hoursFilledOnly}
                     onChange={(e) => toggles.setHoursFilledOnly(e.target.checked)}
@@ -120,7 +120,7 @@ export default function MyTasksFilterPanel({
             <FormProvider value={methods}>
                 <Form onSubmit={submit}>
                     <Body />
-                    <div className="d-flex gap-2">
+                    <div className="tw-flex tw-gap-2">
                         <Button type="submit" size="sm">
                             Filtruj
                         </Button>

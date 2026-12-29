@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Button, Col, Form, Row } from "../../../View/ui";
 import { MilestoneData, MilestoneDateData, OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import {
     CaseTypeSelector,
@@ -68,8 +68,8 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
 
     function renderDates() {
         return fields.map((field, index) => (
-            <Row className="mb-2" key={field.id}>
-                <Col>
+            <Row className="tw-mb-2" key={field.id}>
+                <Col xs={6} md>
                     <Form.Group controlId={`_dates.${index}.startDate`}>
                         <Form.Label>Data rozpoczęcia</Form.Label>
                         <Form.Control
@@ -81,7 +81,7 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
                         <ErrorMessage name={`_dates.${index}.startDate`} errors={errors} />
                     </Form.Group>
                 </Col>
-                <Col>
+                <Col xs={6} md>
                     <Form.Group controlId={`_dates.${index}.endDate`}>
                         <Form.Label>Data zakończenia</Form.Label>
                         <Form.Control
@@ -93,7 +93,7 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
                         <ErrorMessage name={`_dates.${index}.endDate`} errors={errors} />
                     </Form.Group>
                 </Col>
-                <Col>
+                <Col xs={12} md>
                     <Form.Group controlId={`_dates.${index}.description`}>
                         <Form.Label>Uwagi</Form.Label>
                         <Form.Control
@@ -107,10 +107,10 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
                         <ErrorMessage name={`_dates.${index}.description`} errors={errors} />
                     </Form.Group>
                 </Col>
-                <Col xs="auto" className="d-flex align-items-end">
-                    <button type="button" className="btn btn-outline-danger" onClick={() => remove(index)}>
+                <Col xs="auto" className="tw-mt-2 tw-flex tw-items-end md:tw-mt-0">
+                    <Button variant="outline-danger" onClick={() => remove(index)}>
                         Usuń
-                    </button>
+                    </Button>
                 </Col>
             </Row>
         ));
@@ -122,7 +122,7 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
             {!isEditing && <MilestoneTypeSelector contractType={_contract._type} />}
 
             {shouldShowNameField() && (
-                <Form.Group controlId="name" className="mb-2">
+                <Form.Group controlId="name" className="tw-mb-2">
                     <Form.Label>Nazwa</Form.Label>
                     <Form.Control
                         as="textarea"
@@ -136,11 +136,10 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
                 </Form.Group>
             )}
             {renderDates()}
-            <Row className="mb-3">
+            <Row className="tw-mb-4">
                 <Col>
-                    <button
-                        type="button"
-                        className="btn btn-outline-primary"
+                    <Button
+                        variant="outline-primary"
                         onClick={() =>
                             append({
                                 startDate: "",
@@ -150,7 +149,7 @@ export function ContractMilestoneModalBody({ isEditing, initialData, contextData
                         }
                     >
                         + Dodaj przedział dat
-                    </button>
+                    </Button>
                 </Col>
             </Row>
 

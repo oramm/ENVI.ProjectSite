@@ -13,12 +13,12 @@ export default function StaffPrivacyStatus({ personId }: { personId: number }) {
         }).catch(() => { if (!cancelled) setFailed(true); });
         return () => { cancelled = true; };
     }, [personId, attempt]);
-    return <div className="mt-2 small" aria-live="polite">
+    return <div className="tw-mt-2 tw-text-ps-sm" aria-live="polite">
         <strong>Informacja o danych osobowych w PS</strong>
         <div>
-            {failed ? <span className="text-danger">Nie udało się pobrać statusu. <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setAttempt(value => value + 1)}>Spróbuj ponownie</button></span>
-                : !status ? <span className="text-muted">Wczytywanie statusu...</span>
-                : status.status === "missing" ? <span className="text-muted">Brak potwierdzenia zapoznania się.</span>
+            {failed ? <span className="tw-text-ps-danger">Nie udało się pobrać statusu. <button type="button" className="ui-btn ui-btn-link ui-btn-sm tw-p-0" onClick={() => setAttempt(value => value + 1)}>Spróbuj ponownie</button></span>
+                : !status ? <span className="tw-text-ps-text-secondary">Wczytywanie statusu...</span>
+                : status.status === "missing" ? <span className="tw-text-ps-text-secondary">Brak potwierdzenia zapoznania się.</span>
                 : <>
                     {status.status === "confirmed" ? "Potwierdzono zapoznanie się: " : "Wymagane ponowne potwierdzenie. Poprzednie: "}
                     <time dateTime={status.acknowledgedAt}>{new Intl.DateTimeFormat("pl-PL", {

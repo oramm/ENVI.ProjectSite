@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge, OverlayTrigger, Tooltip } from "react-bootstrap";
+import { Badge, OverlayTrigger, Tooltip } from "../View/ui";
 import MainSetup from "../React/MainSetupReact";
 
 /**
@@ -9,7 +9,7 @@ import MainSetup from "../React/MainSetupReact";
  * (../View/Resultsets/CommonComponents.tsx) i `WhiteListStatusBadge`
  * (../Erp/CostInvoicesList/CostInvoicesBadges.tsx): mapa stan → `<Badge bg text>`
  * plus `OverlayTrigger` z datą sprawdzenia. Żadnego nowego wzorca i żadnych
- * własnych kolorów — wyłącznie warianty bootstrapa.
+ * własnych kolorów — wyłącznie warianty wspólnej plakietki.
  *
  * Nazwy stanów zatwierdził właściciel 2026-09-09 przy makiecie („Plakietka GUS
  * w PS ENVI"); nie wolno ich zmieniać bez jego decyzji. Przedrostek „GUS: "
@@ -42,7 +42,7 @@ const GUS_BADGE_LOOK: Record<GusStatus, BadgeLook> = {
     CLOSED: { bg: "dark", text: "light" },
     NOT_FOUND: { bg: "info", text: "dark" },
     ERROR: { bg: "danger", text: "light" },
-    NOT_CHECKED: { bg: "light", text: "dark", className: "border" },
+    NOT_CHECKED: { bg: "light", text: "dark", className: "tw-border-ps tw-border-solid tw-border-ps-border" },
 };
 
 /** Napis na plakietce: „GUS: " przed nazwą stanu (przedrostek dołożony wobec makiety). */

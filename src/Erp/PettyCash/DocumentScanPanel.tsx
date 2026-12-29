@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Alert, Button, Spinner } from "react-bootstrap";
+import { Alert, Button, Spinner } from "../../View/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCamera } from "@fortawesome/free-solid-svg-icons";
 import { analyzeDocument, ReceiptSuggestion } from "./pettyCashApi";
@@ -52,13 +52,13 @@ export default function DocumentScanPanel({
     };
 
     return (
-        <div className="mb-3">
+        <div className="tw-mb-4">
             <input
                 ref={inputRef}
                 type="file"
                 accept="image/*,application/pdf"
                 capture="environment"
-                className="d-none"
+                className="tw-hidden"
                 onChange={(event) => handleFile(event.target.files?.[0])}
             />
             <Button
@@ -68,9 +68,9 @@ export default function DocumentScanPanel({
                 onClick={() => inputRef.current?.click()}
             >
                 {busy ? (
-                    <Spinner size="sm" animation="border" className="me-2" />
+                    <Spinner size="sm" animation="border" />
                 ) : (
-                    <FontAwesomeIcon icon={faCamera} className="me-2" />
+                    <FontAwesomeIcon icon={faCamera} />
                 )}
                 {busy ? "Odczytuję…" : "Wypełnij ze zdjęcia dokumentu"}
             </Button>
@@ -78,7 +78,7 @@ export default function DocumentScanPanel({
             {message && (
                 <Alert
                     variant={message.ok ? "success" : "warning"}
-                    className="py-2 mt-2 mb-0 small"
+                    className="tw-py-2 tw-mt-2 tw-mb-0 tw-text-ps-sm"
                 >
                     {message.text}
                 </Alert>

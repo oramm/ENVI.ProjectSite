@@ -1,8 +1,8 @@
 import { ScreenTitle } from "../../React/MainWindow/ScreenTitle";
 import React, { useEffect, useState } from "react";
-import { Accordion, Container } from "react-bootstrap";
+import { Accordion, Container } from "../../View/ui";
 import OffersSearch from "./OffersSearch";
-import { AccordionEventKey } from "react-bootstrap/esm/AccordionContext";
+import { AccordionEventKey } from "../../View/ui";
 import { ShowMailsToCheckButton } from "./MailInvitations/Modals/MailsModalButtons";
 import MailInvitationsList from "./MailInvitations/MailInvitationsList";
 
@@ -32,13 +32,13 @@ export default function OffersMainView({ title }: { title: string }) {
         <>
             <Container>
                 <ScreenTitle title={title} />
-                <Accordion className="mt-3 mb-3" activeKey={activeKeys} onSelect={handleSelect}>
+                <Accordion className="tw-mt-4 tw-mb-4" activeKey={activeKeys} onSelect={handleSelect}>
                     <Accordion.Item eventKey="0">
                         <Accordion.Header>
                             <h3>Oczekujące maile z zaproszeniami</h3>
                         </Accordion.Header>
                         <Accordion.Body>
-                            <div className="d-flex justify-content-end">
+                            <div className="tw-flex tw-justify-end">
                                 <ShowMailsToCheckButton />
                             </div>
                             <MailInvitationsList />

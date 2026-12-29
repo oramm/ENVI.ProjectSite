@@ -3,9 +3,9 @@ import {
     EntitySelector,
     OurLetterTemplateSelector,
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { LetterModalBody } from "./LetterModalBody";
+import { LetterModalBody, letterInitialValues } from "./LetterModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { Case, EntityData, IncomingLetterContract, OurLetterContract } from "../../../../Typings/bussinesTypes";
 import { entitiesRepository } from "../LettersController";
@@ -13,7 +13,19 @@ import { OurLetterStatusSelector } from "../../../View/Modals/CommonFormComponen
 import MainSetup from "../../../React/MainSetupReact";
 import { EntityInlineCreateDrawer } from "../../../View/Modals/InlineCreateDrawers";
 
-export function OurLetterModalBody(props: ModalBodyProps<OurLetterContract | IncomingLetterContract>) {
+type Props = ModalBodyProps<OurLetterContract | IncomingLetterContract>;
+
+function ourLetterFields({ initialData, isEditing }: Props) {
+    const initialStatus = isEditing ? MainSetup.OurLetterStatus.CHANGED : MainSetup.IncomingLetterStatus.REGISTERED;
+    return {
+        _entitiesMain: initialData?._entitiesMain,
+        _entitiesCc: initialData?._entitiesCc,
+        status: initialData?.status || initialStatus,
+    };
+}
+OurLetterModalBody.initialValues = (props: Props) => ({ ...letterInitialValues(props), ...ourLetterFields(props) });
+
+export function OurLetterModalBody(props: Props) {
     const { initialData, isEditing } = props;
     const {
         setValue,
@@ -26,11 +38,8 @@ export function OurLetterModalBody(props: ModalBodyProps<OurLetterContract | Inc
     const [showCreateCc, setShowCreateCc] = useState(false);
 
     useEffect(() => {
-        const initialStatus = isEditing ? MainSetup.OurLetterStatus.CHANGED : MainSetup.IncomingLetterStatus.REGISTERED;
-
-        setValue("_entitiesMain", initialData?._entitiesMain, { shouldDirty: false, shouldValidate: true });
-        setValue("_entitiesCc", initialData?._entitiesCc, { shouldDirty: false, shouldValidate: true });
-        setValue("status", initialData?.status || initialStatus, { shouldDirty: false, shouldValidate: true });
+        for (const [name, value] of Object.entries(ourLetterFields(props)))
+            setValue(name, value, { shouldDirty: false, shouldValidate: true });
     }, [initialData, setValue]);
 
     function handleMainCreated(created: EntityData) {

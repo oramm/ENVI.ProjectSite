@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useState } from "react";
-import { Offcanvas, Button, Form, Alert, Spinner } from "react-bootstrap";
+import { Offcanvas, Button, Form, Alert, Spinner } from "../ui";
 import { useForm, FieldValues } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
+import { useFormResolver } from "./useFormResolver";
 import * as yup from "yup";
 import RepositoryReact from "../../React/RepositoryReact";
 import { FormProvider } from "./FormContext";
@@ -43,7 +43,12 @@ interface InlineCreateDrawerProps<T extends RepositoryDataItem> {
     headerBadge?: ReactNode;
 }
 
-export function InlineCreateDrawer<T extends RepositoryDataItem>({
+/** Zamknięty panel nic nie rysuje: okno pisma ma ich cztery i każdy powtarzałby pracę przy każdej zmianie formularza. */
+export function InlineCreateDrawer<T extends RepositoryDataItem>(props: InlineCreateDrawerProps<T>) {
+    return props.show ? <OpenDrawer {...props} /> : null;
+}
+
+function OpenDrawer<T extends RepositoryDataItem>({
     show,
     onHide,
     title,
@@ -64,7 +69,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
     const formMethods = useForm({
         defaultValues: {},
         mode: "onChange",
-        resolver: makeValidationSchema ? yupResolver(makeValidationSchema(isEditing)) : undefined,
+        resolver: useFormResolver(makeValidationSchema && (() => makeValidationSchema(isEditing))),
     });
 
     // Czyść stan formularza i komunikaty przy każdym otwarciu/zamknięciu panelu.
@@ -131,15 +136,15 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
             placement="end"
             backdrop={false}
             scroll={true}
-            // zIndex ponad warstwami Bootstrap modala (backdrop ~1050, modal ~1055), aby panel
+            // z-index ponad warstwami okna (backdrop ~1050, modal ~1055), aby panel
             // nie był przyciemniany przez backdrop pisma ANI nie był przez modal przechwytywany
             // (modal trapuje pointer-events). Dzięki temu host pozostaje widoczny, a panel klikalny.
-            style={{ width: 420, zIndex: 1060 }}
+            className="tw-w-[420px] tw-z-[1060]"
         >
             <ErrorBoundary>
                 <Form onSubmit={(e) => { e.stopPropagation(); formMethods.handleSubmit(handleSubmitRepository)(e); }}>
                     <Offcanvas.Header closeButton>
-                        <div className="d-flex flex-wrap align-items-center gap-2">
+                        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
                             <Offcanvas.Title>{title}</Offcanvas.Title>
                             {headerBadge}
                         </div>
@@ -154,8 +159,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                             />
                             {errorMessage && (
                                 <Alert
-                                    style={{ whiteSpace: "pre-wrap" }}
-                                    className="mt-3"
+                                    className="tw-mt-4 tw-whitespace-pre-wrap"
                                     variant="danger"
                                     onClose={() => setErrorMessage("")}
                                     dismissible
@@ -164,8 +168,8 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                                 </Alert>
                             )}
                         </FormProvider>
-                        <div className="text-end mt-3">
-                            <Button variant="secondary" className="me-2" onClick={onHide}>
+                        <div className="tw-text-right tw-mt-4">
+                            <Button variant="secondary" className="tw-mr-2" onClick={onHide}>
                                 Anuluj
                             </Button>
                             <Button
@@ -173,7 +177,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                                 variant="primary"
                                 disabled={!formMethods.formState.isValid || requestPending}
                             >
-                                <span className="d-inline-flex align-items-center">
+                                <span className="tw-inline-flex tw-items-center">
                                     Zapisz
                                     {requestPending && (
                                         <Spinner
@@ -182,7 +186,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
                                             size="sm"
                                             role="status"
                                             aria-hidden="true"
-                                            className="ms-2"
+                                            className="tw-ml-2"
                                         />
                                     )}
                                 </span>

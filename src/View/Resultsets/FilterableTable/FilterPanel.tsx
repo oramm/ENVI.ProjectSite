@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
+import { Alert, Button, Col, Form, Row, Spinner } from "../../ui";
 import { FieldValues, useForm, useFormState, useWatch } from "react-hook-form";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FormProvider, useFormContext } from "../../Modals/FormContext";
@@ -206,13 +206,13 @@ export function FilterPanel<DataItemType extends RepositoryDataItem>({
                         {error}
                     </Alert>
                 )}
-                <Row xl={1} className="mt-2">
+                <Row xl={1} className="tw-mt-2">
                     <Form.Group as={Col}>
-                        <Button type="submit" className="me-2">
+                        <Button type="submit" className="tw-mr-2">
                             {"Szukaj "}
                             {!isReady && (
                                 <Spinner
-                                    className="ml-1"
+                                    className="tw-ml-1"
                                     as="span"
                                     animation="border"
                                     size="sm"

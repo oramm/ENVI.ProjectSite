@@ -1,5 +1,4 @@
 import React from "react";
-import "react-bootstrap-typeahead/css/Typeahead.css";
 import "../../../Css/styles.css";
 
 import MainSetup from "../../../React/MainSetupReact";

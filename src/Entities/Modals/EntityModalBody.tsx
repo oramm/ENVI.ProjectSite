@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Form, Button, Alert, Spinner } from "react-bootstrap";
+import { Form, Button, Alert, Spinner } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../View/Modals/ModalsTypes";
 import { EntityData } from "../../../Typings/bussinesTypes";
@@ -108,14 +108,14 @@ export function EntityModalBody({ isEditing, initialData }: ModalBodyProps<Entit
             {/* Stan porównania widać w oknie podmiotu ZAWSZE, nie tylko przy różnicy. Przy różnicy
                 niesie go nagłówek panelu porównania wyżej, przy pozostałych stanach ta linijka. */}
             {isEditing && !!initialData?.id && !showGusPanel && (
-                <div className="mb-3">
+                <div className="tw-mb-4">
                     <GusStatusBadge status={initialData?.gusStatus} checkedAt={initialData?.gusCheckedAt} />
                 </div>
             )}
 
             <Form.Group controlId="taxNumber">
                 <Form.Label>NIP</Form.Label>
-                <div className="d-flex align-items-start gap-2">
+                <div className="tw-flex tw-items-start tw-gap-2">
                     <Form.Control
                         placeholder="Podaj numer podatkowy"
                         isInvalid={!!errors?.taxNumber}
@@ -125,13 +125,13 @@ export function EntityModalBody({ isEditing, initialData }: ModalBodyProps<Entit
                     <Button
                         variant="outline-secondary"
                         size="sm"
-                        className="text-nowrap"
+                        className="tw-whitespace-nowrap"
                         onClick={handleFetchFromGus}
                         disabled={gusLoading || !!errors?.taxNumber || !getValues("taxNumber")}
                     >
                         {gusLoading ? (
                             <>
-                                <Spinner animation="border" size="sm" className="me-1" />
+                                <Spinner animation="border" size="sm" />
                                 Pobieranie...
                             </>
                         ) : (
@@ -141,25 +141,25 @@ export function EntityModalBody({ isEditing, initialData }: ModalBodyProps<Entit
                 </div>
                 <ErrorMessage name="taxNumber" errors={errors} />
                 {gusError && (
-                    <Alert variant="danger" className="mt-2 mb-0" onClose={() => setGusError(null)} dismissible>
+                    <Alert variant="danger" className="tw-mt-2 tw-mb-0" onClose={() => setGusError(null)} dismissible>
                         {gusError}
                     </Alert>
                 )}
             </Form.Group>
 
             {registryFieldsLocked && (
-                <Alert variant="light" className="border mt-2">
+                <Alert variant="light" className="tw-border-ps tw-border-solid tw-border-ps-border tw-mt-2">
                     <div>
                         Nazwę, adres, REGON i KRS pobiera się z rejestru — wpisz NIP i kliknij „Pobierz z GUS".
                         Dzięki temu rozbieżności nie powstają już przy zakładaniu podmiotu.
                     </div>
-                    <Button variant="outline-secondary" size="sm" className="mt-2" onClick={() => setManualEntry(true)}>
+                    <Button variant="outline-secondary" size="sm" className="tw-mt-2" onClick={() => setManualEntry(true)}>
                         Dodaj mimo braku w rejestrze
                     </Button>
                 </Alert>
             )}
             {!isEditing && manualEntry && (
-                <Alert variant="warning" className="mt-2">
+                <Alert variant="warning" className="tw-mt-2">
                     Dane wpisujesz ręcznie — rejestr tego podmiotu nie zna albo nie ma on polskiego NIP-u. Podmiot
                     zostanie zapisany ze stanem „GUS: nie sprawdzano".
                 </Alert>

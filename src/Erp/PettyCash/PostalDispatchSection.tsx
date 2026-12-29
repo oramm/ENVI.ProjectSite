@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge, Button, Card, Form } from "react-bootstrap";
+import { Badge, Button, Card, Form } from "../../View/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import BarcodeScanPanel from "./BarcodeScanPanel";
@@ -53,18 +53,18 @@ export default function PostalDispatchSection({
 
     return (
         <>
-            <div className="mb-3">
+            <div className="tw-mb-4">
                 <BarcodeScanPanel knownNumbers={scannedNumbers} onScanned={addScanned} />
             </div>
 
             {items.map((item, index) => {
                 const trackingOk = isValidTrackingNumber(item.trackingNumber);
                 return (
-                    <Card key={index} className="mb-2">
-                        <Card.Body className="p-2">
-                            <div className="d-flex justify-content-between align-items-center mb-2">
+                    <Card key={index} className="tw-mb-2">
+                        <Card.Body className="tw-p-2">
+                            <div className="tw-flex tw-justify-between tw-items-center tw-mb-2">
                                 {item.scanned ? (
-                                    <Badge bg="success-subtle" text="success-emphasis" className="font-monospace">
+                                    <Badge bg="success-subtle" text="success-emphasis" className="tw-font-ps-mono">
                                         {formatTrackingNumber(item.trackingNumber)}
                                     </Badge>
                                 ) : (
@@ -86,7 +86,7 @@ export default function PostalDispatchSection({
                                 <Button
                                     variant="link"
                                     size="sm"
-                                    className="text-danger ms-2"
+                                    className="tw-text-ps-danger tw-ml-2"
                                     aria-label={`Usuń list ${index + 1}`}
                                     onClick={() => onChange(items.filter((_, i) => i !== index))}
                                 >
@@ -95,7 +95,7 @@ export default function PostalDispatchSection({
                             </div>
 
                             <Form.Control
-                                className="mb-2"
+                                className="tw-mb-2"
                                 placeholder="adresat"
                                 list={`addressees-${index}`}
                                 value={item.addressee}
@@ -108,7 +108,7 @@ export default function PostalDispatchSection({
                             </datalist>
 
                             <Form.Control
-                                className="mb-2"
+                                className="tw-mb-2"
                                 as="textarea"
                                 rows={2}
                                 placeholder="co wysłano"
@@ -118,9 +118,9 @@ export default function PostalDispatchSection({
                                 }
                             />
 
-                            <div className="d-flex align-items-center gap-2">
+                            <div className="tw-flex tw-items-center tw-gap-2">
                                 <Form.Control
-                                    style={{ maxWidth: 120 }}
+                                    className="tw-max-w-[120px]"
                                     inputMode="decimal"
                                     placeholder="kwota"
                                     value={item.amount}
@@ -145,7 +145,7 @@ export default function PostalDispatchSection({
             <Button
                 variant="outline-secondary"
                 size="sm"
-                className="mb-3"
+                className="tw-mb-4"
                 onClick={() => onChange([...items, emptyItem()])}
             >
                 Dodaj list ręcznie

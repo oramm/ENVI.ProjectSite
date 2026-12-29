@@ -62,7 +62,7 @@ function renderModal(extra: Record<string, unknown> = {}) {
     return { onHide, onSigned };
 }
 
-const footerButton = (name: RegExp) => within(document.querySelector(".modal-footer") as HTMLElement).getByRole("button", { name });
+const footerButton = (name: RegExp) => within(document.querySelector(".ui-modal-footer") as HTMLElement).getByRole("button", { name });
 
 beforeEach(() => {
     Object.values(api).forEach((fn) => typeof fn === "function" && "mockReset" in fn && (fn as ReturnType<typeof vi.fn>).mockReset());
@@ -292,7 +292,7 @@ describe("SignDocumentsModal — przebieg zlecenia", () => {
         await startJob();
 
         expect(await screen.findByText("Zapisuję podpisane pliki na Dysku…")).toBeInTheDocument();
-        expect(document.querySelector(".modal-header .btn-close")).toBeNull();
+        expect(document.querySelector(".ui-modal-header .ui-close")).toBeNull();
         expect(screen.queryByRole("button", { name: /Anuluj podpisywanie/ })).toBeNull();
     });
 
@@ -543,8 +543,8 @@ describe("SignDocumentsModal — źródło z wyborem miejsca grafiki", () => {
         fireEvent.click(screen.getByRole("button", { name: "Wskaż miejsce" }));
         expect(screen.getByText("Miejsce grafiki — Oferta.pdf")).toBeInTheDocument();
         expect(screen.getByText("Wybór plików")).toHaveAttribute("aria-current", "step");
-        expect(document.querySelectorAll(".modal")).toHaveLength(1);
-        expect(document.querySelectorAll(".modal-footer")).toHaveLength(1);
+        expect(document.querySelectorAll(".ui-modal")).toHaveLength(1);
+        expect(document.querySelectorAll(".ui-modal-footer")).toHaveLength(1);
         await clickPage(2);
         fireEvent.click(footerButton(/Zatwierdź miejsce/));
         // bez oznaczonego miejsca podgląd zaczyna od ostatniej strony (tu: 2 z 2)

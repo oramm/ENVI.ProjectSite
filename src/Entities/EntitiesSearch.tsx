@@ -23,7 +23,7 @@ export default function EntitiesSearch({ title }: { title: string }) {
                         <div>
                             <div>{entity.name}</div>
                             {entity.shortName && (
-                                <div className="text-muted small text-wrap" style={{ opacity: 0.8 }}>
+                                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-whitespace-normal">
                                     {entity.shortName}
                                 </div>
                             )}

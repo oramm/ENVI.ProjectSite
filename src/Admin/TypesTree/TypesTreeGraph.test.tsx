@@ -417,7 +417,7 @@ describe("TypesTreeGraph", () => {
         fireEvent.scroll(scroll);
 
         const fit = screen.getByTestId("types-tree-fit");
-        expect(fit.className).toContain("btn-light");
+        expect(fit.className).toContain("ui-btn-light");
         expect(fit.className).not.toContain("outline");
         expect(fit.style.color).toBe("");
         expect(fit.style.background).toBe("");

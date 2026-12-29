@@ -1,11 +1,11 @@
 import React from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../../View/ui";
 import { useFormContext } from "../../../../View/Modals/FormContext";
 import {
     CaseSelectMenuElement,
     PersonSelectorPreloaded,
 } from "../../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { useContract } from "../../ContractContext";
+import { useContractDetails } from "../ContractDetailsContext";
 import ToolsDate from "../../../../React/Tools/ToolsDate";
 import { casesRepository } from "../../ContractsController";
 import MainSetup from "../../../../React/MainSetupReact";
@@ -13,7 +13,7 @@ import { TaksStatusSelector } from "../../../../View/Modals/CommonFormComponents
 
 export function TasksFilterBody() {
     const { register } = useFormContext();
-    const { contract } = useContract();
+    const { contract } = useContractDetails();
     return (
         <Row xl={5} md={3} xs={1}>
             <Form.Group as={Col}>

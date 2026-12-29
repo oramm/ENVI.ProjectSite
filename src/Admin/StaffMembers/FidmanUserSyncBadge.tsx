@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge } from "react-bootstrap";
+import { Badge } from "../../View/ui";
 import { FidmanUserSyncStatus } from "../../../Typings/bussinesTypes";
 
 /**
@@ -20,7 +20,7 @@ type Variant = "success" | "secondary" | "danger" | "warning" | "light";
 
 export type FidmanUserSyncView = {
     variant: Variant;
-    /** Kolor tekstu plakietki (Bootstrap): ciemny na jasnych tłach. */
+    /** Kolor tekstu plakietki: ciemny na jasnych tłach. */
     text: "dark" | "light";
     label: string;
     /** Szczegół po najechaniu: co, kiedy, dlaczego. */
@@ -28,18 +28,20 @@ export type FidmanUserSyncView = {
 };
 
 const TEXT_CLASS_BY_VARIANT: Record<Variant, string> = {
-    success: "text-success",
-    secondary: "text-muted",
-    danger: "text-danger",
-    warning: "text-warning-emphasis",
-    light: "text-muted",
+    success: "tw-text-ps-success-fg",
+    secondary: "tw-text-ps-text-secondary",
+    danger: "tw-text-ps-danger",
+    warning: "tw-text-ps-warning-fg",
+    light: "tw-text-ps-text-secondary",
 };
+
+const SYNC_DATE_FORMAT = new Intl.DateTimeFormat("pl-PL", { dateStyle: "short", timeStyle: "short" });
 
 export function formatFidmanSyncDate(iso: string | null): string {
     if (!iso) return "data nieznana";
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return "data nieznana";
-    return date.toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
+    return SYNC_DATE_FORMAT.format(date);
 }
 
 function describeByStatus(sync: FidmanUserSyncStatus, when: string, disabling: boolean): FidmanUserSyncView {
@@ -152,7 +154,7 @@ export function FidmanUserSyncLine({
     const view = describeFidmanUserSync(enabled, sync ?? null);
     if (!view) return null;
     return (
-        <div className={`small mt-1 ${TEXT_CLASS_BY_VARIANT[view.variant]}`} data-testid="fidman-sync-line">
+        <div className={`tw-text-ps-sm tw-mt-1 ${TEXT_CLASS_BY_VARIANT[view.variant]}`} data-testid="fidman-sync-line">
             Ostatnia wysyłka do FIDmana: {view.label.replace(/^FIDman: /, "")}. {view.title}
         </div>
     );

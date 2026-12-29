@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Modal, Button, Form, Alert, Spinner, Table } from "react-bootstrap";
+import { Modal, Button, Form, Alert, Spinner, Table } from "../../../View/ui";
 import { Invoice, InvoiceItem } from "../../../../Typings/bussinesTypes";
 import MainSetup from "../../../React/MainSetupReact";
 import Tools from "../../../React/Tools/Tools";
@@ -142,17 +142,6 @@ export default function CorrectionModal({
 
         try {
             const currentPerson = MainSetup.getCurrentUserAsPerson();
-            
-            // Debug logging
-            console.log("📋 CorrectionModal - Creating correction:", {
-                correctionType,
-                correctionTypeType: typeof correctionType,
-                correctionReason,
-                issueDate,
-                sentDate,
-                ownerId: currentPerson?.id,
-            });
-            
             const formData = new FormData();
             formData.append("correctionType", correctionType);
             formData.append("correctionReason", correctionReason.trim());
@@ -191,7 +180,6 @@ export default function CorrectionModal({
             }
 
             const result = await response.json();
-            console.log("Correction create response:", result);
             if (!result || !result.correctionInvoice || !result.correctionInvoice.id) {
                 setError("Otrzymano niepełną odpowiedź z serwera: brak id utworzonej korekty");
                 setLoading(false);
@@ -290,7 +278,7 @@ export default function CorrectionModal({
                         </Alert>
 
                         {/* Typ korekty */}
-                        <Form.Group className="mb-3">
+                        <Form.Group className="tw-mb-4">
                             <Form.Label>
                                 <strong>Typ korekty</strong>
                             </Form.Label>
@@ -302,10 +290,7 @@ export default function CorrectionModal({
                                     value="zero"
                                     label="Wyzeruj całą fakturę (anulowanie)"
                                     checked={correctionType === "zero"}
-                                    onChange={(e) => {
-                                        console.log("Radio zero changed:", e.target.value);
-                                        setCorrectionType("zero");
-                                    }}
+                                    onChange={() => setCorrectionType("zero")}
                                 />
                                 <Form.Check
                                     type="radio"
@@ -314,18 +299,15 @@ export default function CorrectionModal({
                                     value="custom"
                                     label="Podaj własne pozycje korekty"
                                     checked={correctionType === "custom"}
-                                    onChange={(e) => {
-                                        console.log("Radio custom changed:", e.target.value);
-                                        setCorrectionType("custom");
-                                    }}
+                                    onChange={() => setCorrectionType("custom")}
                                 />
                             </div>
                         </Form.Group>
 
                         {/* Przyczyna korekty */}
-                        <Form.Group className="mb-3">
+                        <Form.Group className="tw-mb-4">
                             <Form.Label>
-                                <strong>Przyczyna korekty</strong> <span className="text-danger">*</span>
+                                <strong>Przyczyna korekty</strong> <span className="tw-text-ps-danger">*</span>
                             </Form.Label>
                             <Form.Control
                                 as="textarea"
@@ -337,7 +319,7 @@ export default function CorrectionModal({
                             />
                         </Form.Group>
 
-                        <Form.Group className="mb-3">
+                        <Form.Group className="tw-mb-4">
                             <Form.Label>
                                 <strong>Data sprzedaży</strong>
                             </Form.Label>
@@ -347,12 +329,12 @@ export default function CorrectionModal({
                                 onChange={(e) => setIssueDate(e.target.value)}
                                 required
                             />
-                            <Form.Text className="text-muted">
+                            <Form.Text className="tw-text-ps-text-secondary">
                                 Domyślnie ustawiona data sprzedaży z faktury źródłowej.
                             </Form.Text>
                         </Form.Group>
 
-                        <Form.Group className="mb-3">
+                        <Form.Group className="tw-mb-4">
                             <Form.Label>
                                 <strong>Data wysłania korekty</strong>
                             </Form.Label>
@@ -366,25 +348,25 @@ export default function CorrectionModal({
 
                         {/* Pozycje korekty - tylko dla custom */}
                         {correctionType === "custom" && (
-                            <Form.Group className="mb-3">
+                            <Form.Group className="tw-mb-4">
                                 <Form.Label>
                                     <strong>Pozycje korekty</strong>
                                 </Form.Label>
                                 
                                 {loadingItems ? (
-                                    <div className="text-center py-3">
+                                    <div className="tw-text-center tw-py-4">
                                         <Spinner animation="border" size="sm" /> Ładowanie pozycji...
                                     </div>
                                 ) : (
                                     <>
-                                        <Alert variant="secondary" className="mb-3">
+                                        <Alert variant="secondary" className="tw-mb-4">
                                             <strong>📋 Jak działa korekta pozycji:</strong>
-                                            <ul className="mb-0 mt-2">
+                                            <ul className="tw-mb-0 tw-mt-2">
                                                 <li><strong>Ujemna ilość</strong> = anulowanie pozycji (całkowite lub częściowe)</li>
                                                 <li><strong>Dodatnia ilość</strong> = dodanie nowej pozycji do faktury</li>
                                                 <li><strong>Zmiana ceny</strong> = pozostaw ilość ujemną i wpisz nową cenę jednostkową</li>
                                             </ul>
-                                            <hr className="my-2" />
+                                            <hr className="tw-my-2" />
                                             <small>
                                                 <strong>Przykład:</strong> Jeśli oryginalna faktura miała pozycję "Usługa" x 2 szt. po 100 zł,
                                                 a chcesz zmienić cenę na 80 zł, wpisz dwie pozycje:
@@ -400,7 +382,7 @@ export default function CorrectionModal({
                                         </Alert>
 
                                         {originalItems.length > 0 && (
-                                            <Alert variant="info" className="mb-2">
+                                            <Alert variant="info" className="tw-mb-2">
                                                 <small>
                                                     <strong>ℹ️ Poniżej wczytano pozycje z oryginalnej faktury z ujemnymi ilościami.</strong>
                                                     <br />Zmodyfikuj je według potrzeb lub dodaj nowe pozycje.
@@ -412,10 +394,10 @@ export default function CorrectionModal({
                                     <thead>
                                         <tr>
                                             <th>Opis</th>
-                                            <th style={{ width: "80px" }}>Ilość</th>
-                                            <th style={{ width: "120px" }}>Cena netto</th>
-                                            <th style={{ width: "80px" }}>VAT %</th>
-                                            <th style={{ width: "50px" }}></th>
+                                            <th className="tw-w-20">Ilość</th>
+                                            <th className="tw-w-[120px]">Cena netto</th>
+                                            <th className="tw-w-20">VAT %</th>
+                                            <th className="tw-w-[50px]"></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -498,7 +480,7 @@ export default function CorrectionModal({
                             ✅ Korekta została utworzona: <strong>{createdCorrection.number || `#${createdCorrection.id}`}</strong>
                         </Alert>
 
-                        <Form.Group className="mb-3">
+                        <Form.Group className="tw-mb-4">
                             <Form.Label>
                                 <strong>Typ korekty KSeF</strong>
                             </Form.Label>
@@ -533,7 +515,7 @@ export default function CorrectionModal({
                     <Button variant="primary" onClick={handleCreateCorrection} disabled={loading}>
                         {loading ? (
                             <>
-                                <Spinner animation="border" size="sm" className="me-2" />
+                                <Spinner animation="border" size="sm" />
                                 Tworzenie...
                             </>
                         ) : (

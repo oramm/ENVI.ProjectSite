@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { Alert, Button, Spinner, Modal, Form, Row, Col, Table } from "react-bootstrap";
+import { Alert, Button, Spinner, Modal, Form, Row, Col, Table } from "../../View/ui";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { CostInvoicesFilterBody } from "./CostInvoicesFilterBody";
 import { CostInvoice } from "../../../Typings/bussinesTypes";
@@ -17,7 +17,9 @@ import {
     PaymentMethodBadge,
     InvoiceTypeBadge,
 } from "./CostInvoicesBadges";
-import "./CostInvoicesSearch.css";
+
+const CARD_LABEL = "tw-text-ps-xs tw-uppercase tw-tracking-wide tw-text-ps-text-secondary";
+const CARD_VALUE = "tw-font-ps-semibold tw-tabular-nums";
 
 export default function CostInvoicesSearch({ title }: { title: string }) {
     const [isSyncing, setIsSyncing] = useState(false);
@@ -180,16 +182,16 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
 
         return (
             <>
-                <div className="cost-invoice-card__header">
+                <div className="tw-flex tw-flex-col tw-justify-between tw-gap-2 md:tw-flex-row md:tw-gap-4">
                     <div>
-                        <div className="cost-invoice-card__number">{invoice.invoiceNumber || "-"}</div>
-                        <div className="cost-invoice-card__supplier">{invoice.supplierName || "Brak dostawcy"}</div>
-                        <div className="cost-invoice-card__meta">
+                        <div className="tw-text-ps-lg tw-font-ps-bold">{invoice.invoiceNumber || "-"}</div>
+                        <div className="tw-text-ps-md tw-font-ps-semibold">{invoice.supplierName || "Brak dostawcy"}</div>
+                        <div className="tw-text-ps-sm tw-text-ps-text-secondary">
                             NIP: {invoice.supplierNip || "-"}
                             {invoice.supplierAddress ? ` | ${invoice.supplierAddress}` : ""}
                         </div>
                     </div>
-                    <div className="cost-invoice-card__status-wrap">
+                    <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-1 md:tw-justify-end">
                         <InvoiceTypeBadge invoiceType={invoice.invoiceType} />
                         <PaymentStatusBadge
                             status={invoice.paymentStatus}
@@ -200,49 +202,49 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     </div>
                 </div>
 
-                <div className="cost-invoice-card__body">
-                    <div className="cost-invoice-card__dates">
-                        <div className="cost-invoice-card__date-item">
-                            <div className="cost-invoice-card__label">Data wyst.</div>
-                            <div className="cost-invoice-card__value">{formatDate(invoice.issueDate)}</div>
+                <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-3 lg:tw-flex-row">
+                    <div className="tw-grid tw-flex-1 tw-gap-x-4 tw-gap-y-2 tw-border-0 tw-border-solid tw-border-ps-border max-lg:tw-border-b max-lg:tw-pb-3 sm:tw-grid-cols-4 lg:tw-border-r">
+                        <div>
+                            <div className={CARD_LABEL}>Data wyst.</div>
+                            <div className={CARD_VALUE}>{formatDate(invoice.issueDate)}</div>
                         </div>
-                        <div className="cost-invoice-card__date-item">
-                            <div className="cost-invoice-card__label">Data sprzed.</div>
-                            <div className="cost-invoice-card__value">{formatDate(invoice.saleDate)}</div>
+                        <div>
+                            <div className={CARD_LABEL}>Data sprzed.</div>
+                            <div className={CARD_VALUE}>{formatDate(invoice.saleDate)}</div>
                         </div>
-                        <div className="cost-invoice-card__date-item">
-                            <div className="cost-invoice-card__label">Termin plat.</div>
-                            <div className="cost-invoice-card__value">{formatDate(invoice.dueDate)}</div>
+                        <div>
+                            <div className={CARD_LABEL}>Termin plat.</div>
+                            <div className={CARD_VALUE}>{formatDate(invoice.dueDate)}</div>
                         </div>
                         {invoice.paymentDate && (
-                            <div className="cost-invoice-card__date-item">
-                                <div className="cost-invoice-card__label">Data zapl.</div>
-                                <div className="cost-invoice-card__value cost-invoice-card__value--paid">{formatDate(invoice.paymentDate)}</div>
+                            <div>
+                                <div className={CARD_LABEL}>Data zapl.</div>
+                                <div className="tw-font-ps-semibold tw-tabular-nums tw-text-ps-success-fg">{formatDate(invoice.paymentDate)}</div>
                             </div>
                         )}
                     </div>
 
-                    <div className="cost-invoice-card__amounts">
-                        <div className="cost-invoice-card__gross">{formatAmount(invoice.grossAmount, invoice.currency)}</div>
-                        <div className="cost-invoice-card__amount-detail">
+                    <div className="tw-tabular-nums lg:tw-min-w-[200px] lg:tw-text-right">
+                        <div className="tw-text-ps-lg tw-font-ps-bold">{formatAmount(invoice.grossAmount, invoice.currency)}</div>
+                        <div className="tw-text-ps-sm tw-text-ps-text-label">
                             Netto: {formatAmount(invoice.netAmount, invoice.currency)}
                         </div>
-                        <div className="cost-invoice-card__amount-detail">
+                        <div className="tw-text-ps-sm tw-text-ps-text-label">
                             VAT: {formatAmount(invoice.vatAmount, invoice.currency)}
                         </div>
                     </div>
                 </div>
 
-                <div className="cost-invoice-card__bottom">
-                    <div className="cost-invoice-card__tags">
+                <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-pt-2 md:tw-flex-row md:tw-items-baseline md:tw-justify-between">
+                    <div className="tw-flex tw-flex-wrap tw-gap-1.5">
                         {notes && (
-                            <span className="badge bg-secondary-subtle text-secondary-emphasis">Notatka: {notes}</span>
+                            <span className="ui-badge tw-bg-ps-surface-muted tw-text-ps-text-secondary">Notatka: {notes}</span>
                         )}
                     </div>
 
-                    <div className="cost-invoice-card__footer">
-                        <span className="cost-invoice-card__label">KSeF:</span>
-                        <code className="cost-invoice-card__ksef">{invoice.ksefNumber || "-"}</code>
+                    <div className="tw-flex tw-items-baseline tw-gap-1.5 md:tw-ml-auto md:tw-whitespace-nowrap">
+                        <span className={CARD_LABEL}>KSeF:</span>
+                        <code className="tw-break-all tw-text-ps-text-label">{invoice.ksefNumber || "-"}</code>
                     </div>
                 </div>
             </>
@@ -256,11 +258,11 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
             size="sm"
             onClick={() => setShowSyncModal(true)}
             disabled={isSyncing}
-            className="me-2"
+            className="tw-mr-2"
         >
             {isSyncing ? (
                 <>
-                    <Spinner animation="border" size="sm" className="me-1" />
+                    <Spinner animation="border" size="sm" />
                     Synchronizacja...
                 </>
             ) : (
@@ -275,11 +277,11 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
             size="sm"
             onClick={openReparseModal}
             disabled={reparseLoading}
-            className="me-2"
+            className="tw-mr-2"
         >
             {reparseLoading ? (
                 <>
-                    <Spinner animation="border" size="sm" className="me-1" />
+                    <Spinner animation="border" size="sm" />
                     Reparse...
                 </>
             ) : (
@@ -291,12 +293,12 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
     return (
         <>
             {syncError && (
-                <Alert variant="danger" onClose={() => setSyncError(null)} dismissible className="mx-3 mt-3">
+                <Alert variant="danger" onClose={() => setSyncError(null)} dismissible className="tw-mx-4 tw-mt-4">
                     {syncError}
                 </Alert>
             )}
             {syncSuccess && (
-                <Alert variant="success" onClose={() => setSyncSuccess(null)} dismissible className="mx-3 mt-3">
+                <Alert variant="success" onClose={() => setSyncSuccess(null)} dismissible className="tw-mx-4 tw-mt-4">
                     {syncSuccess}
                 </Alert>
             )}
@@ -305,10 +307,10 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     variant="warning"
                     onClose={() => setSyncWarnings([])}
                     dismissible
-                    className="mx-3 mt-3"
+                    className="tw-mx-4 tw-mt-4"
                 >
-                    <div className="fw-semibold mb-1">Faktury z błędami importu:</div>
-                    <ul className="mb-0 ps-3">
+                    <div className="tw-font-ps-semibold tw-mb-1">Faktury z błędami importu:</div>
+                    <ul className="tw-mb-0 tw-pl-4">
                         {syncWarnings.map((warning, index) => (
                             <li key={`${index}_${warning}`}>{warning}</li>
                         ))}
@@ -316,16 +318,15 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                 </Alert>
             )}
             {reparseError && (
-                <Alert variant="danger" onClose={() => setReparseError(null)} dismissible className="mx-3 mt-3">
+                <Alert variant="danger" onClose={() => setReparseError(null)} dismissible className="tw-mx-4 tw-mt-4">
                     {reparseError}
                 </Alert>
             )}
             {reparseSuccess && (
-                <Alert variant="success" onClose={() => setReparseSuccess(null)} dismissible className="mx-3 mt-3">
+                <Alert variant="success" onClose={() => setReparseSuccess(null)} dismissible className="tw-mx-4 tw-mt-4">
                     {reparseSuccess}
                 </Alert>
             )}
-            <div className="cost-invoices-search">
             <FilterableTable<CostInvoice>
                 id="costInvoices"
                 title={title}
@@ -339,7 +340,6 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                 repository={costInvoicesRepository}
                 selectedObjectRoute="/cost-invoice/"
             />
-            </div>
 
             {/* Modal synchronizacji */}
             <Modal show={showSyncModal} onHide={() => setShowSyncModal(false)}>
@@ -347,7 +347,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     <Modal.Title>Synchronizacja z KSeF</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="tw-mb-4">
                         <Form.Label>Typ synchronizacji</Form.Label>
                         <Form.Select
                             value={syncType}
@@ -356,7 +356,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                             <option value="INCREMENTAL">Przyrostowa (od ostatniej synchronizacji)</option>
                             <option value="VERIFICATION">Weryfikacyjna (zakres dat)</option>
                         </Form.Select>
-                        <Form.Text className="text-muted">
+                        <Form.Text className="tw-text-ps-text-secondary">
                             {syncType === "INCREMENTAL"
                                 ? "Pobiera nowe faktury od ostatniej synchronizacji"
                                 : "Pobiera faktury z podanego zakresu dat (do weryfikacji kompletności)"}
@@ -366,7 +366,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     {syncType === "VERIFICATION" && (
                         <Row>
                             <Col>
-                                <Form.Group className="mb-3">
+                                <Form.Group className="tw-mb-4">
                                     <Form.Label>Data od</Form.Label>
                                     <Form.Control
                                         type="date"
@@ -377,7 +377,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                                 </Form.Group>
                             </Col>
                             <Col>
-                                <Form.Group className="mb-3">
+                                <Form.Group className="tw-mb-4">
                                     <Form.Label>Data do</Form.Label>
                                     <Form.Control
                                         type="date"
@@ -413,8 +413,8 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     <Modal.Title>Reparse XML - podgląd zmian</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="text-muted">
+                    <div className="tw-flex tw-justify-between tw-items-center tw-mb-4">
+                        <div className="tw-text-ps-text-secondary">
                             Wybierz faktury do zastosowania zmian. Pozycje (_items) nie są modyfikowane.
                         </div>
                         <Button variant="outline-secondary" size="sm" onClick={hideReparseTool}>
@@ -423,7 +423,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     </div>
 
                     {reparseLoading ? (
-                        <div className="text-center py-4">
+                        <div className="tw-text-center tw-py-6">
                             <Spinner animation="border" />
                         </div>
                     ) : reparsePreview.length === 0 ? (
@@ -432,7 +432,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                         <Table striped bordered hover size="sm">
                             <thead>
                                 <tr>
-                                    <th style={{ width: 40 }}>
+                                    <th className="tw-w-10">
                                         <Form.Check
                                             type="checkbox"
                                             checked={reparseSelection.size === reparsePreview.length}
@@ -469,14 +469,14 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     )}
 
                     {reparsePreview.length > 0 && reparseSelection.size > 0 && (
-                        <div className="mt-3">
-                            <div className="fw-semibold">Podgląd zmian (pierwsza wybrana faktura):</div>
+                        <div className="tw-mt-4">
+                            <div className="tw-font-ps-semibold">Podgląd zmian (pierwsza wybrana faktura):</div>
                             {(() => {
                                 const firstId = Array.from(reparseSelection)[0];
                                 const current = reparsePreview.find((item) => item.id === firstId);
                                 if (!current) return null;
                                 return (
-                                    <Table striped bordered size="sm" className="mt-2">
+                                    <Table striped bordered size="sm" className="tw-mt-2">
                                         <thead>
                                             <tr>
                                                 <th>Pole</th>

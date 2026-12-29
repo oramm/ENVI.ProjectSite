@@ -5,7 +5,7 @@ import {
     ContractSelector,
     EntitySelector,
 } from "../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 import MainSetup from "../../React/MainSetupReact";
 import { casesRepository } from "./LettersController";
@@ -77,7 +77,7 @@ export function LetterFilterFields() {
     const _contract = watch("_contract");
     // Użytkownik zewnętrzny: serwer zamyka /projects, /contracts, /entities, /cases (403 = raport błędu).
     const readOnly = MainSetup.isRoleAllowed(MainSetup.LETTERS_READ_ONLY_ROLES);
-    return <Row className="g-3">
+    return <Row className="ui-g-3">
         <DateRangeInput
             as={Col}
             sm={12}

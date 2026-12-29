@@ -1,5 +1,7 @@
 import { confirmDelete, icon } from "./tests/actions";
 import React from "react";
+import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SectionNode } from "./Section";
@@ -27,7 +29,7 @@ function Refresh() {
 }
 
 const header = (id: number) => screen.getByText("Grupa " + id).closest(".section-header");
-const accordion = (id: number) => screen.getByText("Grupa " + id).closest("button");
+const accordion = (id: number) => header(id)!.querySelector("button[aria-expanded]")!;
 const click = (text: string) => fireEvent.click(screen.getByText(text));
 
 beforeEach(() => sessionStorage.clear());
@@ -86,6 +88,33 @@ describe("Section – akordeon i wybór w drzewie", () => {
         for (const id of [10, 11]) expect(accordion(id)).toHaveAttribute("aria-expanded", "true");
     });
 
+    it("klik w przycisk nagłówka zaznacza sekcję, ale jej nie zwija", () => {
+        const node = section(10, { isInAccordion: true, title: <span>Grupa 10 <button>Status</button></span> });
+        mount([], { initialSections: [node] });
+        const toggle = document.querySelector(".section-header button[aria-expanded]")!;
+        click("Status");
+        expect(node.repository.currentItems).toEqual([node.dataItem]);
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+        fireEvent.click(document.querySelector(".section-header")!);
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("okno otwarte z nagłówka: klik i dwuklik w jego polu nie ruszają sekcji ani ekranu", () => {
+        let address = "";
+        const Address = () => { address = useLocation().pathname; return null; };
+        const node = section(10, { isInAccordion: true, selectedObjectRoute: "/contract/",
+            title: <span>Grupa 10 <Address />{createPortal(<input aria-label="Nazwa" />, document.body)}</span> });
+        mount([], { initialSections: [node] });
+        fireEvent.click(screen.getByLabelText("Nazwa"));
+        fireEvent.doubleClick(screen.getByLabelText("Nazwa"));
+        expect(node.repository.currentItems).toEqual([]);
+        expect(address).toBe("/");
+        fireEvent.doubleClick(header(10)!);
+        expect(address).toBe("/contract/10");
+    });
+
     it("lokalne zwijanie dzieci nie zmienia sąsiedniej gałęzi", () => {
         const child = section(11, { isInAccordion: true });
         mount([], { initialSections: [section(10, { children: [child] }), section(20, { isInAccordion: true })] });
@@ -107,10 +136,10 @@ describe("Section – akordeon i wybór w drzewie", () => {
         expect(header(10)).toHaveClass("state-active");
         expect(header(11)).toHaveClass("state-active");
         expect(screen.queryByText("Menu sekcji")).toBeNull();
-        expect(row("Wpis 1")).toHaveClass("bg-primary");
+        expect(row("Wpis 1")).toHaveClass("tw-bg-ps-surface-selected");
         click("Grupa 10");
         expect(header(11)).toHaveClass("state-hover");
-        expect(row("Wpis 1")).toHaveClass("row-hover");
+        expect(row("Wpis 1")).toHaveClass("hover:tw-bg-ps-surface-hover");
         expect(snapshot().activeRowId).toBe(0);
     });
 
@@ -123,8 +152,8 @@ describe("Section – akordeon i wybór w drzewie", () => {
         first.unmount();
         mount(rows, { initialSections });
         const cells = screen.getAllByText("Wpis 1");
-        expect(cells[0].closest(".row")).toHaveClass("row-hover");
-        expect(cells[1].closest(".row")).toHaveClass("bg-primary");
+        expect(cells[0].closest(".ui-row")).toHaveClass("hover:tw-bg-ps-surface-hover");
+        expect(cells[1].closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     });
 
     it("usuwa oba wystąpienia zadania przez repozytorium liści, bez prawa usuwania grup", async () => {
@@ -218,7 +247,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
             expect(refresh).toHaveBeenCalledTimes(1);
             expect(cases[1].status).toBe(saved.status);
             expect(casesRepository.items[1]).toBe(saved);
-            expect(group(20).getByText("Zamknięta", { selector: ".badge" })).toBeVisible();
+            expect(group(20).getByText("Zamknięta", { selector: ".ui-badge" })).toBeVisible();
             expect(group(10).getByText("W trakcie")).toBeVisible();
             expect(row("10 W trakcie")).toBeInTheDocument();
         } finally {
@@ -242,7 +271,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
         const rect = vi.spyOn(document.getElementById("s20")!, "getBoundingClientRect");
         finish([b]);
         await waitFor(() => expect(screen.queryByText("Grupa 10")).toBeNull());
-        expect(row("Wpis 2")).toHaveClass("bg-primary");
+        expect(row("Wpis 2")).toHaveClass("tw-bg-ps-surface-selected");
         expect(row("Wpis 2")).toContainElement(screen.getByText("Odśwież"));
         expect(repo.currentItems).toEqual(items(2));
         expect(rect).toHaveBeenCalled();
@@ -257,7 +286,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
         click("Wpis 1");
         click("Edytuj");
         expect(editHandler).not.toHaveBeenCalled();
-        expect(row("Zmiana")).toHaveClass("bg-primary");
+        expect(row("Zmiana")).toHaveClass("tw-bg-ps-surface-selected");
         expect(header(1)).toBeInTheDocument();
     });
 
@@ -277,7 +306,7 @@ describe("Section – akordeon i wybór w drzewie", () => {
         await screen.findByText("Po zmianie");
         expect(refresh).toHaveBeenCalledWith({ text: "abc" }, expect.any(Function));
         expect(accordion(10)).toHaveAttribute("aria-expanded", "true");
-        expect(row("Po zmianie")).toHaveClass("bg-primary");
+        expect(row("Po zmianie")).toHaveClass("tw-bg-ps-surface-selected");
         expect(scroll).toHaveBeenCalledWith(0, 25);
     });
 

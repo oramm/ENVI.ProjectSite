@@ -1,7 +1,7 @@
 import { AccountAccessFields } from "./AccountAccessFields";
 import { FidmanUserSyncLine } from "../FidmanUserSyncBadge";
-import React, { useEffect, useState } from "react";
-import { Alert, Form } from "react-bootstrap";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, Form } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { StaffMemberData } from "../../../../Typings/bussinesTypes";
@@ -16,6 +16,24 @@ import StaffPrivacyStatus from "../StaffPrivacyStatus";
 import { AccountEventsList } from "../AccountEventsList";
 import { AccessPreview } from "../access/AccessPreview";
 import { assignmentsHint } from "./assignmentsHint";
+
+StaffMemberModalBody.initialValues = ({ initialData }: ModalBodyProps<StaffMemberData>) => ({
+    // personId jedzie w treści żądania - serwer czyta go z adresu, ale
+    // walidator wymaga kompletu pól.
+    personId: initialData?.personId,
+    systemRoleId: initialData?._systemRoleId ?? "",
+    // Konto przychodzi razem z wierszem listy (odczyt panelu), więc bez osobnego
+    // żądania jak na ekranie użytkowników. Zapis idzie osobno trasą konta v2.
+    systemEmail: initialData?._systemEmail ?? "",
+    fidmanEnabled: !!initialData?._fidmanEnabled,
+    finEnabled: !!initialData?._finEnabled,
+    isDriver: !!initialData?.isDriver,
+    isInScrum: !!initialData?.isInScrum,
+    hasCostInvoiceAccess: !!initialData?.hasCostInvoiceAccess,
+    hasBankAccess: !!initialData?.hasBankAccess,
+    canManageSbAccess: !!initialData?.canManageSbAccess,
+    isActive: initialData?.isActive ?? true,
+});
 
 export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<StaffMemberData>) {
     const {
@@ -33,26 +51,11 @@ export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<
     const assigned: { ourId: string }[] | null | undefined = watch("_projectAssignments");
     const [assignmentsFailed, setAssignmentsFailed] = useState(false);
 
+    // Okno mogło już dostać wartości z `initialValues`.
+    const filled = useRef(getValues("systemRoleId") !== undefined);
     useEffect(() => {
-        const resetData: any = {
-            // personId jedzie w treści żądania - serwer czyta go z adresu, ale
-            // walidator wymaga kompletu pól.
-            personId: initialData?.personId,
-            systemRoleId: initialData?._systemRoleId ?? "",
-            // Konto przychodzi razem z wierszem listy (odczyt panelu), więc bez osobnego
-            // żądania jak na ekranie użytkowników. Zapis idzie osobno trasą konta v2.
-            systemEmail: initialData?._systemEmail ?? "",
-            fidmanEnabled: !!initialData?._fidmanEnabled,
-            finEnabled: !!initialData?._finEnabled,
-            isDriver: !!initialData?.isDriver,
-            isInScrum: !!initialData?.isInScrum,
-            hasCostInvoiceAccess: !!initialData?.hasCostInvoiceAccess,
-            hasBankAccess: !!initialData?.hasBankAccess,
-            canLogSiteVisits: !!initialData?.canLogSiteVisits,
-            canManageSbAccess: !!initialData?.canManageSbAccess,
-            isActive: initialData?.isActive ?? true,
-        };
-        reset(resetData);
+        if (filled.current) filled.current = false;
+        else reset(StaffMemberModalBody.initialValues({ isEditing, initialData }));
         trigger();
     }, [initialData, reset]);
 
@@ -82,20 +85,20 @@ export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<
 
     return (
         <>
-            <div className="mb-3">
+            <div className="tw-mb-4">
                 {/* Imię i nazwisko SĄ linkiem do danych osoby (uwaga ownera 2026-09-04, PER-7),
                     zamiast osobnego odnośnika „Dane osoby". To okno odpowiada na pytanie „co
                     osoba może w systemie" i danych osoby nie edytuje (D-PER-2 (a)) - literówkę
                     w nazwisku poprawia się w oknie „Osoby", a link oszczędza szukania jej drugi
                     raz. Układ jak karta auta w kilometrówce: nazwa pogrubiona, szczegóły
                     drobnym szarym pod spodem. */}
-                <div className="fw-semibold fs-5">
+                <div className="tw-font-ps-semibold tw-text-ps-xl">
                     {initialData?.personId ? (
                         <a
                             href={`#/person/${initialData.personId}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-reset"
+                            className="tw-text-inherit"
                             title="Dane osoby - otwiera okno Osoby"
                             data-testid="person-link"
                         >
@@ -107,19 +110,19 @@ export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<
                         </>
                     )}
                 </div>
-                <div className="text-muted small">{initialData?._personEmail}</div>
-                {initialData?._entityName && <div className="text-muted small">{initialData._entityName}</div>}
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm">{initialData?._personEmail}</div>
+                {initialData?._entityName && <div className="tw-text-ps-text-secondary tw-text-ps-sm">{initialData._entityName}</div>}
             </div>
 
             {initialData && initialData._hasStaffRow === false && (
-                <Alert variant="info" className="py-2 small">
+                <Alert variant="info" className="tw-py-2 tw-text-ps-sm">
                     Ta osoba nie ma jeszcze nadanych uprawnień - zapis utworzy je po raz pierwszy.
                 </Alert>
             )}
 
             <SystemRoleSelector name="systemRoleId" />
 
-            <Form.Group controlId="systemEmail" className="mt-3">
+            <Form.Group controlId="systemEmail" className="tw-mt-4">
                 <Form.Label>Email systemowy</Form.Label>
                 <Form.Control
                     type="email"
@@ -137,19 +140,19 @@ export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<
             </AccountAccessFields>
 
             {hasAssignments && (
-                <div className="mt-3">
+                <div className="tw-mt-4">
                     <ProjectSelector name="_projectAssignments" multiple label="Przypisane projekty" />
-                    <Form.Text className="text-muted">{assignmentsHint(watch("systemRoleId"))}</Form.Text>
+                    <Form.Text className="tw-text-ps-text-secondary">{assignmentsHint(watch("systemRoleId"))}</Form.Text>
                 </div>
             )}
             {isExternalUser && (
-                <Form.Text className="text-muted d-block mt-2">
+                <Form.Text className="tw-text-ps-text-secondary tw-block tw-mt-2">
                     Ta rola widzi wyłącznie pisma kontraktów, do których jest przypisana. Przypisań do kontraktów to okno nie zmienia.
                 </Form.Text>
             )}
 
             {assignmentsFailed && (
-                <Alert variant="warning" className="py-1 small mt-2">
+                <Alert variant="warning" className="tw-py-1 tw-text-ps-sm tw-mt-2">
                     Nie udało się wczytać przypisań tej osoby - zapis ich nie zmieni, a podgląd jest niedostępny.
                 </Alert>
             )}
@@ -166,29 +169,24 @@ export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<
                 <Form.Text muted>Dostęp do kilometrówki.</Form.Text>
             </Form.Group>
 
-            <Form.Group controlId="isInScrum" className="mt-3">
+            <Form.Group controlId="isInScrum" className="tw-mt-4">
                 <Form.Check type="switch" label="W scrumie" {...register("isInScrum")} />
                 <Form.Text muted>Widoczny na tablicy sprintu i w zestawieniu urlopów.</Form.Text>
             </Form.Group>
 
-            <Form.Group controlId="hasCostInvoiceAccess" className="mt-3">
+            <Form.Group controlId="hasCostInvoiceAccess" className="tw-mt-4">
                 <Form.Check type="switch" label="Faktury kosztowe" {...register("hasCostInvoiceAccess")} />
                 <Form.Text muted>
                     Otwiera moduł faktur kosztowych. Zmiana działa natychmiast, bez ponownego logowania.
                 </Form.Text>
             </Form.Group>
 
-            <Form.Group controlId="hasBankAccess" className="mt-3">
+            <Form.Group controlId="hasBankAccess" className="tw-mt-4">
                 <Form.Check type="switch" label="Finanse firmy" {...register("hasBankAccess")} />
                 <Form.Text muted>Wyciągi bankowe i raporty finansowe firmy</Form.Text>
             </Form.Group>
 
-            <Form.Group controlId="canLogSiteVisits" className="mt-3">
-                <Form.Check type="switch" label="Wizyty na budowie" {...register("canLogSiteVisits")} />
-                <Form.Text muted>Rejestrowanie wizyt w aplikacji mobilnej.</Form.Text>
-            </Form.Group>
-
-            <Form.Group controlId="canManageSbAccess" className="mt-3">
+            <Form.Group controlId="canManageSbAccess" className="tw-mt-4">
                 <Form.Check type="switch" label="Zarządza dostępem do Second Brain" {...register("canManageSbAccess")} />
                 <Form.Text muted>Zaprasza do SB, blokuje, odblokowuje i odbiera dostęp (Biuro → Administracja → Dostęp do Second Brain). Działa tylko dla roli kierownik albo administrator.</Form.Text>
             </Form.Group>

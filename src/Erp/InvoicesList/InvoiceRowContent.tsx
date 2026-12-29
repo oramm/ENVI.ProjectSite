@@ -21,7 +21,7 @@
  * a nie „zmienił”. Puste pola (658 faktur bez edytora w bazie z 16.06) wychodzą jako „—”.
  */
 import React from "react";
-import { Badge } from "react-bootstrap";
+import { Badge } from "../../View/ui";
 import { EntityData, Invoice, InvoiceThirdParty, PersonData } from "../../../Typings/bussinesTypes";
 import Tools from "../../React/Tools/Tools";
 import ToolsDate from "../../React/Tools/ToolsDate";
@@ -29,111 +29,36 @@ import { InvoiceStatusBadge } from "../../View/Resultsets/CommonComponents";
 import { formatDate, isOverdue } from "../../Letters/LettersList/LetterRowContent";
 import { thirdPartyRoleName } from "./thirdPartyRoles";
 
-/** Paleta wspólna z rejestrem pism i kontraktów; `tpInk` to kolor ról podmiotów trzecich. */
-const C = {
-    ink: "#16211c",
-    inkSoft: "#3c4c44",
-    muted: "#6b7c73",
-    faint: "#94a49b",
-    line: "#c2d1c9",
-    accent: "#166243",
-    warn: "#8f5406",
-    rowLine: "#e6ece9",
-    tpInk: "#4b5a90",
-};
-
 const S = {
-    top: { display: "grid", gridTemplateColumns: "1fr 232px", gap: "18px", alignItems: "start" } as React.CSSProperties,
-    stack: { display: "flex", flexDirection: "column", gap: "7px", minWidth: 0, wordBreak: "break-word" } as React.CSSProperties,
-    ctx: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "7px", fontSize: ".8rem" } as React.CSSProperties,
-    chip: {
-        fontWeight: 700,
-        borderRadius: "4px",
-        padding: "1px 7px",
-        fontSize: ".74rem",
-        whiteSpace: "nowrap",
-        fontVariantNumeric: "tabular-nums",
-        color: "#fff",
-        backgroundColor: C.accent,
-    } as React.CSSProperties,
-    proj: { color: C.muted, fontSize: ".76rem", fontVariantNumeric: "tabular-nums" } as React.CSSProperties,
-    alias: { color: C.inkSoft, fontWeight: 600 } as React.CSSProperties,
-    ctype: { color: C.faint } as React.CSSProperties,
-    numLine: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "9px" } as React.CSSProperties,
-    number: {
-        fontSize: "1.06rem",
-        fontWeight: 700,
-        fontVariantNumeric: "tabular-nums",
-        whiteSpace: "nowrap",
-    } as React.CSSProperties,
-    /** Numer korekty jest długi (`FV-K_1/175/2026`) — mniejszy stopień pisma zamiast zawijania. */
-    numberCorrection: { fontSize: ".95rem" } as React.CSSProperties,
-    buyer: { fontSize: ".98rem", fontWeight: 600, color: C.ink } as React.CSSProperties,
-    buyerAddr: { color: C.muted, fontSize: ".76rem" } as React.CSSProperties,
-    desc: { color: C.inkSoft, fontSize: ".88rem" } as React.CSSProperties,
-    label: { color: C.faint } as React.CSSProperties,
-    tpHead: {
-        fontSize: ".66rem",
-        textTransform: "uppercase",
-        letterSpacing: ".08em",
-        color: C.faint,
-        fontWeight: 700,
-        marginBottom: "3px",
-    } as React.CSSProperties,
-    tpRow: {
-        fontSize: ".8rem",
-        color: C.inkSoft,
-        display: "grid",
-        gridTemplateColumns: "15px 1fr",
-    } as React.CSSProperties,
-    tree: { color: C.line, fontFamily: 'ui-monospace, "Cascadia Mono", Consolas, monospace' } as React.CSSProperties,
-    tpRole: {
-        color: C.tpInk,
-        fontSize: ".72rem",
-        textTransform: "uppercase",
-        letterSpacing: ".05em",
-        fontWeight: 700,
-    } as React.CSSProperties,
-    tpName: { color: C.ink } as React.CSSProperties,
-    tpNip: { color: C.faint, fontSize: ".72rem", fontVariantNumeric: "tabular-nums" } as React.CSSProperties,
-    sideBox: { borderLeft: `1px solid ${C.rowLine}`, paddingLeft: "14px" } as React.CSSProperties,
-    sideHead: {
-        fontSize: ".66rem",
-        textTransform: "uppercase",
-        letterSpacing: ".08em",
-        color: C.faint,
-        fontWeight: 700,
-        marginBottom: "3px",
-    } as React.CSSProperties,
-    sideRow: { display: "flex", justifyContent: "space-between", gap: "10px", fontSize: ".78rem", padding: "1px 0" } as React.CSSProperties,
-    sideKey: {
-        color: C.faint,
-        textTransform: "uppercase",
-        letterSpacing: ".06em",
-        fontSize: ".66rem",
-        fontWeight: 700,
-    } as React.CSSProperties,
-    sideValue: { color: C.inkSoft, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as React.CSSProperties,
-    sideValueOverdue: {
-        color: C.warn,
-        fontWeight: 600,
-        fontVariantNumeric: "tabular-nums",
-        whiteSpace: "nowrap",
-    } as React.CSSProperties,
-    amount: {
-        marginTop: "8px",
-        paddingTop: "7px",
-        borderTop: `1px solid ${C.rowLine}`,
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "baseline",
-        gap: "10px",
-    } as React.CSSProperties,
-    amountValue: { fontSize: "1.02rem", fontWeight: 700, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as React.CSSProperties,
-    amountGross: { color: C.muted, fontSize: ".72rem", fontVariantNumeric: "tabular-nums", textAlign: "right" } as React.CSSProperties,
-    foot: { fontSize: ".76rem", color: C.muted, marginTop: "8px" } as React.CSSProperties,
-    footStrong: { color: C.inkSoft, fontWeight: 600 } as React.CSSProperties,
-    dot: { color: C.line } as React.CSSProperties,
+    // Kolumna terminów obok treści dopiero od md; na telefonie schodzi pod nią, zamiast ściskać tekst.
+    top: "tw-grid tw-items-start tw-gap-4 md:tw-grid-cols-[minmax(0,1fr)_232px]",
+    stack: "tw-flex tw-min-w-0 tw-flex-col tw-gap-1.5 [word-break:break-word]",
+    ctx: "tw-flex tw-flex-wrap tw-items-baseline tw-gap-1.5 tw-text-ps-sm",
+    chip: "tw-whitespace-nowrap tw-rounded-ps-sm tw-bg-ps-success-fg tw-px-1.5 tw-text-ps-xs tw-font-ps-bold tw-tabular-nums tw-text-ps-on-primary",
+    proj: "tw-text-ps-xs tw-tabular-nums tw-text-ps-text-secondary",
+    alias: "tw-font-ps-semibold tw-text-ps-text-label",
+    ctype: "tw-text-ps-text-secondary",
+    numLine: "tw-flex tw-flex-wrap tw-items-baseline tw-gap-2",
+    number: "tw-whitespace-nowrap tw-font-ps-bold tw-tabular-nums",
+    buyer: "tw-text-ps-md tw-font-ps-semibold",
+    buyerAddr: "tw-text-ps-xs tw-text-ps-text-secondary",
+    desc: "tw-text-ps-text-label",
+    label: "tw-text-ps-text-secondary",
+    head: "tw-mb-0.5 tw-text-ps-xs tw-font-ps-bold tw-uppercase tw-tracking-wider tw-text-ps-text-secondary",
+    tpRow: "tw-grid tw-grid-cols-[15px_1fr] tw-text-ps-sm",
+    tree: "tw-font-ps-mono tw-text-ps-text-secondary",
+    tpRole: "tw-text-ps-xs tw-font-ps-bold tw-uppercase tw-tracking-wide tw-text-ps-text-secondary",
+    tpNip: "tw-text-ps-xs tw-tabular-nums tw-text-ps-text-secondary",
+    sideBox: "tw-border-0 tw-border-solid tw-border-ps-border max-md:tw-border-t max-md:tw-pt-2 md:tw-border-l md:tw-pl-3.5",
+    sideRow: "tw-flex tw-items-baseline tw-justify-between tw-gap-2.5 tw-text-ps-sm",
+    sideKey: "tw-text-ps-xs tw-font-ps-bold tw-uppercase tw-tracking-wide tw-text-ps-text-secondary",
+    sideValue: "tw-whitespace-nowrap tw-tabular-nums tw-text-ps-text-label",
+    sideValueOverdue: "tw-whitespace-nowrap tw-font-ps-semibold tw-tabular-nums tw-text-ps-warning-fg",
+    amount: "tw-mt-2 tw-flex tw-items-baseline tw-justify-between tw-gap-2.5 tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-pt-1.5",
+    amountValue: "tw-whitespace-nowrap tw-text-ps-lg tw-font-ps-bold tw-tabular-nums",
+    amountGross: "tw-text-right tw-text-ps-xs tw-tabular-nums tw-text-ps-text-secondary",
+    foot: "tw-text-ps-xs tw-text-ps-text-secondary",
+    footStrong: "tw-font-ps-semibold tw-text-ps-text-label",
 };
 
 function personLabel(person?: PersonData): string {
@@ -160,11 +85,11 @@ function InvoiceContext({ invoice }: { invoice: Invoice }) {
     const contract = invoice._contract;
     if (!contract) return null;
     return (
-        <div style={S.ctx}>
-            {contract.ourId && <span style={S.chip}>{contract.ourId}</span>}
-            {contract._project?.ourId && <span style={S.proj}>{contract._project.ourId}</span>}
-            {contract.alias && <span style={S.alias}>{contract.alias}</span>}
-            {contract._type?.name && <span style={S.ctype}>{contract._type.name}</span>}
+        <div className={S.ctx}>
+            {contract.ourId && <span className={S.chip}>{contract.ourId}</span>}
+            {contract._project?.ourId && <span className={S.proj}>{contract._project.ourId}</span>}
+            {contract.alias && <span className={S.alias}>{contract.alias}</span>}
+            {contract._type?.name && <span className={S.ctype}>{contract._type.name}</span>}
         </div>
     );
 }
@@ -175,16 +100,16 @@ function ThirdParties({ invoice }: { invoice: Invoice }) {
 
     return (
         <div>
-            <div style={S.tpHead}>Podmioty trzecie</div>
+            <div className={S.head}>Podmioty trzecie</div>
             {thirdParties.map((thirdParty, index) => {
                 const roleName = thirdPartyRoleName(thirdParty.role);
                 return (
-                    <div key={`${thirdParty._entity?.id}-${index}`} style={S.tpRow}>
-                        <span style={S.tree}>{index === thirdParties.length - 1 ? "└" : "├"}</span>
+                    <div key={`${thirdParty._entity?.id}-${index}`} className={S.tpRow}>
+                        <span className={S.tree}>{index === thirdParties.length - 1 ? "└" : "├"}</span>
                         <span>
-                            {roleName && <span style={S.tpRole}>{roleName} </span>}
-                            <span style={S.tpName}>{thirdParty._entity?.name}</span>{" "}
-                            {thirdParty._entity?.taxNumber && <span style={S.tpNip}>{thirdParty._entity.taxNumber}</span>}
+                            {roleName && <span className={S.tpRole}>{roleName} </span>}
+                            <span>{thirdParty._entity?.name}</span>{" "}
+                            {thirdParty._entity?.taxNumber && <span className={S.tpNip}>{thirdParty._entity.taxNumber}</span>}
                         </span>
                     </div>
                 );
@@ -199,28 +124,28 @@ function InvoiceDates({ invoice }: { invoice: Invoice }) {
     const deadlineOverdue = !!deadline && isOverdue(deadline);
 
     return (
-        <div style={S.sideBox}>
-            <div style={S.sideHead}>Terminy</div>
-            <div style={S.sideRow}>
-                <span style={S.sideKey}>sprzedaż</span>
-                <span style={S.sideValue}>{formatDate(invoice.issueDate)}</span>
+        <div className={S.sideBox}>
+            <div className={S.head}>Terminy</div>
+            <div className={S.sideRow}>
+                <span className={S.sideKey}>sprzedaż</span>
+                <span className={S.sideValue}>{formatDate(invoice.issueDate)}</span>
             </div>
-            <div style={S.sideRow}>
-                <span style={S.sideKey}>wystawiono</span>
-                <span style={S.sideValue}>{formatDate(invoice.sentDate)}</span>
+            <div className={S.sideRow}>
+                <span className={S.sideKey}>wystawiono</span>
+                <span className={S.sideValue}>{formatDate(invoice.sentDate)}</span>
             </div>
-            <div style={S.sideRow}>
-                <span style={S.sideKey}>płatność do</span>
-                <span style={deadlineOverdue ? S.sideValueOverdue : S.sideValue}>{formatDate(deadline)}</span>
+            <div className={S.sideRow}>
+                <span className={S.sideKey}>płatność do</span>
+                <span className={deadlineOverdue ? S.sideValueOverdue : S.sideValue}>{formatDate(deadline)}</span>
             </div>
             {invoice._totalNetValue !== undefined && invoice._totalNetValue !== null && (
                 <>
-                    <div style={S.amount}>
-                        <span style={S.sideKey}>netto, zł</span>
-                        <span style={S.amountValue}>{Tools.formatNumber(invoice._totalNetValue)}</span>
+                    <div className={S.amount}>
+                        <span className={S.sideKey}>netto, zł</span>
+                        <span className={S.amountValue}>{Tools.formatNumber(invoice._totalNetValue)}</span>
                     </div>
                     {invoice._totalGrossValue !== undefined && invoice._totalGrossValue !== null && (
-                        <div style={S.amountGross}>brutto: {Tools.formatNumber(invoice._totalGrossValue)}</div>
+                        <div className={S.amountGross}>brutto: {Tools.formatNumber(invoice._totalGrossValue)}</div>
                     )}
                 </>
             )}
@@ -235,13 +160,13 @@ function InvoiceFooter({ invoice }: { invoice: Invoice }) {
     if (!owner && !editor && !lastUpdated) return null;
 
     return (
-        <div style={S.foot}>
+        <div className={S.foot}>
             <span>
-                właściciel: <b style={S.footStrong}>{owner || "—"}</b>
+                właściciel: <b className={S.footStrong}>{owner || "—"}</b>
             </span>{" "}
-            <span style={S.dot}>·</span>{" "}
+            <span>·</span>{" "}
             <span title="Osoba i czas ostatniego zapisu faktury">
-                aktualizacja: <b style={S.footStrong}>{editor || "—"}</b>
+                aktualizacja: <b className={S.footStrong}>{editor || "—"}</b>
                 {lastUpdated ? `, ${lastUpdated}` : ""}
             </span>
         </div>
@@ -252,51 +177,49 @@ export function InvoiceRowContent({ invoice }: { invoice: Invoice }) {
     const isCorrection = !!invoice.correctedInvoiceId;
 
     return (
-        <div className="d-flex flex-column" style={{ gap: "9px", wordBreak: "break-word" }}>
-            <div style={S.top}>
-                <div style={S.stack}>
-                    <InvoiceContext invoice={invoice} />
-                    <div style={S.numLine}>
-                        {invoice.number && (
-                            <span style={isCorrection ? { ...S.number, ...S.numberCorrection } : S.number}>
-                                {invoice.number}
-                            </span>
-                        )}
-                        <InvoiceStatusBadge status={invoice.status} />
-                        {isCorrection && (
-                            <Badge bg="warning" text="dark" style={{ fontSize: "0.7em" }}>
-                                Korekta
-                            </Badge>
-                        )}
-                        {invoice._corrections && invoice._corrections.length > 0 && (
-                            <Badge bg="info" text="light" style={{ fontSize: "0.7em" }}>
-                                Ma korekty ({invoice._corrections.length})
-                            </Badge>
+        <div className={S.top}>
+            <div className={S.stack}>
+                <InvoiceContext invoice={invoice} />
+                <div className={S.numLine}>
+                    {invoice.number && (
+                        <span className={`${S.number} ${isCorrection ? "tw-text-ps-md" : "tw-text-ps-lg"}`}>
+                            {invoice.number}
+                        </span>
+                    )}
+                    <InvoiceStatusBadge status={invoice.status} />
+                    {isCorrection && (
+                        <Badge bg="warning" text="dark">
+                            Korekta
+                        </Badge>
+                    )}
+                    {invoice._corrections && invoice._corrections.length > 0 && (
+                        <Badge bg="info" text="light">
+                            Ma korekty ({invoice._corrections.length})
+                        </Badge>
+                    )}
+                </div>
+                {invoice._entity && (
+                    <div>
+                        <div className={S.buyer}>{invoice._entity.name}</div>
+                        {entityAddressLine(invoice._entity) && (
+                            <div className={S.buyerAddr}>{entityAddressLine(invoice._entity)}</div>
                         )}
                     </div>
-                    {invoice._entity && (
-                        <div>
-                            <div style={S.buyer}>{invoice._entity.name}</div>
-                            {entityAddressLine(invoice._entity) && (
-                                <div style={S.buyerAddr}>{entityAddressLine(invoice._entity)}</div>
-                            )}
-                        </div>
-                    )}
-                    <ThirdParties invoice={invoice} />
-                    {invoice.description && (
-                        <div style={S.desc}>
-                            <span style={S.label}>Opis:</span> {invoice.description}
-                        </div>
-                    )}
-                    {isCorrection && invoice.correctionReason && (
-                        <div style={S.desc}>
-                            <span style={S.label}>Powód korekty:</span> {invoice.correctionReason}
-                        </div>
-                    )}
-                    <InvoiceFooter invoice={invoice} />
-                </div>
-                <InvoiceDates invoice={invoice} />
+                )}
+                <ThirdParties invoice={invoice} />
+                {invoice.description && (
+                    <div className={S.desc}>
+                        <span className={S.label}>Opis:</span> {invoice.description}
+                    </div>
+                )}
+                {isCorrection && invoice.correctionReason && (
+                    <div className={S.desc}>
+                        <span className={S.label}>Powód korekty:</span> {invoice.correctionReason}
+                    </div>
+                )}
+                <InvoiceFooter invoice={invoice} />
             </div>
+            <InvoiceDates invoice={invoice} />
         </div>
     );
 }

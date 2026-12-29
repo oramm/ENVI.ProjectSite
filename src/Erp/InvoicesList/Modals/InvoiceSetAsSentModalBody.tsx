@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { Invoice } from "../../../../Typings/bussinesTypes";
@@ -16,7 +16,6 @@ export function InvoiceSetAsSentModalBody({ initialData }: ModalBodyProps<Invoic
     } = useFormContext();
 
     useEffect(() => {
-        console.log("InvoiceModalBody useEffect", initialData);
         const resetData = {
             sentDate: initialData?.sentDate || new Date().toISOString().slice(0, 10),
         };

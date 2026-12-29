@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Badge, Button, Card, Spinner } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Spinner } from "../View/ui";
 import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
 import RepositoryReact from "../React/RepositoryReact";
 import { AttachmentPreview } from "./AttachmentPreview";
@@ -12,7 +12,7 @@ import { RecordPicker } from "./RecordPicker";
 import { ContactSuggestions } from "./ContactSuggestions";
 import { buildMailSrcDoc } from "./sanitizeMailHtml";
 import { createPortal } from "react-dom";
-import { PsAppearance, psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
+import { psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
 
 const actions: [ReplyKind, string][] = [["REPLY", "Odpowiedz"], ["REPLY_ALL", "Odpowiedz wszystkim"], ["FORWARD", "Przekaż"]];
 type CaseOption = { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string };
@@ -22,15 +22,13 @@ const formatSize = (size: number) => (size >= 1048576 ? `${(size / 1048576).toFi
 const caseLabel = (item: CaseOption) => item._typeFolderNumber_TypeName_Number_Name || item.name || "Sprawa bez nazwy";
 
 /** `viewedMailboxId`: skrzynka wybrana na ekranie; pomaga wybrać kopię do propozycji pisma. */
-export function MessageView({ messageId, scope, viewedMailboxId, onChanged, appearance = "legacy", panel, needsAction, deliveryAt, olderCardMailboxId }: {
+export function MessageView({ messageId, scope, viewedMailboxId, onChanged, panel, needsAction, deliveryAt, olderCardMailboxId }: {
     olderCardMailboxId?: number;
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
-    /** "ps": status wiadomosci jako kapsulka (odebrana / wychodzaca / wymaga reakcji); tylko z jednoznacznych danych, nic nie jest zgadywane. */
-    appearance?: PsAppearance;
     /** Otwarta wiadomość wypełnia panel obok listy: działania stoją w stopce, starsze wiadomości pod spodem. */
     panel?: { footer: HTMLElement | null; assignCase?: boolean };
     deliveryAt?: string | null;
-    /** kontekst folderu ATTENTION dla wiadomosci otwartej z listy (wazny tylko w wygladzie ps) */
+    /** kontekst folderu ATTENTION dla wiadomosci otwartej z listy */
     needsAction?: boolean;
 }) {
     const [thread, setThread] = useState<MailThreadMessage[] | null>(null);
@@ -96,7 +94,7 @@ export function MessageView({ messageId, scope, viewedMailboxId, onChanged, appe
     // Najnowsza na górze; kliknięta z listy rozwinięta, starsze zwinięte.
     const ordered = [...thread].sort((a, b) => (panel ? Number(b.id === messageId) - Number(a.id === messageId) : 0) || b.date.localeCompare(a.date));
     return <div>
-        {pickError && <Alert variant="warning" className="py-1">{pickError}</Alert>}
+        {pickError && <Alert variant="warning" className="tw-py-1">{pickError}</Alert>}
         {ordered.map((message, index) => {
             // Kontekst kapsułki kierunku starszej karty, niezależny od skrzynki odpowiedzi.
             const mailboxId = olderCardMailboxId && message.id !== messageId
@@ -109,15 +107,15 @@ export function MessageView({ messageId, scope, viewedMailboxId, onChanged, appe
             visibility={message.hidden ? "restore" : message.canHide ? "hide" : undefined}
             panel={message.id === messageId ? panel : undefined}
             letters={letters} cases={cases} viewedMailboxId={mailboxId} onChanged={afterChange}
-            appearance={appearance} needsAction={needsAction && message.id === messageId} />
+            needsAction={needsAction && message.id === messageId} />
             </React.Fragment>;
         })}
     </div>;
 }
 
-function MessageCard({ message, panel, open: initiallyOpen, letters, cases, viewedMailboxId, onChanged, appearance, needsAction, visibility }: {
+function MessageCard({ message, panel, open: initiallyOpen, letters, cases, viewedMailboxId, onChanged, needsAction, visibility }: {
     visibility?: "hide" | "restore";
-    panel?: { footer: HTMLElement | null; assignCase?: boolean }; appearance: PsAppearance; needsAction?: boolean;
+    panel?: { footer: HTMLElement | null; assignCase?: boolean }; needsAction?: boolean;
     message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(initiallyOpen);
@@ -133,8 +131,8 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
     const available = mailboxId && (!message.locations?.length || message.locations.some(l => l.mailboxId === mailboxId && !l.deletedAt));
     const [replyError, setReplyError] = useState("");
     // Kierunek tylko z aktywnych polozen w ogladanej skrzynce i tylko gdy jednoznaczny.
-    const directions = new Set(appearance !== "ps" ? [] : (message.locations ?? []).filter(l => !l.deletedAt && (!mailboxId || l.mailboxId === mailboxId)).map(l => l.direction));
-    const statusPills = appearance !== "ps" ? [] : [
+    const directions = new Set((message.locations ?? []).filter(l => !l.deletedAt && (!mailboxId || l.mailboxId === mailboxId)).map(l => l.direction));
+    const statusPills = [
         needsAction && ["attention", "Do przejrzenia"],
         directions.size === 1 && directions.has("IN") && ["received", "Odebrana"],
         directions.size === 1 && directions.has("OUT") && ["neutral", "Wychodząca"],
@@ -194,24 +192,24 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
                     : <pre style={{ whiteSpace: "pre-wrap" }}>{message.body}</pre>;
     const matchInfo = <>
         {match && (match.level === "HIGH" || match.level === "LOW") && match.letterId !== undefined && match.locationId !== undefined && match.mailboxId !== undefined && !message._letters?.length &&
-                        <Alert variant="info" className="mt-2 mb-2">
+                        <Alert variant="info" className="tw-mt-2 tw-mb-2">
                             <div>{match.level === "HIGH" ? "Wygląda na to, że" : "Możliwe, że"} pismo {match.letterNumber || "bez numeru"} zostało wysłane tym mailem.
                                 {" "}Mail leży w Wysłanych skrzynki projektu - to nie znaczy, że adresat go otrzymał.</div>
-                            <div className="small mt-1" aria-label="Adresaci kopii w Wysłanych">
+                            <div className="tw-text-ps-sm tw-mt-1" aria-label="Adresaci kopii w Wysłanych">
                                 <div><strong>Do (wg kopii w Wysłanych):</strong> {match.to}</div>
                                 {match.cc && <div><strong>DW (wg kopii w Wysłanych):</strong> {match.cc}</div>}
                             </div>
-                            <Button size="sm" className="mt-1" disabled={busy}
+                            <Button size="sm" className="tw-mt-1" disabled={busy}
                                 onClick={() => void run(() => confirmSent(message.id, match.letterId!, match.locationId!, match.mailboxId))}>Potwierdź</Button>
                         </Alert>}
-                    {match?.level === "CONFLICT" && <Alert variant="warning" className="mt-2 mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
+                    {match?.level === "CONFLICT" && <Alert variant="warning" className="tw-mt-2 tw-mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
     </>;
     const letterLinks = <>
         {message._regardingLetter && <div>Dotyczy pisma {message._regardingLetter.number || "bez numeru"}</div>}
-                        Pismo formalne: {message._letters?.length ? message._letters.map(letter => <Badge key={letter.id} bg="secondary" className="me-1">
-                            {letter.number} {!letter.envelopeLocked && <button type="button" className="border-0 bg-transparent text-reset" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
+                        Pismo formalne: {message._letters?.length ? message._letters.map(letter => <Badge key={letter.id} bg="secondary" className="tw-mr-1">
+                            {letter.number} {!letter.envelopeLocked && <button type="button" className="tw-border-0 tw-bg-transparent tw-text-inherit" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
                                 onClick={() => void run(() => setMessageLetter(message.id, letter.id, true))}>×</button>}
-                        </Badge>) : <span className="text-muted">brak</span>}
+                        </Badge>) : <span className="tw-text-ps-text-secondary">brak</span>}
                         <RecordPicker options={letters} placeholder="Przypisz pismo…" disabled={busy}
                             label={item => `${item.number}${item.description ? ` - ${item.description}` : ""}`}
                             onPick={item => void run(() => setMessageLetter(message.id, item.id))} />
@@ -222,9 +220,9 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
         Sprawa: {message._case ? <>
                             <Badge bg="secondary">{caseLabel(message._case)}</Badge>{" "}
                             {message._case.fromLetter
-                                ? <small className="text-muted">(z powiązanego pisma - zmienisz ją w piśmie)</small>
+                                ? <small className="tw-text-ps-text-secondary">(z powiązanego pisma - zmienisz ją w piśmie)</small>
                                 : <Button size="sm" variant="link" disabled={busy} onClick={() => void run(() => setMessageCase(message.id, null))}>Odepnij</Button>}
-                        </> : <span className="text-muted">brak</span>}
+                        </> : <span className="tw-text-ps-text-secondary">brak</span>}
                         {casePicker}
     </>;
     const dialogs = preview && <AttachmentPreview {...preview} onClose={() => setPreview(null)} />;
@@ -238,7 +236,7 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
                 onClick={changeVisibility}>{visibility === "hide" ? "Ukryj" : "Przywróć"}</button>}
         </>;
         return <article>
-            {error && <Alert variant="warning" className="py-1">{error}</Alert>}
+            {error && <Alert variant="warning" className="tw-py-1">{error}</Alert>}
             {replyError && <Alert variant="warning">{replyError}</Alert>}
             {!message._case && <div className="panel-warn"><b>Ten mail nie ma sprawy.</b> Przypisz do sprawy:{casePicker}</div>}
             <dl className="panel-fields">
@@ -252,7 +250,7 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
             <div className="tw-flex tw-flex-wrap tw-gap-ps-6 tw-my-ps-8">
                 {statusPills.map(([tone, label]) => <span key={label} className={`${psStatusBase} ${psTone[tone]}`}>{label}</span>)}
             </div>
-            {deletedFromServer && <Alert variant="secondary" className="py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
+            {deletedFromServer && <Alert variant="secondary" className="tw-py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
             <div className="mail-content">{content}</div>
             {attachments.length > 0 && <>
                 <div className="panel-section"><h3>Załączniki <span>{attachments.length}</span></h3></div>
@@ -267,29 +265,29 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
             <section aria-label="Pisma i sprawa">
                 <div className="panel-section"><h3>Pisma i sprawa</h3></div>
                 {matchInfo}
-                <div className="my-2">{letterLinks}</div>
-                {message._case && <div className="my-2">{caseLink}</div>}
+                <div className="tw-my-2">{letterLinks}</div>
+                {message._case && <div className="tw-my-2">{caseLink}</div>}
             </section>
             {panel.footer && createPortal(footer, panel.footer)}
             {dialogs}
         </article>;
     }
     return (
-        <Card className="mb-2" style={{ overflowWrap: "anywhere" }}>
-            <Card.Header as="button" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="d-flex flex-wrap justify-content-between gap-2 text-start border-0">
-                <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="text-muted">{message.from}</small>
+        <Card className="tw-mb-2" style={{ overflowWrap: "anywhere" }}>
+            <Card.Header as="button" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="tw-flex tw-flex-wrap tw-justify-between tw-gap-2 tw-text-left tw-border-0">
+                <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="tw-text-ps-text-secondary">{message.from}</small>
                     {statusPills.length > 0 && <span className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-gap-ps-6">
                         {statusPills.map(([tone, text]) => <span key={text} className={`${psStatusBase} ${psTone[tone]}`}>{text}</span>)}
                     </span>}</span>
-                <small className="text-muted text-nowrap">{formatDate(message.date)}</small>
+                <small className="tw-text-ps-text-secondary tw-whitespace-nowrap">{formatDate(message.date)}</small>
             </Card.Header>
             {open && <Card.Body>
-                <div className="small mb-2">
+                <div className="tw-text-ps-sm tw-mb-2">
                     <div><strong>Do:</strong> {message.to}</div>
                     {message.cc && <div><strong>DW:</strong> {message.cc}</div>}
                     {message._mailbox && <div><strong>Skrzynka:</strong> {message._mailbox.address}</div>}
                 </div>
-                {deletedFromServer && <Alert variant="secondary" className="py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
+                {deletedFromServer && <Alert variant="secondary" className="tw-py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
                 {canChangeVisibility &&
                     <div className="tw-mb-ps-12">
                         <p className="tw-mb-ps-4">{visibility === "hide"
@@ -297,28 +295,28 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
                             : "Przywrócisz ten mail dla wszystkich w PS."}</p>
                         <Button size="sm" variant="outline-secondary" disabled={busy} onClick={changeVisibility}>{visibility === "hide" ? "Ukryj" : "Przywróć"}</Button>
                     </div>}
-                {replyFrom && <div className="d-flex flex-wrap gap-2 mb-2">
-                    <div className="w-100 small text-break">Odpowiesz ze skrzynki: <bdi>{replyFrom.address}</bdi></div>
+                {replyFrom && <div className="tw-flex tw-flex-wrap tw-gap-2 tw-mb-2">
+                    <div className="tw-w-full tw-text-ps-sm [overflow-wrap:anywhere]">Odpowiesz ze skrzynki: <bdi>{replyFrom.address}</bdi></div>
                     {actions.map(([kind, label]) => <Button key={kind} size="sm" variant="outline-primary"
                         disabled={busy} onClick={() => void reply(kind)}>{label}</Button>)}
                 </div>}
-                {error && <Alert variant="warning" className="py-1">{error}</Alert>}
+                {error && <Alert variant="warning" className="tw-py-1">{error}</Alert>}
                 {replyError && <Alert variant="warning">{replyError}</Alert>}
                 {content}
-                {attachments.length > 0 && <div className="mt-2">
+                {attachments.length > 0 && <div className="tw-mt-2">
                     <strong>Załączniki</strong>
-                    {attachments.map(item => <div key={item.part} className="d-flex flex-wrap gap-2 align-items-center">
-                        <span>{item.filename}</span><small className="text-muted">{formatSize(item.size)}</small>
+                    {attachments.map(item => <div key={item.part} className="tw-flex tw-flex-wrap tw-gap-2 tw-items-center">
+                        <span>{item.filename}</span><small className="tw-text-ps-text-secondary">{formatSize(item.size)}</small>
                         {isPreviewable(item.contentType) && <Button size="sm" variant="outline-secondary"
                             onClick={() => setPreview({ url: attachmentUrl(message.id, item.part, "preview"), filename: item.filename })}>Podgląd</Button>}
                         <Button size="sm" variant="outline-primary" onClick={() => void download(item.part, item.filename)}>Pobierz</Button>
                     </div>)}
                 </div>}
-                <section className="mt-3 border-top pt-2" aria-label="Pisma i sprawa">
+                <section className="tw-mt-4 tw-border-0 tw-border-t-ps tw-border-solid tw-border-ps-border tw-pt-2" aria-label="Pisma i sprawa">
                     <strong>Pisma i sprawa</strong>
                     {matchInfo}
-                    <div className="my-2">{letterLinks}</div>
-                    <div className="my-2">{caseLink}</div>
+                    <div className="tw-my-2">{letterLinks}</div>
+                    <div className="tw-my-2">{caseLink}</div>
                 </section>
             </Card.Body>}
             {dialogs}

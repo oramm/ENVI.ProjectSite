@@ -204,7 +204,7 @@ function MyEntityModalBody({ isEditing, initialData, contextData }: ModalBodyPro
 ```typescript
 // src/{Domain}/{Entity}Search.tsx
 import React, { useEffect, useState } from "react";
-import { Card } from "react-bootstrap";
+import { Card } from "../View/ui";
 import { MyEntityData } from "../../Typings/bussinesTypes";
 import { SpinnerBootstrap } from "../View/Resultsets/CommonComponents";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
@@ -273,7 +273,7 @@ export function makeMyEntityValidationSchema(isEditing: boolean) {
 ```typescript
 // Modals/{Entity}ModalBody.tsx
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../View/Modals/ModalsTypes";
 import { MyEntityData } from "../../../Typings/bussinesTypes";

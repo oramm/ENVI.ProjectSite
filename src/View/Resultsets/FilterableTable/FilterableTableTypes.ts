@@ -1,4 +1,3 @@
-import type { PsAppearance } from "../../psAppearance";
 import { FieldValues } from "react-hook-form";
 import type { IncrementalOptions } from "./IncrementalRows";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
@@ -12,7 +11,6 @@ export type SnapshotMode = "criteria+objects" | "criteria-only";
 
 /** props komponentu akcji wiersza renderowanego w RowActionMenu (obok ikony edycji) */
 export type RowActionMenuItemProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
-    appearance?: PsAppearance;
     dataObject: DataItemType;
     layout: ActionLayout;
 };
@@ -26,7 +24,6 @@ export type SectionsFilterHandlers<DataItemType extends RepositoryDataItem = Rep
 };
 
 export type FilterableTableProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
-    appearance?: PsAppearance;
     id: string;
     /** Rozróżnia ekrany korzystające z tego samego id i repozytorium. */
     snapshotScope?: string;
@@ -55,7 +52,7 @@ export type FilterableTableProps<DataItemType extends RepositoryDataItem = Repos
     externalUpdate?: number;
     /** Zmiana sygnału ponawia ostatnie zastosowane wyszukiwanie bez resetu pól filtra. */
     refreshToken?: number;
-    /** Włącza montowanie porcjami. Zależności wierszy pobieramy dla całego wyniku. */
+    /** Każda płaska lista montuje się porcjami; tu ekran podaje zależności wierszy, pobierane dla całego wyniku. */
     incrementalRows?: Pick<IncrementalOptions<DataItemType>, "prepare">;
     shouldRetrieveDataBeforeEdit?: boolean;
     specialRetrieveActionRoute?: string;
@@ -99,9 +96,6 @@ export type FilterPanelProps<T extends RepositoryDataItem = RepositoryDataItem> 
 export type FilterBodyProps = {};
 
 export type RowStructure<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
-    /** Nieinteraktywny znacznik w pierwszej kolumnie zastępuje napis Wybierz. */
-    selectionIcon?: boolean;
-    selectionAction?: (item: DataItemType) => { label: string; content: React.ReactNode };
     header?: string;
     objectAttributeToShow?: keyof DataItemType;
     colMd?: number; // Added for column width in medium screens

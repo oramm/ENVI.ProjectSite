@@ -8,7 +8,7 @@ import {
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import { ContractModalBody } from "./ContractModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
-import { Alert, Col, Form, Row, Spinner } from "react-bootstrap";
+import { Alert, Col, Form, Row, Spinner } from "../../../View/ui";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { citiesRepository, entitiesRepository } from "../ContractsController";
 import { CityData, EntityData, OurContract } from "../../../../Typings/bussinesTypes";
@@ -202,7 +202,7 @@ export function OurContractModalBody(props: ModalBodyProps<OurContract>) {
         <>
             {/* AQM info-banner (L11): visible ONLY when type === AQM */}
             {isAqm && (
-                <Alert variant="info" className="mb-3" data-testid="aqm-info-banner">
+                <Alert variant="info" className="tw-mb-4" data-testid="aqm-info-banner">
                     <strong>Integracja AQM:</strong> po zapisaniu umowy podmiot i umowa zostaną automatycznie
                     przekazane do systemu e-Aquamatic 3.0. Upewnij się, że Zamawiający ma poprawny NIP.
                 </Alert>
@@ -246,25 +246,25 @@ export function OurContractModalBody(props: ModalBodyProps<OurContract>) {
 
                     {/* AQM match preview (L11): 3 states — NIP / NAME / NONE */}
                     {isAqm && matchLoading && (
-                        <div className="mt-2 text-muted small d-flex align-items-center gap-1" data-testid="aqm-match-loading">
+                        <div className="tw-mt-2 tw-text-ps-text-secondary tw-text-ps-sm tw-flex tw-items-center tw-gap-1" data-testid="aqm-match-loading">
                             <Spinner animation="border" size="sm" />
                             <span>Sprawdzanie dopasowania w AQM…</span>
                         </div>
                     )}
                     {isAqm && !matchLoading && matchError && (
-                        <Alert variant="warning" className="mt-2 py-1 px-2 small" data-testid="aqm-match-error">
+                        <Alert variant="warning" className="tw-mt-2 tw-py-1 tw-px-2 tw-text-ps-sm" data-testid="aqm-match-error">
                             Nie udało się sprawdzić dopasowania: {matchError}
                         </Alert>
                     )}
                     {isAqm && !matchLoading && !matchError && matchState && (
                         <Alert
                             variant={AQM_MATCH_VARIANT[matchState.match]}
-                            className="mt-2 py-1 px-2 small"
+                            className="tw-mt-2 tw-py-1 tw-px-2 tw-text-ps-sm"
                             data-testid={`aqm-match-state-${matchState.match}`}
                         >
                             {AQM_MATCH_LABELS[matchState.match]}
                             {matchState.organization && (
-                                <span className="d-block text-muted">
+                                <span className="tw-block tw-text-ps-text-secondary">
                                     AQM: {matchState.organization.name}
                                     {matchState.organization.taxNr ? ` (NIP: ${matchState.organization.taxNr})` : ""}
                                 </span>
@@ -272,7 +272,7 @@ export function OurContractModalBody(props: ModalBodyProps<OurContract>) {
                             {matchState.match === "NAME" && (
                                 <Form.Check
                                     type="checkbox"
-                                    className="mt-1"
+                                    className="tw-mt-1"
                                     id="aqmNameMatchConfirmed"
                                     label="Sprawdziłem kartę powyżej — zapisz mimo zbieżnej nazwy"
                                     data-testid="aqm-name-match-confirm"
@@ -282,7 +282,7 @@ export function OurContractModalBody(props: ModalBodyProps<OurContract>) {
                         </Alert>
                     )}
                     {isAqm && errors.aqmNameMatchConfirmed && (
-                        <div className="small text-danger mt-1" data-testid="aqm-name-match-error">
+                        <div className="tw-text-ps-sm tw-text-ps-danger tw-mt-1" data-testid="aqm-name-match-error">
                             {errors.aqmNameMatchConfirmed.message as string}
                         </div>
                     )}
@@ -298,23 +298,23 @@ export function OurContractModalBody(props: ModalBodyProps<OurContract>) {
                         onRequestCreate={() => setShowCreateInvoiceBuyer(true)}
                     />
                     {_invoiceBuyer && !_invoiceBuyer.taxNumber && (
-                        <div className="small text-warning mt-1">
+                        <div className="tw-text-ps-sm tw-text-ps-warning-fg tw-mt-1">
                             ⚠ Nabywca FV nie ma NIP — KSeF odrzuci fakturę przy wysyłce. Uzupełnij NIP podmiotu.
                         </div>
                     )}
                     {_invoiceBuyer && !_invoiceBuyer.address && (
-                        <div className="small text-warning mt-1">
+                        <div className="tw-text-ps-sm tw-text-ps-warning-fg tw-mt-1">
                             ⚠ Nabywca FV nie ma adresu — na zwykłej fakturze adres jest obowiązkowy, KSeF odrzuci fakturę bez niego.
                         </div>
                     )}
                     {/* Cross-check vs Zamawiający (incident 871): swapped fields */}
                     {_invoiceBuyer && _employers?.[0] && _invoiceBuyer.id === _employers[0].id && (
-                        <div className="small text-warning mt-1" data-testid="buyer-equals-employer-warning">
+                        <div className="tw-text-ps-sm tw-text-ps-warning-fg tw-mt-1" data-testid="buyer-equals-employer-warning">
                             ⚠ Nabywca FV to ten sam podmiot co Zamawiający — prawdopodobnie pomyłka (zamienione pola?). Nabywca FV powinien być gminą (JST), a Zamawiający zakładem.
                         </div>
                     )}
                     {isAqm && buyerMatch?.match === "NIP" && (
-                        <div className="small text-warning mt-1" data-testid="buyer-in-aqm-warning">
+                        <div className="tw-text-ps-sm tw-text-ps-warning-fg tw-mt-1" data-testid="buyer-in-aqm-warning">
                             ⚠ Nabywca FV pasuje po NIP do organizacji w AQM
                             {buyerMatch.organization ? ` (${buyerMatch.organization.name})` : ""} — Nabywca FV to zwykle gmina, której NIE ma w AQM. Sprawdź, czy pola z Zamawiającym nie zostały zamienione.
                         </div>

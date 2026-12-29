@@ -3,15 +3,23 @@ import {
     EntitySelector,
     OurLetterTemplateSelector,
 } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { LetterModalBody } from "./LetterModalBody";
+import { LetterModalBody, letterInitialValues } from "./LetterModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { Case, EntityData, IncomingLetterOffer, OurLetterOffer } from "../../../../Typings/bussinesTypes";
 import { entitiesRepository } from "../LettersController";
 import { EntityInlineCreateDrawer } from "../../../View/Modals/InlineCreateDrawers";
 
-export function OurLetterModalBody(props: ModalBodyProps<OurLetterOffer | IncomingLetterOffer>) {
+type Props = ModalBodyProps<OurLetterOffer | IncomingLetterOffer>;
+
+OurLetterModalBody.initialValues = (props: Props) => ({
+    ...letterInitialValues(props),
+    _entitiesMain: props.initialData?._entitiesMain,
+    _entitiesCc: props.initialData?._entitiesCc,
+});
+
+export function OurLetterModalBody(props: Props) {
     const { initialData, isEditing } = props;
     const {
         setValue,

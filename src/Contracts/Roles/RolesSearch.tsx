@@ -22,57 +22,44 @@ export default function RolesSearch({ title }: { title: string }) {
                     {role.groupName}: <strong>{role.name}</strong> | {role._person?._nameSurnameEmail} |{" "}
                     {isProjectRole(role) && "rola projektowa"}
                     {role.fidmanPhoneConsent && (
-                        <span
-                            className="ms-1"
-                            style={{
-                                padding: "2px 8px",
-                                borderRadius: 10,
-                                background: "#cfe2ff",
-                                color: "#052c65",
-                                fontSize: 12,
-                                fontWeight: 400,
-                                whiteSpace: "nowrap",
-                            }}
-                        >
-                            telefon widoczny w FIDmanie
-                        </span>
+                        <span className="ui-badge ui-tone-info tw-ml-1 tw-whitespace-nowrap">telefon widoczny w FIDmanie</span>
                     )}
                 </h6>
-                <div className="text-muted">{role.description}</div>
+                <div className="tw-text-ps-text-secondary">{role.description}</div>
                 {renderContractData(role)} {renderProjectData(role)}
             </>
         );
     }
     function renderProjectData(role: ProjectRoleData) {
-        if (!role._project?.ourId) return <div className="text-danger mb-2">⚠️ Brak danych projektu</div>;
+        if (!role._project?.ourId) return <div className="tw-text-ps-danger tw-mb-2">⚠️ Brak danych projektu</div>;
         const { name, ourId, alias } = role._project;
 
         return (
-            <div className="mb-2">
+            <div className="tw-mb-2">
                 <div>
                     Projekt: {ourId} {alias}{" "}
                 </div>
-                <div className="text-secondary">{name}</div>
+                <div className="tw-text-ps-text-secondary">{name}</div>
             </div>
         );
     }
 
     function renderContractData(role: ContractRoleData) {
-        if (!role._contract?.id) return <div className="text-danger mb-2">⚠️ Brak danych kontraktu</div>;
+        if (!role._contract?.id) return <div className="tw-text-ps-danger tw-mb-2">⚠️ Brak danych kontraktu</div>;
 
         const { name, alias, startDate, endDate, _type, _contractRangesNames } = role._contract;
 
         return (
-            <div className="mb-2">
+            <div className="tw-mb-2">
                 <div>
                     Typ umowy: <strong>{_type.name}</strong>, {alias}, zakresy:{" "}
                     {_contractRangesNames?.length ? (
-                        <span className="text-success">{_contractRangesNames.join(", ")}</span>
+                        <span className="tw-text-ps-success-fg">{_contractRangesNames.join(", ")}</span>
                     ) : (
-                        <span className="text-danger">⚠️ nie podano zakresów</span>
+                        <span className="tw-text-ps-danger">⚠️ nie podano zakresów</span>
                     )}
                 </div>
-                <div className="text-secondary">{name}</div>
+                <div className="tw-text-ps-text-secondary">{name}</div>
                 <div>
                     Realizacja od <strong>{ToolsDate.dateISOToDMY(startDate!)}</strong> do{" "}
                     <strong>{ToolsDate.dateISOToDMY(endDate!)}</strong>

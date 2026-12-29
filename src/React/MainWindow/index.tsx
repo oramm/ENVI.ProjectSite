@@ -1,11 +1,12 @@
 import { GoogleOAuthProvider } from "@react-oauth/google";
-import "bootstrap/dist/css/bootstrap.min.css";
+import "../../Css/ui.css";
+import "react-bootstrap-typeahead/css/Typeahead.css";
 import React, { StrictMode, useEffect, useState } from "react";
-import { Alert, Container } from "react-bootstrap";
+import { Alert, Container } from "../../View/ui";
 import ReactDOM from "react-dom/client";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
-// Kolejnosc arkuszy: Bootstrap -> toastify -> zmienne PS (same zmienne, miejsce bez znaczenia) -> reszta jak przed etapem (styles.css wchodzi posrednio z komponentow) -> Tailwind (ostatni, na dole pliku).
+// Kolejność arkuszy: ui.css (baza i elementy) -> biblioteki -> zmienne PS -> style modułów z komponentów -> tailwind.css (ostatni, na dole importów).
 import "../../Css/ps-tokens.css";
 import ContractsSearch from "../../Contracts/ContractsList/ContractsSearch";
 import InvoiceDetails from "../../Erp/InvoicesList/InvoiceDetails/InvoiceDetails";
@@ -57,17 +58,15 @@ import ScrumboardMainView from "../../Scrumboard/ScrumboardMainView";
 import VacationsPage from "../../Vacations/VacationsPage";
 import ProtectedRoute from "../ProtectedRoute";
 import MileagePage from "../../Mileage/MileagePage";
-import SiteVisitsPage from "../../SiteVisits/SiteVisitsPage";
+import VisitsMovedPage from "./VisitsMovedPage";
 import PettyCashEntryPage from "../../Erp/PettyCash/PettyCashEntryPage";
 import Dashboard from "./Content/Dashboard/Dashboard";
 import SbAccessManagePage from "../../SecondBrain/SbAccessManagePage";
 import SbInstallerPage from "../../SecondBrain/SbInstallerPage";
 import { GoodTipToast } from "./Content/Dashboard/GoodTipToast";
-// Tailwind (przedrostek tw-) musi byc importowany jako ostatni: kolejnosc arkuszy Bootstrap -> wspolne style PS -> Tailwind.
 import "../../Css/tailwind.css";
 
 const rootPath = "/";
-console.log("rootPath", rootPath);
 
 /** Telefon/tablet (dotyk) lub zainstalowana aplikacja (standalone). */
 function isMobileOrAppView() {
@@ -82,11 +81,21 @@ function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [isReady, setIsReady] = useState(false);
     const [isPublicProfileSubmissionRoute, setIsPublicProfileSubmissionRoute] = useState(false);
+    const [isVisitsRoute, setIsVisitsRoute] = useState(false);
     const [errorMessage, setErrorMessage] = useState("" as string | null);
     const currentUser = MainSetup.currentUserOrNull;
 
     useEffect(() => {
         async function fetchData() {
+            // Bez logowania: stara ikona ma od razu powiedzieć, gdzie są wizyty.
+            if (matchesVisitsRoute(window.location.hash)) {
+                // Wyjście na inny adres PS (np. wpisany w pasku) uruchamia zwykły start.
+                window.addEventListener("hashchange", () => window.location.reload(), { once: true });
+                setIsVisitsRoute(true);
+                setIsReady(true);
+                return;
+            }
+
             if (matchesPublicProfileSubmissionRoute(window.location.hash)) {
                 setIsPublicProfileSubmissionRoute(true);
                 setIsReady(true);
@@ -137,10 +146,14 @@ function App() {
 
     if (!isReady) {
         return (
-            <Container className="d-flex justify-content-center align-items-center min-vh-100">
+            <Container className="tw-flex tw-justify-center tw-items-center tw-min-h-screen">
                 <SpinnerBootstrap />
             </Container>
         );
+    }
+
+    if (isVisitsRoute) {
+        return <VisitsMovedPage />;
     }
 
     if (isPublicProfileSubmissionRoute) {
@@ -149,9 +162,9 @@ function App() {
 
     if (!isLoggedIn) {
         return (
-            <Container className="d-flex justify-content-center align-items-center min-vh-100 flex-column">
+            <Container className="tw-flex tw-justify-center tw-items-center tw-min-h-screen tw-flex-col">
                 {errorMessage && (
-                    <Alert variant="danger" className="mb-3">
+                    <Alert variant="danger" className="tw-mb-4">
                         {errorMessage}
                     </Alert>
                 )}
@@ -162,9 +175,9 @@ function App() {
 
     if (!currentUser) {
         return (
-            <Container className="d-flex justify-content-center align-items-center min-vh-100 flex-column">
+            <Container className="tw-flex tw-justify-center tw-items-center tw-min-h-screen tw-flex-col">
                 <SpinnerBootstrap />
-                <Alert variant="info" className="mt-3 mb-0">
+                <Alert variant="info" className="tw-mt-4 tw-mb-0">
                     Trwa pobieranie danych użytkownika po zalogowaniu...
                 </Alert>
             </Container>
@@ -202,9 +215,9 @@ function InitializedApp() {
     }
     useEffect(() => { void initialize(); }, []);
     if (!ready) return error
-        ? <Container className="py-4"><Alert variant="danger">{error} <button onClick={initialize}>Spróbuj ponownie</button></Alert></Container>
-        : <Container className="d-flex justify-content-center align-items-center min-vh-100"><SpinnerBootstrap /></Container>;
-    return <Container fluid className="d-flex flex-column min-vh-100 p-0 bg-white"><AppRoutes /><Footer /></Container>;
+        ? <Container className="tw-py-6"><Alert variant="danger">{error} <button onClick={initialize}>Spróbuj ponownie</button></Alert></Container>
+        : <Container className="tw-flex tw-justify-center tw-items-center tw-min-h-screen"><SpinnerBootstrap /></Container>;
+    return <Container fluid className="tw-flex tw-flex-col tw-min-h-screen tw-p-0 tw-bg-ps-surface"><AppRoutes /><Footer /></Container>;
 }
 
 function AppRoutes() {
@@ -222,7 +235,7 @@ function AppRoutes() {
             <MainMenu />
             {/* Dobre rady zasłaniają za dużo ekranu na telefonie/w aplikacji - tylko desktop */}
             {!isMobileOrAppView() && <GoodTipToast />}
-            <div className="mt-3 mb-3 app-pomoc-margin">
+            <div className="tw-mt-4 tw-mb-4 app-pomoc-margin">
                 <Routes>
                     <Route path="/" element={<Dashboard />} />
                     <Route path="/privacy" element={<PrivacyAcknowledgement load={systemPrivacy} acknowledge={systemPrivacy} onLoginAgain={backToLogin} />} />
@@ -231,6 +244,7 @@ function AppRoutes() {
                         o dostępie rozstrzyga bramka roli przy oknie docelowym, nie ta linia. */}
                     <Route path="/admin/systemUsers" element={<Navigate to="/admin/staffMembers" replace />} />
                     <Route path="/public/experience-update/:token" element={<PublicProfileSubmissionPage />} />
+                    <Route path="/visits/*" element={<VisitsMovedPage />} />
                     <Route path="/letters" element={<FeedScreen />} />
                     {/* Poczta projektów: role zakresowe bez poczty (pracownik kontraktowy, klient) jej nie mają. */}
                     <Route element={<ProtectedRoute allowedRoles={mailRoles} />}>
@@ -239,7 +253,7 @@ function AppRoutes() {
                     </Route>
                     {/* Widoki kontraktowe - także dla ról zakresowych (pracownik kontraktowy, klient).
                         Backend zawęża im dane do przypisanych projektów, więc widzą te same ekrany, ale
-                        mniej rekordów. Dostęp do kilometrówki i rejestrowania wizyt rozstrzyga dodatkowo
+                        mniej rekordów. Dostęp do kilometrówki rozstrzyga dodatkowo
                         flaga w StaffMembers. */}
                     <Route element={<ProtectedRoute allowedRoles={MainSetup.CONTRACT_SCOPED_ROLES} />}>
                         <Route path="/contracts" element={<ContractsSearch title={"Rejestr kontraktów"} />} />
@@ -252,15 +266,7 @@ function AppRoutes() {
                         <Route path="/tasksGlobal" element={<TasksGlobal />} />
                         <Route path="/mileage" element={<MileagePage />} />
                         <Route path="/mileage/:vehicleId" element={<MileagePage />} />
-                        <Route path="/visits" element={<SiteVisitsPage />} />
-                        <Route path="/visits/list" element={<SiteVisitsPage />} />
-                        <Route path="/visits/:contractId" element={<SiteVisitsPage />} />
                         <Route path="/entities" element={<EntitiesSearch title="Podmioty" />} />
-                    </Route>
-                    {/* Przegląd cudzych wizyt: pracownicy ENVI widzą wszystkie, klient - tylko
-                        z przypisanych projektów (zawęża backend). */}
-                    <Route element={<ProtectedRoute allowedRoles={MainSetup.VISITS_OVERVIEW_ROLES} />}>
-                        <Route path="/visits/admin" element={<SiteVisitsPage />} />
                     </Route>
                     {/* Panel administracyjny - węższy niż STAFF_ROLES, bo ten obejmuje
                         też ENVI_EMPLOYEE. Musi odpowiadać bramce /admin w backendzie. */}
@@ -341,8 +347,8 @@ function AppRoutes() {
 function PublicAppRoutes() {
     return (
         <HashRouter basename={rootPath}>
-            <Container fluid className="d-flex flex-column min-vh-100 p-0 bg-white">
-                <div className="mt-3 mb-3">
+            <Container fluid className="tw-flex tw-flex-col tw-min-h-screen tw-p-0 tw-bg-ps-surface">
+                <div className="tw-mt-4 tw-mb-4">
                     <Routes>
                         <Route path="/public/experience-update/:token" element={<PublicProfileSubmissionPage />} />
                     </Routes>
@@ -354,6 +360,10 @@ function PublicAppRoutes() {
 
 function matchesPublicProfileSubmissionRoute(hash: string): boolean {
     return /^#\/public\/experience-update\/[^/?#]+\/?$/.test(hash);
+}
+
+function matchesVisitsRoute(hash: string): boolean {
+    return /^#\/visits(?:[/?]|$)/.test(hash);
 }
 
 export async function renderApp() {

@@ -1,161 +1,61 @@
-/* ===== Design Tokens (łatwe przenoszenie z mockupów AI) ===== */
+/* Zmienne czyta też TasksGlobal.css; wartości są w src/Css/ps-tokens.css. */
 :root {
-    /* Typography - rozmiary odpowiadajace Tailwind; wartosci we wspolnej tabeli src/Css/ps-tokens.css */
-    --section-text-xs: var(--ps-text-xs);          /* 12px - dla ID kontraktu */
-    --section-text-10: var(--ps-legacy-text-10);   /* 10px - dla badge statusu */
-    --section-text-sm: var(--ps-text-base);        /* 14px - dla aliasu i metadanych */
-    --section-text-base: var(--ps-text-lg);        /* 16px - domyślny */
-    --section-text-lg: var(--ps-text-xl);          /* 18px - dla tytułu h6 */
-    --section-text-xl: var(--ps-legacy-text-24);   /* 24px - dla głównych nagłówków */
-
-    /* Spacing */
-    --section-padding-compact: var(--ps-space-8) var(--ps-space-12);  /* py-2 px-3 */
-    --section-padding-comfortable: var(--ps-space-16);                /* p-4 dla kontraktów */
-    --section-gap-sm: var(--ps-space-8);   /* 8px */
-    --section-gap-md: var(--ps-space-12);  /* 12px */
-    --section-gap-lg: var(--ps-space-16);  /* 16px */
-
-    /* Colors */
-    --section-bg-default: var(--ps-legacy-section-bg);
-    --section-bg-hover: var(--ps-legacy-section-hover);
-    --section-bg-active: var(--ps-legacy-section-hover);
-
+    --section-text-xs: var(--ps-text-xs);
+    --section-text-10: var(--ps-text-xs);
+    --section-text-sm: var(--ps-text-base);
+    --section-text-base: var(--ps-text-lg);
+    --section-text-lg: var(--ps-text-xl);
     --section-text-primary: var(--ps-text);
-    --section-text-secondary: var(--ps-legacy-text-secondary);
-    --section-text-success: var(--ps-legacy-text-success);
-    --section-text-muted: var(--ps-legacy-text-secondary);
+    --section-text-secondary: var(--ps-text-secondary);
+    --section-text-muted: var(--ps-text-secondary);
 }
 
-/* ===== Section Action Menu ===== */
-.section-action-menu {
-    margin-left: 10px;
+.section-accordion:not(.section-card):not(:last-child) {
+    border-bottom: 1px solid var(--ps-border);
 }
 
-/* ===== Accordion Override (scopowane) ===== */
-.section-accordion .accordion-button {
-    padding: 0;
-    background: transparent !important;
-    box-shadow: none !important;
-    border: none;
-}
-
-/* Ukrycie domyślnej strzałki Bootstrapa, bo mamy własną */
-.section-accordion .accordion-button::after {
-    display: none !important;
-    content: none !important;
-}
-
-.section-accordion .accordion-button:focus {
-    box-shadow: none !important;
-}
-
-.section-accordion .accordion-button:not(.collapsed) {
-    background: transparent !important;
-}
-
-.section-accordion .accordion-item {
-    border: 0;
-    background: transparent;
-}
-
-.section-accordion .accordion-body {
-    padding: 0.5rem 0;
-}
-
-/* ===== Accordion Border for Nested Items ===== */
-/* Add border to items that are NOT cards (nested sections) */
-.section-accordion:not(.section-card) {
-    border-bottom: 1px solid var(--ps-border); /* Subtle separator */
-}
-.section-accordion:not(.section-card):last-child {
-    border-bottom: none;
-}
-
+/* Kolor lewej krawędzi podaje węzeł drzewa. */
 .section-card {
-    background-color: white;
-    border-radius: 0.5rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    /* Border left color is injected via inline style */
-    border-left-width: 4px;
-    border-left-style: solid;
-    overflow: hidden; /* Ensures child border-radius doesn't break card shape */
+    background-color: var(--ps-surface);
+    border-radius: var(--ps-radius-md);
+    box-shadow: var(--ps-shadow-surface);
+    border-left: 4px solid;
+    overflow: hidden;
 }
 
-/* Ensure accordion button inside card is clean */
-.section-card .accordion-button {
-    padding: 0 !important;
-}
-
-/* ===== Section Header Styles ===== */
-/* ===== State Colors (Tailwind Palette Match) ===== */
-.state-active {
-    background-color: #f2faff !important; /* blue-50 */
-    color: var(--section-text-primary);
+.section-header {
+    cursor: pointer;
+    background-color: var(--ps-surface-subtle);
 }
 
 .state-hover:hover {
-    background-color: #f9fafb; /* gray-50 */
+    background-color: var(--ps-surface-hover);
 }
 
-/* Base override to ensure hover doesn't conflict with transparent backgrounds */
-.section-header {
-    /* Base styles mainly for layout */
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    background-color: #f6f6f6;
+.state-active {
+    background-color: var(--ps-surface-selected);
 }
 
-/* Domyślny styl (np. dla nagłówków podrzędnych) */
-.section-header-default {
-    background-color: var(--section-bg-default);
-    border-radius: 0.25rem;
-    padding: 0.25rem 0.5rem; /* px-2 py-1 */
-}
-
-.section-header-default:hover {
-    background-color: var(--section-bg-hover);
-}
-
-.section-header-active {
-    background-color: var(--section-bg-active);
-}
-
-/* Typography classes - łatwe przenoszenie z mockupów */
-.text-xs {
-    font-size: var(--section-text-xs);
-}
-
-.text-10 {
-    font-size: var(--section-text-10);
-}
-
-.text-sm {
-    font-size: var(--section-text-sm);
-}
-
-.text-lg {
-    font-size: var(--section-text-lg);
-}
-
-.text-xl {
-    font-size: var(--section-text-xl);
-}
-
-
-/* ===== Contract Header Specific - MOVED TO TasksGlobal.css ===== */
-
-/* ===== Scroll-target highlight animation ===== */
+/* Wskazanie sekcji, do której przewinął ekran */
 @keyframes section-highlight-pulse {
-    0%   { box-shadow: 0 0 0 0   rgba(50, 130, 50, 0.0); }
-    20%  { box-shadow: 0 0 0 6px rgba(50, 130, 50, 0.55); }
-    50%  { box-shadow: 0 0 0 2px rgba(50, 130, 50, 0.15); }
-    70%  { box-shadow: 0 0 0 6px rgba(50, 130, 50, 0.45); }
-    100% { box-shadow: 0 0 0 0   rgba(50, 130, 50, 0.0); }
+    0%   { box-shadow: 0 0 0 0   transparent; }
+    20%  { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ps-focus) 55%, transparent); }
+    50%  { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ps-focus) 15%, transparent); }
+    70%  { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ps-focus) 45%, transparent); }
+    100% { box-shadow: 0 0 0 0   transparent; }
 }
 
 .section-scroll-highlight {
     animation: section-highlight-pulse 1.8s ease-out forwards;
-    border-radius: 0.25rem;
+    border-radius: var(--ps-radius-md);
     position: relative;
     z-index: 1;
+}
+
+/* ===== Drzewo sekcji (tu i w „Godzinach zespołu”) =====
+   Przeglądarka układa i rysuje tylko sekcje blisko widocznego obszaru; Ctrl+F i wydruk obejmują całość.
+   Sekcja z fokusem albo otwartym menu jest z tego wyłączona, bo menu wystaje poza jej ramkę. */
+.section-accordion .ui-accordion-item:not(:focus-within):not(:has([data-ui-open])) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 300px;
 }

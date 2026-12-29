@@ -1,5 +1,5 @@
 import React from "react";
-import { Col, Row } from "react-bootstrap";
+import { Col, Row } from "../../ui";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { RowProviders, useFilterableTableContext } from "./FilterableTableContext";
 import { RowStructure } from "./FilterableTableTypes";
@@ -64,7 +64,7 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
     const localDay = useLocalDay(memoized);
     const select = React.useCallback((id: number | string) => onRowClick(id, parentSectionId), [onRowClick, parentSectionId]);
 
-    const listClass = "d-flex flex-column gap-2";
+    const listClass = "tw-flex tw-flex-col tw-gap-2";
     const renderRow = (dataObject: DataItemType, index: number) => {
         const key = rowKey?.(dataObject) ?? dataObject.id;
         const isActive = key === activeRowId && (!parentSectionId || parentSectionId === activeSectionId);
@@ -91,17 +91,17 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
         <RowProviders>
             <div>
                 {showTableHeader && (
-                    <div className="d-none d-md-block">
-                        <Row className="fw-bold text-secondary p-3 mx-0">
+                    <div className="tw-hidden md:tw-block">
+                        <Row className="tw-font-ps-bold tw-text-ps-text-secondary tw-p-4 tw-mx-0">
                             {tableStructure.map((column, index) => (
-                                <Col key={column.header || index} {...getColSize(column)} className="text-center">
+                                <Col key={column.header || index} {...getColSize(column)} className="tw-text-center">
                                     {renderHeaderBody(column)}
                                 </Col>
                             ))}
                         </Row>
                     </div>
                 )}
-                {incremental ? (
+                {memoized ? (
                     <IncrementalRows {...incremental} rows={objectsToShow} id={id} renderRow={renderRow}
                         rowKey={rowKey} activeRowId={activeRowId} className={listClass} />
                 ) : <div className={listClass}>{objectsToShow.map(renderRow)}</div>}

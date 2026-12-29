@@ -3,7 +3,7 @@ import { faCircleUser } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React from "react";
 import Pomoc from "../../Pomoc/Pomoc";
-import { Badge, Container, Nav, Navbar, NavDropdown } from "react-bootstrap";
+import { Container, Nav, Navbar, NavDropdown } from "../../View/ui";
 import { Link, useLocation } from "react-router-dom";
 import MainController from "../MainControllerReact";
 import MainSetup from "../MainSetupReact";
@@ -57,10 +57,8 @@ export default function MainMenu() {
         return () => { observer.disconnect(); document.body.style.removeProperty("--envi-pomoc-top"); };
     }, [currentUser?.systemEmail]);
 
-    // Wizyty na budowie - rola 1/2 albo flaga StaffMembers.CanLogSiteVisits.
     // Użytkownik zewnętrzny ma od serwera tylko pisma - o moduły flagowe nie pytamy (403).
     const asksModules = !!currentUser && !MainSetup.LETTERS_READ_ONLY_ROLES.includes(currentUser.systemRoleName);
-    const visitsAccess = useModuleAccess("site-visits/access", asksModules);
     // Kilometrówka - flaga StaffMembers.IsDriver. Pracownicy ENVI mają ją domyślnie,
     // pracownik kontraktowy nie.
     const mileageAccess = useModuleAccess("mileage/access", asksModules);
@@ -73,20 +71,20 @@ export default function MainMenu() {
     const sbAccess = useSbAccess(isStaff);
 
     function isActive(path: string) {
-        return location.pathname === path ? "active" : "";
+        return location.pathname === path ? "ui-active" : "";
     }
 
     const section = menuSection(location.pathname);
 
     if (!currentUser) {
         return (
-            <Navbar ref={menuRef} sticky="top" bg="light" expand="md">
+            <Navbar ref={menuRef} sticky="top" expand="md">
                 <Container>
                     <Navbar.Brand as={Link} to={"/"}>
                         Witryna Projektów
                     </Navbar.Brand>
-                    <Nav className="ms-auto">
-                        <Navbar.Text className="text-muted">Trwa pobieranie danych użytkownika...</Navbar.Text>
+                    <Nav className="tw-ml-auto">
+                        <Navbar.Text className="tw-text-ps-text-secondary">Trwa pobieranie danych użytkownika...</Navbar.Text>
                     </Nav>
                 </Container>
             </Navbar>
@@ -104,14 +102,14 @@ export default function MainMenu() {
 
     return (
         <>
-            <Navbar ref={menuRef} sticky="top" bg="light" expand="md">
+            <Navbar ref={menuRef} sticky="top" expand="md">
                 <Container>
                     <Navbar.Brand as={Link} to={"/"}>
                         Witryna Projektów
                     </Navbar.Brand>
                     <Navbar.Toggle aria-controls="basic-navbar-nav" />
                     <Navbar.Collapse id="basic-navbar-nav">
-                        <Nav className="me-auto">
+                        <Nav className="tw-mr-auto">
                             {MainSetup.CONTRACT_SCOPED_ROLES.includes(systemRoleName) && (
                                 <NavDropdown
                                     title="Kontrakty"
@@ -140,14 +138,6 @@ export default function MainMenu() {
                                     <NavDropdown.Item as={Link} to="/contracts/znwu" className={isActive("/contracts/znwu")}>
                                         ZNWU
                                     </NavDropdown.Item>
-                                    {visitsAccess && (
-                                        <NavDropdown.Item as={Link} to="/visits" className={isActive("/visits")}>
-                                            Wizyty na budowie{" "}
-                                            <Badge bg="info" text="light">
-                                                nowe
-                                            </Badge>
-                                        </NavDropdown.Item>
-                                    )}
                                 </NavDropdown>
                             )}
                             <LettersMenu key={currentUser.systemEmail} />
@@ -348,12 +338,12 @@ export default function MainMenu() {
                                 </NavDropdown>
                             )}
                         </Nav>
-                        <Nav className="ms-auto flex-row align-items-center justify-content-end gap-2">
+                        <Nav className="tw-ml-auto tw-flex-row tw-items-center tw-justify-end tw-gap-2">
                             <Pomoc key={currentUser.systemEmail} />
                             <NavDropdown
                                 title={
                                     <>
-                                        <FontAwesomeIcon icon={faCircleUser} className="me-2" />
+                                        <FontAwesomeIcon icon={faCircleUser} className="tw-mr-2" />
                                         {userName}
                                     </>
                                 }

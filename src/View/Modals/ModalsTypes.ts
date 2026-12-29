@@ -9,9 +9,8 @@ import type { ReactNode } from "react";
 import type { FieldValues } from "react-hook-form";
 import RepositoryReact from "../../React/RepositoryReact";
 import * as yup from "yup";
-import { ButtonProps } from "react-bootstrap";
-import { ButtonVariant } from "react-bootstrap/esm/types";
-import type { PsAppearance } from "../psAppearance";
+import { ButtonProps } from "../ui";
+import { ButtonVariant } from "../ui";
 import type { ActionLayout } from "../Resultsets/CommonComponents";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
 
@@ -20,6 +19,14 @@ export type ModalBodyProps<DataItemType extends RepositoryDataItem = RepositoryD
     initialData?: DataItemType;
     contextData?: unknown;
     additionalProps?: any;
+};
+
+/**
+ * Zawartość okna. `initialValues` podaje wartości pól przed pierwszym rysowaniem: bez niego okno rysuje się puste,
+ * a potem drugi raz po `reset` w efekcie. Sam `reset` zostaje dla zmiany `initialData` w otwartym oknie.
+ */
+export type ModalBody<DataItemType extends RepositoryDataItem = RepositoryDataItem> = React.ComponentType<ModalBodyProps<DataItemType>> & {
+    initialValues?: (props: ModalBodyProps<DataItemType>) => FieldValues;
 };
 
 /**
@@ -44,7 +51,7 @@ export type ModalSaveCallback<DataItemType extends RepositoryDataItem = Reposito
 export type ModalBeforeSubmit = (data: FieldValues) => boolean | Promise<boolean>;
 
 type GeneralModalButtonModalProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
-    ModalBodyComponent: React.ComponentType<ModalBodyProps<DataItemType>>;
+    ModalBodyComponent: ModalBody<DataItemType>;
     additionalModalBodyProps?: any;
     modalTitle: string;
     modalSubtitle?: string;
@@ -54,7 +61,7 @@ type GeneralModalButtonModalProps<DataItemType extends RepositoryDataItem = Repo
     contextData?: unknown;
     size?: "sm" | "lg" | "xl" | undefined;
     /**
-     * Czy modal ma wymuszać utrzymanie focusu w swoim obrębie (Bootstrap `enforceFocus`).
+     * Czy modal ma wymuszać utrzymanie focusu w swoim obrębie (`enforceFocus`).
      * Domyślnie `true`. Ustaw `false`, gdy modal hostuje panel boczny (`InlineCreateDrawer`)
      * renderowany poza DOM modala — inaczej trap focusu blokuje wpisywanie w panelu.
      */
@@ -69,8 +76,6 @@ export type GeneralModalButtonButtonProps = {
     buttonIsActive?: boolean;
     buttonIsDisabled?: boolean;
     layout?: ActionLayout;
-    /** "ps" = natywny przycisk w wygladzie makiety; domyslnie "legacy" (Bootstrap jak dotad). Wariant bez odpowiednika PS zostaje Bootstrapem. */
-    appearance?: PsAppearance;
 };
 
 export type GeneralModalButtonProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {

@@ -1,8 +1,9 @@
 import { ScreenTitle } from "../../React/MainWindow/ScreenTitle";
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Badge, Button, Container, Form, Modal, Spinner, Tab, Table, Tabs } from 'react-bootstrap';
+import { Alert, Badge, Button, Container, Form, Modal, Spinner, Tab, Table, Tabs } from '../../View/ui';
 import { BankMatchingCandidate, BankTransfer, DuplicateGroup, PendingBankTransfer, WadiumMatchResult } from '../../../Typings/bussinesTypes';
 import FilterableTable from '../../View/Resultsets/FilterableTable/FilterableTable';
+import { IncrementalRows } from '../../View/Resultsets/FilterableTable/IncrementalRows';
 import ConfirmModal from '../../View/Modals/ConfirmModal';
 import AllocationModal from './AllocationModal';
 import BankStatementsTab from './BankStatementsTab';
@@ -13,7 +14,9 @@ import {
     fetchStatements, fetchWadiumMatches, restoreTransfer, StatementCoverage, UploadPreview, uploadBankStatement,
 } from './BankSyncController';
 import { BankTransferDescription, fmt, fmtDate, fmtPeriod, StatementGapAlert } from './BankSyncViews';
-import './BankSyncSearch.css';
+
+// Wiersze są gotowe po pobraniu; stała funkcja, bo nowa uruchamiałaby przygotowanie przy każdym rysowaniu.
+const ROWS_READY = { prepare: () => {} };
 
 function DirectionBadge({ direction }: { direction: BankTransfer['direction'] }) {
     return direction === 'IN' ? <Badge bg="success">Wpływ</Badge> : <Badge bg="secondary">Wydatek</Badge>;
@@ -58,11 +61,12 @@ function TransfersTab({ onManage, onRestore, refreshKey, busy }: {
         isCopyable={false}
         searchOnMount
         snapshotMode="criteria-only"
+        incrementalRows={ROWS_READY}
         tableStructure={[
             { header: 'Przelew', renderTdBody: transfer => <BankTransferDescription transfer={transfer} />, colMd: 6 },
             { header: 'Kierunek', renderTdBody: transfer => <DirectionBadge direction={transfer.direction} />, colMd: 2 },
             { header: 'Status', renderTdBody: transfer => <StatusBadge status={transfer.matchingStatus} />, colMd: 2 },
-            { header: '', renderTdBody: transfer => <div className="d-flex flex-wrap gap-1">
+            { header: '', renderTdBody: transfer => <div className="tw-flex tw-flex-wrap tw-gap-1">
                 <Button size="sm" variant="outline-secondary" onClick={() => onManage(transfer)}>Przypisania</Button>
                 {transfer.canRestoreToQueue && <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={() => onRestore(transfer)}>Przywróć do kolejki</Button>}
@@ -71,8 +75,9 @@ function TransfersTab({ onManage, onRestore, refreshKey, busy }: {
     />;
 }
 
-function DuplicatesTab() {
-    const [groups, setGroups] = useState<DuplicateGroup[]>([]);
+// memo: zmiana zakładki rysuje cały ekran, a setki grup się przy tym nie zmieniają.
+const DuplicatesTab = React.memo(function DuplicatesTab() {
+    const [groups, setGroups] = useState<(DuplicateGroup & { id: number })[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const loaded = useRef(false);
@@ -82,40 +87,42 @@ function DuplicatesTab() {
         loaded.current = true;
         setLoading(true);
         fetchDuplicates()
-            .then(setGroups)
+            .then(items => setGroups(items.map((group, id) => ({ ...group, id }))))
             .catch(e => setError(e instanceof Error ? e.message : 'Błąd'))
             .finally(() => setLoading(false));
     }, []);
 
-    if (loading) return <div className="text-center py-4"><Spinner animation="border" /></div>;
+    if (loading) return <div className="tw-text-center tw-py-6"><Spinner animation="border" /></div>;
     if (error) return <Alert variant="danger">{error}</Alert>;
     if (groups.length === 0) return <Alert variant="success">Brak duplikatów przelewów.</Alert>;
 
     return (
         <div>
-            <Alert variant="warning" className="mb-3">
+            <Alert variant="warning" className="tw-mb-4">
                 Znaleziono <strong>{groups.length}</strong> grup potencjalnych duplikatów.
             </Alert>
-            {groups.map(group => (
-                <div key={`${group.type}-${group.signal}`} className="mb-4 border rounded p-3">
-                    <div className="mb-2">
-                        <Badge bg={group.type === 'COUNTERPARTY' ? 'primary' : 'warning'} className="me-2">
+            {/* content-visibility: ponowne pokazanie zakładki układa tylko grupy widoczne na ekranie, nie setki tabel. */}
+            <IncrementalRows id="bankDuplicates" rows={groups} prepare={ROWS_READY.prepare} searchPending={false}
+                resultNumber={1} activeRowId="" className="" renderRow={group => (
+                <div key={`${group.type}-${group.signal}`} className="tw-mb-6 tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4 [contain-intrinsic-size:auto_220px] [content-visibility:auto]">
+                    <div className="tw-mb-2">
+                        <Badge bg={group.type === 'COUNTERPARTY' ? 'primary' : 'warning'} className="tw-mr-2">
                             {group.type === 'COUNTERPARTY' ? 'Kontrahent + kwota' : 'Nr faktury'}
                         </Badge>
-                        <strong>{group.signal}</strong>
-                        <span className="text-muted ms-2">({group.transfers.length} przelewy)</span>
+                        <strong className="[overflow-wrap:anywhere]">{group.signal}</strong>
+                        <span className="tw-text-ps-text-secondary tw-ml-2">({group.transfers.length} przelewy)</span>
                     </div>
-                    <Table size="sm" className="mb-0">
+                    <Table size="sm" className="tw-mb-0">
                         {transferTableHeader()}
                         <tbody>
                             {group.transfers.map(t => <TransferRow key={t.id} transfer={t} />)}
                         </tbody>
                     </Table>
                 </div>
-            ))}
+            )} />
         </div>
     );
-}
+});
 
 /* ------------------------------------------------------------------ */
 /* Wadium tab                                                           */
@@ -137,7 +144,7 @@ function WadiumTab() {
             .finally(() => setLoading(false));
     }, []);
 
-    if (loading) return <div className="text-center py-4"><Spinner animation="border" /></div>;
+    if (loading) return <div className="tw-text-center tw-py-6"><Spinner animation="border" /></div>;
     if (error) return <Alert variant="danger">{error}</Alert>;
     if (matches.length === 0) return <Alert variant="info">Brak wadiów gotówkowych do weryfikacji.</Alert>;
 
@@ -146,7 +153,7 @@ function WadiumTab() {
 
     return (
         <div>
-            <p className="text-muted mb-3">
+            <p className="tw-text-ps-text-secondary tw-mb-4">
                 Wadium gotówkowe: <strong>{matches.length}</strong>
                 &nbsp;|&nbsp; Zwrócone: <strong>{returned.length}</strong>
                 &nbsp;|&nbsp; Oczekują zwrotu: <strong>{pending.length}</strong>
@@ -155,14 +162,14 @@ function WadiumTab() {
             {matches.map(m => {
                 const bond = m.bond;
                 return (
-                    <div key={bond.id} className={`mb-4 border rounded p-3 ${m.isReturned ? 'border-success' : 'border-warning'}`}>
-                        <div className="d-flex justify-content-between align-items-start mb-2">
+                    <div key={bond.id} className="tw-mb-6 tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4">
+                        <div className="tw-flex tw-flex-wrap tw-gap-2 tw-justify-between tw-items-start tw-mb-2">
                             <div>
                                 <strong>{bond.offerAlias ?? 'Oferta'}</strong>
-                                <span className="ms-2 text-muted">Wadium</span>
+                                <span className="tw-ml-2 tw-text-ps-text-secondary">Wadium</span>
                             </div>
-                            <div className="d-flex gap-2 align-items-center">
-                                <span className="fw-semibold">{fmt(bond.value)}</span>
+                            <div className="tw-flex tw-flex-wrap tw-gap-2 tw-items-center">
+                                <span className="tw-font-ps-semibold">{fmt(bond.value)}</span>
                                 {m.isReturned
                                     ? <Badge bg="success">Zwrócone</Badge>
                                     : <Badge bg="warning" text="dark">Do zwrotu</Badge>
@@ -171,17 +178,17 @@ function WadiumTab() {
                             </div>
                         </div>
                         {bond.expiryDate && (
-                            <small className="text-muted d-block mb-2">Ważne do: {fmtDate(bond.expiryDate)}</small>
+                            <small className="tw-text-ps-text-secondary tw-block tw-mb-2">Ważne do: {fmtDate(bond.expiryDate)}</small>
                         )}
                         {m.matchingTransfers.length === 0
-                            ? <Alert variant="secondary" className="py-1 mb-0 small">
+                            ? <Alert variant="secondary" className="tw-py-1 tw-mb-0 tw-text-ps-sm">
                                 Brak pasujących przelewów przychodzących z "wadium" w opisie.
                               </Alert>
                             : <>
-                                <small className="text-muted fw-semibold d-block mb-1">
+                                <small className="tw-text-ps-text-secondary tw-font-ps-semibold tw-block tw-mb-1">
                                     Pasujące przelewy ({m.matchingTransfers.length}):
                                 </small>
-                                <Table size="sm" className="mb-0">
+                                <Table size="sm" className="tw-mb-0">
                                     {transferTableHeader()}
                                     <tbody>
                                         {m.matchingTransfers.map(t => <TransferRow key={t.id} transfer={t} />)}
@@ -281,22 +288,22 @@ function UploadModal({ onHide, onUploaded, onShowPending }: {
             {pollingTimedOut && <Alert variant="warning">Wgrywanie trwa dłużej niż zwykle. Sprawdź za chwilę zakładkę Wyciągi.</Alert>}
             {uploading && <p role="status">Wgrywam wyciąg...</p>}
             {preview ? <>
-                <p className="text-muted small">{file?.name} · okres {fmtPeriod(preview)}</p>
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">{file?.name} · okres {fmtPeriod(preview)}</p>
                 <Table size="sm">
-                    <tbody>{summary.map(([label, value], index) => <tr key={label} className={index === 2 || index === 4 ? 'fw-bold' : ''}>
-                        <th className={index === 2 || index === 4 ? 'ps-2' : 'fw-normal'} scope="row">{label}</th>
-                        <td className="text-end">{value}</td>
+                    <tbody>{summary.map(([label, value], index) => <tr key={label} className={index === 2 || index === 4 ? 'tw-font-ps-bold' : ''}>
+                        <th className={index === 2 || index === 4 ? 'tw-pl-2' : 'tw-font-ps-normal'} scope="row">{label}</th>
+                        <td className="tw-text-right">{value}</td>
                     </tr>)}</tbody>
                 </Table>
                 {!!preview.needsReview && <Alert variant="warning">
                     <details>
                         <summary>Nowe operacje do sprawdzenia: {preview.needsReview}</summary>
-                        <ul className="mb-1">
+                        <ul className="tw-mb-1">
                             {preview.reviewOperations?.map(op => <li key={op.fileOperationNumber}>
                                 Poz. {op.fileOperationNumber} w pliku, {fmtDate(op.execDate)}, {fmt(op.direction === 'OUT' ? -op.amount : op.amount, op.currency)}
                             </li>)}
                         </ul>
-                        <p className="mb-0">Mogą to być te same operacje co wcześniej zapisane, z inną datą. System nie przypina ich do faktur automatycznie - sprawdź je w kolejce „Do decyzji”.</p>
+                        <p className="tw-mb-0">Mogą to być te same operacje co wcześniej zapisane, z inną datą. System nie przypina ich do faktur automatycznie - sprawdź je w kolejce „Do decyzji”.</p>
                     </details>
                 </Alert>}
                 <StatementGapAlert gaps={preview.gaps} afterUpload />
@@ -401,8 +408,8 @@ export default function BankSyncSearch({ title }: { title: string }) {
         }).catch(reportDecisionError);
     }
 
-    return <Container className="mt-3">
-        <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    return <Container className="tw-mt-4">
+        <div className="tw-flex tw-flex-wrap tw-gap-2 tw-justify-between tw-items-center tw-mb-4">
             <ScreenTitle title={title} />
             <Button variant="outline-primary" onClick={() => setShowUpload(true)}>Wgraj wyciąg (plik z PKO BP)</Button>
         </div>
@@ -414,7 +421,7 @@ export default function BankSyncSearch({ title }: { title: string }) {
             title={dismissal.importNeedsReview ? 'Zakończyć sprawdzanie operacji?' : 'Usuń wpływ z kolejki?'}
             prompt={<>
                 <BankTransferDescription transfer={dismissal} amount={dismissal.direction === 'OUT' ? -dismissal.remainingAmount : dismissal.remainingAmount} />
-                {!dismissal.importNeedsReview && <p className="mt-3 mb-0">Wpływ można później przywrócić na zakładce „Wszystkie przelewy”.
+                {!dismissal.importNeedsReview && <p className="tw-mt-4 tw-mb-0">Wpływ można później przywrócić na zakładce „Wszystkie przelewy”.
                     Jeśli ma przypisane wpłaty, trzeba je najpierw odpiąć.</p>}
             </>}
             confirmLabel={dismissal.importNeedsReview ? 'Zakończ sprawdzanie' : 'Usuń z kolejki'}
@@ -425,20 +432,20 @@ export default function BankSyncSearch({ title }: { title: string }) {
         <Tabs activeKey={activeTab} onSelect={key => {
             if (key === 'statements') refresh();
             if (key) setActiveTab(key);
-        }} className="mb-3" mountOnEnter>
+        }} className="tw-mb-4" mountOnEnter>
             <Tab eventKey="pending" title={transfers ? `Do decyzji (${transfers.length})` : 'Do decyzji'}>
                 {queueError ? <Alert variant="danger">{queueError}</Alert> : !transfers ? <Spinner animation="border" /> :
                     <DecisionQueue key={queueKey} transfers={transfers} statements={coverage?.flatMap(account => account.statements) ?? []}
                         statementId={statementId} onStatementChange={setStatementId} onManage={setManaged}
                         onApprove={approve} onDismiss={setDismissal} busy={busy} />}
             </Tab>
-            <Tab eventKey="transfers" title="Wszystkie przelewy">
+            <Tab eventKey="transfers" title="Wszystkie przelewy" unmountOnExit>
                 <TransfersTab onManage={setManaged} onRestore={restore} refreshKey={refreshKey} busy={busy !== null} />
             </Tab>
             <Tab eventKey="statements" title="Wyciągi">
                 {coverageError ? <Alert variant="danger">{coverageError}</Alert> : !coverage ? <Spinner animation="border" /> :
-                    !coverage.length ? <p className="text-muted">Brak wgranych wyciągów.</p> : coverage.map(account =>
-                        <section key={account.accountNumber} className="mb-4">
+                    !coverage.length ? <p className="tw-text-ps-text-secondary">Brak wgranych wyciągów.</p> : coverage.map(account =>
+                        <section key={account.accountNumber} className="tw-mb-6">
                             {coverage.length > 1 && <h5>Rachunek …{account.accountNumber.slice(-8)}</h5>}
                             <BankStatementsTab coverage={account} onShowPending={showPending} />
                         </section>)}

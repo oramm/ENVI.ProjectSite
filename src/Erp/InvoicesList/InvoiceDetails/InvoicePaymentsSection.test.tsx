@@ -16,8 +16,8 @@ it('leaves space after the amounts in both payment rows and the header', async (
     });
     render(<InvoicePaymentsSection invoice={{ id: 3 } as Invoice} onInvoiceChange={vi.fn()} />);
 
-    expect(await screen.findByRole('columnheader', { name: 'Kwota' })).toHaveClass('pe-3');
+    expect(await screen.findByRole('columnheader', { name: 'Kwota' })).toHaveClass('tw-pr-4');
     const [, bankPayment, manualPayment] = screen.getAllByRole('row');
-    expect(within(bankPayment).getAllByRole('cell')[1]).toHaveClass('pe-3');
-    expect(within(manualPayment).getAllByRole('cell')[1]).toHaveClass('pe-3');
+    expect(within(bankPayment).getAllByRole('cell')[1]).toHaveClass('tw-pr-4');
+    expect(within(manualPayment).getAllByRole('cell')[1]).toHaveClass('tw-pr-4');
 });

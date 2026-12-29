@@ -35,14 +35,15 @@ export default (env = {}) => ({
                 },
                 exclude: /node_modules/,
             },
+            { test: /react-bootstrap-typeahead[\\/]es[\\/]components[\\/]Hint[\\/]Hint\.js$/, use: path.resolve(__dirname, 'scripts/typeahead-hint-loader.cjs') },
             {
                 test: /\.css$/,
-                exclude: /Css[\\/]tailwind\.css$/,
+                exclude: /Css[\\/](ui|tailwind)\.css$/,
                 use: ['style-loader', 'css-loader'],
             },
             {
-                // Jedyny arkusz Tailwinda v3 dla calej aplikacji (patrz tailwind.config.cjs); PostCSS tylko dla niego, reszta CSS bez zmian.
-                test: /Css[\\/]tailwind\.css$/,
+                // Dwa arkusze Tailwinda (patrz tailwind.config.cjs); PostCSS tylko dla nich, reszta CSS bez zmian.
+                test: /Css[\\/](ui|tailwind)\.css$/,
                 use: ['style-loader', 'css-loader', 'postcss-loader'],
             },
             //{ test: /\.(png|jp(e*)g|svg|gif)$/, use: ['file-loader'], }
@@ -76,7 +77,8 @@ export default (env = {}) => ({
         },
     },
     devtool: env.WEBPACK_SERVE ? 'eval-cheap-module-source-map' : 'source-map',
-    mode: 'development',
+    mode: env.WEBPACK_SERVE ? 'development' : 'production',
+    performance: { hints: false }, // jedna paczka z założenia
     experiments: {
         topLevelAwait: true
     },

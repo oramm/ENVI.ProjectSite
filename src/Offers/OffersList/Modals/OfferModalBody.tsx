@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 import { CityData, ExternalOffer, OurOffer } from "../../../../Typings/bussinesTypes";
 import {
     CitySelector,

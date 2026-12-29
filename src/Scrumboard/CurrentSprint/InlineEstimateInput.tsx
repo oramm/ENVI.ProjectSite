@@ -53,7 +53,7 @@ export default function InlineEstimateInput({ task, onSaved }: Props) {
             min={0}
             step={0.25}
             autoFocus
-            className="form-control form-control-sm scrum-inline-input"
+            className="ui-form-control ui-control-sm scrum-inline-input"
             value={draft.value}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => setDraft({ ...draft, value: e.target.value })}

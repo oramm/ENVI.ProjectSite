@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Col, Form, Modal, Offcanvas, Row, Spinner } from "react-bootstrap";
+import { Alert, Button, Col, Form, Modal, Offcanvas, Row, Spinner } from "../../View/ui";
 import {
     TypesTreeCaseType,
     TypesTreeData,
@@ -322,13 +322,13 @@ export function AddTypeModal({
     const body = (
         <>
             {error && (
-                <Alert variant="danger" className="py-2 small">
+                <Alert variant="danger" className="tw-py-2 tw-text-ps-sm">
                     {error}
                 </Alert>
             )}
 
             {isEditing && usageCount > 0 && (
-                <Alert variant="warning" className="py-2 small">
+                <Alert variant="warning" className="tw-py-2 tw-text-ps-sm">
                     Ten typ jest użyty <strong>{usageCount}</strong> raz(y). Zmiana nazwy albo numeru folderu
                     nie przemianuje folderów już istniejących na Dysku - dotyczy tylko tych, które dopiero
                     powstaną.
@@ -336,18 +336,18 @@ export function AddTypeModal({
             )}
 
             {isNameLocked && (
-                <Alert variant="secondary" className="py-2 small">
+                <Alert variant="secondary" className="tw-py-2 tw-text-ps-sm">
                     Nazwa jest zablokowana, bo kod odwołuje się do tego typu wprost. Pozostałe pola można zmieniać.
                 </Alert>
             )}
 
             {isMilestone ? (
-                <Alert variant="light" className="py-2 small border">
+                <Alert variant="light" className="tw-py-2 tw-text-ps-sm tw-border-ps tw-border-solid tw-border-ps-border">
                     {isEditing ? "Numer folderu dotyczy powiązania z typem umowy " : "Nowy kamień zostanie powiązany z typem umowy "}
                     <strong>{contractTypeName}</strong>.
                 </Alert>
             ) : isEditing ? (
-                <Form.Group className="mb-3">
+                <Form.Group className="tw-mb-4">
                     <Form.Label>Kamień milowy</Form.Label>
                     <Form.Control value={milestoneName ?? "bez kamienia"} disabled />
                     <Form.Text muted>
@@ -356,7 +356,7 @@ export function AddTypeModal({
                     </Form.Text>
                 </Form.Group>
             ) : (
-                <Form.Group className="mb-3">
+                <Form.Group className="tw-mb-4">
                     <Form.Label>Kamień milowy</Form.Label>
                     <Form.Select
                         value={milestoneTypeId}
@@ -372,12 +372,12 @@ export function AddTypeModal({
                             </option>
                         ))}
                     </Form.Select>
-                    <Form.Control.Feedback type="invalid">{milestoneError}</Form.Control.Feedback>
+                    {wasSubmitted && milestoneError && <Form.Control.Feedback type="invalid">{milestoneError}</Form.Control.Feedback>}
                 </Form.Group>
             )}
 
             <Row>
-                <Form.Group as={Col} md={col(12, 8)} className="mb-3">
+                <Form.Group as={Col} md={col(12, 8)} className="tw-mb-4">
                     <Form.Label>Nazwa</Form.Label>
                     <Form.Control
                         value={name}
@@ -386,9 +386,9 @@ export function AddTypeModal({
                         onChange={(event) => setName(event.target.value)}
                         autoFocus={!isNameLocked}
                     />
-                    <Form.Control.Feedback type="invalid">{nameError}</Form.Control.Feedback>
+                    {wasSubmitted && nameError && <Form.Control.Feedback type="invalid">{nameError}</Form.Control.Feedback>}
                 </Form.Group>
-                <Form.Group as={Col} md={col(12, 4)} className="mb-3">
+                <Form.Group as={Col} md={col(12, 4)} className="tw-mb-4">
                     <Form.Label>Numer folderu</Form.Label>
                     <Form.Control
                         value={folderNumber}
@@ -397,12 +397,12 @@ export function AddTypeModal({
                         isInvalid={wasSubmitted && !!folderError}
                         onChange={(event) => setFolderNumber(event.target.value)}
                     />
-                    <Form.Control.Feedback type="invalid">{folderError}</Form.Control.Feedback>
+                    {wasSubmitted && folderError && <Form.Control.Feedback type="invalid">{folderError}</Form.Control.Feedback>}
                     <Form.Text muted>Maks. {maxFolderLength} znaki.</Form.Text>
                 </Form.Group>
             </Row>
 
-            <Form.Group className="mb-3">
+            <Form.Group className="tw-mb-4">
                 <Form.Label>Opis</Form.Label>
                 <Form.Control
                     as="textarea"
@@ -411,7 +411,7 @@ export function AddTypeModal({
                     isInvalid={wasSubmitted && !!descriptionError}
                     onChange={(event) => setDescription(event.target.value)}
                 />
-                <Form.Control.Feedback type="invalid">{descriptionError}</Form.Control.Feedback>
+                {wasSubmitted && descriptionError && <Form.Control.Feedback type="invalid">{descriptionError}</Form.Control.Feedback>}
             </Form.Group>
 
             {/* Jeden przełącznik zamiast dwóch miejsc konfiguracji: zaznaczenie
@@ -425,22 +425,22 @@ export function AddTypeModal({
                 onChange={(event) => setIsDefault(event.target.checked)}
             />
             {hadTemplateGap && (
-                <Form.Text className="text-warning d-block">
+                <Form.Text className="tw-text-ps-warning-fg tw-block">
                     Dotąd nie powstawało, mimo zaznaczenia - brakowało szablonu. Zapis to naprawi.
                 </Form.Text>
             )}
 
             {!showTemplateSection && (
-                <Form.Text muted className="d-block">
+                <Form.Text muted className="tw-block">
                     Zaznacz, żeby ustawić nazwę i {isMilestone ? "opis" : "zadania startowe"} pozycji tworzonej
                     automatycznie.
                 </Form.Text>
             )}
 
             {showTemplateSection && (
-            <div className="border rounded p-2 mt-2 mb-2">
-                <Form.Group className="mb-2">
-                    <Form.Label className="small mb-1">
+            <div className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mt-2 tw-mb-2">
+                <Form.Group className="tw-mb-2">
+                    <Form.Label className="tw-text-ps-sm tw-mb-1">
                         Nazwa {isMilestone ? "tworzonego kamienia" : "tworzonej sprawy"}
                     </Form.Label>
                     <Form.Control
@@ -454,7 +454,7 @@ export function AddTypeModal({
                     z opisem typu wyżej. Pole na całą szerokość i wielowierszowe: w pół
                     kolumny mieściło kilkanaście znaków (uwaga ownera 2026-08-24). */}
                 <Form.Group>
-                    <Form.Label className="small mb-1">
+                    <Form.Label className="tw-text-ps-sm tw-mb-1">
                         Opis {isMilestone ? "tworzonego kamienia" : "tworzonej sprawy"}
                     </Form.Label>
                     <Form.Control
@@ -474,7 +474,7 @@ export function AddTypeModal({
             </div>
             )}
             <Form.Check
-                className="mt-2"
+                className="tw-mt-2"
                 type="switch"
                 label={isMilestone ? "Unikalny w ramach umowy" : "Unikalny w ramach kamienia"}
                 checked={isUnique}
@@ -486,15 +486,15 @@ export function AddTypeModal({
                         żadnego interfejsu, choć decyduje o pierwszym kontakcie
                         zespołu z nową sprawą. */}
                     {showTemplateSection && (
-                    <div className="mt-2">
-                        <Form.Label className="mb-1">Zadania zakładane razem ze sprawą</Form.Label>
+                    <div className="tw-mt-2">
+                        <Form.Label className="tw-mb-1">Zadania zakładane razem ze sprawą</Form.Label>
                         {taskTemplates.length === 0 && (
-                            <div className="text-muted small mb-2">
+                            <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mb-2">
                                 Brak - sprawa powstanie pusta.
                             </div>
                         )}
                         {taskTemplates.map((task, index) => (
-                            <Row key={index} className="g-1 mb-1 align-items-start">
+                            <Row key={index} className="ui-g-1 tw-mb-1 tw-items-start">
                                 <Col md={col(12, 4)}>
                                     <Form.Control
                                         size="sm"
@@ -548,7 +548,7 @@ export function AddTypeModal({
                                     <Button
                                         size="sm"
                                         variant="outline-secondary"
-                                        className="w-100"
+                                        className="tw-w-full"
                                         title="Usuń zadanie"
                                         onClick={() =>
                                             setTaskTemplates((current) =>
@@ -577,7 +577,7 @@ export function AddTypeModal({
                     )}
 
                     <Form.Check
-                        className="mt-3"
+                        className="tw-mt-4"
                         type="switch"
                         label="Wyłącznie jako podsprawa"
                         checked={isSubCaseOnly}
@@ -589,21 +589,20 @@ export function AddTypeModal({
                         Powiązania żyją w bazie niezależnie od niej - gdyby lista znikała,
                         nie dałoby się ich wyczyścić, a typ zostawał jednocześnie sprawą
                         i podsprawą. */}
-                    <div className="mt-3">
-                        <Form.Label className="mb-1">
+                    <div className="tw-mt-4">
+                        <Form.Label className="tw-mb-1">
                             Sprawy nadrzędne{!isSubCaseOnly && " (opcjonalnie)"}
                         </Form.Label>
                         {parentOptions.length === 0 ? (
-                            <Alert variant="warning" className="py-2 small mb-0">
+                            <Alert variant="warning" className="tw-py-2 tw-text-ps-sm tw-mb-0">
                                 Ten kamień nie ma jeszcze zwykłych typów spraw, pod które można podpiąć
                                 podsprawę. Najpierw dodaj typ sprawy, potem wróć tutaj.
                             </Alert>
                         ) : (
                                 <div
-                                    className={`border rounded p-2 ${
-                                        wasSubmitted && parentsError ? "border-danger" : ""
+                                    className={`tw-border-ps tw-border-solid tw-rounded-ps-md tw-p-2 tw-max-h-[180px] tw-overflow-y-auto ${
+                                        wasSubmitted && parentsError ? "tw-border-ps-danger" : "tw-border-ps-border"
                                     }`}
-                                    style={{ maxHeight: 180, overflowY: "auto" }}
                                 >
                                     {parentOptions.map((candidate) => (
                                         <Form.Check
@@ -618,7 +617,7 @@ export function AddTypeModal({
                                 </div>
                             )}
                         {wasSubmitted && parentsError && (
-                            <div className="text-danger small mt-1">{parentsError}</div>
+                            <div className="tw-text-ps-danger tw-text-ps-sm tw-mt-1">{parentsError}</div>
                         )}
                         <Form.Text muted>
                             Ten sam typ może być dopuszczony pod kilkoma sprawami - w drzewie rysujemy go
@@ -645,15 +644,15 @@ export function AddTypeModal({
     const attachBody = (
         <>
             {error && (
-                <Alert variant="danger" className="py-2 small">
+                <Alert variant="danger" className="tw-py-2 tw-text-ps-sm">
                     {error}
                 </Alert>
             )}
-            <Alert variant="light" className="py-2 small border">
+            <Alert variant="light" className="tw-py-2 tw-text-ps-sm tw-border-ps tw-border-solid tw-border-ps-border">
                 Typ zostanie podpięty do typu umowy <strong>{contractTypeName}</strong>. Ustawiasz tu
                 tylko to, co należy do powiązania - nazwa i opis zostają takie, jakie typ ma dziś.
             </Alert>
-            <Form.Group className="mb-3">
+            <Form.Group className="tw-mb-4">
                 <Form.Label>Typ kamienia</Form.Label>
                 <Form.Select
                     value={milestoneTypeId}
@@ -669,20 +668,20 @@ export function AddTypeModal({
                         </option>
                     ))}
                 </Form.Select>
-                <Form.Control.Feedback type="invalid">{attachError}</Form.Control.Feedback>
+                {wasSubmitted && attachError && <Form.Control.Feedback type="invalid">{attachError}</Form.Control.Feedback>}
                 <Form.Text muted>
                     Lista pomija typy, które ten typ umowy już ma. Typy spraw jadą razem z kamieniem -
                     osobno się ich nie podpina.
                 </Form.Text>
             </Form.Group>
-            <Form.Group className="mb-3">
+            <Form.Group className="tw-mb-4">
                 <Form.Label>Numer folderu</Form.Label>
                 <Form.Control
                     value={folderNumber}
                     isInvalid={wasSubmitted && !!folderError}
                     onChange={(event) => setFolderNumber(event.target.value)}
                 />
-                <Form.Control.Feedback type="invalid">{folderError}</Form.Control.Feedback>
+                {wasSubmitted && folderError && <Form.Control.Feedback type="invalid">{folderError}</Form.Control.Feedback>}
                 <Form.Text muted>
                     Numer należy do tego typu umowy i nie musi być w nim niepowtarzalny - typ
                     wycofywany może zachować swój, a nowy przejąć ten sam.
@@ -695,7 +694,7 @@ export function AddTypeModal({
                 onChange={(event) => setIsDefault(event.target.checked)}
             />
             {isDefault && selectedAttachType?._templateId === null && (
-                <Alert variant="warning" className="py-2 small mt-2">
+                <Alert variant="warning" className="tw-py-2 tw-text-ps-sm tw-mt-2">
                     Ten typ nie ma szablonu kamienia, więc mimo zaznaczenia nic nie powstanie. Szablon
                     dodaje się przy edycji samego typu - i obowiązuje wtedy wszystkie typy umów.
                 </Alert>
@@ -733,11 +732,11 @@ export function AddTypeModal({
                 style={{ width: TYPES_PANEL_WIDTH }}
             >
                 <Offcanvas.Header closeButton>
-                    <Offcanvas.Title className="fs-5">{heading}</Offcanvas.Title>
+                    <Offcanvas.Title className="tw-text-ps-xl">{heading}</Offcanvas.Title>
                 </Offcanvas.Header>
                 <Offcanvas.Body>
                     {body}
-                    <div className="d-flex justify-content-end gap-2 mt-3">{buttons}</div>
+                    <div className="tw-flex tw-justify-end tw-gap-2 tw-mt-4">{buttons}</div>
                 </Offcanvas.Body>
             </Offcanvas>
         );
@@ -752,7 +751,7 @@ export function AddTypeModal({
         // u góry rośnie tylko w dół, a to, co nad zmianą, zostaje na miejscu.
         <Modal show onHide={onClose} size="lg">
             <Modal.Header closeButton>
-                <Modal.Title className="fs-5">{heading}</Modal.Title>
+                <Modal.Title className="tw-text-ps-xl">{heading}</Modal.Title>
             </Modal.Header>
             <Modal.Body>{isAttach ? attachBody : body}</Modal.Body>
             <Modal.Footer>{buttons}</Modal.Footer>

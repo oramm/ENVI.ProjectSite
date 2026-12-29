@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { mailInvitationsRepository, mailsToCheckRepository, offersRepository } from "../../OffersController";
-import { Button, Spinner } from "react-bootstrap";
+import { Button, Spinner } from "../../../../View/ui";
 import { SuccessToast } from "../../../../View/Resultsets/CommonComponents";
 import MailsToCheckList from "../MailsToCheckList";
 import { OurOfferAddNewModalButton } from "../../Modals/OfferModalButtons";
@@ -42,10 +42,7 @@ export function SetAsGoodToOfferButton({ onError }: { onError: (error: Error) =>
 
 export function AddOurOfferFromMailButton({ onError }: { onError: (error: Error) => void }) {
     const mailData = mailInvitationsRepository.currentItems[0];
-    if (!mailData) {
-        console.log("mailInvitationsRepository.currentItems[0] is null");
-        return null;
-    }
+    if (!mailData) return null;
 
     const modalSubtitle = `na podstawie maila od <strong>${
         mailData.from

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../View/ui";
 import { OtherContract, OurContract, PersonData, Task } from "../../../Typings/bussinesTypes";
 import MainSetup from "../../React/MainSetupReact";
 import { SpecificAddNewModalButtonProps } from "../../View/Modals/ModalsTypes";
@@ -83,11 +83,11 @@ export default function ContractTreePanel({ contract }: Props) {
     // Selektor osoby renderowany w wierszu nagłówka FilterableTable (obok "Zadania" i przycisku zwiń)
     const PersonFilterControl = useMemo(() => {
         const Control: React.FC<SpecificAddNewModalButtonProps<Task>> = () => (
-            <div className="d-flex align-items-center gap-2">
-                <Form.Label className="mb-0 small text-muted">Filtruj zadania osoby:</Form.Label>
+            <div className="tw-flex tw-items-center tw-gap-2">
+                <Form.Label className="tw-mb-0 tw-text-ps-sm tw-text-ps-text-secondary">Filtruj zadania osoby:</Form.Label>
                 <Form.Select
                     size="sm"
-                    style={{ width: "auto" }}
+                    className="tw-w-auto"
                     value={ownerId ?? ""}
                     onChange={(e) => {
                         setOwnerId(e.target.value ? Number(e.target.value) : undefined);
@@ -107,7 +107,7 @@ export default function ContractTreePanel({ contract }: Props) {
 
     if (!contract) {
         return (
-            <div className="text-muted p-3">
+            <div className="tw-text-ps-text-secondary tw-p-4">
                 <h5>Wybierz umowę z listy po lewej</h5>
                 <p>Zobaczysz kontrakt ENVI oraz powiązane kontrakty na roboty i dostawy.</p>
             </div>

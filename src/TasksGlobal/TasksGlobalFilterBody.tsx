@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../View/ui";
 import { Case } from "../../Typings/bussinesTypes";
 import { useContract } from "../Contracts/ContractsList/ContractContext";
 import MainSetup from "../React/MainSetupReact";
@@ -64,7 +64,7 @@ export function TasksGlobalFilterBody() {
                 <ContractStatusSelector showValidationInfo={false} multiple={true} label="Statusy kontraktu" />
             </Form.Group>
             {_contract && (
-                <Form.Group as={Col} md={12} className="mt-2">
+                <Form.Group as={Col} md={12} className="tw-mt-2">
                     <Form.Label>Sprawa</Form.Label>
                     <CaseSelectMenuElement
                         name="_case"

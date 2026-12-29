@@ -38,8 +38,8 @@ export default function RowActionMenu<DataItemType extends RepositoryDataItem>({
 
     return (
         <div
-            className={`d-flex ${
-                layout === "vertical" ? "flex-column align-items-start" : "flex-row align-items-center"
+            className={`tw-flex ${
+                layout === "vertical" ? "tw-flex-col tw-items-start" : "tw-flex-row tw-items-center"
             }`}
         >
             {dataObject._gdFolderUrl && <GDFolderIconLink layout={layout} folderUrl={dataObject._gdFolderUrl} />}

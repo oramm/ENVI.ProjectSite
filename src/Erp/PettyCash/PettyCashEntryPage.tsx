@@ -1,7 +1,7 @@
 import { ScreenTitle } from "../../React/MainWindow/ScreenTitle";
 import { warsawDate as today } from "../../React/Tools/warsawDate";
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Container, Form, Spinner } from "react-bootstrap";
+import { Alert, Button, Container, Form, Spinner } from "../../View/ui";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useFieldArray, useForm } from "react-hook-form";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -53,7 +53,6 @@ const FUEL_DESCRIPTION_PREFIX = "Paliwo ";
 const fuelDescription = (vehicle: Vehicle) =>
     `${FUEL_DESCRIPTION_PREFIX}${vehicleLabel(vehicle)}`;
 
-const FORM_WIDTH = 640;
 
 /**
  * Odnośnik do arkusza jako przycisk. Adres pochodzi z konfiguracji serwera, więc dopóki
@@ -70,7 +69,7 @@ function SheetButton({ url, label }: { url: string | null | undefined; label: st
             disabled={!url}
             title={url ? "Otwiera arkusz w nowej karcie" : "Adres arkusza nie jest skonfigurowany"}
         >
-            <FontAwesomeIcon icon={faUpRightFromSquare} className="me-2" />
+            <FontAwesomeIcon icon={faUpRightFromSquare} />
             {label}
         </Button>
     );
@@ -412,28 +411,27 @@ export default function PettyCashEntryPage() {
             },
         };
     };
-    const feedback = (name: keyof FormValues) => (
-        <Form.Control.Feedback type="invalid">
-            {(errors[name] as any)?.message}
-        </Form.Control.Feedback>
-    );
+    const feedback = (name: keyof FormValues) =>
+        errors[name] && (
+            <Form.Control.Feedback type="invalid">{(errors[name] as any).message}</Form.Control.Feedback>
+        );
 
     const saved = result !== null && wroteAnything(result);
 
     return (
-        <Container style={{ maxWidth: 1180 }}>
-            <div style={{ maxWidth: FORM_WIDTH }} className="mx-auto">
-                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <Container className="tw-max-w-[1180px]">
+            <div className="tw-mx-auto tw-max-w-[640px]">
+                <div className="tw-flex tw-items-center tw-justify-between tw-flex-wrap tw-gap-2 tw-mb-4">
                     <ScreenTitle title="Nowy wpis do zaliczek" />
-                    <div className="d-flex gap-2">
+                    <div className="tw-flex tw-gap-2">
                         <SheetButton url={links?.pettyCashUrl} label="Arkusz zaliczek" />
                         <SheetButton url={links?.registerUrl} label="Rejestr listów" />
                     </div>
                 </div>
 
                 <Form onSubmit={handleSubmit(onSubmit)} noValidate>
-                    <Form.Group className="mb-2">
-                        <Form.Label className="mb-1 small text-muted">Rodzaj</Form.Label>
+                    <Form.Group className="tw-mb-2">
+                        <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Rodzaj</Form.Label>
                         <Form.Select
                             value={kind}
                             onChange={(event) => changeKind(event.target.value as EntryKind)}
@@ -446,16 +444,16 @@ export default function PettyCashEntryPage() {
                         </Form.Select>
                     </Form.Group>
 
-                    <Form.Group className="mb-2">
-                        <Form.Label className="mb-1 small text-muted">Data</Form.Label>
+                    <Form.Group className="tw-mb-2">
+                        <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Data</Form.Label>
                         <Form.Control type="date" {...field("entryDate")} />
                         {feedback("entryDate")}
                     </Form.Group>
 
                     {isFuel && (
                         <>
-                            <Form.Group className="mb-2">
-                                <Form.Label className="mb-1 small text-muted">Samochód</Form.Label>
+                            <Form.Group className="tw-mb-2">
+                                <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Samochód</Form.Label>
                                 {/* Wartość podana wprost, bo auto bywa znane (wejście
                                     z kilometrówki), zanim dojedzie lista opcji. */}
                                 <Form.Select
@@ -475,8 +473,8 @@ export default function PettyCashEntryPage() {
                                 </Form.Select>
                                 {feedback("vehicleId")}
                             </Form.Group>
-                            <Form.Group className="mb-2">
-                                <Form.Label className="mb-1 small text-muted">
+                            <Form.Group className="tw-mb-2">
+                                <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">
                                     Stan licznika
                                 </Form.Label>
                                 <Form.Control inputMode="numeric" {...field("odometerReading")} />
@@ -485,8 +483,8 @@ export default function PettyCashEntryPage() {
                         </>
                     )}
 
-                    <Form.Group className="mb-2">
-                        <Form.Label className="mb-1 small text-muted">Opis</Form.Label>
+                    <Form.Group className="tw-mb-2">
+                        <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Opis</Form.Label>
                         <Form.Control {...field("description")} />
                         {feedback("description")}
                     </Form.Group>
@@ -494,17 +492,17 @@ export default function PettyCashEntryPage() {
                     {hasDocumentAmounts && (
                         <>
                             <DocumentScanPanel onSuggestion={applySuggestion} />
-                            <Form.Group className="mb-2">
-                                <Form.Label className="mb-1 small text-muted">
+                            <Form.Group className="tw-mb-2">
+                                <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">
                                     {isPostal ? "Numer faktury Poczty" : "Numer dokumentu"}
                                 </Form.Label>
                                 <Form.Control {...field("documentNumber")} />
                                 {feedback("documentNumber")}
                             </Form.Group>
                             {/* Kolejność jak na paragonie: suma, potem podatek; netto wynika z nich. */}
-                            <div className="d-flex gap-2 mb-2">
-                                <Form.Group className="flex-fill">
-                                    <Form.Label className="mb-1 small text-muted">
+                            <div className="tw-flex tw-gap-2 tw-mb-2">
+                                <Form.Group className="tw-flex-auto">
+                                    <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">
                                         {isPostal ? "Kwota faktury" : "Brutto"}
                                     </Form.Label>
                                     <Form.Control inputMode="decimal" {...amountField("grossAmount")} />
@@ -512,8 +510,8 @@ export default function PettyCashEntryPage() {
                                 </Form.Group>
                                 {!isPostal && (
                                     <>
-                                        <Form.Group className="flex-fill">
-                                            <Form.Label className="mb-1 small text-muted">VAT</Form.Label>
+                                        <Form.Group className="tw-flex-auto">
+                                            <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">VAT</Form.Label>
                                             <Form.Control
                                                 inputMode="decimal"
                                                 value={vatShown}
@@ -521,12 +519,12 @@ export default function PettyCashEntryPage() {
                                                 isInvalid={vatMessage !== null}
                                                 title="Pole pomocnicze — nie trafia do arkusza"
                                             />
-                                            <Form.Control.Feedback type="invalid">
-                                                {vatMessage}
-                                            </Form.Control.Feedback>
+                                            {vatMessage !== null && (
+                                                <Form.Control.Feedback type="invalid">{vatMessage}</Form.Control.Feedback>
+                                            )}
                                         </Form.Group>
-                                        <Form.Group className="flex-fill">
-                                            <Form.Label className="mb-1 small text-muted">Netto</Form.Label>
+                                        <Form.Group className="tw-flex-auto">
+                                            <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Netto</Form.Label>
                                             <Form.Control inputMode="decimal" {...amountField("netAmount")} />
                                             {feedback("netAmount")}
                                         </Form.Group>
@@ -537,8 +535,8 @@ export default function PettyCashEntryPage() {
                     )}
 
                     {kind === "NO_DOCUMENT" && (
-                        <Form.Group className="mb-2">
-                            <Form.Label className="mb-1 small text-muted">
+                        <Form.Group className="tw-mb-2">
+                            <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">
                                 Kwota (bez dokumentu)
                             </Form.Label>
                             <Form.Control inputMode="decimal" {...field("noDocumentAmount")} />
@@ -547,16 +545,16 @@ export default function PettyCashEntryPage() {
                     )}
 
                     {isAdvance && (
-                        <Form.Group className="mb-2">
-                            <Form.Label className="mb-1 small text-muted">Przekazana kwota</Form.Label>
+                        <Form.Group className="tw-mb-2">
+                            <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Przekazana kwota</Form.Label>
                             <Form.Control inputMode="decimal" {...field("inflowAmount")} />
                             {feedback("inflowAmount")}
                         </Form.Group>
                     )}
 
                     {!isAdvance && (
-                        <Form.Group className="mb-2">
-                            <Form.Label className="mb-1 small text-muted">Czym zapłacono</Form.Label>
+                        <Form.Group className="tw-mb-2">
+                            <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Czym zapłacono</Form.Label>
                             <Form.Select {...register("settlementMethod")}>
                                 <option value="CASH">gotówką z portfela</option>
                                 <option value="CARD">kartą firmową</option>
@@ -564,8 +562,8 @@ export default function PettyCashEntryPage() {
                         </Form.Group>
                     )}
 
-                    <Form.Group className="mb-3">
-                        <Form.Label className="mb-1 small text-muted">Kto zapłacił</Form.Label>
+                    <Form.Group className="tw-mb-4">
+                        <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Kto zapłacił</Form.Label>
                         <Form.Control list="petty-cash-payers" {...field("payerLabel")} />
                         <datalist id="petty-cash-payers">
                             {recentPayers.map((value) => (
@@ -583,7 +581,7 @@ export default function PettyCashEntryPage() {
                                 onChange={(next) => replace(next)}
                             />
                             {errors.items && (
-                                <div className="text-danger small mb-2">
+                                <div className="tw-text-ps-danger tw-text-ps-sm tw-mb-2">
                                     {(errors.items as any)?.message ??
                                         "Popraw dane listów — szczegóły przy pozycjach."}
                                 </div>
@@ -591,8 +589,8 @@ export default function PettyCashEntryPage() {
                         </>
                     )}
 
-                    <Form.Group className="mb-3">
-                        <Form.Label className="mb-1 small text-muted">Uwaga (opcjonalnie)</Form.Label>
+                    <Form.Group className="tw-mb-4">
+                        <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Uwaga (opcjonalnie)</Form.Label>
                         <Form.Control {...field("note")} />
                         {feedback("note")}
                     </Form.Group>
@@ -619,9 +617,9 @@ export default function PettyCashEntryPage() {
                 onItemChange={setItemField}
             />
 
-            <div style={{ maxWidth: FORM_WIDTH }} className="mx-auto">
+            <div className="tw-mx-auto tw-max-w-[640px]">
                 {serverErrors.length > 0 && (
-                    <Alert variant="danger" className="py-2">
+                    <Alert variant="danger" className="tw-py-2">
                         {serverErrors.map((message, index) => (
                             <div key={index}>{message}</div>
                         ))}
@@ -629,17 +627,17 @@ export default function PettyCashEntryPage() {
                 )}
 
                 {result && (
-                    <Alert variant={saved ? "success" : "warning"} className="py-2">
+                    <Alert variant={saved ? "success" : "warning"} className="tw-py-2">
                         {saved ? "Zapisano." : "Pominięto — nic nie zostało dopisane."}
                         {result.register && (
-                            <div className="small">
+                            <div className="tw-text-ps-sm">
                                 Rejestr listów:{" "}
                                 {result.register.action === "write"
                                     ? `blok ${result.register.blockNumber}, wiersz ${result.register.headerRow}.`
                                     : result.register.reason}
                             </div>
                         )}
-                        <div className="small">
+                        <div className="tw-text-ps-sm">
                             Zaliczki:{" "}
                             {result.cash.action === "write"
                                 ? `wiersz ${result.cash.targetRow}.`
@@ -651,7 +649,7 @@ export default function PettyCashEntryPage() {
                 {/* Druga połowa tankowania: pieniądze są już w zaliczkach, licznik notuje
                     kilometrówka. */}
                 {savedFuel && (
-                    <div className="d-grid mb-4">
+                    <div className="tw-grid tw-mb-6">
                         <Button
                             variant="outline-primary"
                             size="lg"
@@ -663,13 +661,13 @@ export default function PettyCashEntryPage() {
                         >
                             Dodaj wpis do kilometrówki
                         </Button>
-                        <div className="small text-muted mt-1 text-center">
+                        <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1 tw-text-center">
                             Otworzy kilometrówkę z danymi tego tankowania.
                         </div>
                     </div>
                 )}
 
-                <div className="d-grid mb-4">
+                <div className="tw-grid tw-mb-6">
                     <Button size="lg" disabled={busy || !isValid} onClick={handleSubmit(onSubmit)}>
                         {busy ? <Spinner size="sm" animation="border" /> : "Zatwierdź"}
                     </Button>

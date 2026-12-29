@@ -82,7 +82,7 @@ export default function InlineWeekHoursEditor({ task, onSaved }: Props) {
 
     const sum = weekSum(task);
     return (
-        <span className="scrum-rt d-inline-flex align-items-center" onClick={(e) => e.stopPropagation()}>
+        <span className="scrum-rt tw-inline-flex tw-items-center" onClick={(e) => e.stopPropagation()}>
             {!editing && (
                 <span
                     className="scrum-inline-value"
@@ -94,16 +94,15 @@ export default function InlineWeekHoursEditor({ task, onSaved }: Props) {
                 </span>
             )}
             <div ref={containerRef} className={"scrum-week-hours" + (editing ? " open" : "")} onBlur={handleBlur}>
-                {DAYS.map((d, idx) => (
+                {editing && DAYS.map((d, idx) => (
                     <input
                         key={d.key}
                         ref={idx === todayIdx ? focusInputRef : undefined}
                         type="number"
                         min={0}
                         step={0.25}
-                        tabIndex={editing ? 0 : -1}
                         placeholder={d.placeholder}
-                        className="form-control form-control-sm scrum-day-input"
+                        className="ui-form-control ui-control-sm scrum-day-input"
                         value={values[d.key] ?? ""}
                         onChange={(e) => setValues((prev) => ({ ...prev, [d.key]: e.target.value }))}
                         onKeyDown={(e) => {

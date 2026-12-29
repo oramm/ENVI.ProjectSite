@@ -121,6 +121,6 @@ export function AgentButton({ label, prompt, small, hint }: { label: string; pro
         </select>}
         {hint && <p className={"tw-basis-full " + muted}>{hint}</p>}
         {message && <p role="status" className={"tw-basis-full " + muted}>{message}</p>}
-        {draft && <textarea className="form-control" aria-label="Polecenie dla agenta" readOnly rows={5} value={draft} />}
+        {draft && <textarea className="ui-form-control" aria-label="Polecenie dla agenta" readOnly rows={5} value={draft} />}
     </div>;
 }

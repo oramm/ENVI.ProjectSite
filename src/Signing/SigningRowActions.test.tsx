@@ -61,11 +61,11 @@ describe("akcje wiersza — pismo (podpisujemy nasze)", () => {
     });
 
     it("w nowym wyglądzie oba przyciski mają rozmiar pozostałych akcji wiersza", () => {
-        render(<SignOurLetterPdfButton dataObject={letter(true)} layout="vertical" appearance="ps" />);
-        render(<UploadSignedLetterButton dataObject={letter(true)} layout="vertical" appearance="ps" />);
+        render(<SignOurLetterPdfButton dataObject={letter(true)} layout="vertical" />);
+        render(<UploadSignedLetterButton dataObject={letter(true)} layout="vertical" />);
 
         for (const title of [SIGN_TITLE, UPLOAD_TITLE])
-            expect(screen.getByRole("button", { name: title })).toHaveClass("tw-min-h-ps-compact", "tw-min-w-ps-compact");
+            expect(screen.getByRole("button", { name: title })).toHaveClass("ui-icon-btn");
     });
 
     it("pismo przychodzące nie ma żadnego z tych przycisków", () => {

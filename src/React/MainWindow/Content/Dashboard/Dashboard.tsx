@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
-import { Alert, Col, Row } from "react-bootstrap";
+import { Alert, Col, Row } from "../../../../View/ui";
 import MyData from "./MyData";
-//import News from "../News";
 import OffersCard from "./OffersCard";
 import MainSetup from "../../../MainSetupReact";
 import InvoicesCard from "./InvoicesCard";
@@ -28,9 +27,9 @@ export default function Dashboard() {
 
     if (!currentUser) {
         return (
-            <Row className="mx-3">
+            <Row className="tw-mx-4">
                 <Col>
-                    <Alert variant="info" className="mb-0">
+                    <Alert variant="info" className="tw-mb-0">
                         Trwa pobieranie danych użytkownika. Widok zostanie załadowany po potwierdzeniu sesji.
                     </Alert>
                 </Col>
@@ -39,17 +38,17 @@ export default function Dashboard() {
     }
 
     return (
-        <Row className="mx-3">
-            <Col md={3} className="mb-3">
+        <Row className="tw-mx-4">
+            <Col md={3} className="tw-mb-4">
                 {/* Oferty to sprawy firmowe - widzą je tylko pracownicy ENVI. */}
                 {MainSetup.STAFF_ROLES.includes(currentUser.systemRoleName) && (
-                    <OffersCard className="mb-3 bg-white" />
+                    <OffersCard className="tw-mb-4 tw-bg-ps-surface" />
                 )}
                 {["ADMIN", "ENVI_MANAGER"].includes(currentUser.systemRoleName) && (
-                    <InvoicesCard className="mb-3 bg-white" />
+                    <InvoicesCard className="tw-mb-4 tw-bg-ps-surface" />
                 )}
             </Col>
-            <Col md={6} className="mb-3">
+            <Col md={6} className="tw-mb-4">
                 {/* Kafelek ma przycisk edycji i usuwania (isDeletable), a renderował się
                     każdemu - współpracownik i użytkownik zewnętrzny dostawali w ten sposób
                     kamienie milowe z całej bazy do zmiany. Dla pracownika kontraktowego
@@ -62,14 +61,12 @@ export default function Dashboard() {
                     <MilestonesCard />
                 )}
 
-                {/* <UpcomingEvents /> */}
             </Col>
-            <Col md={3} className="mb-3">
-                <MyData className="mb-3 bg-white" />
+            <Col md={3} className="tw-mb-4">
+                <MyData className="tw-mb-4 tw-bg-ps-surface" />
                 {CYBER_SECURITY_ROLES.includes(currentUser.systemRoleName) && (
-                    <CyberSecurityCard className="mb-3 bg-white" />
+                    <CyberSecurityCard className="tw-mb-4 tw-bg-ps-surface" />
                 )}
-                {/* <News className="mb-3 bg-white" /> */}
             </Col>
         </Row>
     );

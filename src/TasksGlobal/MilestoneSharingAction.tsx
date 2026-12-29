@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from "react";
-import { Alert, Button, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Modal, Spinner } from "../View/ui";
 import { MilestoneData, OtherContract, OurContract, RepositoryDataItem } from "../../Typings/bussinesTypes";
 import MainSetup from "../React/MainSetupReact";
 import ToolsFetch from "../React/Tools/ToolsFetch";
@@ -148,7 +148,7 @@ export default function MilestoneSharingAction({ dataObject }: RowActionMenuItem
     }
 
     return <>
-        <Button size="sm" variant="outline-secondary" onClick={(event) => { event.stopPropagation(); void show(); }}>
+        <Button variant="outline-secondary" onClick={(event) => { event.stopPropagation(); void show(); }}>
             Przypięcia
         </Button>
         <Modal show={open} onHide={() => { if (!busy) setOpen(false); }} size="lg" onClick={(event: React.MouseEvent) => event.stopPropagation()}>
@@ -159,44 +159,44 @@ export default function MilestoneSharingAction({ dataObject }: RowActionMenuItem
                 {notice && <Alert variant="success" role="status">{notice}</Alert>}
                 {pending && <Alert variant="warning">
                     Poprzednia próba nie ma potwierdzonego wyniku. Ponowienie zachowa to samo żądanie.
-                    <Button className="ms-2" size="sm" disabled={busy || !state} onClick={() => void change(pending.method, pending.contractId, pending)}>
+                    <Button className="tw-ml-2" size="sm" disabled={busy || !state} onClick={() => void change(pending.method, pending.contractId, pending)}>
                         {pending.method === "DELETE" ? "Ponów odpięcie" : "Ponów przypięcie"}
                     </Button>
                 </Alert>}
                 {state && <>
                     <p><strong>Kontrakt źródłowy:</strong> {contractLabel(source)}</p>
-                    <p className="text-muted">Kamień i jego dane pozostają u źródła. Odpięcie usuwa dodatkowe powiązanie i jego zarządzany skrót, zachowując oryginalne dokumenty.</p>
+                    <p className="tw-text-ps-text-secondary">Kamień i jego dane pozostają u źródła. Odpięcie usuwa dodatkowe powiązanie i jego zarządzany skrót, zachowując oryginalne dokumenty.</p>
                     <h6>Kontrakty przypięte</h6>
                     {state.links.length === 0 && <p>Brak dodatkowych przypięć.</p>}
-                    {state.links.map(link => <div key={link.contractId} className="border rounded p-2 mb-2">
+                    {state.links.map(link => <div key={link.contractId} className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-2">
                         <div>{contractLabel(byId.get(link.contractId), link.contractId)}</div>
                         <small>Skrót: {shortcutLabel(link.shortcutStatus)}</small>
-                        {link.operationId && <div className="text-muted small">Operacja nie została zakończona. Wznów pierwotne żądanie z tej sesji; jeśli nie jest dostępne, poproś administratora o wyjaśnienie stanu.</div>}
-                        {!link.operationId && link.shortcutStatus !== "READY" && <Button className="ms-2" size="sm" variant="outline-primary"
+                        {link.operationId && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Operacja nie została zakończona. Wznów pierwotne żądanie z tej sesji; jeśli nie jest dostępne, poproś administratora o wyjaśnienie stanu.</div>}
+                        {!link.operationId && link.shortcutStatus !== "READY" && <Button className="tw-ml-2" size="sm" variant="outline-primary"
                             disabled={busy || !!pending || state.links.some(item => !!item.operationId)} onClick={() => void change("PUT", link.contractId)}>Ponów przygotowanie skrótu</Button>}
-                        {!link.operationId && <div className="mt-2">
+                        {!link.operationId && <div className="tw-mt-2">
                             {confirmDetachId === link.contractId ? <>
-                                <span className="me-2">Odpiąć tylko ten kontrakt?</span>
+                                <span className="tw-mr-2">Odpiąć tylko ten kontrakt?</span>
                                 <Button size="sm" variant="danger" disabled={busy || !!pending || state.links.some(item => !!item.operationId)} onClick={() => void change("DELETE", link.contractId)}>Potwierdź odpięcie</Button>{" "}
                                 <Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => setConfirmDetachId(null)}>Anuluj</Button>
                             </> : <Button size="sm" variant="outline-danger" disabled={busy || !!pending || state.links.some(item => !!item.operationId)} onClick={() => setConfirmDetachId(link.contractId)}>Odepnij kontrakt</Button>}
                         </div>}
                     </div>)}
-                    <h6 className="mt-3">Dodaj przypięcie</h6>
+                    <h6 className="tw-mt-4">Dodaj przypięcie</h6>
                     {candidates.length === 0 && <p>Brak innych kontraktów na bieżącej liście projektu.</p>}
                     {candidates.map(({ contract, milestonesWithCases }) => {
                         const occupied = milestonesWithCases.some(({ milestone: own }) => own._contract?.id === contract.id && own._type?.id === 5 && own.id !== milestone.id);
                         const available = milestoneTypesRepository.items.some(type =>
                             type.id === milestone._type.id && type._contractType?.id === contract._type?.id);
-                        return <div key={contract.id} className="border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2">
+                        return <div key={contract.id} className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-2 tw-flex tw-justify-between tw-items-center tw-gap-2">
                             <div>{contractLabel(contract)}
-                                {occupied && <div className="text-muted small">Ten kontrakt ma własny kamień tego typu. Połączenie danych będzie dostępne w osobnym kroku.</div>}
-                                {!available && <div className="text-muted small">Ten typ kamienia nie jest dostępny w tym kontrakcie.</div>}
+                                {occupied && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Ten kontrakt ma własny kamień tego typu. Połączenie danych będzie dostępne w osobnym kroku.</div>}
+                                {!available && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Ten typ kamienia nie jest dostępny w tym kontrakcie.</div>}
                             </div>
                             <Button size="sm" variant="outline-primary" disabled={busy || !!pending || state.links.some(item => !!item.operationId) || occupied || !available} onClick={() => void change("PUT", contract.id)}>Przypnij</Button>
                         </div>;
                     })}
-                    <p className="text-muted small">Serwer sprawdza uprawnienia, zgodność projektu i dostępność typu. Samo przypięcie nie potwierdza dostępu do dokumentów na Dysku Google.</p>
+                    <p className="tw-text-ps-text-secondary tw-text-ps-sm">Serwer sprawdza uprawnienia, zgodność projektu i dostępność typu. Samo przypięcie nie potwierdza dostępu do dokumentów na Dysku Google.</p>
                 </>}
             </Modal.Body>
             <Modal.Footer><Button variant="outline-secondary" disabled={busy || loading} onClick={() => { setLoading(true); void load().catch(reason => setError(sharingErrorMessage(reason))).finally(() => setLoading(false)); }}>Odśwież stan</Button><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Zamknij</Button></Modal.Footer>

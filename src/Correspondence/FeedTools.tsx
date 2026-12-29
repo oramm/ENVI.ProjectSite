@@ -107,7 +107,7 @@ export function FeedTools({ form, applied, view, setView, onSearch, onProject, o
             </div>
             {!narrow && fields}
             <div className="feed-line">
-                {narrow ? <select aria-label="Zakres" className="form-select" value={view} onChange={event => setView(event.target.value as View)}>
+                {narrow ? <select aria-label="Zakres" className="ui-form-select" value={view} onChange={event => setView(event.target.value as View)}>
                     {(special ? [...views, view] : views).map(item => <option key={item} value={item}>{label(item)}</option>)}
                 </select> : <div className="feed-segments" role="group" aria-label="Zakres">
                     {views.map(item => <button key={item} type="button" aria-pressed={item === view} onClick={() => setView(item)}>{label(item)}</button>)}

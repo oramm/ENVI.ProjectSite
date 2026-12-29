@@ -1,4 +1,4 @@
-/* Nad dymkiem „Dobra rada” (1050), pod oknami Bootstrapa (1055). */
+/* Nad dymkiem „Dobra rada” (1050), pod oknami (1055). */
 .dictation { position: fixed; z-index: 1051; inset-inline: 0; bottom: 12px; width: min(640px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; margin-inline: auto; padding: 12px 16px;
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; border: 1px solid var(--ps-border); border-radius: 10px; background: var(--ps-surface); box-shadow: var(--ps-shadow-dialog); }
 .dictation:focus { outline: none; }

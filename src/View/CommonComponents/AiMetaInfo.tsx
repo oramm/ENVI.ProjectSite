@@ -10,9 +10,9 @@ export function AiMetaInfo({ _model, _usage }: AiMetaInfoProps) {
     if (!_model && !_usage) return null;
 
     return (
-        <div className="text-muted small mt-2">
+        <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-2">
             {_model && (
-                <span className="me-3">
+                <span className="tw-mr-4">
                     Model: <strong>{_model}</strong>
                 </span>
             )}

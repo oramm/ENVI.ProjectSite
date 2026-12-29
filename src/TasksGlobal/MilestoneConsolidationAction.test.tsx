@@ -142,7 +142,7 @@ it('walks all three steps and keeps the named success message after removing the
     function expectActivity(text: string) {
         const activity = within(screen.getByRole('dialog')).getByRole('status');
         expect(activity).toHaveTextContent(text);
-        expect(activity.querySelector('.spinner-border')).toBeVisible();
+        expect(activity.querySelector('.ui-spinner')).toBeVisible();
         expect(screen.getByRole('button', {name:'Zamknij'})).toBeDisabled();
     }
     let applied=false,completed=false,checks=0;const calls:{url:string;body:any}[]=[];

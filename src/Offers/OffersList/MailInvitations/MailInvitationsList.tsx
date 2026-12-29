@@ -5,7 +5,7 @@ import { mailInvitationsRepository } from "../OffersController";
 import { AddOurOfferFromMailButton, SetAsGoodToOfferButton } from "./Modals/MailsModalButtons";
 import { OfferInvitationMailStatusBadge, OfferStatusBadge } from "../../../View/Resultsets/CommonComponents";
 import { PartialEditTrigger } from "../../../View/Modals/GeneralModalButtons";
-import { Alert } from "react-bootstrap";
+import { Alert } from "../../../View/ui";
 import { useRowActions } from "../../../View/Resultsets/FilterableTable/FilterableTableContext";
 import { MailModalBodyStatus } from "./Modals/MailModalBodiesPartial";
 import { makeMailStatusValidationSchema } from "./Modals/MailValidationSchema";
@@ -20,23 +20,16 @@ export default function MailInvitationsList() {
                     Od: <strong>{dataItem.from}</strong>, Do <strong>{dataItem.to}</strong> Otrzymano:{" "}
                     {ToolsDate.dateToDDmmmYYYYHHMM(dataItem.date)} {<StatusCell dataItem={dataItem} />}
                 </div>
-                <div className="mb-1">Temat: {dataItem.subject}</div>
+                <div className="tw-mb-1">Temat: {dataItem.subject}</div>
                 {isActive && (
                     <>
                         <div
-                            style={{
-                                marginLeft: "10px",
-                                padding: "10px",
-                                borderLeft: "solid 2pt rgb(241 146 146)",
-                                backgroundColor: "#ebf5f0",
-                                wordWrap: "break-word", // Łamanie długich słów
-                                whiteSpace: "pre-wrap", // Obsługa nowych linii w tekście
-                            }}
+                            className="tw-ml-2 tw-p-2 tw-rounded-ps-md tw-bg-ps-surface-subtle tw-break-words tw-whitespace-pre-wrap"
                         >
                             <p>Pierwsze 500 znaków maila:</p>
                             <div dangerouslySetInnerHTML={{ __html: dataItem.body?.substring(0, 300) + "..." }}></div>
                         </div>
-                        <div className="mt-2 mb-2">{renderMenu()}</div>
+                        <div className="tw-mt-2 tw-mb-2">{renderMenu()}</div>
                     </>
                 )}
             </>

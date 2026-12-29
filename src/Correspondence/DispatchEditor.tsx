@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Form, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, Spinner } from "../View/ui";
 import { fetchThread, LetterOption, mailboxLetters } from "./correspondenceApi";
 import { Dispatch, dispatchApi, dispatchError, DispatchFiles, LetterSummary, TextChanges } from "./dispatchApi";
 import { AddressInput, addressText } from "./AddressInput";
@@ -147,14 +147,14 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
                 disabled={!canSend || deleting || !catalog || checking || !!filesError || hasChangedFiles(draft, catalog)} onClick={() => void send()}><Icon name="send" />Wyślij</button>
             <div className="feed-muted tw-min-w-0 tw-flex-1">
                 <b role="status" className="tw-block">{status}</b>
-                {dirty && error ? <span className="text-danger">Nie zapisano zmian. Sprawdź komunikat u góry.</span>
+                {dirty && error ? <span className="tw-text-ps-danger">Nie zapisano zmian. Sprawdź komunikat u góry.</span>
                     : !draft.to.length ? "Wpisz adres w polu Do." : !draft.subject.trim() ? "Wpisz temat." : sendEffect(draft)}
             </div>
             <button type="button" className="panel-ghost danger" aria-label="Usuń szkic" disabled={disabled || !!recovery} onClick={remove}><Icon name="trash" />Usuń</button>
         </>}>
         {notice && <Alert variant="warning">{notice}</Alert>}
         {(!editable || draft.lastError || !!draft.attempts?.length || draft.resolutionNote) &&
-            <DispatchStatus appearance="ps" key={draft.attempt + "-" + draft.version} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />}
+            <DispatchStatus key={draft.attempt + "-" + draft.version} draft={draft} disabled={disabled} resolve={resolve} copy={copy} />}
         {pollError && <Alert variant="warning">{pollError} <Button size="sm" onClick={resume}>Wznów sprawdzanie</Button></Alert>}
         {(error || removeError) && <Alert variant="danger">
             {error || removeError}{" "}
@@ -172,7 +172,7 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
                 onClick={() => { if (window.confirm("Odrzucić wszystkie niezapisane kopie tekstu?")) { discard(); onDiscarded?.(); } }}>Odrzuć kopie</Button>{" "}
             {!dirty && <Button size="sm" disabled={!!busy || deleting} onClick={refreshState}>Odśwież widok</Button>}
         </Alert>}
-        {draft.warnings.length > 0 && <Alert variant="warning" className="py-2">
+        {draft.warnings.length > 0 && <Alert variant="warning" className="tw-py-2">
             {draft.warnings.map(w => <div key={w}>{w}</div>)}
         </Alert>}
         <div className="mail-editor">
@@ -208,14 +208,14 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
                 <DispatchAttachments key={draft.id}
                     draft={draft} catalog={catalog} disabled={disabled || checking || !!filesError} allowDetach={!disabled && !checking && !!filesError}
                     reload={() => setRefresh(n => n + 1)} select={selection => save({ selection })} />
-                {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="mt-2" disabled={disabled}
+                {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="tw-mt-2" disabled={disabled}
                     checked={draft.pdfOlderToken === draft.pdfOlderAck} label="Chcę wysłać ten PDF mimo późniejszych zmian dokumentu."
                     onChange={e => save({ pdfOlderAck: e.target.checked ? draft.pdfOlderToken : null })} />}
                 {editable && draft.letterId && catalog && <>
-                    {catalog.singleReplyWarning && <Alert variant="warning" className="py-2">
+                    {catalog.singleReplyWarning && <Alert variant="warning" className="tw-py-2">
                         Pasuje kilka pism. PS oznaczy jako zamknięte tylko wybrane pismo.
                     </Alert>}
-                    <Form.Group controlId="replyLetter" className="my-2">
+                    <Form.Group controlId="replyLetter" className="tw-my-2">
                         <Form.Label>Pismo źródłowe</Form.Label>
                         <Form.Select disabled={disabled} value={draft.needsReplyChoice ? "" : draft.repliesToLetterId ?? "none"}
                             onChange={e => save({ repliesToLetterId: e.target.value === "none" ? null : Number(e.target.value) })}>

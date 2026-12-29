@@ -108,15 +108,15 @@ describe("AddTypeModal", () => {
         expect(screen.getByTestId("types-tree-panel")).toBeTruthy();
         // Brak okna modalnego i brak przyciemnienia: drzewo obok zostaje widoczne
         // i klikalne - to jest cała treść decyzji D2.
-        expect(document.querySelector(".modal")).toBeNull();
-        expect(document.querySelector(".offcanvas-backdrop")).toBeNull();
-        expect(document.querySelector(".modal-backdrop")).toBeNull();
+        expect(document.querySelector(".ui-modal")).toBeNull();
+        expect(document.querySelector(".ui-offcanvas-backdrop")).toBeNull();
+        expect(document.querySelector(".ui-backdrop")).toBeNull();
     });
 
     it("dodawanie zostaje oknem modalnym", () => {
         render(<AddTypeModal kind="caseType" editTarget={null} {...props} />);
 
-        expect(document.querySelector(".modal")).toBeTruthy();
+        expect(document.querySelector(".ui-modal")).toBeTruthy();
         expect(screen.queryByTestId("types-tree-panel")).toBeNull();
     });
 
@@ -213,6 +213,7 @@ describe("AddTypeModal", () => {
         );
 
         fireEvent.change(screen.getByRole("textbox"), { target: { value: "09" } });
+        expect(screen.queryByText("Wybierz typ kamienia.")).not.toBeInTheDocument();
         fireEvent.click(screen.getByText("Zapisz"));
 
         expect(onSubmit).not.toHaveBeenCalled();

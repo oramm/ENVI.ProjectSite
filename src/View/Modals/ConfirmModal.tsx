@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, Modal, Spinner } from "react-bootstrap";
+import { Button, Modal, Spinner } from "../ui";
 import { AlertComponent } from "../Resultsets/CommonComponents";
 
 type ConfirmModalProps = {
@@ -32,7 +32,7 @@ export default function ConfirmModal({ show, onClose, title, subtitle, prompt, o
             if (e instanceof Error) {
                 setErrorMessage(e.message);
             }
-            console.log(e);
+            console.error(e);
         }
         setIsWaiting(false);
     }

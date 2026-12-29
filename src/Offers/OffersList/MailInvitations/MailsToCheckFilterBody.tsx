@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../../View/ui";
 
 import { DateRangeInput } from "../../../View/Modals/CommonFormComponents/GenericComponents";
 import MainSetup from "../../../React/MainSetupReact";

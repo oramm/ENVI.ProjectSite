@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
-import { Alert, Button, Container, Tab, Tabs } from "react-bootstrap";
+import { Alert, Button, Container, Tab, Tabs } from "../../../View/ui";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -92,38 +92,29 @@ function ContractTabs({ id }: { id: string }) {
     if (error === "missing" || (contract && contract.id !== Number(id)))
         return <Alert variant="danger">Nie znaleziono umowy o podanym ID.</Alert>;
 
-    if (!contract) {
-        return (
-            <div>
-                Ładuję dane... <SpinnerBootstrap />{" "}
-            </div>
-        );
-    } else
-        return (
-            <ContractDetailsProvider
-                contract={contract}
-                setContract={setContract}
-                contractsRepository={contractsRepository}
-            >
-                <>
-                    <ContractMainHeader />
-                    <Tabs defaultActiveKey="general" id="uncontrolled-tab-example">
-                        <Tab eventKey="general" title="Dane ogólne">
-                            {"ourId" in contract ? <ContractOurDetails /> : <ContractOtherDetails />}
-                        </Tab>
-                        <Tab eventKey="tasks" title="Zadania">
-                            <Tasks />
-                        </Tab>
-                        <Tab eventKey="meetings" title="Spotkania">
-                            <Meetings />
-                        </Tab>
-                        {hasMail && (
-                            <Tab eventKey="correspondence" title="Korespondencja" mountOnEnter>
-                                <CorrespondencePage embedded contractId={contract.id} />
-                            </Tab>
-                        )}
-                    </Tabs>
-                </>
-            </ContractDetailsProvider>
-        );
+    return (
+        <ContractDetailsProvider
+            contract={contract}
+            setContract={setContract}
+            contractsRepository={contractsRepository}
+        >
+            {contract ? <ContractMainHeader /> : <Container className="tw-py-4">Ładuję dane... <SpinnerBootstrap /></Container>}
+            <Tabs defaultActiveKey="general" id="uncontrolled-tab-example">
+                <Tab eventKey="general" title="Dane ogólne">
+                    {contract && ("ourId" in contract ? <ContractOurDetails /> : <ContractOtherDetails />)}
+                </Tab>
+                <Tab eventKey="tasks" title="Zadania" mountOnEnter>
+                    <Tasks />
+                </Tab>
+                <Tab eventKey="meetings" title="Spotkania" mountOnEnter>
+                    <Meetings />
+                </Tab>
+                {hasMail && (
+                    <Tab eventKey="correspondence" title="Korespondencja" mountOnEnter>
+                        {contract && <div className="tw-px-2"><CorrespondencePage embedded contractId={contract.id} /></div>}
+                    </Tab>
+                )}
+            </Tabs>
+        </ContractDetailsProvider>
+    );
 }

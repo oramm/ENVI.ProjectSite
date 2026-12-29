@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import "react-bootstrap-typeahead/css/Typeahead.css";
 import "../../../Css/styles.css";
 
 import MainSetup from "../../../React/MainSetupReact";
@@ -9,7 +8,7 @@ import {
     SpecificTextOptionProps,
     TypeaheadStringSelector,
 } from "./GenericComponents";
-import { Form } from "react-bootstrap";
+import { Form } from "../../ui";
 import { Controller, ControllerRenderProps } from "react-hook-form";
 import { Typeahead } from "react-bootstrap-typeahead";
 import { useFormContext } from "../FormContext";
@@ -125,8 +124,8 @@ export function GdFilesSelector({
     function renderAttentionRequiredOption(name: string, formattedDate: string, displayName: string) {
         return (
             <div>
-                <span className="text-warning">{name}</span>
-                <div className="text-warning small">
+                <span className="tw-text-ps-warning-fg">{name}</span>
+                <div className="tw-text-ps-warning-fg tw-text-ps-sm">
                     Zmienione ostatnio {formattedDate} przez {displayName}
                 </div>
                 <FontAwesomeIcon icon={faExclamationTriangle} /> <span>Plik był ostatnio wysłany</span>
@@ -138,7 +137,7 @@ export function GdFilesSelector({
         return (
             <div>
                 <span>{name}</span>
-                <div className="text-muted small">
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm">
                     Zmienione ostatnio {formattedDate} przez {displayName}
                 </div>
             </div>

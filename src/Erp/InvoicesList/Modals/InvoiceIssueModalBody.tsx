@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { Invoice } from "../../../../Typings/bussinesTypes";
@@ -17,7 +17,6 @@ export function InvoiceIssueModalBody({ initialData }: ModalBodyProps<Invoice>) 
     } = useFormContext();
 
     useEffect(() => {
-        console.log("InvoiceModalBody useEffect", initialData);
         const resetData = {
             number: initialData?.number,
             sentDate: initialData?.sentDate || new Date().toISOString().slice(0, 10),
@@ -83,7 +82,7 @@ export function InvoiceIssueModalBody({ initialData }: ModalBodyProps<Invoice>) 
                 />
                 <ErrorMessage name="number" errors={errors} />
             </Form.Group>
-            <Form.Group controlId="sentDate" className="mt-3">
+            <Form.Group controlId="sentDate" className="tw-mt-4">
                 <Form.Label>Data wysłania</Form.Label>
                 <Form.Control
                     type="date"

@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { Case, CaseType, MilestoneData } from "../../../../Typings/bussinesTypes";
 import { CaseTypeSelector } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import { CaseStatusSelector } from "../../../View/Modals/CommonFormComponents/StatusSelectors";

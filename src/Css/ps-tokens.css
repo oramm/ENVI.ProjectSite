@@ -1,7 +1,7 @@
 /* Jedyna tabela wartosci wygladu PS (kolory, pismo, odstepy, promienie, cienie, fokus).
    Czyta z niej Tailwind (tailwind.config.cjs: var(--ps-...)), wspolne style PS i style Reacta.
    Grupy: --ps-* (nowe warianty), --ps-legacy-* (wartosci dotychczasowego wygladu PS), --ps-sb-* (pilotaz Dostepow SB).
-   Tylko :root (okna React-Bootstrap i toasty ida przez portal do body). Format koloru: pelna wartosc, bez kanalow alfa Tailwinda. */
+   Tylko :root (okna i toasty ida przez portal do body). Format koloru: pelna wartosc, bez kanalow alfa Tailwinda. */
 :root {
     /* Tekst, powierzchnie, obramowania */
     --ps-text: #212529;
@@ -18,6 +18,7 @@
     --ps-border: #dee2e6;
     --ps-border-strong: #ced4da;
     --ps-border-control: #555f69;
+    --ps-border-field: #adb5bd;
     --ps-border-width: 1px;
     --ps-disabled-bg: #e9ecef;
     --ps-disabled-text: var(--ps-text-label);
@@ -48,6 +49,7 @@
     --ps-error-fg: var(--ps-danger-hover);
     --ps-info-bg: var(--ps-surface-selected);
     --ps-info-fg: var(--ps-text-selected);
+    --ps-info-bg-on-selected: #cfe2ff;
     --ps-alert-warning-bg: #fff3cd;
     --ps-alert-warning-fg: #664d03;
 
@@ -116,6 +118,8 @@
     --ps-shadow-menu: 0 4px 12px #0002;
     --ps-shadow-drawer: -5px 4px 14px #0002;
     --ps-shadow-dialog: 0 8px 24px rgba(0, 0, 0, 0.25);
+    --ps-backdrop: rgba(0, 0, 0, 0.5);
+    --ps-border-floating: rgba(0, 0, 0, 0.175);
 
     /* Fokus */
     --ps-focus: #164791;
@@ -125,12 +129,6 @@
     /* Wartosci zachowujace dotychczasowy wyglad (musza zostac dokladnie takie) */
     --ps-legacy-nav-separator: #2f292959;
     --ps-legacy-warning: #ffc107;
-    --ps-legacy-section-bg: aliceblue;
-    --ps-legacy-section-hover: #e3f2fd;
-    --ps-legacy-text-secondary: #6c757d;
-    --ps-legacy-text-success: rgb(50, 130, 50);
-    --ps-legacy-text-10: 0.625rem;
-    --ps-legacy-text-24: 1.5rem;
 
     /* Pilotaz Dostepow SB: wartosci rozne od wspolnych (identyczne jak wspolne sa wspolne) */
     --ps-sb-success-fg: #1d7a46;

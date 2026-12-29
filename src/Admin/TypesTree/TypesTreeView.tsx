@@ -10,7 +10,7 @@ import {
     Spinner,
     ToggleButton,
     ToggleButtonGroup,
-} from "react-bootstrap";
+} from "../../View/ui";
 import MainSetup from "../../React/MainSetupReact";
 import {
     addCaseType,
@@ -241,13 +241,6 @@ export default function TypesTreeView({ title }: { title: string }) {
     const orphanCaseTypes = useMemo(() => caseTypesWithoutMilestone(data), [data]);
     const offerBranch = useMemo(() => offerMilestoneTypes(data), [data]);
 
-    if (isLoading)
-        return (
-            <div className="p-4 text-center">
-                <Spinner animation="border" />
-            </div>
-        );
-
     if (error) return <Alert variant="danger">{error}</Alert>;
 
     const isPanelOpen = editTarget !== null;
@@ -273,7 +266,7 @@ export default function TypesTreeView({ title }: { title: string }) {
         // zwężony kontener WYŚRODKOWAŁBY się - prawą krawędzią wjeżdżając pod panel.
         <Container
             fluid
-            className="py-2"
+            className="tw-py-2"
             style={
                 isPanelOpen
                     ? { width: `calc(100% - ${TYPES_PANEL_WIDTH}px)`, marginLeft: 0, marginRight: TYPES_PANEL_WIDTH }
@@ -306,8 +299,8 @@ export default function TypesTreeView({ title }: { title: string }) {
                     <Card role="region" aria-label={title}>
                         {/* Pasek narzędzi nad drzewem: głębokość, zadania, reset
                             i zdanie mówiące, ile z czego widać. */}
-                        <Card.Header className="py-2 d-flex align-items-center gap-3 flex-wrap">
-                            <span className="small text-muted">Pokaż do:</span>
+                        <Card.Header className="tw-py-2 tw-flex tw-items-center tw-gap-4 tw-flex-wrap">
+                            <span className="tw-text-ps-sm tw-text-ps-text-secondary">Pokaż do:</span>
                             <ToggleButtonGroup
                                 type="radio"
                                 name="types-tree-depth"
@@ -332,7 +325,7 @@ export default function TypesTreeView({ title }: { title: string }) {
                                 type="switch"
                                 id="types-tree-show-tasks"
                                 data-testid="types-tree-tasks-toggle"
-                                className="mb-0"
+                                className="tw-mb-0"
                                 label="Zadania"
                                 checked={showTasks}
                                 onChange={(event) => setShowTasks(event.currentTarget.checked)}
@@ -343,37 +336,37 @@ export default function TypesTreeView({ title }: { title: string }) {
                                 <Button
                                     size="sm"
                                     variant="link"
-                                    className="p-0 small"
+                                    className="tw-p-0 tw-text-ps-sm"
                                     data-testid="types-tree-reset"
                                     onClick={resetView}
                                 >
                                     Zresetuj widok
                                 </Button>
                             )}
-                            <span data-testid="types-tree-summary" className="small text-muted">
-                                {summaryText(layout.summary)}
+                            <span data-testid="types-tree-summary" className="tw-text-ps-sm tw-text-ps-text-secondary">
+                                {!isLoading && summaryText(layout.summary)}
                             </span>
                             {/* Rekompensata za E2: samo przekreślenie nie mówi, DLACZEGO
                                 nazwa jest przekreślona. Czerwień, bo jedyny wolny kolor
                                 o wystarczającym kontraście - zieleń, pomarańcz, fiolet
                                 i szarość mają w tym widoku swoje znaczenia. */}
                             {selectedContractType?.status === "OLD" && (
-                                <span data-testid="types-tree-retired" className="small text-danger">
+                                <span data-testid="types-tree-retired" className="tw-text-ps-sm tw-text-ps-danger">
                                     Ten typ umowy jest wycofany.
                                 </span>
                             )}
                             {!showTasks && layout.summary.tasks.total > 0 && (
-                                <span className="small text-muted">Licznik zadań zostaje na kaflu.</span>
+                                <span className="tw-text-ps-sm tw-text-ps-text-secondary">Licznik zadań zostaje na kaflu.</span>
                             )}
                             {/* Dodawanie i notka podglądu po prawej stronie paska: wiersz
                                 nad drzewem zniknął, a te przyciski muszą gdzieś stać. */}
                             {!canEdit && (
-                                <span className="small text-muted ms-auto" data-testid="types-tree-readonly">
+                                <span className="tw-text-ps-sm tw-text-ps-text-secondary tw-ml-auto" data-testid="types-tree-readonly">
                                     Podgląd - zmiany wprowadza się w panelu administracyjnym.
                                 </span>
                             )}
                             {canEdit && (
-                                <div className="ms-auto d-flex gap-2">
+                                <div className="tw-ml-auto tw-flex tw-gap-2">
                                     <Button
                                         size="sm"
                                         variant="outline-success"
@@ -420,28 +413,18 @@ export default function TypesTreeView({ title }: { title: string }) {
                                 </div>
                             )}
                         </Card.Header>
-                        <Card.Body className="p-2" style={{ position: "relative" }}>
+                        <Card.Body className="tw-p-2 tw-relative">
                             {/* Obie warstwy stoją w LEWYM GÓRNYM rogu płótna, obok siebie.
                                 Prawy róg odpadł: pasek przewijania płótna wchodzi na przycisk
                                 (uwaga ownera 2026-08-24), a szerokość paska zależy od systemu,
                                 więc odsuwanie się od niego na sztywno byłoby zgadywaniem.
                                 Zwinięte do przycisków, bo rozwinięte zasłaniają kafle. */}
-                            <div
-                                style={{
-                                    position: "absolute",
-                                    top: 8,
-                                    left: 8,
-                                    zIndex: 2,
-                                    display: "flex",
-                                    alignItems: "flex-start",
-                                    gap: 6,
-                                }}
-                            >
-                            <div style={{ maxWidth: 280 }}>
+                            <div className={isLoading ? "tw-hidden" : "tw-absolute tw-left-2 tw-top-2 tw-z-[2] tw-flex tw-items-start tw-gap-1.5"}>
+                            <div className="tw-max-w-[280px]">
                                 <Button
                                     size="sm"
                                     variant="outline-secondary"
-                                    className="rounded-pill py-0 px-2 small"
+                                    className="tw-rounded-ps-pill tw-py-0 tw-px-2 tw-text-ps-sm"
                                     aria-expanded={showLegend}
                                     data-testid="types-tree-legend"
                                     onClick={() => setShowLegend((current) => !current)}
@@ -451,17 +434,7 @@ export default function TypesTreeView({ title }: { title: string }) {
                                 {showLegend && (
                                 <div
                                     data-testid="types-tree-legend-items"
-                                    className="small text-muted"
-                                    style={{
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        gap: 2,
-                                        marginTop: 4,
-                                        padding: "6px 8px",
-                                        borderRadius: 8,
-                                        border: "1px solid #e9ecef",
-                                        background: "rgba(255, 255, 255, 0.96)",
-                                    }}
+                                    className="tw-mt-1 tw-flex tw-flex-col tw-gap-0.5 tw-rounded-ps-md tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface tw-px-2 tw-py-1.5 tw-text-ps-sm tw-text-ps-text-secondary"
                                 >
                                 <span>
                                     <svg width="22" height="8">
@@ -505,15 +478,7 @@ export default function TypesTreeView({ title }: { title: string }) {
                                     wyłącznie jako podsprawa
                                 </span>
                                 <span>
-                                    <span
-                                        style={{
-                                            display: "inline-block",
-                                            width: 7,
-                                            height: 7,
-                                            borderRadius: 4,
-                                            background: "#6f42c1",
-                                        }}
-                                    />{" "}
+                                    <span className="tw-inline-block tw-h-[7px] tw-w-[7px] tw-rounded-full tw-bg-[#6f42c1]" />{" "}
                                     zadanie startowe - powstaje razem ze sprawą
                                 </span>
                                 </div>
@@ -522,11 +487,11 @@ export default function TypesTreeView({ title }: { title: string }) {
                             {/* „Nieprzypisane typy": pod drzewem zabierały wiersz, a zagląda
                                 się tam raz na jakiś czas. Liczba stoi w przycisku, więc zwinięcie
                                 nadal nie chowa niczego po cichu. */}
-                            <div style={{ maxWidth: 320 }}>
+                            <div className="tw-max-w-[320px]">
                                 <Button
                                     size="sm"
                                     variant="outline-secondary"
-                                    className="rounded-pill py-0 px-2 small"
+                                    className="tw-rounded-ps-pill tw-py-0 tw-px-2 tw-text-ps-sm"
                                     aria-expanded={showExtras}
                                     data-testid="types-tree-extras-toggle"
                                     onClick={() => setShowExtras((current) => !current)}
@@ -537,22 +502,12 @@ export default function TypesTreeView({ title }: { title: string }) {
                                 {showExtras && (
                                     <div
                                         data-testid="types-tree-extras"
-                                        className="small"
-                                        style={{
-                                            marginTop: 4,
-                                            padding: "6px 8px",
-                                            borderRadius: 8,
-                                            border: "1px solid #e9ecef",
-                                            background: "rgba(255, 255, 255, 0.96)",
-                                            // Trzy listy potrafią być długie - warstwa przewija
-                                            // się sama, zamiast rosnąć poza płótno.
-                                            maxHeight: 420,
-                                            overflowY: "auto",
-                                        }}
+                                        // Trzy listy potrafią być długie - warstwa przewija się sama, zamiast rosnąć poza płótno.
+                                        className="tw-mt-1 tw-max-h-[420px] tw-overflow-y-auto tw-rounded-ps-md tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface tw-px-2 tw-py-1.5 tw-text-ps-sm"
                                     >
-                                        <div className="fw-semibold">Kamienie ofertowe ({offerBranch.length})</div>
+                                        <div className="tw-font-ps-semibold">Kamienie ofertowe ({offerBranch.length})</div>
                                         {offerBranch.length === 0 ? (
-                                            <div className="text-muted">Brak.</div>
+                                            <div className="tw-text-ps-text-secondary">Brak.</div>
                                         ) : (
                                             offerBranch.map(({ edge, milestoneType }) => (
                                                 <div key={milestoneType.id}>
@@ -560,19 +515,19 @@ export default function TypesTreeView({ title }: { title: string }) {
                                                 </div>
                                             ))
                                         )}
-                                        <div className="fw-semibold mt-2">
+                                        <div className="tw-font-ps-semibold tw-mt-2">
                                             Kamienie bez powiązania z typem umowy ({orphanMilestones.length})
                                         </div>
                                         {orphanMilestones.length === 0 ? (
-                                            <div className="text-muted">Brak.</div>
+                                            <div className="tw-text-ps-text-secondary">Brak.</div>
                                         ) : (
                                             orphanMilestones.map((type) => <div key={type.id}>{type.name}</div>)
                                         )}
-                                        <div className="fw-semibold mt-2">
+                                        <div className="tw-font-ps-semibold tw-mt-2">
                                             Typy spraw bez kamienia ({orphanCaseTypes.length})
                                         </div>
                                         {orphanCaseTypes.length === 0 ? (
-                                            <div className="text-muted">Brak.</div>
+                                            <div className="tw-text-ps-text-secondary">Brak.</div>
                                         ) : (
                                             orphanCaseTypes.map((caseType) => (
                                                 <div key={caseType.id}>{caseType.name}</div>
@@ -584,26 +539,32 @@ export default function TypesTreeView({ title }: { title: string }) {
                             </div>
                             {/* Pierwszy klik zaznacza węzeł, drugi otwiera edycję -
                                 dzięki temu da się przejrzeć gałąź bez otwierania okna. */}
-                            <TypesTreeGraph
-                                layout={layout}
-                                selectedNodeId={selectedNodeId}
-                                onNodeClick={(node) => {
-                                    // Kolumna zerowa przejęła rolę listy po lewej:
-                                    // klik w typ umowy przełącza gałąź, a nie zaznacza węzeł.
-                                    if (node.kind === "contractType") {
-                                        selectContractType(node.entityId);
-                                        return;
-                                    }
-                                    // Przy otwartym panelu klik w sąsiedni kafel PODMIENIA
-                                    // jego zawartość - panel nie zamyka się i nie otwiera
-                                    // od nowa. Dopóki panel jest zamknięty, zostaje wejście
-                                    // dwuklikiem: pierwszy klik zaznacza, drugi otwiera.
-                                    setSelectedNodeId(node.id);
-                                    if (!canEdit) return;
-                                    if (isPanelOpen || node.id === selectedNodeId) openEditFor(node.id);
-                                }}
-                                onToggleCollapse={toggleCollapse}
-                            />
+                            {isLoading ? (
+                                <div className="tw-p-6 tw-text-center" role="status" aria-label="Wczytuję drzewo typów">
+                                    <Spinner animation="border" />
+                                </div>
+                            ) : (
+                                <TypesTreeGraph
+                                    layout={layout}
+                                    selectedNodeId={selectedNodeId}
+                                    onNodeClick={(node) => {
+                                        // Kolumna zerowa przejęła rolę listy po lewej:
+                                        // klik w typ umowy przełącza gałąź, a nie zaznacza węzeł.
+                                        if (node.kind === "contractType") {
+                                            selectContractType(node.entityId);
+                                            return;
+                                        }
+                                        // Przy otwartym panelu klik w sąsiedni kafel PODMIENIA
+                                        // jego zawartość - panel nie zamyka się i nie otwiera
+                                        // od nowa. Dopóki panel jest zamknięty, zostaje wejście
+                                        // dwuklikiem: pierwszy klik zaznacza, drugi otwiera.
+                                        setSelectedNodeId(node.id);
+                                        if (!canEdit) return;
+                                        if (isPanelOpen || node.id === selectedNodeId) openEditFor(node.id);
+                                    }}
+                                    onToggleCollapse={toggleCollapse}
+                                />
+                            )}
                         </Card.Body>
                     </Card>
                 </Col>

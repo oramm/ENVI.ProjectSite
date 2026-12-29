@@ -5,7 +5,7 @@ import { makeOtherOfferValidationSchema, makeOurOfferValidationSchema } from "./
 import { ExternalOfferModalBody } from "./ExternalOfferModalBody";
 import { OurOfferModalBody } from "./OurOfferModalBody";
 import { ExternalOffer, OurOffer } from "../../../../Typings/bussinesTypes";
-import { Button, Spinner } from "react-bootstrap";
+import { Button, Spinner } from "../../../View/ui";
 import { SuccessToast } from "../../../View/Resultsets/CommonComponents";
 import { offersRepository } from "../OffersController"; // tylko dla ExportOurOfferToPDFButton
 import RepositoryReact from "../../../React/RepositoryReact";
@@ -15,10 +15,6 @@ export function OfferEditModalButton({
     modalProps: { onEdit, initialData, repository },
     buttonProps,
 }: SpecificEditModalButtonProps<OurOffer | ExternalOffer>) {
-    useEffect(() => {
-        console.log("OfferEditModalButton initialData", initialData);
-    }, [initialData]);
-
     return initialData.isOur ? (
         <OurOfferEditModalButton modalProps={{ onEdit, initialData, repository }} buttonProps={buttonProps} />
     ) : (
@@ -149,7 +145,7 @@ export function ExportOurOfferToPDFButton({
 
     return (
         <>
-            <Button key="Exportuj do PDF" variant="outline-secondary" size="sm" onClick={handleClick}>
+            <Button key="Exportuj do PDF" variant="outline-secondary" onClick={handleClick}>
                 Exportuj do PDF{" "}
                 {requestPending && <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />}
             </Button>

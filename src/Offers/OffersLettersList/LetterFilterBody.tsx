@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { CaseSelectMenuElement, OfferSelector } from "../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
-import { Col, Form, Row } from "react-bootstrap";
+import { Col, Form, Row } from "../../View/ui";
 import { useFormContext } from "../../View/Modals/FormContext";
 import MainSetup from "../../React/MainSetupReact";
 import { casesRepository, offersRepository } from "./LettersController";

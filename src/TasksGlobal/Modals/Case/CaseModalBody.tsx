@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Form } from "react-bootstrap";
+import { Form } from "../../../View/ui";
 import { Case, CaseType, MilestoneData } from "../../../../Typings/bussinesTypes";
 import { CaseTypeSelector } from "../../../View/Modals/CommonFormComponents/BussinesObjectSelectors";
 import { CaseStatusSelector } from "../../../View/Modals/CommonFormComponents/StatusSelectors";
@@ -23,7 +23,6 @@ export function CaseModalBody({ isEditing, initialData, contextData, additionalP
     const preselectedCaseType = additionalProps?.preselectedCaseType as CaseType | undefined;
 
     useEffect(() => {
-        console.log("CaseModalBody useEffect", initialData);
         const resetData = {
             _parent,
             _type: initialData?._type ?? preselectedCaseType,

@@ -1,7 +1,7 @@
 import { useLatestRequest } from "../../../React/useLatestRequest";
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { Container, Card, Col, Row, Button, Alert, Placeholder } from "react-bootstrap";
-import { ContractsSettlementData, Invoice, OtherContract, OurContract } from "../../../../Typings/bussinesTypes";
+import React, { useEffect, useState } from "react";
+import { Container, Card, Col, Row, Button, Alert, Placeholder } from "../../../View/ui";
+import { ContractsSettlementData, Invoice, OurContract } from "../../../../Typings/bussinesTypes";
 import MainSetup from "../../../React/MainSetupReact";
 import Tools from "../../../React/Tools/Tools";
 import ToolsDate from "../../../React/Tools/ToolsDate";
@@ -13,7 +13,7 @@ import { InvoiceAddNewModalButton } from "../../../Erp/InvoicesList/Modals/Invoi
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
 
 export default function ContractOurDetails() {
-    const { contract, setContract, contractsRepository } = useContractDetails();
+    const { contract } = useContractDetails();
     const [settlemenData, setSettlemenData] = useState(undefined as ContractsSettlementData | undefined);
     const begin = useLatestRequest();
     const [externalUpdate, setExternalUpdate] = useState(0);
@@ -47,7 +47,7 @@ export default function ContractOurDetails() {
     function renderInvoiceTotaValue(invoice: Invoice) {
         return (
             <>
-                {invoice._totalNetValue && <div className="text-end">{Tools.formatNumber(invoice._totalNetValue)}</div>}
+                {invoice._totalNetValue && <div className="tw-text-right">{Tools.formatNumber(invoice._totalNetValue)}</div>}
             </>
         );
     }
@@ -63,7 +63,7 @@ export default function ContractOurDetails() {
         const coordinatorName = contractTyped._manager
             ? `${contractTyped._manager.name} ${contractTyped._manager.surname}`
             : "Nie określono";
-        return <>{`Koordynator(ka): ${coordinatorName}`}</>;
+        return coordinatorName;
     }
 
     /**
@@ -122,10 +122,7 @@ export default function ContractOurDetails() {
                 {MainSetup.canViewInvoices() && contractTyped.gdFolderId && (
                     <Button
                         variant="outline-secondary"
-                        // size="sm" jak w GeneralAddNewModalButton - inaczej ten przycisk
-                        // jest wyższy od sąsiada w tym samym rzędzie.
-                        size="sm"
-                        className="ms-2"
+                        className="tw-ml-2"
                         disabled={isGeneratingSummary}
                         onClick={generateSummarySheet}
                     >
@@ -139,14 +136,14 @@ export default function ContractOurDetails() {
         <Card>
             <Card.Body>
                 <Container>
-                    <Row className="mt-3">
+                    <Row className="tw-mt-4">
                         <Col>{contract.comment && <p>Opis: {contract.comment}</p>}</Col>
                     </Row>
-                    <Row className="mt-3">
+                    <Row className="tw-mt-4">
                         <Col>{renderActionsMenu()}</Col>
                     </Row>
                     {summaryError && (
-                        <Row className="mt-3">
+                        <Row className="tw-mt-4">
                             <Col>
                                 <Alert variant="danger" dismissible onClose={() => setSummaryError(undefined)}>
                                     {summaryError}
@@ -155,7 +152,7 @@ export default function ContractOurDetails() {
                         </Row>
                     )}
                     {summarySheet?.url && (
-                        <Row className="mt-3">
+                        <Row className="tw-mt-4">
                             <Col>
                                 <Alert variant="success" dismissible onClose={() => setSummarySheet(undefined)}>
                                     Arkusz podsumowujący gotowy.{" "}
@@ -166,7 +163,7 @@ export default function ContractOurDetails() {
                             </Col>
                         </Row>
                     )}
-                    <Row className="mt-3 text-end">
+                    <Row className="tw-mt-4 tw-text-right">
                         <Col sm={4} md={2}>
                             <div>Wartość netto, zł:</div>
                             {settlemenData && Tools.isNumber(settlemenData.value) ? (
@@ -196,7 +193,7 @@ export default function ContractOurDetails() {
                             </Col>
                         </MyTooltip>
                         <MyTooltip content="Na podstawie faktur zarejestrowanych" placement="top">
-                            <Col sm={4} md={2} className="text-muted">
+                            <Col sm={4} md={2} className="tw-text-ps-text-secondary">
                                 <div>Zarejestrowano, zł:</div>
                                 {settlemenData && Tools.isNumber(settlemenData?.totalRegisteredValue) ? (
                                     <h5>{Tools.formatNumber(settlemenData.totalRegisteredValue)}</h5>
@@ -206,7 +203,7 @@ export default function ContractOurDetails() {
                             </Col>
                         </MyTooltip>
                         <MyTooltip content="Na podstawie faktur zarejestrowanych" placement="top">
-                            <Col sm={4} md={2} className="text-muted">
+                            <Col sm={4} md={2} className="tw-text-ps-text-secondary">
                                 <div>Do zarejestrowania, zł:</div>
                                 {settlemenData && Tools.isNumber(settlemenData.remainingRegisteredValue) ? (
                                     <h5>{Tools.formatNumber(settlemenData.remainingRegisteredValue)}</h5>
@@ -220,7 +217,7 @@ export default function ContractOurDetails() {
                     {/* Wartości rozliczenia widzą wszystkie role kontraktowe, ale sam rejestr
                         faktur jest zamknięty dla pracownika kontraktowego (backend też go blokuje). */}
                     {MainSetup.canViewInvoices() && invoices && (
-                    <Row className="mt-3">
+                    <Row className="tw-mt-4">
                         <Col sm={12}>
                             <div>Faktury</div>
                         </Col>
@@ -234,7 +231,7 @@ export default function ContractOurDetails() {
                                     {
                                         header: "Sprzedaż",
                                         renderTdBody: (invoice: Invoice) => (
-                                            <div className="text-end">{invoice.issueDate}</div>
+                                            <div className="tw-text-right">{invoice.issueDate}</div>
                                         ),
                                         colMd: 2,
                                     },
@@ -243,12 +240,12 @@ export default function ContractOurDetails() {
                                         renderTdBody: (invoice: Invoice) => (
                                             <InvoiceStatusBadge status={invoice.status} />
                                         ),
-                                        colMd: 1,
+                                        colMd: 2,
                                     },
                                     {
                                         header: "Wysłano",
                                         renderTdBody: (invoice: Invoice) => (
-                                            <div className="text-end">{invoice.sentDate}</div>
+                                            <div className="tw-text-right">{invoice.sentDate}</div>
                                         ),
                                         colMd: 2,
                                     },
@@ -256,7 +253,7 @@ export default function ContractOurDetails() {
                                     {
                                         header: "Termin płatności",
                                         renderTdBody: (invoice: Invoice) => (
-                                            <div className="text-end">{invoice.paymentDeadline}</div>
+                                            <div className="tw-text-right">{invoice.paymentDeadline}</div>
                                         ),
                                         colMd: 2,
                                     },
@@ -272,7 +269,7 @@ export default function ContractOurDetails() {
                     )}
                 </Container>
 
-                <p className="tekst-muted small">
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                     Koordynator(ka): {renderCoordinatorData()}
                     <br />
                     Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(contract._lastUpdated)}

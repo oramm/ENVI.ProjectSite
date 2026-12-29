@@ -44,6 +44,7 @@ beforeEach(() => {
     transport.mockReset().mockResolvedValue([]);
     vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(transport);
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+    vi.stubGlobal("innerHeight", 1200); // pierwszy ekran: 30 wierszy
     setRole("ADMIN");
     return isolateRepositories(lettersRepository, offerLetters, offersRepository, milestoneDatesRepository, invoicesRepository);
 });
@@ -77,7 +78,7 @@ const letters = (ids = [1, 2]) => ids.map(id => ({
 }));
 
 const registerSnapshot = () => JSON.parse(sessionStorage.getItem("filtersableTableSnapshot_contractsLetters")!);
-const numbers = () => Array.from(document.querySelectorAll(".row.shadow-sm"), el =>
+const numbers = () => Array.from(document.querySelectorAll(".ui-row.tw-rounded-ps-md"), el =>
     el.textContent?.match(/P-\d+/)?.[0]);
 
 async function searchLetters() {
@@ -95,10 +96,10 @@ it("duży rejestr zachowuje kolejność 536 pism, pełny zapis i wybór od pierw
     expect(numbers()).toEqual(records.slice(0, 30).map(item => item.number));
     fireEvent.click(first);
     expect(lettersRepository.currentItems[0].id).toBe(536);
-    const list = first.closest(".row")!.parentElement!.parentElement!;
+    const list = first.closest(".ui-row")!.parentElement!.parentElement!;
     await waitFor(() => expect(list.childElementCount).toBe(536), { timeout: 10000 });
     expect(numbers()).toEqual(records.map(item => item.number));
-    expect(first.closest(".row")).toHaveClass("bg-primary");
+    expect(first.closest(".ui-row")).toHaveClass("tw-bg-ps-surface-selected");
     for (const id of [268, 1]) {
         fireEvent.click(screen.getByText("P-" + id));
         expect(lettersRepository.currentItems[0].id).toBe(id);
@@ -206,7 +207,7 @@ function trackTabListeners() {
     ).length;
 }
 
-it("duży rejestr przy Tab z filtra udostępnia pierwszą plakietkę w wierszu 60 i kończy nasłuch", async () => {
+it("duży rejestr przy Tab z filtra udostępnia wybór pierwszego wiersza i plakietkę w wierszu 60, i kończy nasłuch", async () => {
     vi.stubGlobal("requestAnimationFrame", vi.fn());
     const listeners = trackTabListeners();
     const records = letters(Array.from({ length: 85 }, (_, i) => i + 1))
@@ -232,9 +233,10 @@ it("duży rejestr przy Tab z filtra udostępnia pierwszą plakietkę w wierszu 6
             .filter(el => el.tabIndex >= 0 && !el.matches(":disabled, [type=hidden]"));
         expect(filter).toHaveFocus();
         controls[controls.indexOf(filter) + 1]?.focus();
+        expect(document.querySelector(".ui-row [aria-pressed]")).toHaveFocus();
         const badge = screen.getByText("podpisane");
-        expect(badge.closest(".row")).toHaveTextContent("P-60");
-        expect(badge).toHaveFocus();
+        expect(badge.closest(".ui-row")).toHaveTextContent("P-60");
+        expect(controls).toContain(badge);
         expect(fireEvent.keyDown(badge, { key: "Tab" })).toBe(true);
         expect(listeners()).toBe(0);
     } finally {
@@ -281,7 +283,7 @@ it.each([1, 42, 536])("duży rejestr przy powrocie z innego ekranu przywraca poz
         fireEvent.click(screen.getByText("Inny ekran"));
         fireEvent.click(screen.getByText("Powrót"));
         const restored = row(label)!;
-        expect(restored).toHaveClass("bg-primary");
+        expect(restored).toHaveClass("tw-bg-ps-surface-selected");
         expect(restored.parentElement).toHaveFocus();
         expect(scroll.mock.instances).toContain(document.activeElement);
         expect(scroll).toHaveBeenCalledWith({ block: "center", behavior: "instant" });
@@ -300,7 +302,7 @@ it("duży rejestr w StrictMode zachowuje jedno zapytanie o podpisy i zastępuje 
     const view = open(<React.StrictMode><LettersSearch title="Pisma" /></React.StrictMode>, "contractsLetters", records);
     try {
         expect(numbers()).toHaveLength(30);
-        expect((await screen.findByText("podpisane", {}, { timeout: 5000 })).closest(".row")).toHaveTextContent("P-80");
+        expect((await screen.findByText("podpisane", {}, { timeout: 5000 })).closest(".ui-row")).toHaveTextContent("P-80");
         expect(summary.mock.calls).toEqual([[records.filter(item => item.isOur).map(item => item.id)]]);
         fireEvent.click(screen.getByText("P-80"));
         transport.mockImplementation(async url => url.endsWith("/contractsLetters") ? letters([99]) : []);
@@ -352,7 +354,7 @@ it("zapis statusu A po wyborze B pozostawia zaznaczone B", async () => {
     await act(async () => finish());
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(row("P-1")).toHaveTextContent(status);
-    expect(row("P-2")).toHaveClass("bg-primary");
+    expect(row("P-2")).toHaveClass("tw-bg-ps-surface-selected");
     expect(lettersRepository.currentItems[0].id).toBe(2);
 });
 
@@ -365,7 +367,7 @@ it("zmiana roli bez odmontowania aktualizuje akcje i edycję statusu wybranego p
         setRole(role);
         view.rerender(<MemoryRouter><LettersSearch title="Pisma" /></MemoryRouter>);
         expect(row("P-2")).toBe(selected);
-        expect(selected).toHaveClass("bg-primary");
+        expect(selected).toHaveClass("tw-bg-ps-surface-selected");
         fireEvent.click(screen.getByText("Zarejestrowany"));
     }
     changeRole("EXTERNAL_USER");
@@ -392,7 +394,7 @@ it("pisma kontraktowe zapisują status drugiego pisma i odtwarzają go w trybie 
     setRole("EXTERNAL_USER");
     render(<MemoryRouter>{page}</MemoryRouter>);
     fireEvent.click(await screen.findByText(status));
-    expect(row("P-2")).toHaveClass("bg-primary");
+    expect(row("P-2")).toHaveClass("tw-bg-ps-surface-selected");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("Rejestruj wychodzące")).toBeNull();
     expect(icon("pencil")).toBeNull();
@@ -411,7 +413,7 @@ it("pisma ofertowe przy tej samej roli udostępniają rejestrację, edycję i us
     const search = transport.mock.calls.find(([url]) => url.endsWith("/offersLetters"))!;
     expect(JSON.parse(String(search[1].body)).orConditions).toMatchObject([{ searchText: "Opis" }]);
     fireEvent.click(screen.getAllByText("Zarejestrowany")[1]);
-    expect(row("P-2")).toHaveClass("bg-primary");
+    expect(row("P-2")).toHaveClass("tw-bg-ps-surface-selected");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("Rejestruj przychodzące")).toBeEnabled();
     expect(icon("pencil")).toBeInTheDocument();
@@ -553,7 +555,7 @@ it.each([true, false])("faktury KSeF=%s pozwalają anulować i potwierdzić kopi
         fireEvent.click(await screen.findByText("Anuluj"));
         await waitFor(() => expect(screen.queryByText("Anuluj")).toBeNull());
         expect(remove).not.toHaveBeenCalled();
-        expect(row("FV-2")).toHaveClass("bg-primary");
+        expect(row("FV-2")).toHaveClass("tw-bg-ps-surface-selected");
     }
     fireEvent.click(icon("copy")!);
     fireEvent.click(await screen.findByText("Anuluj"));

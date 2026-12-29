@@ -57,11 +57,11 @@ describe("milestone sharing action", () => {
         await screen.findByText(/TEST\/SOURCE/);
         expect(screen.getByText(/TEST\/LINKED/)).toBeTruthy();
         expect(screen.getByText(/Połączenie danych będzie dostępne w osobnym kroku/)).toBeTruthy();
-        const occupied = screen.getByText(/TEST\/OCCUPIED/).closest(".border")!;
+        const occupied = screen.getByText(/TEST\/OCCUPIED/).closest(".tw-border-ps")!;
         expect((occupied.querySelector("button") as HTMLButtonElement).disabled).toBe(true);
-        const vacant = screen.getByText(/TEST\/VACANT/).closest(".border")!;
+        const vacant = screen.getByText(/TEST\/VACANT/).closest(".tw-border-ps")!;
         expect((vacant.querySelector("button") as HTMLButtonElement).disabled).toBe(false);
-        const unavailable = screen.getByText(/TEST\/UNAVAILABLE/).closest(".border")!;
+        const unavailable = screen.getByText(/TEST\/UNAVAILABLE/).closest(".tw-border-ps")!;
         expect((unavailable.querySelector("button") as HTMLButtonElement).disabled).toBe(true);
         expect(unavailable.textContent).toContain("Ten typ kamienia nie jest dostępny");
         expect(request).toHaveBeenCalledTimes(1);
@@ -85,7 +85,7 @@ describe("milestone sharing action", () => {
         fireEvent.click(screen.getByRole("button", { name: "Odepnij kontrakt" }));
         expect(screen.getByRole("button", { name: "Potwierdź odpięcie" })).toBeTruthy();
         expect(request).toHaveBeenCalledTimes(1);
-        const vacant = screen.getByText(/TEST\/VACANT/).closest(".border")!;
+        const vacant = screen.getByText(/TEST\/VACANT/).closest(".tw-border-ps")!;
         fireEvent.click(vacant.querySelector("button")!);
         await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Połączenie danych"));
         expect(request.mock.calls.some(([url, options]) =>

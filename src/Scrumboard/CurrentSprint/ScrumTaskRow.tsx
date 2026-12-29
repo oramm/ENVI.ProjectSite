@@ -34,26 +34,26 @@ export default function ScrumTaskRow({ task, isActive = false, onChanged }: Prop
 
     return (
         <div className="scrum-task-row">
-            <div className="d-flex align-items-center gap-3">
-                <span className={`scrum-task-name flex-grow-1 ${isActive ? "text-break" : "text-truncate"}`}>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 md:tw-flex-nowrap">
+                <span className={`scrum-task-name tw-grow tw-basis-full md:tw-basis-auto ${isActive ? "[overflow-wrap:anywhere]" : "tw-truncate"}`}>
                     {task.name}
                 </span>
-                <div className="scrum-task-field text-secondary small">{toYmd(task.deadline)}</div>
+                <div className="scrum-task-field tw-text-ps-text-secondary tw-text-ps-sm">{toYmd(task.deadline)}</div>
                 <div className="scrum-task-field">
                     <InlineStatusDropdown task={task} onSaved={(status) => applyChange({ status })} />
                 </div>
-                <div className="scrum-task-field text-secondary small text-truncate scrum-task-owner">
+                <div className="scrum-task-field tw-text-ps-text-secondary tw-text-ps-sm tw-truncate scrum-task-owner">
                     {task._owner ? `${task._owner.name} ${task._owner.surname}` : "—"}
                 </div>
                 <div className="scrum-task-field">
-                    <span className="text-muted small me-1">szac.:</span>
+                    <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-mr-1">szac.:</span>
                     <InlineEstimateInput
                         task={task}
                         onSaved={({ estimatedHours }) => applyChange({ estimatedHours })}
                     />
                 </div>
                 <div className="scrum-task-field">
-                    <span className="text-muted small me-1">rzecz.:</span>
+                    <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-mr-1">rzecz.:</span>
                     <InlineWeekHoursEditor
                         task={task}
                         onSaved={(hours) =>
@@ -69,7 +69,7 @@ export default function ScrumTaskRow({ task, isActive = false, onChanged }: Prop
                 </div>
             </div>
             {isActive && task.description && (
-                <div className="scrum-task-description text-secondary small text-break">{task.description}</div>
+                <div className="scrum-task-description tw-text-ps-text-secondary tw-text-ps-sm [overflow-wrap:anywhere]">{task.description}</div>
             )}
         </div>
     );

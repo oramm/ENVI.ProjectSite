@@ -82,7 +82,7 @@ describe("edycja uprawnień z przeglądu", () => {
         expect(mocks.person).toHaveBeenCalledTimes(2);
         expect(mocks.overview).toHaveBeenCalledTimes(2);
         expect(screen.getByTestId("person-access")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Kto ma do czego dostęp" })).toHaveClass("active");
+        expect(screen.getByRole("button", { name: "Kto ma do czego dostęp" })).toHaveClass("ui-active");
         expect(screen.queryByTestId("grant-list")).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "← Przegląd" }));
         expect(screen.getByTestId("access-overview")).toBeInTheDocument();
@@ -99,6 +99,7 @@ describe("edycja uprawnień z przeglądu", () => {
         await screen.findByRole("dialog");
         fireEvent.click(screen.getByRole("button", { name: "Anuluj" }));
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole("button", { name: "Zmień uprawnienia" })).toHaveFocus());
         mocks.row.mockResolvedValueOnce({ ...row, _systemEmail: "nowy@envi.pl" });
         fireEvent.click(screen.getByRole("button", { name: "Zmień uprawnienia" }));
         expect(await screen.findByRole("dialog")).toHaveTextContent("nowy@envi.pl");
@@ -126,9 +127,9 @@ describe("edycja uprawnień z przeglądu", () => {
     });
 
     it("zachowuje otwieranie ołówkiem bez sterowania z zewnątrz", async () => {
-        const { container } = render(<StaffMemberEditModalButton modalProps={{ initialData: row as any, onEdit: vi.fn() }} />);
+        render(<StaffMemberEditModalButton modalProps={{ initialData: row as any, onEdit: vi.fn() }} />);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-        fireEvent.click(container.querySelector(".icon")!);
+        fireEvent.click(screen.getByRole("button", { name: "Edytuj" }));
         await screen.findByRole("dialog", { name: "Uprawnienia osoby" });
         fireEvent.click(screen.getByRole("button", { name: "Anuluj" }));
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

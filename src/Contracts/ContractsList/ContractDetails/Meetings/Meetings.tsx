@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Card, Row, Col } from "react-bootstrap";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Card, Row, Col } from "../../../../View/ui";
 import { MeetingData } from "../../../../../Typings/bussinesTypes";
 import { SpinnerBootstrap } from "../../../../View/Resultsets/CommonComponents";
 import FilterableTable from "../../../../View/Resultsets/FilterableTable/FilterableTable";
@@ -37,8 +37,11 @@ export default function Meetings() {
         };
     }, [contract?.id]);
 
+    // Ołówek i menu w wierszu też wybierają wiersz, ale nie zwijają otwartej agendy.
+    const clickedAction = useRef(false);
     function handleRowClick(meeting: MeetingData) {
-        setSelectedMeeting(selectedMeeting?.id === meeting.id ? undefined : meeting);
+        if (selectedMeeting?.id !== meeting.id) setSelectedMeeting(meeting);
+        else if (!clickedAction.current) setSelectedMeeting(undefined);
     }
 
     if (!contract) {
@@ -50,13 +53,13 @@ export default function Meetings() {
     }
 
     return (
-        <Card className="shadow-sm border-0">
-            <Card.Body className="p-3 p-xl-4">
+        <Card className="tw-shadow-ps-surface tw-border-0">
+            <Card.Body className="tw-p-4 xl:tw-p-6">
                 {meetings ? (
-                    <Row className="g-3 align-items-stretch">
-                        <Col lg={4} className="d-flex">
-                            <Card className="w-100 h-100 shadow-sm border bg-white">
-                                <Card.Body className="p-0">
+                    <Row className="ui-g-3 tw-items-stretch">
+                        <Col lg={4} className="tw-flex">
+                            <Card className="tw-w-full tw-h-full tw-shadow-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface">
+                                <Card.Body className="tw-p-0" onClickCapture={(e) => { clickedAction.current = !!(e.target as Element).closest('[role="group"]'); }}>
                                     <FilterableTable<MeetingData>
                                         id="meetings"
                                         title="Spotkania" embedded
@@ -79,22 +82,21 @@ export default function Meetings() {
                                 </Card.Body>
                             </Card>
                         </Col>
-                        <Col lg={8} className="d-flex">
+                        <Col lg={8} className="tw-flex">
                             {selectedMeeting ? (
-                                <div className="w-100">
+                                <div className="tw-w-full">
                                     <MeetingAgendaPanel meeting={selectedMeeting} />
                                 </div>
                             ) : (
-                                <Card className="w-100 shadow-sm border bg-light-subtle">
+                                <Card className="tw-w-full tw-shadow-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface-subtle">
                                     <Card.Body
-                                        className="d-flex flex-column justify-content-center align-items-center text-center text-muted px-4"
-                                        style={{ minHeight: "420px" }}
+                                        className="tw-flex tw-flex-col tw-justify-center tw-items-center tw-text-center tw-text-ps-text-secondary tw-px-6 tw-min-h-[420px]"
                                     >
-                                        <div className="text-uppercase small fw-semibold letter-spacing-1 mb-2">
+                                        <div className="tw-uppercase tw-text-ps-sm tw-font-ps-semibold letter-spacing-1 tw-mb-2">
                                             Szczegóły spotkania
                                         </div>
-                                        <h5 className="fw-normal mb-2">Wybierz spotkanie z listy po lewej</h5>
-                                        <p className="mb-0">
+                                        <h5 className="tw-font-ps-normal tw-mb-2">Wybierz spotkanie z listy po lewej</h5>
+                                        <p className="tw-mb-0">
                                             Po wybraniu zobaczysz agendę, statusy punktów i powiązaną notatkę.
                                         </p>
                                     </Card.Body>

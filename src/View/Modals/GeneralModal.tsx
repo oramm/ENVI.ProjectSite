@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, Button, Form, Alert, Spinner, Container, Placeholder, Row, Col, ProgressBar } from "react-bootstrap";
+import { Modal, Button, Form, Alert, Spinner, Container, Placeholder, Row, Col, ProgressBar } from "../ui";
 import { useForm, FieldValues, set } from "react-hook-form";
 import RepositoryReact from "../../React/RepositoryReact";
 import { FormProvider } from "./FormContext";
 import { parseFieldValuestoFormData as parseFieldValuesToFormData } from "../Resultsets/CommonComponentsController";
 import * as yup from "yup";
-import { yupResolver } from "@hookform/resolvers/yup";
+import { useFormResolver } from "./useFormResolver";
 import "../../Css/styles.css";
-import { DirtyEdit, ModalBeforeSubmit, ModalBodyProps, ModalSaveCallback } from "./ModalsTypes";
+import { DirtyEdit, ModalBeforeSubmit, ModalBody, ModalBodyProps, ModalSaveCallback } from "./ModalsTypes";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
 import ErrorBoundary from "./ErrorBoundary";
 import { SpinnerBootstrap } from "../Resultsets/CommonComponents";
@@ -29,7 +29,7 @@ type GeneralModalProps<DataItemType extends RepositoryDataItem = RepositoryDataI
     onAddNew?: ModalSaveCallback<DataItemType>;
     onClose: () => void;
     repository: RepositoryReact<DataItemType>;
-    ModalBodyComponent: React.ComponentType<ModalBodyProps<DataItemType>>;
+    ModalBodyComponent: ModalBody<DataItemType>;
     modalBodyProps: ModalBodyProps<DataItemType>;
     makeValidationSchema?: (isEditing: boolean) => yup.ObjectSchema<any>;
     fieldsToUpdate?: string[];
@@ -90,8 +90,7 @@ function isPlainObject(value: unknown): value is Record<string, any> {
 /**
  * Zewnętrzny host modala. `GeneralModal` jest montowany na stałe przy przycisku
  * (tylko `show` się przełącza), więc gdyby useForm żyło tutaj, jego stan (wartości,
- * błędy, dirty) wyciekałby między kolejnymi otwarciami — react-bootstrap nie zawsze
- * odmontowuje zawartość, a efekty inicjalizujące pól odpalają się tylko przy montowaniu.
+ * błędy, dirty) wyciekałby między kolejnymi otwarciami, a efekty inicjalizujące pól odpalają się tylko przy montowaniu.
  *
  * Rozwiązanie: cała logika formularza żyje w `GeneralModalContent`, montowanym ze
  * ŚWIEŻYM `key` przy każdym otwarciu (openKey rośnie, gdy `show` przechodzi w true).
@@ -142,7 +141,8 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     shouldRetrieveDataBeforeEdit = false,
 }: GeneralModalProps<DataItemType>) {
     const [dataObjectFromServer, setDataObjectFromServer] = useState<DataItemType | undefined>(undefined);
-    const [isLoadingData, setIsLoadingData] = useState(false);
+    // Od pierwszego rysowania, żeby nie montować formularza tylko po to, by zaraz zastąpić go kręciołkiem.
+    const [isLoadingData, setIsLoadingData] = useState(show && shouldRetrieveDataBeforeEdit && isEditing && !!repository);
     /**
      * Rekord utworzony w poprzedniej próbie dodania. Gdy sam `addNewItem` przeszedł, a padło
      * dopiero domknięcie zapisu (`onAddNew` — np. PUT konta systemowego), modal zostaje otwarty
@@ -155,6 +155,13 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
      */
     const createdItemRef = useRef<DataItemType | null>(null);
 
+    /** Rekord, dla którego otwarto okno. Lista może w międzyczasie wskazać inny, a zapis ma trafić w ten. */
+    const openedItemRef = useRef<DataItemType | undefined>(isEditing ? repository?.currentItems[0] : undefined);
+    function editedItem(): DataItemType {
+        const current = repository.currentItems[0], opened = openedItemRef.current;
+        return { ...(opened && current?.id !== opened.id ? opened : current) };
+    }
+
     const [creationCompleted, setCreationCompleted] = useState("");
     const completedTaskMessage = useRef("");
     const [errorMessage, setErrorMessage] = useState("");
@@ -164,22 +171,20 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         percent: undefined,
     });
 
-    const formMethods = useForm({
-        defaultValues: {},
+    const [initialValues] = useState(() => (!isLoadingData && ModalBodyComponent.initialValues?.(modalBodyProps)) || {});
+    const formMethods = useForm<FieldValues>({
+        defaultValues: initialValues,
         mode: "onChange",
-        resolver: validationSchema ? yupResolver(validationSchema(isEditing)) : undefined,
+        resolver: useFormResolver(validationSchema && (() => validationSchema(isEditing))),
     });
     const pendingFields = useRef<string[]>([]);
     const dirtyFields = dirtyEdit && formMethods.formState.dirtyFields;
     const newWork = useConsolidationWorkGuard(specialActionRoute || repository?.actionRoutes.addNewRoute || '',
         formMethods.watch(),show && !isEditing && !createdItemRef.current && !creationCompleted);
     useEffect(() => {
-        setErrorMessage("");
-        setProgressData({ text: "" });
-        async function fetchData() {
-            await loadDataObject();
-        }
-        fetchData();
+        let closed = false;
+        void loadDataObject(() => closed);
+        return () => { closed = true; };
     }, [show]);
 
     // Sprawdź repository przy pierwszym renderze
@@ -195,7 +200,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         }
     }, []);
 
-    async function loadDataObject() {
+    async function loadDataObject(isClosed: () => boolean) {
         if (!show || !shouldRetrieveDataBeforeEdit || !isEditing) return;
 
         if (!repository) {
@@ -229,10 +234,13 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
                     specialRetrieveActionRoute
                 )
             )[0];
+            // Okno zamknięto przed odpowiedzią: nie wolno podmienić rekordu, który jest teraz w edycji.
+            if (isClosed()) return;
             if (dataObjectFromServer) {
                 // ✅ Aktualizuj TYLKO currentItems i items w głównym repository
                 // (dla spójności danych, nie nadpisuj całej listy)
                 // Ensure currentItems contains the fetched object so edit handlers have access to its id
+                openedItemRef.current = dataObjectFromServer;
                 repository.currentItems = [dataObjectFromServer];
                 repository.replaceItemById(dataObjectFromServer.id, dataObjectFromServer);
             } else {
@@ -241,6 +249,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
 
             setDataObjectFromServer(dataObjectFromServer as DataItemType);
         } catch (error) {
+            if (isClosed()) return;
             ToolsFetch.sendClientErrorReport(error, {
                 repositoryName: repository?.name,
                 action: "GeneralModal_loadDataObject_fetch",
@@ -252,7 +261,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
                 setErrorMessage(error.message);
             }
         } finally {
-            setIsLoadingData(false);
+            if (!isClosed()) setIsLoadingData(false);
         }
     }
     async function handleSubmitRepository(data: FieldValues) {
@@ -309,7 +318,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     }
 
     async function handleEditWithFiles(data: FormData) {
-        const currentDataItem = { ...repository.currentItems[0] };
+        const currentDataItem = editedItem();
         appendContextData(currentDataItem, data);
 
         // dołącz oryginalne dane jako JSON-string
@@ -341,7 +350,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     }
 
     async function handleEditWithoutFiles(data: FieldValues) {
-        const currentDataItem = { ...repository.currentItems[0] };
+        const currentDataItem = editedItem();
         if (dirtyEdit && dirtyFields) {
             const edit = dirtyEdit(currentDataItem, data, Object.keys(dirtyFields), pendingFields.current);
             if (!edit.fields.length) return;
@@ -406,22 +415,22 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     function renderFormBody() {
         if (isLoadingData) {
             return (
-                <div className="text-center m-5">
+                <div className="tw-text-center tw-m-12">
                     <SpinnerBootstrap />
-                    <div className="m-3">Ładuję dane...</div>
+                    <div className="tw-m-4">Ładuję dane...</div>
                 </div>
             );
         }
         return (
             <Container>
                 <FormProvider value={formMethods}>
-                    <ModalBodyComponent
+                    {/* useForm po zamontowaniu zawsze rysuje się drugi raz (isReady); pola dochodzą dopiero wtedy, więc rysują się raz */}
+                    {formMethods.formState.isReady && <ModalBodyComponent
                         {...{ ...modalBodyProps, initialData: dataObjectFromServer || modalBodyProps.initialData }}
-                    />
+                    />}
                     {errorMessage && (
                         <Alert
-                            style={{ whiteSpace: "pre-wrap" }}
-                            className="mt-3"
+                            className="tw-mt-4 tw-whitespace-pre-wrap"
                             variant="danger"
                             onClose={() => setErrorMessage("")}
                             dismissible
@@ -438,11 +447,11 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         return (
             <Row>
                 <Col>
-                    <div className="d-flex flex-wrap align-items-center gap-2">
-                        <h5 className="mb-0">{title}</h5>
+                    <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+                        <Modal.Title as="h5" className="tw-text-ps-lg tw-leading-[1.2]">{title}</Modal.Title>
                         {headerBadge}
                     </div>
-                    {subtitle && <div className="text-muted small" dangerouslySetInnerHTML={{ __html: subtitle }} />}
+                    {subtitle && <div className="tw-text-ps-text-secondary tw-text-ps-sm" dangerouslySetInnerHTML={{ __html: subtitle }} />}
                 </Col>
             </Row>
         );
@@ -469,16 +478,16 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         //stara wersja
         if (progressData.percent === undefined && progressData.text === "") return null;
         if (progressData.percent === undefined)
-            return <div className="text-muted small me-3 mb-2">{progressData.text}</div>;
+            return <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mr-4 tw-mb-2">{progressData.text}</div>;
         return (
-            <div className="w-100 mb-2">
+            <div className="tw-w-full tw-mb-2">
                 <ProgressBar
                     now={progressData.percent ?? 0}
                     label={`${progressData.percent ?? 0}%`}
                     variant="info"
-                    style={{ height: "0.6rem" }}
+                    className="tw-h-ps-10"
                 />
-                <div className="text-muted small mt-1">{progressData.text}</div>
+                <div className="tw-text-ps-text-secondary tw-text-ps-sm tw-mt-1">{progressData.text}</div>
             </div>
         );
     }
@@ -487,24 +496,24 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         <Form onSubmit={formMethods.handleSubmit(handleSubmitRepository)}>
             <Modal.Header closeButton={true}>{renderHeader()}</Modal.Header>
             <Modal.Body>{newWork.message && <Alert variant="warning" role="status">{newWork.message}
-                {newWork.canRetry && <Button type="button" size="sm" variant="outline-secondary" className="ms-2" onClick={newWork.retry}>Spróbuj ponownie</Button>}
+                {newWork.canRetry && <Button type="button" size="sm" variant="outline-secondary" className="tw-ml-2" onClick={newWork.retry}>Spróbuj ponownie</Button>}
             </Alert>}{creationCompleted ? <Alert variant="success" role="status">{creationCompleted}</Alert> : renderFormBody()}</Modal.Body>
             <Modal.Footer>
-                <Row className="w-100 align-items-center text-end">
-                    <Col xs="12" sm="8" className="W-100">
+                <Row className="tw-w-full tw-items-center tw-text-right">
+                    <Col xs="12" sm="8">
                         {!creationCompleted && renderProgressBar()}
                     </Col>
-                    <Col className="text-end">
-                        <Button variant="secondary" className="me-2 mb-2" onClick={onClose}>
+                    <Col className="tw-text-right">
+                        <Button variant="secondary" className="tw-mr-2 tw-mb-2" onClick={onClose}>
                             {creationCompleted ? "Zamknij" : "Anuluj"}
                         </Button>
                         {!creationCompleted && <Button
                             type="submit"
                             variant="primary"
-                            className="mb-2"
+                            className="tw-mb-2"
                             disabled={!formMethods.formState.isValid || requestPending || isLoadingData || newWork.blocked}
                         >
-                            <span className="d-inline-flex align-items-center">
+                            <span className="tw-inline-flex tw-items-center">
                                 Zatwierdź
                                 {requestPending && (
                                     <Spinner
@@ -513,7 +522,6 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
                                         size="sm"
                                         role="status"
                                         aria-hidden="true"
-                                        className="ms-2"
                                     />
                                 )}
                             </span>

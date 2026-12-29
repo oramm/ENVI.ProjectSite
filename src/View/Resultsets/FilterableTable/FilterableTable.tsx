@@ -1,10 +1,10 @@
 import { ScreenTitle } from "../../../React/MainWindow/ScreenTitle";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Card, Col, Container, Row } from "react-bootstrap";
+import { Alert, Card, Col, Container, Row } from "../../ui";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
-import { useDataScope, loadSnapshot, writeSnapshot, STORAGE_WARNING } from "./tableSnapshot";
+import { useDataScope, hasSavedRows, loadSnapshot, writeSnapshot, STORAGE_WARNING } from "./tableSnapshot";
 import { FilterPanel } from "./FilterPanel";
 import { ResultSetTable, ResultSetTableProps } from "./ResultSetTable";
 import { Section, SectionNode } from "./Section";
@@ -36,7 +36,6 @@ export default function FilterableTable<LeafDataItemType extends RepositoryDataI
 function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     scope,
     snapshotScope,
-    appearance = "legacy",
     id,
     title,
     embedded,
@@ -80,6 +79,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         snapshotName, scope, snapshotScope === undefined && !Object.keys(fixedCriteria ?? {}).length
     ));
     const snapshot = useRef(initial);
+    const stored = useRef<FilterableTableSnapShot<LeafDataItemType>>();
     const appliedCriteria = useRef(initial.criteria);
     const isTree = initialSections !== undefined || !!sectionsFilterHandlers;
     const [{ objects, sections, dataRevision }, setData] = useState(() => ({
@@ -139,13 +139,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         return new Set(path || []);
     }, [activeSectionId, sections]);
 
-    function save(next: Snapshot) {
+    function save(next: Snapshot, sameRows = false) {
         const entry = { ...next, scope };
         if (snapshotMode === "criteria-only") delete entry.storedObjects;
         // Tylko wybór wyprzedza zapis. Kryteria i wyniki pozostają ostatnią zapisaną parą.
         const { activeRowId, activeRowSectionId } = entry;
         snapshot.current = { ...snapshot.current, activeRowId, activeRowSectionId };
-        snapshot.current = writeSnapshot(snapshotName, entry);
+        snapshot.current = stored.current = writeSnapshot(snapshotName, entry, sameRows);
         return snapshot.current;
     }
 
@@ -153,7 +153,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         try {
             const entry = { ...snapshot.current, ...changes };
             if (changes.storedObjects) entry.criteria = appliedCriteria.current;
-            const saved = save(entry);
+            const saved = save(entry, !changes.storedObjects);
             if (snapshotMode !== "criteria-only" && entry.storedObjects && !saved.storedObjects)
                 setStorageWarning(true);
         } catch (error) {
@@ -164,6 +164,10 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     function storeActiveRowId(id: number | string, sectionId = "") {
         setActiveRowId(id);
+        const { activeRowId, activeRowSectionId, storedObjects } = snapshot.current;
+        // Przycisk w wybranym wierszu nic tu nie zmienia, a ponowny zapis długiej listy trwa do 20 ms.
+        const sameRows = !storedObjects || hasSavedRows(storedObjects);
+        if (sameRows && snapshot.current === stored.current && activeRowId === id && activeRowSectionId === sectionId) return;
         updateSnapshot({ activeRowId: id, activeRowSectionId: sectionId });
     }
 
@@ -180,7 +184,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         setStorageWarning(false);
         const { activeRowId: candidate = 0, activeRowSectionId } = snapshot.current;
         const id = result ? synchronize(result, candidate) : candidate;
-        if (result && incrementalRows) setResultNumber(previous => previous + 1);
+        if (result) setResultNumber(previous => previous + 1);
         if (result || isTree) appliedCriteria.current = next.criteria;
         if (cache) repository.saveToSessionStorage();
         return save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
@@ -376,7 +380,6 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
     return (
         <FilterableTableProvider<LeafDataItemType>
             id={id}
-            appearance={appearance}
             objects={objects}
             dataRevision={dataRevision}
             activeRowId={activeRowId}
@@ -409,8 +412,8 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         >
             <Container>
                 {storageWarning && <Alert variant="danger" dismissible onClose={() => setStorageWarning(false)}>{STORAGE_WARNING}</Alert>}
-                <Row className="align-items-center">
-                    <Col>{title && (embedded ? <h2 className="h4">{title}</h2> : <TableTitle title={title} />)}</Col>
+                <Row className="tw-items-center">
+                    <Col>{title && (embedded ? <h2 className="tw-text-ps-xl tw-font-ps-semibold">{title}</h2> : <TableTitle title={title} />)}</Col>
                     {AddNewButtonComponents && (
                         <Col md="auto">
                             {AddNewButtonComponents.map((ButtonComponent, index) => (
@@ -426,13 +429,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                             <ToggleExpandButton
                                 expandTrigger={globalExpandTrigger}
                                 setExpandTrigger={setGlobalExpandTrigger}
-                                className="d-flex align-items-center justify-content-center me-3"
+                                className="tw-flex tw-items-center tw-justify-center tw-mr-4"
                             />
                         </Col>
                     )}
                 </Row>
                 {FilterBodyComponent && (
-                    <Row className="bg-light p-3 rounded-3 mb-3">
+                    <Row className="tw-bg-ps-surface-subtle tw-p-4 tw-rounded-ps-lg tw-mb-4">
                         <FilterPanel<LeafDataItemType>
                             requests={requests}
                             onSearchPending={incrementalRows && setSearchPending}
@@ -461,11 +464,11 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                             />
                         ) : (
                             <>
-                                <p className="tekst-muted small">
+                                <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                                     {objects && (paginated ? `Pokazano ${objects.length}` : `Znaleziono: ${objects.length} pozycji`)}
                                 </p>
                                 <ResultSetTable<LeafDataItemType>
-                                    incremental={incrementalRows && { ...incrementalRows, searchPending, resultNumber }}
+                                    incremental={{ ...incrementalRows, searchPending, resultNumber }}
                                     showTableHeader={showTableHeader}
                                     rowKey={rowKey}
                                     onRowClick={handleRowClick}
@@ -495,7 +498,7 @@ function Sections<DataItemType extends RepositoryDataItem>({
             {sections.map((section) => {
                 // Determine if this is a "Card Section" (like Contract) or regular list
                 // If it has a border color, Section.tsx will render its own Card style wrapper.
-                // We should avoid wrapping it in an extra Bootstrap Card to prevent double margins/padding.
+                // We should avoid wrapping it in an extra Card to prevent double margins/padding.
                 const isSelfContainedCard = !!section.borderColor;
 
                 if (isSelfContainedCard) {
@@ -526,7 +529,7 @@ function Sections<DataItemType extends RepositoryDataItem>({
 }
 
 export function TableTitle({ title }: { title: string }) {
-    return <ScreenTitle title={title} className="mb-2" />;
+    return <ScreenTitle title={title} className="tw-mb-2" />;
 }
 
 function editNode<LeafDataItemType extends RepositoryDataItem>(

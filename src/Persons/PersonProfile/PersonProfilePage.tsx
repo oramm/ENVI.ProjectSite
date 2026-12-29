@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Card, Container, Form } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Container, Form } from "../../View/ui";
 import { useParams } from "react-router-dom";
 import {
     PersonProfileEducationV2Record,
@@ -110,7 +110,7 @@ export function renderPersonProfileSkillNameCell(skill: PersonProfileSkillV2Reco
     return (
         <div>
             <div>{skill._skill?.name || `Skill #${skill.skillId}`}</div>
-            {skill._skill?.description && <div className="text-muted small">{skill._skill.description}</div>}
+            {skill._skill?.description && <div className="tw-text-ps-text-secondary tw-text-ps-sm">{skill._skill.description}</div>}
         </div>
     );
 }
@@ -323,7 +323,7 @@ function PersonProfile({ personId }: { personId: number }) {
 
     return (
         <Container>
-            <div className="d-flex justify-content-end mb-3">
+            <div className="tw-flex tw-justify-end tw-mb-4">
                 <Button variant="outline-secondary" onClick={() => setShowImportModal(true)}>
                     Importuj z CV
                 </Button>
@@ -336,11 +336,11 @@ function PersonProfile({ personId }: { personId: number }) {
                 onImportDone={refreshTables}
             />
 
-            <Card className="mb-4">
+            <Card className="tw-mb-6">
                 <Card.Body>
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                        <h5 className="mb-0">Aktualizacja doswiadczenia</h5>
-                        <div className="d-flex gap-2">
+                    <div className="tw-flex tw-justify-between tw-items-center tw-mb-2">
+                        <h5 className="tw-mb-0">Aktualizacja doswiadczenia</h5>
+                        <div className="tw-flex tw-gap-2">
                             {processState !== "SUBMITTED" && (
                                 <Button
                                     variant={processState === "CLOSED" ? "outline-primary" : "primary"}
@@ -368,10 +368,10 @@ function PersonProfile({ personId }: { personId: number }) {
                         </div>
                     </div>
                     {processState !== "SUBMITTED" && (
-                        <div className="mb-2">
-                            <div className="row g-2 align-items-end">
-                                <div className="col-md-7">
-                                    <Form.Label className="small text-muted mb-1">Email odbiorcy (opcjonalnie)</Form.Label>
+                        <div className="tw-mb-2">
+                            <div className="ui-row ui-g-2 tw-items-end">
+                                <div className="ui-col-md-7">
+                                    <Form.Label className="tw-text-ps-sm tw-text-ps-text-secondary tw-mb-1">Email odbiorcy (opcjonalnie)</Form.Label>
                                     <Form.Control
                                         size="sm"
                                         type="email"
@@ -381,10 +381,10 @@ function PersonProfile({ personId }: { personId: number }) {
                                         disabled={publicSubmissionInitLoading}
                                     />
                                 </div>
-                                <div className="col-md-5">
+                                <div className="ui-col-md-5">
                                     <Form.Check
                                         id="send-now-check"
-                                        className="mt-4"
+                                        className="tw-mt-6"
                                         type="checkbox"
                                         label="Wyslij email od razu (sendNow)"
                                         checked={linkSendNow}
@@ -397,38 +397,38 @@ function PersonProfile({ personId }: { personId: number }) {
                     )}
 
                     {publicReviewError && (
-                        <Alert variant="warning" className="mb-2" dismissible onClose={() => setPublicReviewError(null)}>
+                        <Alert variant="warning" className="tw-mb-2" dismissible onClose={() => setPublicReviewError(null)}>
                             {publicReviewError}
                         </Alert>
                     )}
                     {publicSubmissionInitError && (
-                        <Alert variant="danger" className="mb-2" dismissible onClose={() => setPublicSubmissionInitError(null)}>
+                        <Alert variant="danger" className="tw-mb-2" dismissible onClose={() => setPublicSubmissionInitError(null)}>
                             {publicSubmissionInitError}
                         </Alert>
                     )}
 
                     {publicReviewLoading ? (
-                        <div className="text-muted small">Ladowanie stanu procesu...</div>
+                        <div className="tw-text-ps-text-secondary tw-text-ps-sm">Ladowanie stanu procesu...</div>
                     ) : (
                         <>
-                            <div className="mb-2">
+                            <div className="tw-mb-2">
                                 <Badge bg={mapPublicSubmissionStateToBadgeVariant(processState)}>
                                     {mapPublicSubmissionStateToLabel(processState)}
                                 </Badge>
-                                {submissions.length > 0 && <span className="text-muted small ms-2">(aktywny proces)</span>}
+                                {submissions.length > 0 && <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-ml-2">(aktywny proces)</span>}
                             </div>
 
                             {processState === "PRE_START" && (
-                                <Alert variant="secondary" className="mb-0">
+                                <Alert variant="secondary" className="tw-mb-0">
                                     Proces aktualizacji doswiadczenia nie zostal jeszcze zainicjowany. Uzyj przycisku
                                     "Inicjuj proces", aby wygenerowac link i token dla kandydata.
                                 </Alert>
                             )}
 
                             {createdLinkUrl && (
-                                <Alert variant="info" className="mt-2" dismissible onClose={() => setCreatedLinkUrl(null)}>
-                                    <div className="fw-bold mb-1">Link wygenerowany:</div>
-                                    <a href={createdLinkUrl} target="_blank" rel="noreferrer" className="text-break">
+                                <Alert variant="info" className="tw-mt-2" dismissible onClose={() => setCreatedLinkUrl(null)}>
+                                    <div className="tw-font-ps-bold tw-mb-1">Link wygenerowany:</div>
+                                    <a href={createdLinkUrl} target="_blank" rel="noreferrer" className="[overflow-wrap:anywhere]">
                                         {createdLinkUrl}
                                     </a>
                                 </Alert>
@@ -436,11 +436,11 @@ function PersonProfile({ personId }: { personId: number }) {
                             {linkDispatch && (
                                 <Alert
                                     variant={dispatchAlertVariant(linkDispatch.status)}
-                                    className="mt-2"
+                                    className="tw-mt-2"
                                     dismissible
                                     onClose={() => setLinkDispatch(null)}
                                 >
-                                    <div className="fw-bold mb-1">Wynik akcji linkowej</div>
+                                    <div className="tw-font-ps-bold tw-mb-1">Wynik akcji linkowej</div>
                                     <div>Status dispatch: {linkDispatch.status}</div>
                                     {linkDispatch.recipientEmail && <div>Odbiorca: {linkDispatch.recipientEmail}</div>}
                                     {linkDispatch.eventAt && <div>Czas zdarzenia: {linkDispatch.eventAt}</div>}
@@ -448,38 +448,38 @@ function PersonProfile({ personId }: { personId: number }) {
                             )}
 
                             {processState === "ACTIVE" && (
-                                <div className="small text-muted mt-2">
+                                <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-2">
                                     Kolejny krok: kandydat wypelnia publiczny formularz i wysyla profil do recenzji.
                                 </div>
                             )}
 
                             {processState === "CLOSED" && submissions.length > 0 && (
-                                <div className="small text-muted mt-2">
+                                <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-2">
                                     Proces zamkniety. Mozesz wygenerowac nowy link.
                                 </div>
                             )}
                             {latestSubmissionLinkMeta && (
-                                <Card className="mt-2">
-                                    <Card.Body className="py-2">
-                                        <div className="small fw-bold mb-1">Stan ostatniej wysylki i linku</div>
+                                <Card className="tw-mt-2">
+                                    <Card.Body className="tw-py-2">
+                                        <div className="tw-text-ps-sm tw-font-ps-bold tw-mb-1">Stan ostatniej wysylki i linku</div>
                                         {latestSubmissionLinkMeta.copyLink?.url && (
-                                            <div className="small">
+                                            <div className="tw-text-ps-sm">
                                                 copyLink: {latestSubmissionLinkMeta.copyLink.url}
                                             </div>
                                         )}
                                         {latestSubmissionLinkMeta.copyLink?.expiresAt && (
-                                            <div className="small">expiresAt: {latestSubmissionLinkMeta.copyLink.expiresAt}</div>
+                                            <div className="tw-text-ps-sm">expiresAt: {latestSubmissionLinkMeta.copyLink.expiresAt}</div>
                                         )}
                                         {latestSubmissionLinkMeta.lastDispatch?.recipientEmail && (
-                                            <div className="small">
+                                            <div className="tw-text-ps-sm">
                                                 recipientEmail: {latestSubmissionLinkMeta.lastDispatch.recipientEmail}
                                             </div>
                                         )}
                                         {latestSubmissionLinkMeta.lastDispatch?.eventAt && (
-                                            <div className="small">eventAt: {latestSubmissionLinkMeta.lastDispatch.eventAt}</div>
+                                            <div className="tw-text-ps-sm">eventAt: {latestSubmissionLinkMeta.lastDispatch.eventAt}</div>
                                         )}
                                         {latestSubmissionLinkMeta.lastDispatch?.status && (
-                                            <div className="small">
+                                            <div className="tw-text-ps-sm">
                                                 status: {latestSubmissionLinkMeta.lastDispatch.status} ({linkEventTypeLabel(latestSubmissionLinkMeta.lastDispatch.status)})
                                             </div>
                                         )}
@@ -488,27 +488,27 @@ function PersonProfile({ personId }: { personId: number }) {
                             )}
 
                             {activeSubmission && activeSubmission.items.length > 0 && (
-                                <Card className="mt-3">
+                                <Card className="tw-mt-4">
                                     <Card.Body>
                                         <h6>Rekordy do recenzji (zgloszenie #{activeSubmission.id})</h6>
                                         {activeSubmission.items.every(i => i.itemStatus !== "PENDING") && (
-                                            <Alert variant="success" className="mb-2 py-1 small">
+                                            <Alert variant="success" className="tw-mb-2 tw-py-1 tw-text-ps-sm">
                                                 Wszystkie pozycje zostaly zarecenzowane — zgloszenie zamkniete.
                                             </Alert>
                                         )}
                                         {activeSubmission.items.map(item => (
-                                            <div key={item.id} className="d-flex align-items-center justify-content-between border-bottom py-2">
+                                            <div key={item.id} className="tw-flex tw-items-center tw-justify-between tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-py-2">
                                                 <div>
-                                                    <Badge bg={itemTypeBadgeVariant(item.itemType)} className="me-2">
+                                                    <Badge bg={itemTypeBadgeVariant(item.itemType)} className="tw-mr-2">
                                                         {item.itemType}
                                                     </Badge>
                                                     <span>{renderItemPayloadSummary(item)}</span>
-                                                    <Badge bg={itemStatusBadgeVariant(item.itemStatus)} className="ms-2">
+                                                    <Badge bg={itemStatusBadgeVariant(item.itemStatus)} className="tw-ml-2">
                                                         {itemStatusLabel(item.itemStatus)}
                                                     </Badge>
                                                 </div>
                                                 {item.itemStatus === "PENDING" && (
-                                                    <div className="d-flex gap-1">
+                                                    <div className="tw-flex tw-gap-1">
                                                         <Button
                                                             size="sm"
                                                             variant="success"
@@ -538,16 +538,16 @@ function PersonProfile({ personId }: { personId: number }) {
             </Card>
 
             {profileLoading ? (
-                <div className="text-center py-3">
+                <div className="tw-text-center tw-py-4">
                     <SpinnerBootstrap />
                 </div>
             ) : profile ? (
-                <div className="mb-4">
-                    {profile.headline && <h4 className="mb-1">{profile.headline}</h4>}
-                    {profile.summary && <p className="text-muted">{profile.summary}</p>}
+                <div className="tw-mb-6">
+                    {profile.headline && <h4 className="tw-mb-1">{profile.headline}</h4>}
+                    {profile.summary && <p className="tw-text-ps-text-secondary">{profile.summary}</p>}
                 </div>
             ) : (
-                <p className="text-muted">Brak profilu dla osoby #{personId}</p>
+                <p className="tw-text-ps-text-secondary">Brak profilu dla osoby #{personId}</p>
             )}
 
             <h5>Specjalizacje</h5>
@@ -568,12 +568,12 @@ function PersonProfile({ personId }: { personId: number }) {
                     externalUpdate={tableExternalUpdate}
                 />
             ) : (
-                <div className="text-center py-3">
+                <div className="tw-text-center tw-py-4">
                     <SpinnerBootstrap />
                 </div>
             )}
 
-            <h5 className="mt-4">Wyksztalcenie</h5>
+            <h5 className="tw-mt-6">Wyksztalcenie</h5>
             {educations ? (
                 <FilterableTable<PersonProfileEducationV2Record>
                     id={`person_${personId}_educations`}
@@ -605,12 +605,12 @@ function PersonProfile({ personId }: { personId: number }) {
                     externalUpdate={tableExternalUpdate}
                 />
             ) : (
-                <div className="text-center py-3">
+                <div className="tw-text-center tw-py-4">
                     <SpinnerBootstrap />
                 </div>
             )}
 
-            <h5 className="mt-4">Doswiadczenie</h5>
+            <h5 className="tw-mt-6">Doswiadczenie</h5>
             {experiences ? (
                 <FilterableTable<PersonProfileExperienceV2Record>
                     id={`person_${personId}_experiences`}
@@ -641,7 +641,7 @@ function PersonProfile({ personId }: { personId: number }) {
                     externalUpdate={tableExternalUpdate}
                 />
             ) : (
-                <div className="text-center py-3">
+                <div className="tw-text-center tw-py-4">
                     <SpinnerBootstrap />
                 </div>
             )}

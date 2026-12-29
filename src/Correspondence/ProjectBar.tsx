@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Dropdown } from "react-bootstrap";
+import { Dropdown } from "../View/ui";
 import { AsyncTypeahead } from "react-bootstrap-typeahead";
 import type { TypeaheadRef } from "react-bootstrap-typeahead";
 import MainSetup from "../React/MainSetupReact";
@@ -114,7 +114,7 @@ export function FavoriteProjects({ project, onPick, favorites }: Pick) {
     const pick = (item: Project) => onPick(isOn(item) ? null : item);
     // Dwa menu zamiast ukrytych pozycji w jednym: strzałki zatrzymują się na pozycji ukrytej przez CSS.
     const menu = (list: Project[], className: string, label: React.ReactNode) => <Dropdown className={className}>
-        <Dropdown.Toggle as="button" type="button" bsPrefix="feed-button feed-caret">{label}</Dropdown.Toggle>
+        <Dropdown.Toggle as="button" type="button" className="feed-button feed-caret">{label}</Dropdown.Toggle>
         <Dropdown.Menu className="feed-menu">
             {list.map(item => <Dropdown.Item key={item.ourId} as="button" type="button" aria-current={isOn(item) || undefined} onClick={() => pick(item)}>
                 <b>{item.ourId}</b><span className="feed-project-about">{about(item)}</span></Dropdown.Item>)}

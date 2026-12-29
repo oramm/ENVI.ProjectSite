@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Col, Container, Modal, Row, Spinner } from "react-bootstrap";
+import { Alert, Button, Col, Container, Modal, Row, Spinner } from "../../../View/ui";
 import { useForm } from "react-hook-form";
 import { EntityData, OtherContract, OurContract, ProjectData } from "../../../../Typings/bussinesTypes";
 import MainSetup from "../../../React/MainSetupReact";
@@ -83,7 +83,7 @@ export function ContractMainHeader() {
 
     return (
         <Container>
-            <Row className="mt-3">
+            <Row className="tw-mt-4">
                 <Col sm={11} md={6}>
                     {renderEntityDetails()}
                 </Col>
@@ -113,10 +113,10 @@ export function ContractMainHeader() {
                     </PartialEditTrigger>
                 </Col>
                 <Col sm={1}>{contract._gdFolderUrl && <GDFolderIconLink folderUrl={contract._gdFolderUrl} />}</Col>
-                <Col sm={12} md={6} className="d-flex align-items-center">
+                <Col sm={12} md={6} className="tw-flex tw-items-center">
                     {!MainSetup.isRoleAllowed(MainSetup.PROJECT_SCOPED_ROLES) && <MoveContractButton />}
                 </Col>
-                <Col sm={12} md={6} className="d-flex flex-wrap align-items-center gap-2">
+                <Col sm={12} md={6} className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
                     {/* Pokój Chat i FIDman: serwer daje je tylko pracownikom ENVI, skrzynkę - wszystkim
                         poza NO_PROJECT_MAIL_ROLES. Bez warunku role zakresowe wołałyby zamknięte trasy. */}
                     {MainSetup.isRoleAllowed(MainSetup.STAFF_ROLES) && <ContractChatSpaceSection />}
@@ -240,7 +240,7 @@ function MoveContractButton() {
                     <FormProvider value={methods}>
                         <ProjectSelector name="_newProject" showValidationInfo={false} />
                     </FormProvider>
-                    {error && <Alert variant="danger" className="mt-2">{error}</Alert>}
+                    {error && <Alert variant="danger" className="tw-mt-2">{error}</Alert>}
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShow(false)}>
@@ -313,7 +313,7 @@ function FidmanSyncSection() {
                 </Button>
             )}
             {error && (
-                <Alert variant="danger" className="mb-0 py-1 px-2">
+                <Alert variant="danger" className="tw-mb-0 tw-py-1 tw-px-2">
                     {error}
                 </Alert>
             )}
@@ -337,7 +337,7 @@ function ContractDocumentSection() {
         <>
             <ContractDocumentBadge contract={contract} />
             {contract._contractDocumentCheckedAt && (
-                <span className="text-muted small">
+                <span className="tw-text-ps-text-secondary tw-text-ps-sm">
                     sprawdzono {ToolsDate.dateYMDtoDMY(contract._contractDocumentCheckedAt.slice(0, 10))}
                 </span>
             )}
@@ -383,7 +383,7 @@ function DateEditTrigger({ date, isRequired }: DateEditTriggerProps) {
             ) : (
                 // Komunikat siedzi tam, gdzie stałaby data, i jest klikalny tak samo jak ona —
                 // czyli jest zarazem informacją o braku i drogą do jego usunięcia.
-                <h5 className={isRequired ? "text-danger" : "text-muted fst-italic"}>
+                <h5 className={isRequired ? "tw-text-ps-danger" : "tw-text-ps-text-secondary tw-italic"}>
                     {isRequired ? "Brak — uzupełnij" : "Jeszcze nie ustalono"}
                 </h5>
             )}

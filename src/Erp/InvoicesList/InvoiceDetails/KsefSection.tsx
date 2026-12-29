@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef } from "react";
-import { Alert, Button, Container, Row, Col, Spinner, Form } from "react-bootstrap";
+import { Alert, Button, Container, Row, Col, Spinner, Form } from "../../../View/ui";
 import { Invoice } from "../../../../Typings/bussinesTypes";
 import ToolsDate from "../../../React/Tools/ToolsDate";
 import MainSetup from "../../../React/MainSetupReact";
@@ -655,15 +655,15 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
     // Funkcja do renderowania statusu
     const renderStatus = () => {
         if (invoice.ksefNumber) {
-            return <span className="text-success fw-bold">✅ Przyjęta</span>;
+            return <span className="tw-text-ps-success-fg tw-font-ps-bold">✅ Przyjęta</span>;
         }
         if (invoice.ksefStatus === "ERROR") {
-            return <span className="text-danger fw-bold">❌ Odrzucona przez KSeF</span>;
+            return <span className="tw-text-ps-danger tw-font-ps-bold">❌ Odrzucona przez KSeF</span>;
         }
         if (invoice.ksefStatus === "PENDING" || invoice.ksefStatus === "PENDING_CORRECTION") {
-            return <span className="text-warning fw-bold">🟡 Wysłana - oczekuje na potwierdzenie</span>;
+            return <span className="tw-text-ps-warning-fg tw-font-ps-bold">🟡 Wysłana - oczekuje na potwierdzenie</span>;
         }
-        return <span className="text-muted">⚪ Nie wysłana</span>;
+        return <span className="tw-text-ps-text-secondary">⚪ Nie wysłana</span>;
     };
 
     // Formatowanie daty
@@ -674,228 +674,220 @@ export default function KsefSection({ invoice, onInvoiceUpdate, correctedInvoice
     };
 
     return (
-        <Container className="mt-3 p-0">
-            <Row className="align-items-center mb-2">
-                <Col>
-                    <h6 className="mb-0">
-                        <strong>KSeF - Krajowy System e-Faktur</strong>
-                    </h6>
-                </Col>
-            </Row>
-            <Row className="bg-light p-3 rounded-3">
-                <Col>
-                    {/* Alert */}
-                    {alert && (
-                        <Alert
-                            variant={alert.type}
-                            onClose={() => setAlert(null)}
-                            dismissible
-                            style={{ whiteSpace: "pre-wrap" }}
-                        >
-                            {alert.message}
-                        </Alert>
-                    )}
+        <Container className="tw-my-4">
+            <h6>KSeF - Krajowy System e-Faktur</h6>
+            <div className="tw-bg-ps-surface-subtle tw-p-4 tw-rounded-ps-md">
+                {/* Alert */}
+                {alert && (
+                    <Alert
+                        variant={alert.type}
+                        onClose={() => setAlert(null)}
+                        dismissible
+                        className="tw-whitespace-pre-wrap"
+                    >
+                        {alert.message}
+                    </Alert>
+                )}
 
-                    {/* Loading */}
-                    {loading && (
-                        <div className="mb-3">
-                            <Spinner animation="border" size="sm" className="me-2" />
-                            {loadingMessage}
-                        </div>
-                    )}
+                {/* Loading */}
+                {loading && (
+                    <div className="tw-mb-4">
+                        <Spinner animation="border" size="sm" className="tw-mr-2" />
+                        {loadingMessage}
+                    </div>
+                )}
 
-                    {/* Info o korekcie */}
-                    {isCorrectionInvoice && (
-                        <Alert variant="info" className="mb-3">
-                            <strong>📋 To jest faktura korygująca</strong>
-                            <br />
-                            Koryguje fakturę:{" "}
-                            <Link to={`/invoice/${invoice.correctedInvoiceId}`}>
-                                {invoice._correctedInvoice?.number ||
-                                    correctedInvoiceNumber ||
-                                    `#${invoice.correctedInvoiceId}`}
-                            </Link>
-                            {invoice.correctionReason && (
-                                <>
-                                    <br />
-                                    <strong>Przyczyna:</strong> {invoice.correctionReason}
-                                </>
-                            )}
-                            {invoice.originalKsefNumber && (
-                                <>
-                                    <br />
-                                    <strong>Nr KSeF faktury źródłowej:</strong>{" "}
-                                    <code>{invoice.originalKsefNumber}</code>
-                                </>
-                            )}
-                        </Alert>
-                    )}
+                {/* Info o korekcie */}
+                {isCorrectionInvoice && (
+                    <Alert variant="info" className="tw-mb-4">
+                        <strong>📋 To jest faktura korygująca</strong>
+                        <br />
+                        Koryguje fakturę:{" "}
+                        <Link to={`/invoice/${invoice.correctedInvoiceId}`}>
+                            {invoice._correctedInvoice?.number ||
+                                correctedInvoiceNumber ||
+                                `#${invoice.correctedInvoiceId}`}
+                        </Link>
+                        {invoice.correctionReason && (
+                            <>
+                                <br />
+                                <strong>Przyczyna:</strong> {invoice.correctionReason}
+                            </>
+                        )}
+                        {invoice.originalKsefNumber && (
+                            <>
+                                <br />
+                                <strong>Nr KSeF faktury źródłowej:</strong>{" "}
+                                <code>{invoice.originalKsefNumber}</code>
+                            </>
+                        )}
+                    </Alert>
+                )}
 
-                    {/* Informacje o statusie */}
-                    <div className="mb-3">
-                        <Row>
+                {/* Informacje o statusie */}
+                <div className="tw-mb-4">
+                    <Row>
+                        <Col md={3}>
+                            <strong>Status KSeF:</strong>
+                        </Col>
+                        <Col md={9}>{renderStatus()}</Col>
+                    </Row>
+
+                    {invoice.ksefNumber && (
+                        <Row className="tw-mt-2">
                             <Col md={3}>
-                                <strong>Status KSeF:</strong>
+                                <strong>Numer KSeF:</strong>
                             </Col>
-                            <Col md={9}>{renderStatus()}</Col>
+                            <Col md={9} className="[overflow-wrap:anywhere]">
+                                {invoice.ksefNumber}
+                            </Col>
                         </Row>
+                    )}
 
-                        {invoice.ksefNumber && (
-                            <Row className="mt-2">
-                                <Col md={3}>
-                                    <strong>Numer KSeF:</strong>
-                                </Col>
-                                <Col md={9}>
-                                    <code>{invoice.ksefNumber}</code>
-                                </Col>
-                            </Row>
-                        )}
+                    {invoice.ksefSessionId && !invoice.ksefNumber && (
+                        <Row className="tw-mt-2">
+                            <Col md={3}>
+                                <strong>Nr referencyjny:</strong>
+                            </Col>
+                            <Col md={9}>
+                                {invoice.ksefSessionId}
+                            </Col>
+                        </Row>
+                    )}
 
-                        {invoice.ksefSessionId && !invoice.ksefNumber && (
-                            <Row className="mt-2">
-                                <Col md={3}>
-                                    <strong>Nr referencyjny:</strong>
-                                </Col>
-                                <Col md={9}>
-                                    <code className="small">{invoice.ksefSessionId}</code>
-                                </Col>
-                            </Row>
-                        )}
+                    {isCorrectionInvoice && (
+                        <Row className="tw-mt-2">
+                            <Col md={3}>
+                                <strong>Typ korekty KSeF:</strong>
+                            </Col>
+                            <Col md={9}>
+                                <Form.Select
+                                    size="sm"
+                                    value={ksefCorrectionType ?? ""}
+                                    onChange={async (e) => {
+                                        const rawValue = e.target.value;
+                                        const nextValue = rawValue ? (Number(rawValue) as 1 | 2 | 3) : null;
+                                        const previousValue = ksefCorrectionType;
 
-                        {isCorrectionInvoice && (
-                            <Row className="mt-2">
-                                <Col md={3}>
-                                    <strong>Typ korekty KSeF:</strong>
-                                </Col>
-                                <Col md={9}>
-                                    <Form.Select
+                                        setKsefCorrectionType(nextValue);
+                                        const saved = await persistCorrectionType(nextValue);
+                                        if (!saved) {
+                                            setKsefCorrectionType(previousValue);
+                                        }
+                                    }}
+                                >
+                                    <option value="">Wybierz</option>
+                                    {Object.entries(KSEF_CORRECTION_TYPES).map(([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                            </Col>
+                        </Row>
+                    )}
+
+                    {statusDetails?.acquisitionDate && (
+                        <Row className="tw-mt-2">
+                            <Col md={3}>
+                                <strong>Data przyjęcia:</strong>
+                            </Col>
+                            <Col md={9}>{formatDate(statusDetails.acquisitionDate)}</Col>
+                        </Row>
+                    )}
+                </div>
+
+                {invoice.ksefNumber && statusDetails?.qrVerificationUrl && (
+                    <div className="tw-mb-4 tw-p-4 tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-lg tw-bg-ps-surface">
+                        <Row className="tw-items-center ui-g-3">
+                            <Col md={4} className="tw-text-center">
+                                <div className="tw-inline-flex tw-p-2 tw-bg-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-lg tw-shadow-ps-surface">
+                                    <QRCodeSVG
+                                        value={statusDetails.qrVerificationUrl}
+                                        size={176}
+                                        level="M"
+                                        includeMargin
+                                    />
+                                </div>
+                                <div className="tw-mt-2 tw-text-ps-sm tw-text-ps-text-secondary">Kod QR dla faktury online</div>
+                                <div className="tw-font-ps-bold">{statusDetails.qrLabel || invoice.ksefNumber}</div>
+                            </Col>
+                            <Col md={8}>
+                                <div className="tw-font-ps-semibold tw-mb-2">Link weryfikacyjny KSeF</div>
+                                <div className="tw-text-ps-sm [overflow-wrap:anywhere] tw-mb-4">
+                                    <code>{statusDetails.qrVerificationUrl}</code>
+                                </div>
+                                <div className="tw-flex tw-gap-2 tw-flex-wrap">
+                                    <Button
+                                        as="a"
+                                        href={statusDetails.qrVerificationUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        variant="outline-primary"
                                         size="sm"
-                                        value={ksefCorrectionType ?? ""}
-                                        onChange={async (e) => {
-                                            const rawValue = e.target.value;
-                                            const nextValue = rawValue ? (Number(rawValue) as 1 | 2 | 3) : null;
-                                            const previousValue = ksefCorrectionType;
-
-                                            setKsefCorrectionType(nextValue);
-                                            const saved = await persistCorrectionType(nextValue);
-                                            if (!saved) {
-                                                setKsefCorrectionType(previousValue);
-                                            }
-                                        }}
                                     >
-                                        <option value="">Wybierz</option>
-                                        {Object.entries(KSEF_CORRECTION_TYPES).map(([value, label]) => (
-                                            <option key={value} value={value}>
-                                                {label}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                            </Row>
+                                        Otwórz link
+                                    </Button>
+                                    <Button variant="outline-secondary" size="sm" onClick={copyQrLink}>
+                                        Kopiuj link
+                                    </Button>
+                                </div>
+                            </Col>
+                        </Row>
+                    </div>
+                )}
+
+                {/* Przyciski akcji lub komunikat informacyjny */}
+                {(invoice.status === MainSetup.InvoiceStatuses.SENT ||
+                    invoice.status === MainSetup.InvoiceStatuses.READY_FOR_KSEF ||
+                    invoice.status === MainSetup.InvoiceStatuses.SENT_TO_KSEF ||
+                    invoice.status === MainSetup.InvoiceStatuses.KSEF_ERROR ||
+                    invoice.status === MainSetup.InvoiceStatuses.PAID ||
+                    invoice.status === MainSetup.InvoiceStatuses.CORRECTED ||
+                    invoice.status === MainSetup.InvoiceStatuses.TO_CORRECT) &&
+                invoice.number &&
+                invoice.sentDate ? (
+                    <div className="tw-flex tw-gap-2 tw-flex-wrap">
+                        <Button variant="outline-secondary" onClick={openPdfPreview} disabled={loading || copyingXml}>
+                            Podgląd PDF
+                        </Button>
+
+                        <Button variant="outline-primary" onClick={copyCurrentXml} disabled={loading || copyingXml}>
+                            {copyingXml ? "Kopiowanie XML..." : "Kopiuj XML"}
+                        </Button>
+
+                        {canSendToKsef() && (
+                            <Button variant="primary" onClick={sendToKsef} disabled={loading}>
+                                {loading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" />
+                                        Wysyłanie...
+                                    </>
+                                ) : (
+                                    "Wyślij do KSeF"
+                                )}
+                            </Button>
                         )}
 
-                        {statusDetails?.acquisitionDate && (
-                            <Row className="mt-2">
-                                <Col md={3}>
-                                    <strong>Data przyjęcia:</strong>
-                                </Col>
-                                <Col md={9}>{formatDate(statusDetails.acquisitionDate)}</Col>
-                            </Row>
+                        {(invoice.ksefStatus || invoice.ksefSessionId) && (
+                            <Button variant="outline-secondary" onClick={refreshStatus} disabled={loading}>
+                                Odśwież status
+                            </Button>
+                        )}
+
+                        {canDownloadUpo && (
+                            <Button variant="outline-success" onClick={downloadUpo} disabled={loading}>
+                                📄 Pobierz UPO
+                            </Button>
                         )}
                     </div>
-
-                    {invoice.ksefNumber && statusDetails?.qrVerificationUrl && (
-                        <div className="mb-3 p-3 border rounded-3 bg-white">
-                            <Row className="align-items-center g-3">
-                                <Col md={4} className="text-center">
-                                    <div className="d-inline-flex p-2 bg-white border rounded-3 shadow-sm">
-                                        <QRCodeSVG
-                                            value={statusDetails.qrVerificationUrl}
-                                            size={176}
-                                            level="M"
-                                            includeMargin
-                                        />
-                                    </div>
-                                    <div className="mt-2 small text-muted">Kod QR dla faktury online</div>
-                                    <div className="fw-bold">{statusDetails.qrLabel || invoice.ksefNumber}</div>
-                                </Col>
-                                <Col md={8}>
-                                    <div className="fw-semibold mb-2">Link weryfikacyjny KSeF</div>
-                                    <div className="small text-break mb-3">
-                                        <code>{statusDetails.qrVerificationUrl}</code>
-                                    </div>
-                                    <div className="d-flex gap-2 flex-wrap">
-                                        <Button
-                                            as="a"
-                                            href={statusDetails.qrVerificationUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            variant="outline-primary"
-                                            size="sm"
-                                        >
-                                            Otwórz link
-                                        </Button>
-                                        <Button variant="outline-secondary" size="sm" onClick={copyQrLink}>
-                                            Kopiuj link
-                                        </Button>
-                                    </div>
-                                </Col>
-                            </Row>
-                        </div>
-                    )}
-
-                    {/* Przyciski akcji lub komunikat informacyjny */}
-                    {(invoice.status === MainSetup.InvoiceStatuses.SENT ||
-                        invoice.status === MainSetup.InvoiceStatuses.READY_FOR_KSEF ||
-                        invoice.status === MainSetup.InvoiceStatuses.SENT_TO_KSEF ||
-                        invoice.status === MainSetup.InvoiceStatuses.KSEF_ERROR ||
-                        invoice.status === MainSetup.InvoiceStatuses.PAID ||
-                        invoice.status === MainSetup.InvoiceStatuses.CORRECTED ||
-                        invoice.status === MainSetup.InvoiceStatuses.TO_CORRECT) &&
-                    invoice.number &&
-                    invoice.sentDate ? (
-                        <div className="d-flex gap-2 flex-wrap">
-                            <Button variant="outline-secondary" onClick={openPdfPreview} disabled={loading || copyingXml}>
-                                Podgląd PDF
-                            </Button>
-
-                            <Button variant="outline-primary" onClick={copyCurrentXml} disabled={loading || copyingXml}>
-                                {copyingXml ? "Kopiowanie XML..." : "Kopiuj XML"}
-                            </Button>
-
-                            {canSendToKsef() && (
-                                <Button variant="primary" onClick={sendToKsef} disabled={loading}>
-                                    {loading ? (
-                                        <>
-                                            <Spinner animation="border" size="sm" className="me-2" />
-                                            Wysyłanie...
-                                        </>
-                                    ) : (
-                                        "Wyślij do KSeF"
-                                    )}
-                                </Button>
-                            )}
-
-                            {(invoice.ksefStatus || invoice.ksefSessionId) && (
-                                <Button variant="outline-secondary" onClick={refreshStatus} disabled={loading}>
-                                    Odśwież status
-                                </Button>
-                            )}
-
-                            {canDownloadUpo && (
-                                <Button variant="outline-success" onClick={downloadUpo} disabled={loading}>
-                                    📄 Pobierz UPO
-                                </Button>
-                            )}
-                        </div>
-                    ) : (
-                        <Alert variant="info" className="my-3">
-                            Faktura przed wysłaniem musi mieć <strong>numer</strong> i <strong>datę wysłania</strong>.<br />
-                            Przyciski podglądu i wysyłki do KSeF będą dostępne po wystawieniu faktury.
-                        </Alert>
-                    )}
-                </Col>
-            </Row>
+                ) : (
+                    <Alert variant="info" className="tw-my-4">
+                        Faktura przed wysłaniem musi mieć <strong>numer</strong> i <strong>datę wysłania</strong>.<br />
+                        Przyciski podglądu i wysyłki do KSeF będą dostępne po wystawieniu faktury.
+                    </Alert>
+                )}
+            </div>
         </Container>
     );
 }
