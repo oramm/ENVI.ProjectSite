@@ -66,7 +66,7 @@ it("ołówek w wybranym spotkaniu nie zwija agendy i nie zapisuje wyboru drugi r
     fireEvent.click(await screen.findByText("Rada 5"));
     expect(await screen.findByText("Dodaj punkt agendy")).toBeInTheDocument();
     const store = vi.spyOn(Storage.prototype, "setItem");
-    fireEvent.click(icon("pencil"));
+    fireEvent.click(icon("pencil")!);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Dodaj punkt agendy")).toBeInTheDocument();
     expect(meetingsRepository.currentItems[0].id).toBe(5);
