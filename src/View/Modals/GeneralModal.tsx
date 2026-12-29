@@ -7,7 +7,7 @@ import { parseFieldValuestoFormData as parseFieldValuesToFormData } from "../Res
 import * as yup from "yup";
 import { useFormResolver } from "./useFormResolver";
 import "../../Css/styles.css";
-import { DirtyEdit, ModalBeforeSubmit, ModalBodyProps, ModalSaveCallback } from "./ModalsTypes";
+import { DirtyEdit, ModalBeforeSubmit, ModalBody, ModalBodyProps, ModalSaveCallback } from "./ModalsTypes";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
 import ErrorBoundary from "./ErrorBoundary";
 import { SpinnerBootstrap } from "../Resultsets/CommonComponents";
@@ -29,7 +29,7 @@ type GeneralModalProps<DataItemType extends RepositoryDataItem = RepositoryDataI
     onAddNew?: ModalSaveCallback<DataItemType>;
     onClose: () => void;
     repository: RepositoryReact<DataItemType>;
-    ModalBodyComponent: React.ComponentType<ModalBodyProps<DataItemType>>;
+    ModalBodyComponent: ModalBody<DataItemType>;
     modalBodyProps: ModalBodyProps<DataItemType>;
     makeValidationSchema?: (isEditing: boolean) => yup.ObjectSchema<any>;
     fieldsToUpdate?: string[];
@@ -171,8 +171,9 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
         percent: undefined,
     });
 
-    const formMethods = useForm({
-        defaultValues: {},
+    const [initialValues] = useState(() => (!isLoadingData && ModalBodyComponent.initialValues?.(modalBodyProps)) || {});
+    const formMethods = useForm<FieldValues>({
+        defaultValues: initialValues,
         mode: "onChange",
         resolver: useFormResolver(validationSchema && (() => validationSchema(isEditing))),
     });
@@ -181,8 +182,6 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     const newWork = useConsolidationWorkGuard(specialActionRoute || repository?.actionRoutes.addNewRoute || '',
         formMethods.watch(),show && !isEditing && !createdItemRef.current && !creationCompleted);
     useEffect(() => {
-        setErrorMessage("");
-        setProgressData({ text: "" });
         let closed = false;
         void loadDataObject(() => closed);
         return () => { closed = true; };

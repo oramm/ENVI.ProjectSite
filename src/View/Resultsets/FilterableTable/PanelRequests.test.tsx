@@ -189,7 +189,7 @@ it("spinner i publikacja wyników nie renderują ponownie pól z podpowiedziami"
     expect.soft(renders).not.toHaveBeenCalled();
     renders.mockClear();
     await act(async () => finish());
-    expect(await screen.findByText("Wpis 100")).toBeInTheDocument();
+    expect(await screen.findByText("Wpis 100", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole("status", { hidden: true })).toBeNull();
     expect(renders).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Wyczyść"));

@@ -10,34 +10,39 @@ import { ProjectStatusSelector } from "../../View/Modals/CommonFormComponents/St
 import { MailboxSelection } from "../../Mailboxes/MailboxSelection";
 import { MailboxesSection } from "../../Mailboxes/MailboxStatus";
 
+ProjectModalBody.initialValues = ({ isEditing, initialData }: ModalBodyProps<ProjectData>) => ({
+    name: initialData?.name,
+    alias: initialData?.alias,
+    comment: initialData?.comment,
+    fundingAgreementNumber: initialData?.fundingAgreementNumber,
+    program: initialData?.program,
+    startDate: initialData?.startDate || new Date().toISOString().slice(0, 10),
+    endDate: initialData?.endDate || new Date().toISOString().slice(0, 10),
+    status: initialData?.status || MainSetup.ProjectStatuses.IN_PROGRESS,
+    totalValue: initialData?.totalValue,
+    qualifiedValue: initialData?.qualifiedValue,
+    dotationValue: initialData?.dotationValue,
+    ourId: initialData?.ourId,
+    _employers: initialData?._employers,
+    _engineers: initialData?._engineers,
+    ...(!isEditing ? { _mailboxSelection: { mode: "project" } } : {}),
+});
+
 export function ProjectModalBody({ isEditing, initialData }: ModalBodyProps<ProjectData>) {
     const {
         register,
+        getValues,
         reset,
         setValue,
         watch,
         formState: { dirtyFields, errors, isValid },
         trigger,
     } = useFormContext();
+    // Okno mogło już dostać wartości z `initialValues`.
+    const filled = useRef(getValues("startDate") !== undefined);
     useEffect(() => {
-        const resetData = {
-            name: initialData?.name,
-            alias: initialData?.alias,
-            comment: initialData?.comment,
-            fundingAgreementNumber: initialData?.fundingAgreementNumber,
-            program: initialData?.program,
-            startDate: initialData?.startDate || new Date().toISOString().slice(0, 10),
-            endDate: initialData?.endDate || new Date().toISOString().slice(0, 10),
-            status: initialData?.status || MainSetup.ProjectStatuses.IN_PROGRESS,
-            totalValue: initialData?.totalValue,
-            qualifiedValue: initialData?.qualifiedValue,
-            dotationValue: initialData?.dotationValue,
-            ourId: initialData?.ourId,
-            _employers: initialData?._employers,
-            _engineers: initialData?._engineers,
-            ...(!isEditing ? { _mailboxSelection: { mode: "project" } } : {}),
-        };
-        reset(resetData);
+        if (filled.current) filled.current = false;
+        else reset(ProjectModalBody.initialValues({ isEditing, initialData }));
         trigger();
     }, [initialData, reset]);
 

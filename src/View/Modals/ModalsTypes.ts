@@ -22,6 +22,14 @@ export type ModalBodyProps<DataItemType extends RepositoryDataItem = RepositoryD
 };
 
 /**
+ * Zawartość okna. `initialValues` podaje wartości pól przed pierwszym rysowaniem: bez niego okno rysuje się puste,
+ * a potem drugi raz po `reset` w efekcie. Sam `reset` zostaje dla zmiany `initialData` w otwartym oknie.
+ */
+export type ModalBody<DataItemType extends RepositoryDataItem = RepositoryDataItem> = React.ComponentType<ModalBodyProps<DataItemType>> & {
+    initialValues?: (props: ModalBodyProps<DataItemType>) => FieldValues;
+};
+
+/**
  * Callback wołany po udanym zapisie w repozytorium.
  *
  * Może być asynchroniczny — `GeneralModal` na niego CZEKA. Dzięki temu błąd domknięcia
@@ -43,7 +51,7 @@ export type ModalSaveCallback<DataItemType extends RepositoryDataItem = Reposito
 export type ModalBeforeSubmit = (data: FieldValues) => boolean | Promise<boolean>;
 
 type GeneralModalButtonModalProps<DataItemType extends RepositoryDataItem = RepositoryDataItem> = {
-    ModalBodyComponent: React.ComponentType<ModalBodyProps<DataItemType>>;
+    ModalBodyComponent: ModalBody<DataItemType>;
     additionalModalBodyProps?: any;
     modalTitle: string;
     modalSubtitle?: string;

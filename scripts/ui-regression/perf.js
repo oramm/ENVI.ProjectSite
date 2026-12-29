@@ -1,6 +1,7 @@
 // Czas otwierania okien i ekranow. Zawsze jeden proces naraz i bez innych obciazen: rownolegla praca zawyza wynik.
 //   node scripts/ui-regression/perf.js --out=<katalog> [--url=] [--runs=10] [--limit=50] [--only=] [--shard=i/n] [--delay=ms] [--no-motion]
-// Liczy od zdarzenia klikniecia do klatki z narysowanym, nieprzezroczystym i klikalnym oknem ("okno") oraz do konca zapytan i zmian ("dane").
+// Liczy od zdarzenia klikniecia do klatki z narysowanym, nieprzezroczystym oknem, w ktorym mozna juz uzyc pierwszego pola albo dzialania ("okno"), oraz do konca zapytan i zmian ("dane").
+// Okno, ktore pokazuje „Ładuję…”, liczy sie od tego stanu i ma dopisek "czeka na dane"; czas do pierwszego pola jest w kolumnie "pole".
 // Pierwsze otwarcie jest osobno. Kod wyjscia 1: mediana albo 9 z 10 otwarc powyzej progu, albo okno sie nie otwiera.
 // --delay: sztuczne opoznienie glownego watku po kliknieciu, do sprawdzenia, ze test wykrywa wolne okno.
 // --no-motion: bez animacji CSS; pokazuje, ile zajmuje samo rysowanie okna.
@@ -63,7 +64,8 @@ async function measure(page, item) {
     }
     ready = ["tab", "panel"].includes(item.kind) ? null : place;
     const [first, ...rest] = list, opens = rest.map((r) => r.open), data = rest.map((r) => r.data).filter((x) => x != null);
-    return { first: round(first.open), median: round(quantile(opens, 0.5)), p90: round(quantile(opens, 0.9)), firstData: round(first.data), data: round(quantile(data, 0.5)), all: opens.map(round) };
+    const fields = rest.map((r) => r.field).filter((x) => x != null);
+    return { first: round(first.open), median: round(quantile(opens, 0.5)), p90: round(quantile(opens, 0.9)), waits: list.some((r) => r.waits), firstField: round(first.field), field: round(quantile(fields, 0.5)), firstData: round(first.data), data: round(quantile(data, 0.5)), all: opens.map(round) };
 }
 
 (async () => {
@@ -77,14 +79,15 @@ async function measure(page, item) {
         try { row = await measure(page, item); } catch (e) { row = { error: String(e.message || e).split("\n")[0] }; }
         row = { id: item.id, kind: item.kind, ...row, cpu: cpuLoad() };
         rows.push(row);
-        console.log(row.error ? `! ${row.id}  ${row.error}` : `${row.median > LIMIT || row.p90 > LIMIT ? "!" : " "} ${row.id}  ${row.median} / ${row.p90} ms, pierwsze ${row.first}, dane ${row.data}, procesor ${row.cpu} %`);
+        console.log(row.error ? `! ${row.id}  ${row.error}` : `${row.median > LIMIT || row.p90 > LIMIT ? "!" : " "} ${row.id}  ${row.median} / ${row.p90} ms, pierwsze ${row.first}, pole ${row.field ?? "-"}, dane ${row.data}, procesor ${row.cpu} %${row.waits ? ", czeka na dane" : ""}`);
     }
     await browser.close();
     rows.sort((a, b) => (b.p90 ?? Infinity) - (a.p90 ?? Infinity));
     save(`perf.${shardName()}.json`, { ...(await buildInfo()), runs: RUNS, limit: LIMIT, delay: DELAY, rows });
     const slow = rows.filter((r) => r.error || r.median > LIMIT || r.p90 > LIMIT), cell = (x, n = 9) => String(x ?? "-").padStart(n);
-    console.log(`\n${"od najwolniejszych".padEnd(48)}  mediana    9 z 10 pierwsze     dane`);
-    for (const r of rows) console.log(r.error ? `${r.id.padEnd(48)}  ${r.error}` : r.id.padEnd(48) + cell(r.median) + cell(r.p90) + cell(r.first) + cell(r.data));
+    console.log(`\n${"od najwolniejszych".padEnd(48)}  mediana    9 z 10 pierwsze     pole     dane`);
+    for (const r of rows) console.log(r.error ? `${r.id.padEnd(48)}  ${r.error}` : r.id.padEnd(48) + cell(r.median) + cell(r.p90) + cell(r.first) + cell(r.field) + cell(r.data) + (r.waits ? "  czeka na dane" : ""));
     console.log(`\n${rows.length} pozycji, ${slow.length} powyzej ${LIMIT} ms (mediana albo 9 z 10)`);
+    console.log(`pierwsze otwarcie powyzej ${LIMIT} ms: ${rows.filter((r) => r.first > LIMIT).length} pozycji (informacyjnie)`);
     if (slow.length) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(2); });

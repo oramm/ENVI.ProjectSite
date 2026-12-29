@@ -1,6 +1,6 @@
 import { AccountAccessFields } from "./AccountAccessFields";
 import { FidmanUserSyncLine } from "../FidmanUserSyncBadge";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Form } from "../../../View/ui";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
@@ -16,6 +16,25 @@ import StaffPrivacyStatus from "../StaffPrivacyStatus";
 import { AccountEventsList } from "../AccountEventsList";
 import { AccessPreview } from "../access/AccessPreview";
 import { assignmentsHint } from "./assignmentsHint";
+
+StaffMemberModalBody.initialValues = ({ initialData }: ModalBodyProps<StaffMemberData>) => ({
+    // personId jedzie w treści żądania - serwer czyta go z adresu, ale
+    // walidator wymaga kompletu pól.
+    personId: initialData?.personId,
+    systemRoleId: initialData?._systemRoleId ?? "",
+    // Konto przychodzi razem z wierszem listy (odczyt panelu), więc bez osobnego
+    // żądania jak na ekranie użytkowników. Zapis idzie osobno trasą konta v2.
+    systemEmail: initialData?._systemEmail ?? "",
+    fidmanEnabled: !!initialData?._fidmanEnabled,
+    finEnabled: !!initialData?._finEnabled,
+    isDriver: !!initialData?.isDriver,
+    isInScrum: !!initialData?.isInScrum,
+    hasCostInvoiceAccess: !!initialData?.hasCostInvoiceAccess,
+    hasBankAccess: !!initialData?.hasBankAccess,
+    canLogSiteVisits: !!initialData?.canLogSiteVisits,
+    canManageSbAccess: !!initialData?.canManageSbAccess,
+    isActive: initialData?.isActive ?? true,
+});
 
 export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<StaffMemberData>) {
     const {
@@ -33,26 +52,11 @@ export function StaffMemberModalBody({ isEditing, initialData }: ModalBodyProps<
     const assigned: { ourId: string }[] | null | undefined = watch("_projectAssignments");
     const [assignmentsFailed, setAssignmentsFailed] = useState(false);
 
+    // Okno mogło już dostać wartości z `initialValues`.
+    const filled = useRef(getValues("systemRoleId") !== undefined);
     useEffect(() => {
-        const resetData: any = {
-            // personId jedzie w treści żądania - serwer czyta go z adresu, ale
-            // walidator wymaga kompletu pól.
-            personId: initialData?.personId,
-            systemRoleId: initialData?._systemRoleId ?? "",
-            // Konto przychodzi razem z wierszem listy (odczyt panelu), więc bez osobnego
-            // żądania jak na ekranie użytkowników. Zapis idzie osobno trasą konta v2.
-            systemEmail: initialData?._systemEmail ?? "",
-            fidmanEnabled: !!initialData?._fidmanEnabled,
-            finEnabled: !!initialData?._finEnabled,
-            isDriver: !!initialData?.isDriver,
-            isInScrum: !!initialData?.isInScrum,
-            hasCostInvoiceAccess: !!initialData?.hasCostInvoiceAccess,
-            hasBankAccess: !!initialData?.hasBankAccess,
-            canLogSiteVisits: !!initialData?.canLogSiteVisits,
-            canManageSbAccess: !!initialData?.canManageSbAccess,
-            isActive: initialData?.isActive ?? true,
-        };
-        reset(resetData);
+        if (filled.current) filled.current = false;
+        else reset(StaffMemberModalBody.initialValues({ isEditing, initialData }));
         trigger();
     }, [initialData, reset]);
 
