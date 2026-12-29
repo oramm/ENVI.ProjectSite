@@ -31,8 +31,7 @@ import { thirdPartyRoleName } from "./thirdPartyRoles";
 
 const S = {
     // Kolumna terminów obok treści dopiero od md; na telefonie schodzi pod nią, zamiast ściskać tekst.
-    // Wiersze poza ekranem przeglądarka układa dopiero przy przewijaniu; wysokość zastępcza jak typowej faktury.
-    top: "tw-grid tw-items-start tw-gap-4 [contain-intrinsic-size:auto_120px] [content-visibility:auto] md:tw-grid-cols-[minmax(0,1fr)_232px]",
+    top: "tw-grid tw-items-start tw-gap-4 md:tw-grid-cols-[minmax(0,1fr)_232px]",
     stack: "tw-flex tw-min-w-0 tw-flex-col tw-gap-1.5 [word-break:break-word]",
     ctx: "tw-flex tw-flex-wrap tw-items-baseline tw-gap-1.5 tw-text-ps-sm",
     chip: "tw-whitespace-nowrap tw-rounded-ps-sm tw-bg-ps-success-fg tw-px-1.5 tw-text-ps-xs tw-font-ps-bold tw-tabular-nums tw-text-ps-on-primary",
