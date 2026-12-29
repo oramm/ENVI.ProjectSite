@@ -167,7 +167,7 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
                 <button
                     type="button"
                     aria-expanded={expanded}
-                    className={`ui-list-group-action tw-flex tw-flex-col tw-border-0 tw-p-0 tw-text-left ${expanded ? "tw-bg-ps-surface-selected" : "tw-bg-transparent"}`}
+                    className={`ui-list-group-action tw-mb-2 tw-flex tw-flex-col tw-border-0 tw-p-0 tw-text-left tw-text-ps-text ${expanded ? "tw-bg-ps-surface-selected" : "tw-bg-transparent"}`}
                     onClick={() => handleToggle(sectionData.key)}
                 >
                     {/* Pierwszy wiersz - główny */}
@@ -194,7 +194,7 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
                 </button>
 
                 {expanded && <IncrementalRows id={sectionData.key} rows={objectsInSection} renderRow={renderListItem}
-                    activeRowId={activeRowId} as="ul" className="tw-pl-6 tw-mt-2 tw-mb-2 tw-list-none" />}
+                    activeRowId={activeRowId} as="ul" className="tw-pl-6 tw-mb-2 tw-list-none" />}
             </ListGroup.Item>
         );
     }

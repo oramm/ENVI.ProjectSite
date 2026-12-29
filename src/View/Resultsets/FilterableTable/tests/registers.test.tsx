@@ -44,6 +44,7 @@ beforeEach(() => {
     transport.mockReset().mockResolvedValue([]);
     vi.spyOn(ToolsFetch, "fetchWithRetry").mockImplementation(transport);
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+    vi.stubGlobal("innerHeight", 1200); // pierwszy ekran: 30 wierszy
     setRole("ADMIN");
     return isolateRepositories(lettersRepository, offerLetters, offersRepository, milestoneDatesRepository, invoicesRepository);
 });

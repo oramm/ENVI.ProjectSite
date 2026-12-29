@@ -8,7 +8,8 @@ export type IncrementalOptions<T> = {
     resultNumber?: number;
 };
 
-const FIRST_SCREEN = 30;
+/** Tyle wierszy, ile najwyżej widać: żaden nie jest niższy niż 40 px. */
+const firstScreen = () => Math.ceil(window.innerHeight / 40);
 const BATCH = 20;
 
 /** Długa lista: pierwszy ekran od razu, reszta w kolejnych klatkach. */
@@ -29,9 +30,9 @@ export function IncrementalRows<T extends { id: number }>({
     const [restoreIndex] = useState(() => navigation === "POP" && activeRowId
         ? rows.findIndex(row => (rowKey?.(row) ?? row.id) === activeRowId) : -1);
     const [progress, setProgress] = useState({
-        resultNumber, count: Math.max(FIRST_SCREEN, restoreIndex + BATCH),
+        resultNumber, count: Math.max(firstScreen(), restoreIndex + BATCH),
     });
-    if (progress.resultNumber !== resultNumber) setProgress({ resultNumber, count: FIRST_SCREEN });
+    if (progress.resultNumber !== resultNumber) setProgress({ resultNumber, count: firstScreen() });
     const complete = progress.count >= rows.length;
     const firstMark = useRef(-1);
     const lastMark = useRef(-1);

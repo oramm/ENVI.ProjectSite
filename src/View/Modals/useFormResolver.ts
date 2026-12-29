@@ -5,9 +5,10 @@ import type { AnyObjectSchema } from "yup";
 
 /**
  * Walidacja formularza schematem yup.
- * Przy otwarciu okna pola ustawiają wartości jedno po drugim, także po kolejnym rysowaniu, i każde pyta o cały formularz,
- * a każda odpowiedź rysuje go od nowa. Pytania zadane do najbliższego setTimeout dostają wspólną odpowiedź, liczoną raz
- * dla ostatniego kompletu wartości. Schemat powstaje przy sprawdzaniu, nie przy rysowaniu.
+ * Przy otwarciu okna pola ustawiają wartości jedno po drugim i każde pyta o cały formularz. Pytania z jednej chwili
+ * dostają wspólną odpowiedź, liczoną raz dla ostatniego kompletu wartości. Dłużej czekać nie wolno: po kolejnym rysowaniu
+ * puste pola mają już "" zamiast undefined i yup odpowiada swoim komunikatem zamiast naszego.
+ * Schemat powstaje przy sprawdzaniu, nie przy rysowaniu.
  */
 export function useFormResolver(makeSchema?: () => AnyObjectSchema): Resolver<FieldValues> | undefined {
     const latest = useRef(makeSchema);
@@ -18,7 +19,7 @@ export function useFormResolver(makeSchema?: () => AnyObjectSchema): Resolver<Fi
         return yupResolver({
             validate(values: FieldValues, options: object) {
                 latestValues = values;
-                return (pending ??= new Promise((resolve) => setTimeout(resolve)).then(() => {
+                return (pending ??= Promise.resolve().then(() => {
                     pending = undefined;
                     // Ślad stosu przy każdym błędzie pola kosztował więcej niż samo sprawdzanie.
                     return latest.current!().validate(latestValues, { ...options, disableStackTrace: true });

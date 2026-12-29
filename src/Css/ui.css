@@ -271,8 +271,7 @@ summary { display: list-item; cursor: pointer; }
     .ui-placeholder-glow > :where(.ui-placeholder) { animation: ui-pulse 2s ease-in-out infinite; }
 
     /* Menu, zakładki i pasek główny */
-    /* Poza paskiem głównym listę ustawia popper. Setki pozycjonowanych opakowań spowalniały każdy ruch i klik myszy na długich ekranach. */
-    .ui-navbar :where(.ui-dropdown) { position: relative; }
+    .ui-dropdown { position: relative; }
     .ui-dropdown-menu { position: absolute; z-index: 1000; min-width: 10rem; margin: 0; padding: .375rem 0; border: 1px solid var(--ps-border-strong); border-radius: var(--ps-radius-lg); background-color: var(--ps-surface); box-shadow: var(--ps-shadow-menu); color: var(--ps-text); text-align: left; list-style: none; }
     .ui-dropdown-item { display: block; width: 100%; padding: .375rem .875rem; border: 0; background-color: transparent; color: var(--ps-text); font-weight: 400; text-align: inherit; text-decoration: none; white-space: nowrap; }
     .ui-dropdown-item:where(:hover, :focus) { background-color: var(--ps-surface-hover); color: var(--ps-text); }

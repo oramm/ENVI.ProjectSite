@@ -1,3 +1,5 @@
+const numberFormats: Record<number, Intl.NumberFormat> = {};
+
 export default class Tools {
     /**dodaje przedrostek "0" do liczb 0-9 */
     static addZero(i: number) {
@@ -9,11 +11,11 @@ export default class Tools {
     }
 
     static formatNumber(number: number, digits: number = 2) {
-        const formatter = new Intl.NumberFormat("pl-PL", {
+        // Nowy formatter na każdą kwotę zajmował więcej czasu niż narysowanie wiersza.
+        return (numberFormats[digits] ??= new Intl.NumberFormat("pl-PL", {
             minimumFractionDigits: digits,
             maximumFractionDigits: digits,
-        });
-        return formatter.format(number);
+        })).format(number);
     }
 
     //retrieves GET variables from URL

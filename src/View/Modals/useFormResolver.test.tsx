@@ -10,6 +10,9 @@ it("pytania z jednej chwili liczy raz, dla ostatnich wartości, a następne od n
     const ask = (name?: string) => result.current!({ name }, undefined, { fields: {}, shouldUseNativeValidation: false });
 
     const early = [ask(), ask("Umowa")];
+    // Przed kolejnym rysowaniem: potem puste pola mają "" zamiast undefined i zmieniają się komunikaty.
+    await Promise.resolve();
+    expect(validate).toHaveBeenCalledOnce();
     expect((await Promise.all(early)).map(({ errors }) => errors)).toEqual([{}, {}]);
     expect(validate).toHaveBeenCalledOnce();
 

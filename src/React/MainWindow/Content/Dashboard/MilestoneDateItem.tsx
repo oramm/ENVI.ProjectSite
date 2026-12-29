@@ -85,7 +85,7 @@ export default function MilestoneDateItem({ object: item, onClick }: MilestoneDa
             </div>
 
             {/* Kamień milowy */}
-            <div className="tw-flex tw-items-center tw-gap-2 tw-mb-2">
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-2">
                 <span className="tw-text-ps-sm tw-text-ps-text-secondary">Kamień:</span>
                 <span className="tw-font-ps-bold">{_milestone?._type.name}</span>
                 {_milestone?.name && <span className="tw-text-ps-text-secondary">({_milestone.name})</span>}
@@ -93,7 +93,7 @@ export default function MilestoneDateItem({ object: item, onClick }: MilestoneDa
             </div>
 
             {/* Daty */}
-            <div className="tw-flex tw-items-center tw-gap-4">
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 tw-whitespace-nowrap">
                 <div className="tw-flex tw-items-center tw-gap-1">
                     <span className="tw-text-ps-sm tw-text-ps-text-secondary">Od:</span>
                     <span className="ui-badge ui-tone-light">{ToolsDate.dateISOToDMY(item.startDate)}</span>
