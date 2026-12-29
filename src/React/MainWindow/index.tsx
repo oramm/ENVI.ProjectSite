@@ -67,7 +67,6 @@ import { GoodTipToast } from "./Content/Dashboard/GoodTipToast";
 import "../../Css/tailwind.css";
 
 const rootPath = "/";
-console.log("rootPath", rootPath);
 
 /** Telefon/tablet (dotyk) lub zainstalowana aplikacja (standalone). */
 function isMobileOrAppView() {

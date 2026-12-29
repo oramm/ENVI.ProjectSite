@@ -140,16 +140,16 @@ export function ToastContainer({ position, className, ...props }: { position: "b
 }
 
 export type AccordionEventKey = string | string[] | null | undefined;
-type AccordionState = { activeKey: AccordionEventKey; alwaysOpen?: boolean; onSelect?: (key: AccordionEventKey, event: React.SyntheticEvent) => void };
+type AccordionState = { activeKey: AccordionEventKey; onSelect?: (key: AccordionEventKey, event: React.SyntheticEvent) => void };
 const AccordionContext = React.createContext<AccordionState>({ activeKey: null });
 const AccordionItemKey = React.createContext("");
 const isOpen = (active: AccordionEventKey, key: string) => (Array.isArray(active) ? active.includes(key) : active === key);
 
 type AccordionProps = AccordionState & Omit<React.HTMLAttributes<HTMLDivElement>, "onSelect">;
 
-function AccordionRoot({ activeKey, alwaysOpen, onSelect, className, ...props }: AccordionProps) {
+function AccordionRoot({ activeKey, onSelect, className, ...props }: AccordionProps) {
     return (
-        <AccordionContext.Provider value={{ activeKey, alwaysOpen, onSelect }}>
+        <AccordionContext.Provider value={{ activeKey, onSelect }}>
             <div {...props} className={className} />
         </AccordionContext.Provider>
     );
@@ -164,17 +164,14 @@ function AccordionItem({ eventKey, className, ...props }: { eventKey: string } &
 }
 
 function AccordionHeader({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-    const { activeKey, alwaysOpen, onSelect } = useContext(AccordionContext);
+    const { activeKey, onSelect } = useContext(AccordionContext);
     const key = useContext(AccordionItemKey);
     const open = isOpen(activeKey, key);
-    const next = () => {
-        if (!alwaysOpen) return open ? null : key;
-        const keys = Array.isArray(activeKey) ? activeKey : [];
-        return open ? keys.filter((item) => item !== key) : [...keys, key];
-    };
+    // Przy liście kluczy ekran sam dodaje albo usuwa kliknięty.
+    const toggle = (event: React.SyntheticEvent) => onSelect?.(activeKey === key ? null : key, event);
     return (
         <h2 {...props} className={cx("ui-accordion-header", className)}>
-            <button type="button" className={cx("ui-accordion-button", !open && "ui-collapsed")} aria-expanded={open} onClick={(event) => onSelect?.(next(), event)}>
+            <button type="button" className={cx("ui-accordion-button", !open && "ui-collapsed")} aria-expanded={open} onClick={toggle}>
                 {children}
             </button>
         </h2>

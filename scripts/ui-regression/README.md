@@ -14,7 +14,7 @@ Sprawdza cały front przed i po zmianie: wygląd, działanie okien z klawiatury 
 ## Zanim uruchomisz
 
 1. Lokalny serwer PS na `http://localhost:3000` z włączonym logowaniem testowym (`ENABLE_DEV_LOGIN`), na kopii bazy bez danych dostępowych do poczty, Google i KSeF.
-2. Zbudowana paczka frontu podana spod `http://localhost:<port>/docs/`. Słowo `localhost` jest konieczne: pod innym adresem front łączy się z produkcją, więc test odmawia startu.
+2. Zbudowana paczka frontu podana spod `http://localhost:<port>/docs/`. Słowo `localhost` jest konieczne: pod innym adresem front łączy się z produkcją, więc test odmawia startu. Port jest dowolny: serwer PS przyjmuje stronę tylko z 9000 i 9010, więc paczkę z innego portu przeglądarka testowa widzi pod adresem `:9000`.
 3. Plik z numerami rekordów, **poza repo**: `{"personId":…,"contractId":…,"ourContractId":…,"invoiceId":…,"sentInvoiceId":…,"costInvoiceId":…,"profilePersonId":…,"mileageVehicleId":…,"dispatchId":…}`. Osoba musi być administratorem. `contractId` to umowa ze spotkaniami i notatką, `ourContractId` to umowa ENVI bez pokoju czatu, `dispatchId` to szkic maila.
 
 ```
@@ -43,14 +43,14 @@ W Git Bashu ustaw `MSYS_NO_PATHCONV=1` i dodaj `/c/Windows/System32` do `PATH` (
 
 Kod 0 to wynik dobry, 1 to wykryty problem, 2 to błąd uruchomienia.
 
-- **perf**: mediana i 9 z 10 otwarć do 50 ms (`--limit`), 10 powtórzeń (`--runs`). Czas liczy się od zdarzenia kliknięcia do klatki, w której okno jest narysowane, nieprzezroczyste, bez trwającej animacji i przyjmuje kliknięcie. Pierwsze otwarcie i czas do pełnych danych są w osobnych kolumnach i nie wpływają na wynik. Ekran: klik w pozycję menu (albo w podstawiony odnośnik, gdy ekranu nie ma w menu) do narysowanego układu.
+- **perf**: mediana i 9 z 10 otwarć do 50 ms (`--limit`), 10 powtórzeń (`--runs`). Czas liczy się od zdarzenia kliknięcia do klatki, w której okno jest narysowane, nieprzezroczyste, bez trwającej animacji i przyjmuje kliknięcie. Pierwsze otwarcie i czas do pełnych danych są w osobnych kolumnach i nie wpływają na wynik. Okna jednego ekranu są mierzone bez ponownego wczytywania strony. Ekran: klik w pozycję menu (albo w podstawiony odnośnik, gdy ekranu nie ma w menu) do narysowanego układu.
 - **behaviour**: bez `--baseline` problemem jest okno, które się nie otwiera. Z `--baseline` także wszystko, co w stanie „przed” działało i przestało, oraz nowy komunikat w konsoli. `--strict` zgłasza każdą usterkę, także starą. Sprawdzane: fokus wchodzi do okna (`focusInside`), okno ma nazwę dla czytnika (`named`), Tab nie ucieka (`tabStays`, `shiftTabStays`), strona pod spodem stoi (`pageStill`), Escape zamyka tylko górne okno (`escape`, `parentStays`), fokus wraca (`focusBack`), przycisk zamyka (`closeButton`); w menu strzałki, Escape i kliknięcie obok.
 - **compare**: najwyżej 0,1 % zmienionych pikseli na zrzut (`--max`). Obraz różnicy: przed, po, zmiany na czerwono.
 
 ## Jak test uważa na dane
 
 - Przeglądarka przepuszcza tylko odczyty: GET oraz POST-y z listy `READ_POSTS` w `lib.js`. Każdy inny zapis i każdy adres poza tym komputerem jest przerywany i trafia do wyniku jako `blocked-write`.
-- Test nie klika przycisków, które coś wykonują (`ACTIONS` w `lib.js`: Zatwierdź, Zapisz, Usuń, Wyślij, Synchronizuj…).
+- Test nie klika przycisków, które coś wykonują (`ACTIONS` w `lib.js`: Zatwierdź, Zapisz, Usuń, Wyślij, Synchronizuj…). Przycisk o takiej nazwie, który tylko otwiera okno z pytaniem, wymaga w spisie `asksFirst` z dokładną nazwą.
 
 ## Dobrze wiedzieć
 

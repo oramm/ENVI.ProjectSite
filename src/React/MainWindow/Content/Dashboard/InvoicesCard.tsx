@@ -67,7 +67,7 @@ export default function InvoicesCard({ className }: { className: string }) {
                     {", "}
                     {object.number || object._contract._city?.name}
                 </span>
-                <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-text-right tw-ml-2" style={{ minWidth: 70 }}>
+                <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-text-right tw-ml-2 tw-min-w-[70px]">
                     <span className="tw-font-light">{Tools.formatNumber(object._totalNetValue || 0)} zł</span>
                 </span>
             </>

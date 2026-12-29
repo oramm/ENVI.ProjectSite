@@ -128,7 +128,7 @@ export function GeneralEditModalButton<DataItemType extends RepositoryDataItem =
     return (
         <>
             {show === undefined && <GeneraEditButton {...buttonProps} onClick={handleOpen} />}
-            {!hosted && renderModal(show ?? showForm, opening)}
+            {!hosted && (show ?? showForm) && renderModal(true, opening)}
         </>
     );
 }
@@ -220,9 +220,9 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
                     {buttonCaption}
                 </Button>
             )}
-            <GeneralModal<DataItemType>
+            {showForm && <GeneralModal<DataItemType>
                 onClose={handleClose}
-                show={showForm}
+                show
                 isEditing={false}
                 title={modalTitle}
                 subtitle={modalSubtitle}
@@ -238,7 +238,7 @@ export function GeneralAddNewModalButton<DataItemType extends RepositoryDataItem
                 }}
                 size={size}
                 enforceFocus={enforceFocus}
-            />
+            />}
         </>
     );
 }
@@ -265,14 +265,14 @@ export function GeneralDeleteModalButton<DataItemType extends RepositoryDataItem
         <>
             <DeleteIconButton layout={layout} onClick={handleOpen} />
 
-            <ConfirmModal
+            {showForm && <ConfirmModal
                 onClose={handleClose}
-                show={showForm}
+                show
                 title={modalTitle}
                 subtitle={modalSubtitle}
                 onConfirm={handleDelete}
                 prompt={`Czy na pewno chcesz usunąć ${"name" in initialData ? initialData?.name : "obiekt"}?`}
-            />
+            />}
         </>
     );
 }
@@ -305,14 +305,14 @@ export function GeneralCopyModalButton<DataItemType extends RepositoryDataItem>(
         <>
             <CopyIconButton layout={layout} onClick={handleOpen} />
 
-            <ConfirmModal
+            {showForm && <ConfirmModal
                 onClose={handleClose}
-                show={showForm}
+                show
                 title={defaultTitle}
                 subtitle={modalSubtitle}
                 onConfirm={handleCopy}
                 prompt={defaultPrompt}
-            />
+            />}
         </>
     );
 }
@@ -334,9 +334,12 @@ export function PartialEditTrigger<DataItemType extends RepositoryDataItem = Rep
         size,
     },
     children,
-    lazy = false,
-}: GeneralEditModalButtonProps<DataItemType> & { children: JSX.Element; lazy?: boolean }) {
-    const [showForm, setShowForm] = useState<boolean | undefined>(lazy ? undefined : false);
+}: GeneralEditModalButtonProps<DataItemType> & {
+    children: JSX.Element;
+    /** Bez znaczenia: okno zawsze powstaje dopiero przy otwarciu. */
+    lazy?: boolean;
+}) {
+    const [showForm, setShowForm] = useState(false);
 
     function handleOpen() {
         setShowForm(true);
@@ -347,13 +350,19 @@ export function PartialEditTrigger<DataItemType extends RepositoryDataItem = Rep
 
     return (
         <>
-            <span onClick={handleOpen} style={{ cursor: "pointer" }}>
+            <span role="button" tabIndex={0} className="tw-cursor-pointer" onClick={handleOpen}
+                onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+                    event.preventDefault();
+                    // Klik, a nie samo otwarcie: wiersz musi się przy tym zaznaczyć, bo zapis idzie do zaznaczonego rekordu.
+                    event.currentTarget.click();
+                }}>
                 {children}
             </span>
-            {showForm !== undefined && (
+            {showForm && (
                 <GeneralModal<DataItemType>
                     onClose={handleClose}
-                    show={showForm}
+                    show
                     isEditing={true}
                     title={modalTitle}
                     subtitle={modalSubtitle}

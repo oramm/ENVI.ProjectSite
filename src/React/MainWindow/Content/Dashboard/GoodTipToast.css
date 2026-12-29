@@ -1,7 +1,7 @@
 .good-tip-toast-wrapper {
     position: relative;
     transition: transform 400ms ease-in-out, opacity 400ms ease-in-out;
-    border-radius: 0.35rem;
+    border-radius: var(--ps-radius-md);
     overflow: hidden; 
 }
 

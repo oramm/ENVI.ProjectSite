@@ -5,7 +5,6 @@ import { ContractRangeData, ContractType, DocumentTemplate, PersonData } from ".
 export default class MainController {
     static async main() {
         await this.setRepostories();
-        console.log("Repositories loaded");
     }
 
     static async isSessionSet() {
@@ -13,7 +12,6 @@ export default class MainController {
             credentials: "include",
         });
         const sessionInfo = await response.json();
-        console.log("Session info", sessionInfo);
 
         if (sessionInfo.userData) {
             MainSetup.currentUser = sessionInfo.userData;

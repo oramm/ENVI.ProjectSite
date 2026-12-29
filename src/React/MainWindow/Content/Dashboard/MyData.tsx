@@ -17,7 +17,7 @@ export default function MyData({ title = "Moje Dane", className, style, renderEx
         return (
             <Card className={className} style={style}>
                 <Card.Body>
-                    <Card.Title className="tw-mb-2" style={{ fontWeight: 600, fontSize: 18 }}>
+                    <Card.Title className="tw-mb-2">
                         {title}
                     </Card.Title>
                     <div className="tw-text-ps-text-secondary tw-text-ps-sm">Trwa synchronizacja danych użytkownika...</div>
@@ -32,21 +32,21 @@ export default function MyData({ title = "Moje Dane", className, style, renderEx
         <Card className={className} style={style}>
             <Card.Body>
                 <div className="tw-flex tw-justify-between tw-items-center tw-mb-2">
-                    <Card.Title className="tw-mb-0" style={{ fontWeight: 600, fontSize: 18 }}>
+                    <Card.Title className="tw-mb-0">
                         {title}
                     </Card.Title>
                 </div>
                 <div className="tw-mb-2">
                     <div className="tw-flex tw-items-center tw-mb-1">
-                        <span style={{ fontSize: 18, marginRight: 8 }}>👤</span>
+                        <span aria-hidden="true" className="tw-mr-2 tw-text-ps-lg">👤</span>
                         <span className="tw-font-ps-semibold tw-text-ps-text-secondary tw-text-ps-sm">{userName}</span>
                     </div>
                     <div className="tw-flex tw-items-center tw-mb-1">
-                        <span style={{ fontSize: 18, marginRight: 8 }}>✉️</span>
+                        <span aria-hidden="true" className="tw-mr-2 tw-text-ps-lg">✉️</span>
                         <span className="tw-text-ps-text-secondary tw-text-ps-sm">{systemEmail}</span>
                     </div>
                     <div className="tw-flex tw-items-center">
-                        <span style={{ fontSize: 18, marginRight: 8 }}>🔑</span>
+                        <span aria-hidden="true" className="tw-mr-2 tw-text-ps-lg">🔑</span>
                         <span className="tw-text-ps-text-secondary tw-text-ps-sm">{systemRoleName}</span>
                     </div>
                 </div>

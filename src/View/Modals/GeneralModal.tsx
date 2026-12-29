@@ -5,7 +5,7 @@ import RepositoryReact from "../../React/RepositoryReact";
 import { FormProvider } from "./FormContext";
 import { parseFieldValuestoFormData as parseFieldValuesToFormData } from "../Resultsets/CommonComponentsController";
 import * as yup from "yup";
-import { yupResolver } from "@hookform/resolvers/yup";
+import { useFormResolver } from "./useFormResolver";
 import "../../Css/styles.css";
 import { DirtyEdit, ModalBeforeSubmit, ModalBodyProps, ModalSaveCallback } from "./ModalsTypes";
 import { RepositoryDataItem } from "../../../Typings/bussinesTypes";
@@ -166,7 +166,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
     const formMethods = useForm({
         defaultValues: {},
         mode: "onChange",
-        resolver: validationSchema ? yupResolver(validationSchema(isEditing)) : undefined,
+        resolver: useFormResolver(validationSchema && (() => validationSchema(isEditing))),
     });
     const pendingFields = useRef<string[]>([]);
     const dirtyFields = dirtyEdit && formMethods.formState.dirtyFields;
@@ -438,7 +438,7 @@ function GeneralModalContent<DataItemType extends RepositoryDataItem = Repositor
             <Row>
                 <Col>
                     <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-                        <h5 className="tw-mb-0">{title}</h5>
+                        <Modal.Title as="h5" className="tw-text-ps-lg tw-leading-[1.2]">{title}</Modal.Title>
                         {headerBadge}
                     </div>
                     {subtitle && <div className="tw-text-ps-text-secondary tw-text-ps-sm" dangerouslySetInnerHTML={{ __html: subtitle }} />}

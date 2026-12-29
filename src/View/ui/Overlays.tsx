@@ -1,9 +1,9 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Modal as BaseModal, Overlay } from "@restart/ui";
 import type { ModalProps as BaseModalProps, OverlayProps } from "@restart/ui";
 import ModalManager from "@restart/ui/ModalManager";
 import { CloseButton } from "./Button";
-import { cx, mergeRefs, styled } from "./core";
+import { cx, mergeRefs, polymorphic, styled } from "./core";
 
 /** Czy nad ekranem jest otwarte okno, lista, dymek albo podpowiedzi pola (react-bootstrap-typeahead). */
 export const hasOpenOverlay = () => !!document.querySelector("[data-ui-open], .rbt-menu, [role='menu']");
@@ -22,6 +22,74 @@ const header = (base: string) =>
             </div>
         );
     };
+
+const TitleContext = React.createContext<string | undefined>(undefined);
+
+/** Tytuł nazywa okno dla czytnika ekranu; własne `id` ma pierwszeństwo. */
+const title = (displayName: string, base: string) =>
+    polymorphic<"div">(displayName, ({ as: Component = "div", className, ...props }, ref) => (
+        <Component id={useContext(TitleContext)} {...props} ref={ref} className={cx(base, className)} />
+    ));
+
+/** Otwarte okna i szuflady, ostatnie jest na wierzchu. Szuflada ma osobny ModalManager, więc on tego nie wie. */
+const layers: React.RefObject<HTMLElement>[] = [];
+
+const focusable = "a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, iframe, [tabindex]";
+
+/** Tab krąży w oknie, w którym jest fokus, bo okna z `enforceFocus={false}` nie odbierają fokusu szufladom i listom spoza okna. */
+function keepTabInside(event: KeyboardEvent, top: HTMLElement) {
+    const active = document.activeElement;
+    const inside = active?.closest<HTMLElement>("[role='dialog']");
+    if (event.defaultPrevented || (!inside && active !== document.body)) return;
+    const stops = [...(inside ?? top).querySelectorAll<HTMLElement>(focusable)].filter((stop) => stop.tabIndex >= 0 && (stop.checkVisibility?.() ?? true));
+    const [edge, next] = event.shiftKey ? [stops[0], stops[stops.length - 1]] : [stops[stops.length - 1], stops[0]];
+    if (inside && active !== edge && !(event.shiftKey && active === inside)) return;
+    event.preventDefault();
+    next?.focus();
+}
+
+/** Wspólne zachowanie okna i szuflady: nazwa, Escape tylko dla górnej warstwy, Tab w środku. */
+function Layer({ onHide, onEscapeKeyDown, renderDialog, ...props }: BaseModalProps & { renderDialog: NonNullable<BaseModalProps["renderDialog"]> }) {
+    const titleId = useId();
+    const layer = useRef<HTMLElement>(null);
+    const escapeTaken = useRef(false);
+    const onTop = () => layers[layers.length - 1] === layer && !escapeTaken.current;
+    useEffect(() => {
+        layers.push(layer);
+        // Menu, z którego otwarto okno, zamykając się zabiera fokus na swój przycisk. Okno bierze go z powrotem, a przycisk dostaje po zamknięciu.
+        let opener: HTMLElement | undefined;
+        const timer = setTimeout(() => {
+            const active = document.activeElement;
+            if (layers[layers.length - 1] !== layer || !(active instanceof HTMLElement) || active === document.body || layer.current?.contains(active)) return;
+            opener = active;
+            layer.current?.focus();
+        });
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Tab" && layers[layers.length - 1] === layer) keepTabInside(event, layer.current!);
+        };
+        // Lista podpowiedzi i dymek znikają, zanim zdarzenie dojdzie do dokumentu, więc sprawdzamy je na początku.
+        const beforeKeyDown = () => { escapeTaken.current = !!document.querySelector(".rbt-menu, .ui-popover"); };
+        document.addEventListener("keydown", onKeyDown);
+        document.addEventListener("keydown", beforeKeyDown, true);
+        return () => {
+            clearTimeout(timer);
+            opener?.focus();
+            layers.splice(layers.indexOf(layer), 1);
+            document.removeEventListener("keydown", onKeyDown);
+            document.removeEventListener("keydown", beforeKeyDown, true);
+        };
+    }, []);
+    return (
+        <CloseContext.Provider value={onHide}>
+            <TitleContext.Provider value={titleId}>
+                <BaseModal aria-labelledby={props["aria-label"] ? undefined : titleId} {...props} show
+                    onHide={() => { if (onTop()) onHide?.(); }}
+                    onEscapeKeyDown={(event) => { if (onTop()) onEscapeKeyDown?.(event); }}
+                    renderDialog={(dialogProps) => renderDialog({ ...dialogProps, "data-ui-open": "", ref: mergeRefs(dialogProps.ref, layer) } as typeof dialogProps)} />
+            </TitleContext.Provider>
+        </CloseContext.Provider>
+    );
+}
 
 type WindowProps = Pick<BaseModalProps, "backdrop" | "keyboard" | "enforceFocus" | "autoFocus" | "restoreFocus" | "onShow"> & {
     show?: boolean;
@@ -74,30 +142,28 @@ function ModalRoot({
     };
 
     return (
-        <CloseContext.Provider value={onHide}>
-            <BaseModal {...props} show onHide={onHide} backdrop={backdrop}
-                onEscapeKeyDown={(event) => {
-                    if (keyboard) return;
-                    event.preventDefault();
-                    if (backdrop === "static") refuse();
-                }}
-                renderBackdrop={(backdropProps) => <div {...backdropProps} className="ui-backdrop" />}
-                renderDialog={(dialogProps) => (
-                    <div {...dialogProps} data-ui-open="" className={cx("ui-modal", className)} onClick={handleClick}>
-                        <div ref={dialog} onMouseDown={() => { pressedInside.current = true; }}
-                            className={cx("ui-modal-dialog", size && modalSizes[size], centered && "ui-modal-centered",
-                                scrollable && "ui-modal-scrollable", fullscreen && "ui-modal-fullscreen", dialogClassName)}>
-                            <div className={cx("ui-modal-content", contentClassName)}>{children}</div>
-                        </div>
+        <Layer {...props} onHide={onHide} backdrop={backdrop}
+            onEscapeKeyDown={(event) => {
+                if (keyboard) return;
+                event.preventDefault();
+                if (backdrop === "static") refuse();
+            }}
+            renderBackdrop={(backdropProps) => <div {...backdropProps} className="ui-backdrop" />}
+            renderDialog={(dialogProps) => (
+                <div {...dialogProps} className={cx("ui-modal", className)} onClick={handleClick}>
+                    <div ref={dialog} onMouseDown={() => { pressedInside.current = true; }}
+                        className={cx("ui-modal-dialog", size && modalSizes[size], centered && "ui-modal-centered",
+                            scrollable && "ui-modal-scrollable", fullscreen && "ui-modal-fullscreen", dialogClassName)}>
+                        <div className={cx("ui-modal-content", contentClassName)}>{children}</div>
                     </div>
-                )} />
-        </CloseContext.Provider>
+                </div>
+            )} />
     );
 }
 
 export const Modal = Object.assign(ModalRoot, {
     Header: header("ui-modal-header"),
-    Title: styled("Modal.Title", "div", "ui-modal-title"),
+    Title: title("Modal.Title", "ui-modal-title"),
     Body: styled("Modal.Body", "div", "ui-modal-body"),
     Footer: styled("Modal.Footer", "div", "ui-modal-footer"),
 });
@@ -111,17 +177,15 @@ function OffcanvasRoot({ show, onHide, onEntered, onExited, placement: _placemen
     if (!show) return null;
     const { children, ...rest } = props;
     return (
-        <CloseContext.Provider value={onHide}>
-            <BaseModal {...rest} show onHide={onHide} enforceFocus={enforceFocus && !scroll} manager={scroll ? scrollManager : undefined}
-                renderBackdrop={(backdropProps) => <div {...backdropProps} className="ui-offcanvas-backdrop" />}
-                renderDialog={(dialogProps) => <div {...dialogProps} data-ui-open="" className={cx("ui-offcanvas", className)}>{children}</div>} />
-        </CloseContext.Provider>
+        <Layer {...rest} onHide={onHide} enforceFocus={enforceFocus && !scroll} manager={scroll ? scrollManager : undefined}
+            renderBackdrop={(backdropProps) => <div {...backdropProps} className="ui-offcanvas-backdrop" />}
+            renderDialog={(dialogProps) => <div {...dialogProps} className={cx("ui-offcanvas", className)}>{children}</div>} />
     );
 }
 
 export const Offcanvas = Object.assign(OffcanvasRoot, {
     Header: header("ui-offcanvas-header"),
-    Title: styled("Offcanvas.Title", "div", "ui-offcanvas-title"),
+    Title: title("Offcanvas.Title", "ui-offcanvas-title"),
     Body: styled("Offcanvas.Body", "div", "ui-offcanvas-body"),
 });
 
@@ -165,6 +229,12 @@ export function OverlayTrigger({ overlay, children, trigger, placement = "top", 
     const childRef = (children as any).ref;
     const targetRef = useMemo(() => mergeRefs(target, childRef), [childRef]);
     useEffect(() => () => clearTimeout(timer.current), []);
+    useEffect(() => {
+        if (!show) return;
+        const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setShow(false); };
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [show]);
 
     const change = (next: boolean) => {
         clearTimeout(timer.current);

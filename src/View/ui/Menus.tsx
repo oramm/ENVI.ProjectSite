@@ -26,7 +26,17 @@ const DropdownToggle = polymorphic<"button">("Dropdown.Toggle", ({ as: Component
     const [{ ref: setToggle, ...toggleProps }] = useDropdownToggle();
     // Ref musi być stały: każde jego podpięcie odświeża Dropdown.
     const mergedRef = useMemo(() => mergeRefs(setToggle, ref), [setToggle, ref]);
-    return <Component {...toggleProps} {...props} id={props.id ?? toggleProps.id} ref={mergedRef} />;
+    // Zwykły znacznik (status w wierszu) nie przyjmuje fokusu ani Entera, więc dostaje je tutaj.
+    const plain = typeof Component === "string" && Component !== "button" && {
+        role: "button",
+        tabIndex: 0,
+        onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            event.currentTarget.click();
+        },
+    };
+    return <Component {...plain} {...toggleProps} {...props} id={props.id ?? toggleProps.id} ref={mergedRef} />;
 });
 
 type DropdownMenuProps = Pick<UseDropdownMenuOptions, "popperConfig"> & React.HTMLAttributes<HTMLDivElement>;

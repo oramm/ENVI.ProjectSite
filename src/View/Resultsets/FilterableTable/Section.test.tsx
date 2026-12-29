@@ -27,7 +27,7 @@ function Refresh() {
 }
 
 const header = (id: number) => screen.getByText("Grupa " + id).closest(".section-header");
-const accordion = (id: number) => screen.getByText("Grupa " + id).closest("button");
+const accordion = (id: number) => header(id)!.querySelector("button[aria-expanded]")!;
 const click = (text: string) => fireEvent.click(screen.getByText(text));
 
 beforeEach(() => sessionStorage.clear());
@@ -84,6 +84,19 @@ describe("Section – akordeon i wybór w drzewie", () => {
         for (const id of [10, 11]) expect(accordion(id)).toHaveAttribute("aria-expanded", "false");
         fireEvent.click(screen.getByTitle("Rozwiń wszystko"));
         for (const id of [10, 11]) expect(accordion(id)).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("klik w przycisk nagłówka zaznacza sekcję, ale jej nie zwija", () => {
+        const node = section(10, { isInAccordion: true, title: <span>Grupa 10 <button>Status</button></span> });
+        mount([], { initialSections: [node] });
+        const toggle = document.querySelector(".section-header button[aria-expanded]")!;
+        click("Status");
+        expect(node.repository.currentItems).toEqual([node.dataItem]);
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+        fireEvent.click(document.querySelector(".section-header")!);
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
     });
 
     it("lokalne zwijanie dzieci nie zmienia sąsiedniej gałęzi", () => {

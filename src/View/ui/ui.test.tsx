@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Alert, Button, Col, Dropdown, Form, Modal, OverlayTrigger, Popover, Row, Tab, Tabs, hasOpenOverlay } from ".";
+import { Accordion, Alert, Button, Col, Dropdown, Form, Modal, Offcanvas, OverlayTrigger, Popover, Row, Tab, Tabs, Tooltip, hasOpenOverlay } from ".";
 
 const escape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape", code: "Escape" });
 // jsdom gubi overflow ustawiane przez cssText, więc blokadę przewijania widać po znaczniku.
@@ -117,6 +117,44 @@ describe("Modal", () => {
     });
 });
 
+it("szuflada nad oknem: własna nazwa, Tab krąży w górnej warstwie, Escape zamyka najpierw podpowiedzi, potem szufladę", async () => {
+    const hideWindow = vi.fn(), hideDrawer = vi.fn();
+    const layers = (drawer: boolean, list = false) => <Modal show onHide={hideWindow} enforceFocus={false}>
+        <Modal.Header closeButton><Modal.Title>Pismo</Modal.Title></Modal.Header>
+        <Offcanvas show={drawer} scroll backdrop={false} onHide={hideDrawer}>
+            <Offcanvas.Title>Nowa sprawa</Offcanvas.Title>
+            <input aria-label="Nazwa" /><button>Zapisz</button>
+            {list && <div className="rbt-menu" />}
+        </Offcanvas>
+    </Modal>;
+    const { rerender } = render(layers(false));
+    rerender(layers(true, true));
+    const drawer = screen.getByRole("dialog", { name: "Nowa sprawa" });
+    expect(screen.getByRole("dialog", { name: "Pismo" })).not.toBe(drawer);
+
+    const [first, last] = [within(drawer).getByLabelText("Nazwa"), within(drawer).getByText("Zapisz")];
+    last.focus();
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    expect(last).toHaveFocus();
+
+    escape();
+    expect(hideDrawer).not.toHaveBeenCalled();
+    rerender(layers(true));
+    escape();
+    expect(hideDrawer).toHaveBeenCalledOnce();
+    expect(hideWindow).not.toHaveBeenCalled();
+});
+
+it("dymek znika po Escape, choć kursor i fokus zostają", () => {
+    render(<OverlayTrigger overlay={<Tooltip>Numer KSeF</Tooltip>}><button>KSeF</button></OverlayTrigger>);
+    act(() => screen.getByText("KSeF").focus());
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    escape();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+});
+
 it("Dropdown: strzałki przechodzą po dostępnych pozycjach, Escape zamyka i oddaje fokus", async () => {
     const pick = vi.fn();
     render(<Dropdown>
@@ -140,6 +178,19 @@ it("Dropdown: strzałki przechodzą po dostępnych pozycjach, Escape zamyka i od
     expect(pick).toHaveBeenCalledOnce();
     expect(screen.getByText("Druga")).not.toBeVisible();
     expect(hasOpenOverlay()).toBe(false);
+});
+
+it("Accordion z listą kluczy oddaje kliknięty klucz także przy zwijaniu", () => {
+    const onSelect = vi.fn();
+    const panel = (activeKey: string | string[]) => <Accordion activeKey={activeKey} onSelect={onSelect}>
+        <Accordion.Item eventKey="0"><Accordion.Header>Maile</Accordion.Header><Accordion.Body>Treść</Accordion.Body></Accordion.Item>
+    </Accordion>;
+    const { rerender } = render(panel(["0"]));
+    fireEvent.click(screen.getByRole("button", { name: "Maile" }));
+    expect(onSelect.mock.lastCall![0]).toBe("0");
+    rerender(panel("0"));
+    fireEvent.click(screen.getByRole("button", { name: "Maile" }));
+    expect(onSelect.mock.lastCall![0]).toBeNull();
 });
 
 it("Tabs: wybór pokazuje panel zakładki, a mountOnEnter odkłada jej treść", async () => {

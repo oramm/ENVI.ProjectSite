@@ -94,7 +94,6 @@ export function MyAsyncTypeahead({
     const requestIdRef = useRef(0);
 
     async function handleSearch(query: string) {
-        console.log(`🔍 [${name}] handleSearch rozpoczęty dla query:`, query);
         lastQueryRef.current = query;
         const requestId = ++requestIdRef.current;
         setIsLoading(true);
@@ -108,8 +107,6 @@ export function MyAsyncTypeahead({
                 skipCache: true,
             });
 
-            console.log(`📦 [${name}] Otrzymano ${items.length} obiektów z API`, items);
-
             // ✅ WALIDACJA: Upewnij się że każdy obiekt ma labelKey
             const validatedData = items.map((item: any) => {
                 if (typeof item === "string") {
@@ -117,9 +114,6 @@ export function MyAsyncTypeahead({
                 }
                 return ensureLabelKey(item, labelKey, `MyAsyncTypeahead[${name}]`);
             });
-
-            console.log(`✅ [${name}] Po walidacji:`, validatedData);
-            console.log(`🏷️ [${name}] labelKey="${labelKey}", pierwszy obiekt:`, validatedData[0]);
 
             if (requestId !== requestIdRef.current) return; // nieaktualna odpowiedź
 
@@ -180,11 +174,6 @@ export function MyAsyncTypeahead({
                                 return { [labelKey]: item, customOption: true };
                             }
                             return ensureLabelKey(item, labelKey, name);
-                        });
-
-                        console.log(`🏷️ [${name}] Walidacja selected values:`, {
-                            original: field.value,
-                            validated: validated,
                         });
 
                         return validated;
@@ -402,9 +391,10 @@ export function ValueInPLNInput({ showValidationInfo = true, name = "value" }: V
                 <Controller
                     control={control}
                     name={name}
-                    render={({ field }) => (
+                    render={({ field: { ref, ...field } }) => (
                         <NumericFormat
                             {...field}
+                            getInputRef={ref}
                             value={watchedValue}
                             thousandSeparator=" "
                             decimalSeparator="."
@@ -422,7 +412,7 @@ export function ValueInPLNInput({ showValidationInfo = true, name = "value" }: V
                         />
                     )}
                 />
-                <InputGroup.Text id="basic-addon1">PLN</InputGroup.Text>
+                <InputGroup.Text>PLN</InputGroup.Text>
             </InputGroup>
             <ErrorMessage name={name} errors={errors} />
         </>
@@ -493,7 +483,7 @@ export const DateRangeInput = forwardRef<HTMLDivElement, DateRangeInputProps>(
                             />
                         )}
                     />
-                    <InputGroup.Text id="date-to-label">-</InputGroup.Text>
+                    <InputGroup.Text>-</InputGroup.Text>
                     <Controller
                         control={control}
                         name={toName}

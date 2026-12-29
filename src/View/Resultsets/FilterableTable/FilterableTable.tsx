@@ -179,7 +179,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         setStorageWarning(false);
         const { activeRowId: candidate = 0, activeRowSectionId } = snapshot.current;
         const id = result ? synchronize(result, candidate) : candidate;
-        if (result && incrementalRows) setResultNumber(previous => previous + 1);
+        if (result) setResultNumber(previous => previous + 1);
         if (result || isTree) appliedCriteria.current = next.criteria;
         if (cache) repository.saveToSessionStorage();
         return save(id ? { ...next, activeRowId: id, activeRowSectionId } : next);
@@ -463,7 +463,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
                                     {objects && (paginated ? `Pokazano ${objects.length}` : `Znaleziono: ${objects.length} pozycji`)}
                                 </p>
                                 <ResultSetTable<LeafDataItemType>
-                                    incremental={incrementalRows && { ...incrementalRows, searchPending, resultNumber }}
+                                    incremental={{ ...incrementalRows, searchPending, resultNumber }}
                                     showTableHeader={showTableHeader}
                                     rowKey={rowKey}
                                     onRowClick={handleRowClick}

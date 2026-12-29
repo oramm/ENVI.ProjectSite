@@ -9,9 +9,11 @@ const flag = (name, fallback) => {
     return hit === undefined ? fallback : hit.includes("=") ? hit.slice(hit.indexOf("=") + 1) : true;
 };
 
-const BASE = flag("url", "http://localhost:9010/docs/");
+const SERVED = flag("url", "http://localhost:9010/docs/");
 // Front wybiera API po slowie "localhost" w adresie strony; pod kazdym innym hostem laczy sie z PRODUKCJA.
-if (!/^http:\/\/localhost:\d+\//.test(BASE)) throw new Error("--url musi zaczynac sie od http://localhost:<port>/");
+if (!/^http:\/\/localhost:\d+\//.test(SERVED)) throw new Error("--url musi zaczynac sie od http://localhost:<port>/");
+// API przyjmuje strone tylko z portow 9000 i 9010. Paczke z innego portu przegladarka testowa widzi pod adresem :9000.
+const PORT = new URL(SERVED).port, BASE = ["9000", "9010"].includes(PORT) ? SERVED : SERVED.replace(/:\d+/, ":9000");
 const API = "http://localhost:3000";
 const OUT = path.resolve(String(flag("out", process.env.PS_UI_OUT || "")));
 const REPO = path.resolve(__dirname, "../..");
@@ -42,14 +44,16 @@ const READ_POSTS = new RegExp("^/(" + [
 
 // Szum samego testu (zablokowany internet, zegar) i stale komunikaty bibliotek; nie sa wada ekranu.
 const NOISE = /ERR_BLOCKED_BY_CLIENT|apple-mobile-web-app-capable|React Router Future Flag|raportu błędu klienta|Download the React DevTools/;
-// Przyciski, ktore cos wykonuja. Test ich nie klika, nawet gdyby ktos dopisal je do spisu.
+// Przyciski, ktore cos wykonuja. Test ich nie klika, nawet gdyby ktos dopisal je do spisu. Wyjatek: spis podaje w `asksFirst`
+// dokladna nazwe przycisku, ktory tylko otwiera okno z pytaniem (zapis i tak przerywa straznik ruchu).
 const ACTIONS = /^(zatwierdź|zapisz|usuń|wyślij|synchronizuj|potwierdź|ustaw jako|generuj|kopiuj|przejrzane|zmień hasło|importuj$|tak\b|ok$|icon:(trash|file-pdf))/i;
 
 const NOW = "2026-12-28T10:00:00+01:00";
 const VIEWPORTS = { 1280: { width: 1280, height: 900 }, 390: { width: 390, height: 844 } };
 
 async function launch(...more) {
-    return puppeteer.launch({ headless: true, protocolTimeout: 60000, args: ["--no-sandbox", "--force-color-profile=srgb", "--font-render-hinting=none", ...more] });
+    return puppeteer.launch({ headless: true, protocolTimeout: 60000, args: ["--no-sandbox", "--force-color-profile=srgb", "--font-render-hinting=none",
+        ...(BASE === SERVED ? [] : [`--host-resolver-rules=MAP localhost:9000 127.0.0.1:${PORT}`]), ...more] });
 }
 
 /** Karta ze straznikiem. page.log zbiera bledy konsoli i zablokowane zapisy od ostatniego page.takeLog(). */
@@ -281,7 +285,7 @@ async function click(page, query, timeout) {
     }
     const h = await find(page, query, timeout);
     const label = await h.evaluate((el) => window.__ui.name(el));
-    if (query.row === undefined && query.section === undefined && ACTIONS.test(label)) throw new Error("test nie klika przyciskow, ktore cos wykonuja: " + label);
+    if (query.row === undefined && query.section === undefined && ACTIONS.test(label) && label !== query.asksFirst) throw new Error("test nie klika przyciskow, ktore cos wykonuja: " + label);
     await h.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
     // Wiersz i sekcja: klikniecie samego wiersza, nie przycisku, ktory akurat lezy na jego srodku.
     if (query.row !== undefined || query.section !== undefined) await h.evaluate((el) => (el.querySelector('button[aria-pressed]') || el).click());
@@ -369,8 +373,8 @@ function cpuLoad() {
     return total ? Math.round(100 * (1 - idle / total)) : 0;
 }
 async function buildInfo() {
-    const text = async (f) => { const r = await fetch(new URL(f, BASE)); return r.ok ? r.text() : null; };
-    return { url: BASE, commit: (await text("build-commit.txt"))?.trim() ?? null, at: new Date().toISOString() };
+    const text = async (f) => { const r = await fetch(new URL(f, SERVED)); return r.ok ? r.text() : null; };
+    return { url: SERVED, commit: (await text("build-commit.txt"))?.trim() ?? null, at: new Date().toISOString() };
 }
 
 module.exports = { BASE, API, VIEWPORTS, args, flag, needOut, records, launch, newPage, login, session, sleep, settle, find, click, enter, open, close, until, dialogCount, CLOSE, pick, shardName, fanOut, save, loadAll, cpuLoad, buildInfo };

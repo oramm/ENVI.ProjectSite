@@ -36,11 +36,20 @@ function asWindow(screen, links) {
     return { id: screen.id, screen: HOME.id, kind: "screen", hash, inMenu: !!menu, each: menu ? [menu] : [], open: { css: `a[href$="${hash}"]` }, shows: screen.mark };
 }
 
-async function measure(page, item) {
+/** Kolejne okna tego samego ekranu mierzymy bez ponownego wczytywania strony; po bledzie zawsze od nowa. */
+let ready = null;
+async function prepare(page, item) {
+    const place = JSON.stringify([item.screen, item.steps]);
+    if (ready === place) { ready = null; return place; }
+    ready = null;
     await enter(page, item);
     if (DELAY) await page.evaluate((ms) => document.addEventListener("click", () => { const end = performance.now() + ms; while (performance.now() < end); }, true), DELAY);
     if (flag("no-motion")) await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important}" });
-    const list = [];
+    return place;
+}
+
+async function measure(page, item) {
+    const place = await prepare(page, item), list = [];
     for (let i = 0; i <= RUNS; i++) {
         if (item.kind === "screen" && !item.inMenu) await page.evaluate((hash) => {
             const a = document.getElementById("ui-test-link") || document.body.appendChild(Object.assign(document.createElement("a"), { id: "ui-test-link", textContent: "test" }));
@@ -52,6 +61,7 @@ async function measure(page, item) {
         if (item.kind === "screen") { await page.evaluate(() => { location.hash = "#/"; }); await settle(page, 200, 20000).catch(() => {}); }
         else await close(page, item);
     }
+    ready = place;
     const [first, ...rest] = list, opens = rest.map((r) => r.open), data = rest.map((r) => r.data).filter((x) => x != null);
     return { first: round(first.open), median: round(quantile(opens, 0.5)), p90: round(quantile(opens, 0.9)), firstData: round(first.data), data: round(quantile(data, 0.5)), all: opens.map(round) };
 }

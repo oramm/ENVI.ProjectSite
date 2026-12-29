@@ -7,6 +7,7 @@ import RepositoryReact from "../../../React/RepositoryReact";
 import { SpecificEditModalButtonProps } from "../../Modals/ModalsTypes";
 import ToolsDate from "../../../React/Tools/ToolsDate";
 import { buildDetailsPath } from "../../../React/Tools/ToolsRouting";
+import { IncrementalRows } from "../FilterableTable/IncrementalRows";
 import RowActionMenu from "./RowActionMenu";
 import { SpinnerBootstrap } from "../CommonComponents";
 
@@ -77,7 +78,7 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
         setObjects(initialObjects);
     }, [initialObjects]);
 
-    const INITIAL_VISIBLE = 0;
+
     const dateFrom =
         cardData.header.daysBeforeToday !== undefined
             ? ToolsDate.addDays(new Date(), -cardData.header.daysBeforeToday).toISOString().slice(0, 10)
@@ -138,11 +139,15 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
 
         return (
             <div className="tw-flex tw-justify-between tw-items-center">
-                <Card.Title className="tw-mb-0" onClick={() => handleHeaderClick()} style={{ cursor: "pointer" }}>
-                    {cardData.header.title}
+                <Card.Title className="tw-mb-0">
+                    {headerRoute ? (
+                        <button type="button" onClick={handleHeaderClick} className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-ps-text [font:inherit] hover:tw-underline">
+                            {cardData.header.title}
+                        </button>
+                    ) : cardData.header.title}
                 </Card.Title>
                 {dateRangeText && (
-                    <span style={{ fontSize: "0.85em" }} className="tw-text-ps-text-secondary">
+                    <span className="tw-text-ps-text-secondary tw-text-ps-xs">
                         {dateRangeText}
                     </span>
                 )}
@@ -156,40 +161,40 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
         expanded: boolean;
     }) {
         const { objectsInSection, expanded, sectionData } = params;
-        const visibleData = expanded ? objectsInSection : objectsInSection.slice(0, INITIAL_VISIBLE);
+
         return (
             <ListGroup.Item key={sectionData.key} className="tw-p-0 tw-border-0">
-                <div
-                    className={`ui-list-group-action${expanded ? " tw-bg-ps-surface-selected" : ""}`}
-                    style={{ cursor: "pointer", display: "flex", flexDirection: "column" }}
+                <button
+                    type="button"
+                    aria-expanded={expanded}
+                    className={`ui-list-group-action tw-flex tw-flex-col tw-border-0 tw-p-0 tw-text-left ${expanded ? "tw-bg-ps-surface-selected" : "tw-bg-transparent"}`}
                     onClick={() => handleToggle(sectionData.key)}
                 >
                     {/* Pierwszy wiersz - główny */}
-                    <div className="tw-flex tw-items-center tw-justify-between tw-w-full">
+                    <span className="tw-flex tw-items-center tw-justify-between tw-w-full">
                         <span className="tw-flex tw-items-center tw-grow">
-                            <span style={{ fontSize: 14, width: 14 }}>{sectionData.icon}</span>
+                            <span className="tw-w-[14px]" aria-hidden="true">{sectionData.icon}</span>
                             <span className="tw-ml-2 tw-font-ps-semibold">{sectionData.label || sectionData.key}</span>
                         </span>
                         <span className="tw-flex tw-items-center">
                             <Badge bg="light" text="dark">
                                 {objectsInSection.length}
                             </Badge>
-                            <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-ml-2" style={{ fontSize: "0.9em" }}>
-                                {expanded ? "▼" : "▸"}
+                            <span className="tw-text-ps-text-secondary tw-text-ps-sm tw-ml-2" aria-hidden="true">
+                                {expanded ? "▾" : "▸"}
                             </span>
                         </span>
-                    </div>
+                    </span>
                     {/* Drugi wiersz - subtytuł */}
                     {SectionSubtittle && (
-                        <div className="tw-ml-6 tw-pt-1 tw-text-ps-sm tw-text-ps-text-secondary">
+                        <span className="tw-ml-6 tw-pt-1 tw-text-ps-sm tw-text-ps-text-secondary">
                             <SectionSubtittle sectionData={sectionData} />
-                        </div>
+                        </span>
                     )}
-                </div>
+                </button>
 
-                <ul className="tw-pl-6 tw-mt-2 tw-mb-2" style={{ listStyleType: "none" }}>
-                    {visibleData.map((object) => renderListItem(object))}
-                </ul>
+                {expanded && <IncrementalRows id={sectionData.key} rows={objectsInSection} renderRow={renderListItem}
+                    activeRowId={activeRowId} as="ul" className="tw-pl-6 tw-mt-2 tw-mb-2 tw-list-none" />}
             </ListGroup.Item>
         );
     }
@@ -202,12 +207,11 @@ export default function DashboardCard<DataItemType extends RepositoryDataItem>({
                 key={object.id}
                 onClick={() => handleRowClick(object.id)}
                 onDoubleClick={() => handleRowDoubleClick(object)}
-                className={`tw-mb-2 tw-flex tw-items-center${isActive ? " tw-bg-ps-surface-selected" : ""}`}
-                style={{ justifyContent: "space-between" }}
+                className={`tw-mb-2 tw-flex tw-items-center tw-justify-between${isActive ? " tw-bg-ps-surface-selected" : ""}`}
             >
                 <ListItem object={object} />
                 {isActive && (
-                    <span className="tw-ml-2 tw-flex tw-justify-end tw-grow" style={{ minWidth: 0 }}>
+                    <span className="tw-ml-2 tw-flex tw-min-w-0 tw-grow tw-justify-end">
                         <RowActionMenu
                             dataObject={object}
                             handleEditObject={handleEditObject}

@@ -176,7 +176,7 @@ const windows = [
     // Faktury i bank
     dialog("invoices", "nowa", b("Rejestruj fakturę")),
     dialog("invoices", "edycja", EDIT, { steps: LIST }),
-    dialog("invoices", "kopia-potwierdzenie", icon("copy"), { steps: LIST }),
+    dialog("invoices", "kopia-potwierdzenie", icon("copy", { asksFirst: "Kopiuj" }), { steps: LIST }),
     dialog("invoice-draft", "edycja", b("Edytuj Fakturę")),
     dialog("invoice-draft", "seria", b("Utwórz serię")),
     dialog("invoice-draft", "pozycja-nowa", b("Dodaj pozycję")),

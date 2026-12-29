@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useState } from "react";
 import { Offcanvas, Button, Form, Alert, Spinner } from "../ui";
 import { useForm, FieldValues } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
+import { useFormResolver } from "./useFormResolver";
 import * as yup from "yup";
 import RepositoryReact from "../../React/RepositoryReact";
 import { FormProvider } from "./FormContext";
@@ -64,7 +64,7 @@ export function InlineCreateDrawer<T extends RepositoryDataItem>({
     const formMethods = useForm({
         defaultValues: {},
         mode: "onChange",
-        resolver: makeValidationSchema ? yupResolver(makeValidationSchema(isEditing)) : undefined,
+        resolver: useFormResolver(makeValidationSchema && (() => makeValidationSchema(isEditing))),
     });
 
     // Czyść stan formularza i komunikaty przy każdym otwarciu/zamknięciu panelu.

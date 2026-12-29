@@ -125,12 +125,6 @@
     /* Wartosci zachowujace dotychczasowy wyglad (musza zostac dokladnie takie) */
     --ps-legacy-nav-separator: #2f292959;
     --ps-legacy-warning: #ffc107;
-    --ps-legacy-section-bg: aliceblue;
-    --ps-legacy-section-hover: #e3f2fd;
-    --ps-legacy-text-secondary: #6c757d;
-    --ps-legacy-text-success: rgb(50, 130, 50);
-    --ps-legacy-text-10: 0.625rem;
-    --ps-legacy-text-24: 1.5rem;
 
     /* Pilotaz Dostepow SB: wartosci rozne od wspolnych (identyczne jak wspolne sa wspolne) */
     --ps-sb-success-fg: #1d7a46;

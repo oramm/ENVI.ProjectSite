@@ -77,9 +77,9 @@ export default function MilestoneDateItem({ object: item, onClick }: MilestoneDa
         );
     }
     return (
-        <div onClick={onClick} style={{ cursor: onClick ? "pointer" : "default" }} className="tw-p-2 tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-w-full">
+        <div onClick={onClick} className="tw-p-2 tw-border-0 tw-border-b-ps tw-border-solid tw-border-ps-border tw-w-full">
             {/* Kontrakt */}
-            <div className="tw-flex tw-items-center tw-gap-2 tw-mb-2">
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-2">
                 <span className="tw-font-ps-semibold">{contractLabel}</span>
                 {renderContractStatus(item)}
             </div>

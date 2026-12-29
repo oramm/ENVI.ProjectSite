@@ -51,9 +51,6 @@ const tips: { title: string; text: React.ReactNode }[] = [
     },
 ];
 
-/** Minimalna wysokosc obszaru tresci. Dobrana pod najdluzsza rade, zeby przelaczanie
- * rad nie zmienialo wysokosci kafelka. */
-const TIP_AREA_MIN_HEIGHT = 140;
 
 export default function CyberSecurityCard({ className, style }: { className?: string; style?: React.CSSProperties }) {
     /** Kierunek wjazdu nowej rady: 1 to wejscie z prawej (rada nastepna),
@@ -76,13 +73,11 @@ export default function CyberSecurityCard({ className, style }: { className?: st
     return (
         <Card className={className} style={style}>
             <Card.Body>
-                <Card.Title className="tw-mb-2" style={{ fontWeight: 600, fontSize: 18 }}>
+                <Card.Title className="tw-mb-2">
                     Cyberbezpieczeństwo ENVI
                 </Card.Title>
-                <div
-                    className="tw-flex tw-flex-col tw-justify-center tw-text-center"
-                    style={{ minHeight: TIP_AREA_MIN_HEIGHT }}
-                >
+                {/* Wysokosc pod najdluzsza rade, zeby przelaczanie rad nie zmienialo wysokosci kafelka. */}
+                <div className="tw-flex tw-min-h-[140px] tw-flex-col tw-justify-center tw-text-center">
                     {/* key przeladowuje wezel przy zmianie rady, dzieki temu animacja rusza od nowa */}
                     <div
                         key={index}
@@ -96,7 +91,7 @@ export default function CyberSecurityCard({ className, style }: { className?: st
                     <button type="button" className="cyber-security-nav" onClick={() => move(-1)} aria-label="Poprzednia rada">
                         <FontAwesomeIcon icon={faChevronLeft} size="sm" />
                     </button>
-                    <div className="tw-flex tw-items-center" style={{ gap: 6 }}>
+                    <div className="tw-flex tw-items-center tw-gap-1.5">
                         {tips.map((item, itemIndex) => (
                             <button
                                 key={item.title}

@@ -101,7 +101,7 @@ export function ResultSetTable<DataItemType extends RepositoryDataItem>({
                         </Row>
                     </div>
                 )}
-                {incremental ? (
+                {memoized ? (
                     <IncrementalRows {...incremental} rows={objectsToShow} id={id} renderRow={renderRow}
                         rowKey={rowKey} activeRowId={activeRowId} className={listClass} />
                 ) : <div className={listClass}>{objectsToShow.map(renderRow)}</div>}

@@ -401,6 +401,8 @@ summary { display: list-item; cursor: pointer; }
 /* Pole z podpowiedziami (react-bootstrap-typeahead): klasy nadaje biblioteka, więc są poza warstwą usuwającą nieużywane nazwy. */
 .rbt-input { @apply ui-form-control; }
 .rbt-input-multi { height: auto; }
+/* Pusta podpowiedź nie bierze udziału w układzie: biblioteka przepisuje jej style przy każdym rysowaniu pola i każde pole okna liczyło układ od nowa. */
+.rbt .rbt-input-hint[value=""] { display: none; }
 .rbt .rbt-input-multi.focus { border-color: var(--ps-primary); outline: 2px solid var(--ps-focus); box-shadow: none; color: inherit; }
 .rbt .rbt-input-multi.disabled { background-color: var(--ps-disabled-bg); }
 .rbt-input.is-valid { border-color: var(--ps-success-fg); }
