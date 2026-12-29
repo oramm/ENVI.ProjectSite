@@ -142,17 +142,6 @@ export default function CorrectionModal({
 
         try {
             const currentPerson = MainSetup.getCurrentUserAsPerson();
-            
-            // Debug logging
-            console.log("📋 CorrectionModal - Creating correction:", {
-                correctionType,
-                correctionTypeType: typeof correctionType,
-                correctionReason,
-                issueDate,
-                sentDate,
-                ownerId: currentPerson?.id,
-            });
-            
             const formData = new FormData();
             formData.append("correctionType", correctionType);
             formData.append("correctionReason", correctionReason.trim());
@@ -191,7 +180,6 @@ export default function CorrectionModal({
             }
 
             const result = await response.json();
-            console.log("Correction create response:", result);
             if (!result || !result.correctionInvoice || !result.correctionInvoice.id) {
                 setError("Otrzymano niepełną odpowiedź z serwera: brak id utworzonej korekty");
                 setLoading(false);
@@ -302,10 +290,7 @@ export default function CorrectionModal({
                                     value="zero"
                                     label="Wyzeruj całą fakturę (anulowanie)"
                                     checked={correctionType === "zero"}
-                                    onChange={(e) => {
-                                        console.log("Radio zero changed:", e.target.value);
-                                        setCorrectionType("zero");
-                                    }}
+                                    onChange={() => setCorrectionType("zero")}
                                 />
                                 <Form.Check
                                     type="radio"
@@ -314,10 +299,7 @@ export default function CorrectionModal({
                                     value="custom"
                                     label="Podaj własne pozycje korekty"
                                     checked={correctionType === "custom"}
-                                    onChange={(e) => {
-                                        console.log("Radio custom changed:", e.target.value);
-                                        setCorrectionType("custom");
-                                    }}
+                                    onChange={() => setCorrectionType("custom")}
                                 />
                             </div>
                         </Form.Group>
@@ -412,10 +394,10 @@ export default function CorrectionModal({
                                     <thead>
                                         <tr>
                                             <th>Opis</th>
-                                            <th style={{ width: "80px" }}>Ilość</th>
-                                            <th style={{ width: "120px" }}>Cena netto</th>
-                                            <th style={{ width: "80px" }}>VAT %</th>
-                                            <th style={{ width: "50px" }}></th>
+                                            <th className="tw-w-20">Ilość</th>
+                                            <th className="tw-w-[120px]">Cena netto</th>
+                                            <th className="tw-w-20">VAT %</th>
+                                            <th className="tw-w-[50px]"></th>
                                         </tr>
                                     </thead>
                                     <tbody>

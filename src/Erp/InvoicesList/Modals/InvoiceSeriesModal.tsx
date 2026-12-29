@@ -133,7 +133,7 @@ export function InvoiceSeriesModal({ invoice, show, onHide }: { invoice: Invoice
                     </Alert>}
                     {!valid && <Alert variant="warning">Podaj liczbę faktur od 2 do 100, całkowity odstęp od 1 do 12 miesięcy i poprawną datę.</Alert>}
                     {loading && <div role="status"><Spinner size="sm" /> Aktualizowanie podglądu…</div>}
-                    {valid && !loading && previewKey === key && preview && <div style={{ maxHeight: "40vh", overflowY: "auto" }}>
+                    {valid && !loading && previewKey === key && preview && <div className="tw-max-h-[40vh] tw-overflow-y-auto">
                         <Table striped bordered size="sm" responsive>
                             <thead><tr><th scope="col">Lp.</th><th scope="col">Dokument</th><th scope="col">Planowana data sprzedaży</th><th scope="col">Kwota netto</th><th scope="col">Kwota brutto</th></tr></thead>
                             <tbody>{preview.saleDates.map((date, index) => <tr key={index}>

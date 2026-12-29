@@ -520,7 +520,7 @@ export default function CostInvoiceDetails() {
                                             step={0.01}
                                             value={paidAmount}
                                             onChange={(e) => setPaidAmount(parseFloat(e.target.value) || 0)}
-                                            style={{ width: "130px" }}
+                                            className="tw-w-[130px]"
                                         />
                                     </Col>
                                     <Col xs="auto">

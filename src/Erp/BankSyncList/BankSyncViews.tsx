@@ -10,6 +10,10 @@ const amounts = new Intl.NumberFormat('pl-PL', {
     ...{ useGrouping: 'always' } as unknown as Intl.NumberFormatOptions,
 });
 
+/** Na telefonie wiersz tabeli układa się w jedną kolumnę zamiast przewijać się w bok. */
+export const stackedRow = 'max-md:tw-block max-md:tw-py-2 max-md:tw-border-0 max-md:tw-border-b max-md:tw-border-solid max-md:tw-border-ps-border';
+export const stackedCell = 'max-md:tw-block max-md:tw-w-auto max-md:tw-border-0 max-md:tw-px-2 max-md:tw-py-0.5 max-md:tw-text-left';
+
 export function fmt(n: number, currency = 'PLN') {
     return `${amounts.format(n)} ${currency === 'PLN' ? 'zł' : currency}`;
 }

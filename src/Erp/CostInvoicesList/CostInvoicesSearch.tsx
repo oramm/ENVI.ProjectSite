@@ -17,7 +17,9 @@ import {
     PaymentMethodBadge,
     InvoiceTypeBadge,
 } from "./CostInvoicesBadges";
-import "./CostInvoicesSearch.css";
+
+const CARD_LABEL = "tw-text-ps-xs tw-uppercase tw-tracking-wide tw-text-ps-text-secondary";
+const CARD_VALUE = "tw-font-ps-semibold tw-tabular-nums";
 
 export default function CostInvoicesSearch({ title }: { title: string }) {
     const [isSyncing, setIsSyncing] = useState(false);
@@ -180,16 +182,16 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
 
         return (
             <>
-                <div className="cost-invoice-card__header">
+                <div className="tw-flex tw-flex-col tw-justify-between tw-gap-2 md:tw-flex-row md:tw-gap-4">
                     <div>
-                        <div className="cost-invoice-card__number">{invoice.invoiceNumber || "-"}</div>
-                        <div className="cost-invoice-card__supplier">{invoice.supplierName || "Brak dostawcy"}</div>
-                        <div className="cost-invoice-card__meta">
+                        <div className="tw-text-ps-lg tw-font-ps-bold">{invoice.invoiceNumber || "-"}</div>
+                        <div className="tw-text-ps-md tw-font-ps-semibold">{invoice.supplierName || "Brak dostawcy"}</div>
+                        <div className="tw-text-ps-sm tw-text-ps-text-secondary">
                             NIP: {invoice.supplierNip || "-"}
                             {invoice.supplierAddress ? ` | ${invoice.supplierAddress}` : ""}
                         </div>
                     </div>
-                    <div className="cost-invoice-card__status-wrap">
+                    <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-1 md:tw-justify-end">
                         <InvoiceTypeBadge invoiceType={invoice.invoiceType} />
                         <PaymentStatusBadge
                             status={invoice.paymentStatus}
@@ -200,49 +202,49 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     </div>
                 </div>
 
-                <div className="cost-invoice-card__body">
-                    <div className="cost-invoice-card__dates">
-                        <div className="cost-invoice-card__date-item">
-                            <div className="cost-invoice-card__label">Data wyst.</div>
-                            <div className="cost-invoice-card__value">{formatDate(invoice.issueDate)}</div>
+                <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-3 lg:tw-flex-row">
+                    <div className="tw-grid tw-flex-1 tw-gap-x-4 tw-gap-y-2 tw-border-0 tw-border-solid tw-border-ps-border max-lg:tw-border-b max-lg:tw-pb-3 sm:tw-grid-cols-4 lg:tw-border-r">
+                        <div>
+                            <div className={CARD_LABEL}>Data wyst.</div>
+                            <div className={CARD_VALUE}>{formatDate(invoice.issueDate)}</div>
                         </div>
-                        <div className="cost-invoice-card__date-item">
-                            <div className="cost-invoice-card__label">Data sprzed.</div>
-                            <div className="cost-invoice-card__value">{formatDate(invoice.saleDate)}</div>
+                        <div>
+                            <div className={CARD_LABEL}>Data sprzed.</div>
+                            <div className={CARD_VALUE}>{formatDate(invoice.saleDate)}</div>
                         </div>
-                        <div className="cost-invoice-card__date-item">
-                            <div className="cost-invoice-card__label">Termin plat.</div>
-                            <div className="cost-invoice-card__value">{formatDate(invoice.dueDate)}</div>
+                        <div>
+                            <div className={CARD_LABEL}>Termin plat.</div>
+                            <div className={CARD_VALUE}>{formatDate(invoice.dueDate)}</div>
                         </div>
                         {invoice.paymentDate && (
-                            <div className="cost-invoice-card__date-item">
-                                <div className="cost-invoice-card__label">Data zapl.</div>
-                                <div className="cost-invoice-card__value cost-invoice-card__value--paid">{formatDate(invoice.paymentDate)}</div>
+                            <div>
+                                <div className={CARD_LABEL}>Data zapl.</div>
+                                <div className="tw-font-ps-semibold tw-tabular-nums tw-text-ps-success-fg">{formatDate(invoice.paymentDate)}</div>
                             </div>
                         )}
                     </div>
 
-                    <div className="cost-invoice-card__amounts">
-                        <div className="cost-invoice-card__gross">{formatAmount(invoice.grossAmount, invoice.currency)}</div>
-                        <div className="cost-invoice-card__amount-detail">
+                    <div className="tw-tabular-nums lg:tw-min-w-[200px] lg:tw-text-right">
+                        <div className="tw-text-ps-lg tw-font-ps-bold">{formatAmount(invoice.grossAmount, invoice.currency)}</div>
+                        <div className="tw-text-ps-sm tw-text-ps-text-label">
                             Netto: {formatAmount(invoice.netAmount, invoice.currency)}
                         </div>
-                        <div className="cost-invoice-card__amount-detail">
+                        <div className="tw-text-ps-sm tw-text-ps-text-label">
                             VAT: {formatAmount(invoice.vatAmount, invoice.currency)}
                         </div>
                     </div>
                 </div>
 
-                <div className="cost-invoice-card__bottom">
-                    <div className="cost-invoice-card__tags">
+                <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-pt-2 md:tw-flex-row md:tw-items-baseline md:tw-justify-between">
+                    <div className="tw-flex tw-flex-wrap tw-gap-1.5">
                         {notes && (
                             <span className="ui-badge tw-bg-ps-surface-muted tw-text-ps-text-secondary">Notatka: {notes}</span>
                         )}
                     </div>
 
-                    <div className="cost-invoice-card__footer">
-                        <span className="cost-invoice-card__label">KSeF:</span>
-                        <code className="cost-invoice-card__ksef">{invoice.ksefNumber || "-"}</code>
+                    <div className="tw-flex tw-items-baseline tw-gap-1.5 md:tw-ml-auto md:tw-whitespace-nowrap">
+                        <span className={CARD_LABEL}>KSeF:</span>
+                        <code className="tw-break-all tw-text-ps-text-label">{invoice.ksefNumber || "-"}</code>
                     </div>
                 </div>
             </>
@@ -325,7 +327,6 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                     {reparseSuccess}
                 </Alert>
             )}
-            <div className="cost-invoices-search">
             <FilterableTable<CostInvoice>
                 id="costInvoices"
                 title={title}
@@ -339,7 +340,6 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                 repository={costInvoicesRepository}
                 selectedObjectRoute="/cost-invoice/"
             />
-            </div>
 
             {/* Modal synchronizacji */}
             <Modal show={showSyncModal} onHide={() => setShowSyncModal(false)}>
@@ -432,7 +432,7 @@ export default function CostInvoicesSearch({ title }: { title: string }) {
                         <Table striped bordered hover size="sm">
                             <thead>
                                 <tr>
-                                    <th style={{ width: 40 }}>
+                                    <th className="tw-w-10">
                                         <Form.Check
                                             type="checkbox"
                                             checked={reparseSelection.size === reparsePreview.length}

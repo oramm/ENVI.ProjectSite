@@ -61,13 +61,7 @@ export default function BarcodeScanPanel({
                         ref={videoRef}
                         muted
                         playsInline
-                        style={{
-                            width: "100%",
-                            maxHeight: 260,
-                            objectFit: "cover",
-                            background: "#000",
-                            borderRadius: 4,
-                        }}
+                        className="tw-w-full tw-max-h-[260px] tw-object-cover tw-bg-black tw-rounded-ps-sm"
                     />
                 )}
 

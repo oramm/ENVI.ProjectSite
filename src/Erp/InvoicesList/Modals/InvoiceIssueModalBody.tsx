@@ -17,7 +17,6 @@ export function InvoiceIssueModalBody({ initialData }: ModalBodyProps<Invoice>) 
     } = useFormContext();
 
     useEffect(() => {
-        console.log("InvoiceModalBody useEffect", initialData);
         const resetData = {
             number: initialData?.number,
             sentDate: initialData?.sentDate || new Date().toISOString().slice(0, 10),

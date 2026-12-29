@@ -95,8 +95,8 @@ function SheetTable({
     onItemChange: (index: number, field: ItemField, value: string) => void;
 }) {
     return (
-        <div style={{ overflowX: "auto" }}>
-            <table style={{ borderCollapse: "collapse", tableLayout: "fixed" }}>
+        <div className="tw-overflow-x-auto">
+            <table className="tw-border-collapse tw-table-fixed">
                 <colgroup>
                     {widths.map((width, index) => (
                         <col key={index} style={{ width }} />
