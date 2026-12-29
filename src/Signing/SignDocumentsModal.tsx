@@ -78,8 +78,7 @@ const STEPS = ["Wybór plików", "Program ENVI Podpis", "Kontrola i PIN", "Zapis
 function Stepper({ current }: { current: number }) {
     return (
         <ol
-            className="tw-list-none tw-pl-0 tw-flex tw-flex-wrap tw-mb-4 tw-p-0"
-            style={{ gap: "6px 18px", fontSize: ".85rem" }}
+            className="tw-list-none tw-flex tw-flex-wrap tw-gap-x-[18px] tw-gap-y-1.5 tw-mb-4 tw-p-0 tw-text-ps-base"
             aria-label="Postęp podpisywania"
         >
             {STEPS.map((label, index) => {
@@ -92,17 +91,9 @@ function Stepper({ current }: { current: number }) {
                         className={active ? "tw-font-ps-bold tw-text-ps-success-fg" : done ? "tw-text-ps-success-fg" : "tw-text-ps-text-secondary"}
                     >
                         <span
-                            className="tw-inline-flex tw-items-center tw-justify-center tw-mr-1"
-                            style={{
-                                width: "20px",
-                                height: "20px",
-                                borderRadius: "50%",
-                                fontSize: ".72rem",
-                                border: "1px solid currentColor",
-                                backgroundColor: done || active ? "currentColor" : "transparent",
-                            }}
+                            className={`tw-inline-flex tw-h-5 tw-w-5 tw-items-center tw-justify-center tw-mr-1 tw-rounded-full tw-border-ps tw-border-solid tw-border-current tw-text-ps-xs ${done || active ? "tw-bg-current" : ""}`}
                         >
-                            <span style={{ color: done || active ? "#fff" : "inherit" }}>{done ? "✓" : index + 1}</span>
+                            <span className={done || active ? "tw-text-ps-on-primary" : undefined}>{done ? "✓" : index + 1}</span>
                         </span>
                         {label}
                     </li>
@@ -114,7 +105,7 @@ function Stepper({ current }: { current: number }) {
 
 function Waiting({ title, children }: { title: string; children?: React.ReactNode }) {
     return (
-        <Alert variant="info" className="tw-flex tw-items-start" style={{ gap: "12px" }} role="status">
+        <Alert variant="info" className="tw-flex tw-items-start tw-gap-3" role="status">
             <Spinner animation="border" size="sm" role="status" aria-hidden="true" className="tw-mt-1" />
             <div>
                 <strong>{title}</strong>
@@ -443,7 +434,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
             </Button>
         );
         if (place.placement) return (
-            <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1" style={{ overflowWrap: "anywhere" }}>
+            <div className="tw-text-ps-sm tw-text-ps-text-secondary tw-mt-1 [overflow-wrap:anywhere]">
                 <div>{place.label !== undefined
                     ? `Grafika stanie na stronie ${place.placement.page}, przy napisie „${place.label}”.`
                     : `Grafika stanie na stronie ${place.placement.page}, w miejscu wskazanym przez Ciebie.`}</div>
@@ -563,14 +554,12 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                     </div>
                             )}
                             <div
-                                className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-2"
-                                style={{ backgroundColor: choice.sign ? "#f7fbf8" : "transparent" }}
+                                className={`tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-2 ${choice.sign ? "tw-bg-ps-primary-subtle" : ""}`}
                             >
                                 <div
-                                    className="tw-flex tw-flex-wrap tw-items-center tw-justify-between"
-                                    style={{ gap: "8px 16px" }}
+                                    className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-2"
                                 >
-                                    <div style={{ minWidth: 0, flex: "1 1 260px", wordBreak: "break-word" }}>
+                                    <div className="tw-min-w-0 tw-flex-[1_1_260px] [overflow-wrap:anywhere]">
                                         <FontAwesomeIcon
                                             icon={isLetter ? faFileLines : faFilePdf}
                                             className={isLetter ? "tw-text-ps-success-fg tw-mr-2" : "tw-text-ps-danger tw-mr-2"}
@@ -584,7 +573,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                         )}
                                         <div className="tw-text-ps-sm tw-text-ps-text-secondary">{describeFormat(file)}</div>
                                     </div>
-                                    <div className="tw-flex" style={{ gap: "18px" }}>
+                                    <div className="tw-flex tw-gap-[18px]">
                                         <Form.Check
                                             type="checkbox"
                                             id={`sign-${key}`}
@@ -627,10 +616,9 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                         {signable.notSignable.map((file) => (
                             <div
                                 key={file.gdFileId}
-                                className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary"
-                                style={{ backgroundColor: "#f3f4f4", wordBreak: "break-word" }}
+                                className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary tw-bg-ps-surface-subtle [overflow-wrap:anywhere]"
                             >
-                                <FontAwesomeIcon icon={faFilePdf} className="tw-mr-2" style={{ opacity: 0.45 }} />
+                                <FontAwesomeIcon icon={faFilePdf} className="tw-mr-2 tw-opacity-50" />
                                 <span>{file.name}</span>
                                 {file.folderPath && <div>{file.folderPath}</div>}
                                 <div>{file.reason}</div>
@@ -660,7 +648,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     )
                 )}
                 {missingPlaces.length > 0 && (
-                    <div className="tw-text-ps-sm tw-text-ps-text-secondary" style={{ overflowWrap: "anywhere" }} role="status">
+                    <div className="tw-text-ps-sm tw-text-ps-text-secondary [overflow-wrap:anywhere]" role="status">
                         {places[fileKey(missingPlaces[0])]?.status === "searching"
                             ? `Sprawdzam plik „${missingPlaces[0].name}”…`
                             : places[fileKey(missingPlaces[0])]?.status === "error"
@@ -706,7 +694,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     <>
                         {problem}
                         <Alert variant="warning">
-                            <div className="tw-flex tw-items-start" style={{ gap: "10px" }}>
+                            <div className="tw-flex tw-items-start tw-gap-2.5">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="tw-mt-1" />
                                 <div>
                                     <strong>Nie widzę programu ENVI Podpis.</strong>
@@ -717,7 +705,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                 </div>
                             </div>
                         </Alert>
-                        <div className="tw-flex tw-flex-wrap tw-mb-4" style={{ gap: "10px" }}>
+                        <div className="tw-flex tw-flex-wrap tw-mb-4 tw-gap-2.5">
                             <a className="ui-btn ui-btn-primary" href={SigningApi.programDownloadUrl()}>
                                 <FontAwesomeIcon icon={faDownload} />
                                 Pobierz program ENVI Podpis
@@ -807,9 +795,9 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     )}
 
                     {files.map((file) => (
-                        <div key={file.index} className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4 tw-mb-2" style={{ wordBreak: "break-word" }}>
-                            <div className="tw-flex tw-flex-wrap tw-justify-between" style={{ gap: "8px 16px" }}>
-                                <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                        <div key={file.index} className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4 tw-mb-2 [overflow-wrap:anywhere]">
+                            <div className="tw-flex tw-flex-wrap tw-justify-between tw-gap-x-4 tw-gap-y-2">
+                                <div className="tw-min-w-0 tw-flex-[1_1_240px]">
                                     <FontAwesomeIcon icon={faFilePdf} className="tw-text-ps-danger tw-mr-2" />
                                     <strong>{file.name}</strong>
                                     {selectedFiles[file.index]?.folderPath && (
@@ -832,17 +820,11 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                                     )}
                                 </div>
                                 {file.checkCode && (
-                                    <div className="tw-text-center" style={{ flex: "0 0 auto" }}>
+                                    <div className="tw-flex-none tw-text-center">
                                         <div className="tw-text-ps-sm tw-text-ps-text-secondary">kod kontrolny</div>
                                         <div
                                             aria-label={`Kod kontrolny ${formatCheckCode(file.checkCode)}`}
-                                            style={{
-                                                fontFamily: 'ui-monospace, "Cascadia Mono", Consolas, monospace',
-                                                fontSize: "1.7rem",
-                                                fontWeight: 700,
-                                                letterSpacing: ".08em",
-                                                lineHeight: 1.1,
-                                            }}
+                                            className="tw-font-ps-mono tw-text-[1.7rem] tw-font-ps-bold tw-tracking-[.08em] tw-leading-[1.1]"
                                         >
                                             {formatCheckCode(file.checkCode)}
                                         </div>
@@ -871,7 +853,7 @@ function SignDocumentsModalContent({ source, onHide, onSigned, onUploaded, start
                     </Alert>
                     {skippedNotice}
                     {saved.map((file) => (
-                        <div key={file.index} className="tw-mb-2" style={{ wordBreak: "break-word" }}>
+                        <div key={file.index} className="tw-mb-2 [overflow-wrap:anywhere]">
                             <FontAwesomeIcon icon={faFilePdf} className="tw-text-ps-danger tw-mr-2" />
                             {file.signedUrl ? (
                                 <a href={file.signedUrl} target="_blank" rel="noopener noreferrer">

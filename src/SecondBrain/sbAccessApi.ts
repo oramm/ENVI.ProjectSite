@@ -52,11 +52,21 @@ export async function linkOwnGithubAccount(login: string): Promise<
     }
 }
 
+/** Ostatnia odpowiedź serwera dla tej osoby: następny ekran otwiera się z nią od razu i sprawdza dostęp w tle. */
+let known: { user: string; access: SbOwnAccess } | null = null;
+
+const toView = (access: SbOwnAccess) => ({
+    state: access.canSeeSb && access.sb ? ("granted" as const) : ("denied" as const),
+    access,
+});
+
 export function useSbAccess(enabled = true) {
+    const user = MainSetup.currentUserOrNull?.systemEmail;
+    const remembered = known && known.user === user ? toView(known.access) : { state: "loading" as const, access: null };
     const [view, setView] = useState<{
         state: "loading" | "error" | "denied" | "granted";
         access: SbOwnAccess | null;
-    }>({ state: enabled ? "loading" : "denied", access: null });
+    }>(enabled ? remembered : { state: "denied", access: null });
     const [revision, setRevision] = useState(0);
 
     useEffect(() => {
@@ -65,12 +75,12 @@ export function useSbAccess(enabled = true) {
             return;
         }
         let active = true;
-        setView({ state: "loading", access: null });
+        setView(remembered);
         fetchSbAccess().then(access => {
             if (!active) return;
-            setView(access === "error"
-                ? { state: "error", access: null }
-                : { state: access.canSeeSb && access.sb ? "granted" : "denied", access });
+            if (access === "error") return setView({ state: "error", access: null });
+            if (user) known = { user, access };
+            setView(toView(access));
         });
         return () => { active = false; };
     }, [enabled, revision]);

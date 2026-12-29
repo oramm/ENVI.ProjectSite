@@ -128,6 +128,23 @@ describe("API i hook dostępu", () => {
 });
 
 describe("Treść instalatora", () => {
+    it("otwiera się od razu z dostępem znanym z menu, ale tylko tej samej osobie", async () => {
+        const user = vi.spyOn(MainSetup, "currentUserOrNull", "get").mockReturnValue({ systemEmail: "a@envi.test" } as any);
+        fetchMock.mockResolvedValue(response(invited));
+        const first = renderPage();
+        await screen.findByRole("tab", { name: "Instalator" });
+        first.unmount();
+
+        fetchMock.mockImplementation(() => new Promise(() => {}));
+        const second = renderPage();
+        expect(screen.getByRole("tab", { name: "Instalator" })).toBeVisible();
+        second.unmount();
+
+        user.mockReturnValue({ systemEmail: "b@envi.test" } as any);
+        renderPage();
+        expect(screen.queryByRole("tab", { name: "Instalator" })).toBeNull();
+        user.mockRestore();
+    });
     it("każe wyodrębnić ZIP i zawiera sekcję Po instalacji z kotwicą", async () => {
         fetchMock.mockResolvedValue(response(invited));
         const { container } = renderPage("/sbInstaller?sekcja=po-instalacji");

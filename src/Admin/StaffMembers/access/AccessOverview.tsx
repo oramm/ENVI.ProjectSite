@@ -50,14 +50,14 @@ export function AccessOverview() {
     if (personId)
         return <PersonAccessPanel personId={personId} onBack={() => setPersonId(null)} onChanged={load} />;
     if (error) return <Alert variant="danger">Nie udało się wczytać przeglądu dostępów.</Alert>;
-    if (!persons) return <Spinner size="sm" />;
 
     const set = (patch: Partial<OverviewFilter>) => setFilter((f) => ({ ...f, ...patch }));
     const personLink = (p: PersonAccessView) => (
         <Button variant="link" className="tw-p-0 tw-text-left" onClick={() => setPersonId(p.personId)}>{p.name} {p.surname}</Button>
     );
+    const emptyText = persons ? "Nikt nie spełnia tych filtrów." : <span role="status"><Spinner as="span" size="sm" /> Wczytuję osoby…</span>;
     const shown = mode === "area" ? rows.length : gridRows.length;
-    const selected = selectedCell && persons.find((p) => p.personId === selectedCell.personId);
+    const selected = selectedCell && persons?.find((p) => p.personId === selectedCell.personId);
     const selectedAccess = selected?.areas.find((a) => a.area === selectedCell?.area);
 
     return (
@@ -133,7 +133,7 @@ export function AccessOverview() {
                                     <td>{access.why}</td>
                                 </tr>
                             ))}
-                            {!rows.length && <tr><td colSpan={5} className="tw-text-ps-text-secondary">Nikt nie spełnia tych filtrów.</td></tr>}
+                            {!rows.length && <tr><td colSpan={5} className="tw-text-ps-text-secondary">{emptyText}</td></tr>}
                         </tbody>
                     </Table>
                 ) : (
@@ -162,12 +162,12 @@ export function AccessOverview() {
                                     })}
                                 </tr>
                             ))}
-                            {!gridRows.length && <tr><td colSpan={AREAS.length + 1} className="tw-text-ps-text-secondary">Nikt nie spełnia tych filtrów.</td></tr>}
+                            {!gridRows.length && <tr><td colSpan={AREAS.length + 1} className="tw-text-ps-text-secondary">{emptyText}</td></tr>}
                         </tbody>
                     </Table>
                 )}
             </div>
-            <div className="tw-text-ps-sm tw-text-ps-text-secondary">Pokazano {shown} z {persons.length} osób, które mogą się zalogować.</div>
+            {persons && <div className="tw-text-ps-sm tw-text-ps-text-secondary">Pokazano {shown} z {persons.length} osób, które mogą się zalogować.</div>}
         </div>
     );
 }

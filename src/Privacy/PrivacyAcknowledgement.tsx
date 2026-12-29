@@ -52,7 +52,7 @@ export default function PrivacyAcknowledgement({ load, acknowledge, onContinue, 
         } finally { setBusy(false); }
     }
     if (busy && !status) return <Container role="status" aria-label="Trwa ładowanie" className="tw-flex tw-justify-center tw-items-center tw-min-h-screen"><SpinnerBootstrap /></Container>;
-    return <Container className="tw-py-6" style={{ maxWidth: 850 }}>
+    return <Container className="tw-py-6 tw-max-w-[850px]">
         <h1 className="tw-text-ps-xl tw-font-ps-semibold tw-mb-4">{status?.notice.title || "Prywatność i dane osobowe"}</h1>
         {busy && <p role="status">Trwa ładowanie...</p>}
         {error && <Alert variant="danger">{error}</Alert>}

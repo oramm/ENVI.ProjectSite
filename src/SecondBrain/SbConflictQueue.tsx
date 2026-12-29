@@ -83,7 +83,7 @@ export default function SbConflictQueue({ entries, onHide }: { entries: SbEntry[
 
     return <Modal show size="lg" scrollable onHide={onHide} aria-labelledby="conflict-title">
         <Modal.Header closeButton><Modal.Title id="conflict-title">Konflikty synchronizacji</Modal.Title></Modal.Header>
-        <Modal.Body style={{ overflowWrap: "anywhere" }}>
+        <Modal.Body className="[overflow-wrap:anywhere]">
             <div className="tw-flex tw-gap-2 tw-flex-wrap tw-items-center tw-mb-4">
                 <strong className="tw-mr-auto">{busy ? "Pobieranie…" : `Do rozstrzygnięcia · ${pending.length}`}</strong>
                 <Button size="sm" variant="outline-secondary" disabled={busy}
@@ -103,11 +103,11 @@ export default function SbConflictQueue({ entries, onHide }: { entries: SbEntry[
                         {(["mine", "theirs"] as const).map(choice => {
                             const checked = choices[c.id]?.[item.key] === choice;
                             return <div key={choice} className="ui-col-md-6">
-                                <label className={`tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-w-full tw-h-full ${checked ? "tw-border-ps-primary tw-bg-ps-surface-selected" : ""}`}>
+                                <label className={`tw-border-ps tw-border-solid tw-rounded-ps-md tw-p-2 tw-w-full tw-h-full ${checked ? "tw-border-ps-primary tw-bg-ps-surface-selected" : "tw-border-ps-border"}`}>
                                     <input type="radio" className="tw-mr-2" name={c.id + item.key} checked={checked}
                                         onChange={() => setChoices(old => ({ ...old, [c.id]: { ...old[c.id], [item.key]: choice } }))} />
                                     <strong>{labels[choice]}</strong>
-                                    <span className="tw-block tw-mt-2" style={{ whiteSpace: "pre-wrap" }}>{item[choice] || "(pusty fragment)"}</span>
+                                    <span className="tw-block tw-mt-2 tw-whitespace-pre-wrap">{item[choice] || "(pusty fragment)"}</span>
                                 </label>
                             </div>;
                         })}

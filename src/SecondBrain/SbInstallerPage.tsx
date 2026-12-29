@@ -5,7 +5,6 @@ import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 import MainSetup from "../React/MainSetupReact";
-import { SpinnerBootstrap } from "../View/Resultsets/CommonComponents";
 import SbHowItWorks from "./SbHowItWorks";
 import SbInstallerComic from "./SbInstallerComic";
 import { linkOwnGithubAccount, useSbAccess } from "./sbAccessApi";
@@ -60,7 +59,7 @@ function Link({ href, children }: { href: string; children: React.ReactNode }) {
  */
 function BeforeDownload({ packageVersion }: { packageVersion: string | null }) {
     return (
-        <Card as="section" aria-label="Zanim pobierzesz" className="tw-mb-6 tw-border-ps-warning-fg">
+        <Card as="section" aria-label="Zanim pobierzesz" className="tw-mb-6">
             <Card.Body>
                 <Card.Title>Zanim pobierzesz</Card.Title>
                 <ol className="tw-mb-0 tw-pl-4">
@@ -148,10 +147,18 @@ export default function SbInstallerPage() {
         }
     }
 
-    if (sb.state === "loading") return <SpinnerBootstrap />;
+    if (sb.state === "loading") return (
+        <Container className="tw-py-6 tw-max-w-[760px]">
+            <ScreenTitle title="Second Brain ENVI" className="tw-mb-2" />
+            <p className="tw-text-ps-text-secondary" role="status">
+                <Spinner as="span" animation="border" size="sm" className="tw-mr-2" aria-hidden="true" />
+                Sprawdzam Twój dostęp...
+            </p>
+        </Container>
+    );
     if (sb.state === "error") return <Container className="tw-py-6"><Alert variant="danger">Nie udało się sprawdzić dostępu do Second Brain. Odśwież stronę.</Alert></Container>;
     if (sb.state === "denied" || !sb.access?.sb) return (
-        <Container className="tw-py-6" style={{ maxWidth: 760 }}>
+        <Container className="tw-py-6 tw-max-w-[760px]">
             <ScreenTitle title="Second Brain ENVI" className="tw-mb-2" />
             <Alert variant="info">Nie masz jeszcze dostępu do Second Brain - poproś przełożonego o zaproszenie do SB w PS.</Alert>
         </Container>
@@ -162,7 +169,7 @@ export default function SbInstallerPage() {
     const result = linkResult?.login === login ? linkResult : null;
 
     return (
-        <Container className="tw-py-6" style={{ maxWidth: 760 }}>
+        <Container className="tw-py-6 tw-max-w-[760px]">
             <ScreenTitle title="Second Brain ENVI" className="tw-mb-2" />
             <p className="tw-text-ps-text-secondary">
                 Second Brain to wspólna baza wiedzy firmy. Na Twoim komputerze widać ją jako zwykły folder
@@ -171,7 +178,7 @@ export default function SbInstallerPage() {
             </p>
 
             <Card className="tw-mb-6">
-                <Card.Body><Card.Title>Twój dostęp</Card.Title></Card.Body>
+                <Card.Header>Twój dostęp</Card.Header>
                 <ListGroup variant="flush">
                     <ListGroup.Item>
                         <strong className="tw-mr-2">GitHub</strong>

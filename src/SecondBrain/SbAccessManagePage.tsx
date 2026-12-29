@@ -287,7 +287,7 @@ export default function SbAccessManagePage({ title }: { title: string }) {
     const general = generalMailboxes(mailboxList);
     const manualWarning = manualPasswordWarning(mailboxList);
 
-    return <Container fluid className="tw-px-4" style={{ overflowWrap: "anywhere" }}>
+    return <Container fluid className="tw-px-4 [overflow-wrap:anywhere]">
         <ScreenTitle title="Dostęp do Second Brain" className="tw-mb-2" />
         <p className="tw-text-ps-text-secondary">Tutaj zapraszasz, blokujesz, odblokowujesz i odbierasz dostęp, ustawiasz poziomy uprawnień oraz sprawdzasz historię każdej osoby; blokada i odebranie zatrzymują dalsze pobieranie wiedzy, a kopia już pobrana zostaje.</p>
         {message && <Alert variant={message.variant} dismissible onClose={() => setMessage(null)}>{message.message}</Alert>}
@@ -522,7 +522,7 @@ export default function SbAccessManagePage({ title }: { title: string }) {
             onClose={() => { if (!busy) setConfirmation(null); }}
             onConfirm={() => operate(confirmation.action, confirmation.entry, undefined, true)} />}
 
-        <Modal size="lg" scrollable style={{ overflowWrap: "anywhere" }} show={sharing !== null} onHide={closeShare}>
+        <Modal size="lg" scrollable className="[overflow-wrap:anywhere]" show={sharing !== null} onHide={closeShare}>
             <Modal.Header closeButton><Modal.Title>{sharing === "all" ? "Hasła wspólne" : "Udostępnij hasło"}</Modal.Title></Modal.Header>
             {sharing !== null && <Form className="tw-flex tw-flex-col tw-overflow-hidden" onSubmit={event => { event.preventDefault(); void shareSecret(); }}>
                 <Modal.Body>
