@@ -25,9 +25,30 @@ type LetterModalBodyProps = ModalBodyProps<OurLetterOffer | IncomingLetterOffer>
     fileInputRef?: React.RefObject<HTMLInputElement>;
 };
 
+export function letterInitialValues({ isEditing, initialData }: LetterModalBodyProps) {
+    let defaultEditor;
+    if (!isEditing) {
+        const currentUser = MainSetup.currentUser;
+        if (currentUser && MainSetup.personsEnviRepository.items.length > 0) {
+            defaultEditor = MainSetup.personsEnviRepository.items.find(
+                (person) => person.email === currentUser.systemEmail
+            );
+        }
+    }
+    return {
+        _offer: initialData?._offer,
+        _cases: initialData?._cases || [],
+        description: initialData?.description || "",
+        creationDate: initialData?.creationDate || new Date().toISOString().slice(0, 10),
+        registrationDate: initialData?.registrationDate || new Date().toISOString().slice(0, 10),
+        _editor: initialData?._editor || defaultEditor,
+    };
+}
+
 export function LetterModalBody({ isEditing, initialData, getConfidenceClass = () => '', fileInputRef }: LetterModalBodyProps) {
     const {
         register,
+        getValues,
         reset,
         setValue,
         watch,
@@ -67,25 +88,11 @@ export function LetterModalBody({ isEditing, initialData, getConfidenceClass = (
         setCaseOptionsRefreshToken((token) => token + 1);
     }
 
+    // Okno mogło już dostać wartości z `initialValues`.
+    const filled = useRef(getValues("creationDate") !== undefined);
     useEffect(() => {
-        let defaultEditor;
-        if (!isEditing) {
-            const currentUser = MainSetup.currentUser;
-            if (currentUser && MainSetup.personsEnviRepository.items.length > 0) {
-                defaultEditor = MainSetup.personsEnviRepository.items.find(
-                    (person) => person.email === currentUser.systemEmail
-                );
-            }
-        }
-        const resetData: any = {
-            _offer: initialData?._offer,
-            _cases: initialData?._cases || [],
-            description: initialData?.description || "",
-            creationDate: initialData?.creationDate || new Date().toISOString().slice(0, 10),
-            registrationDate: initialData?.registrationDate || new Date().toISOString().slice(0, 10),
-            _editor: initialData?._editor || defaultEditor,
-        };
-        reset(resetData);
+        if (filled.current) filled.current = false;
+        else reset(letterInitialValues({ isEditing, initialData }));
 
         trigger();
     }, [initialData, reset]);

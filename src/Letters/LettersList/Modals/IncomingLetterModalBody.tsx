@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Form, Spinner, Alert, Button } from "../../../View/ui";
-import { LetterModalBody } from "./LetterModalBody";
+import { LetterModalBody, letterInitialValues } from "./LetterModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import {
@@ -21,8 +21,20 @@ import { EntityInlineCreateDrawer } from "../../../View/Modals/InlineCreateDrawe
 import ToolsFetch from "../../../React/Tools/ToolsFetch";
 import { GDDocFileIconLink } from "../../../View/Resultsets/CommonComponents";
 
+type Props = ModalBodyProps<OurLetterContract | IncomingLetterContract>;
+
+const incomingLetterFields = ({ initialData }: Props) => ({
+    _entitiesMain: initialData?._entitiesMain,
+    number: initialData?.number || "",
+    hasNoNumber: 0,
+    numberConflictDetected: 0,
+    duplicateNumberConfirmedFor: "",
+    status: initialData?.status || MainSetup.IncomingLetterStatus.RESPONSE_REQUIRED,
+});
+IncomingLetterModalBody.initialValues = (props: Props) => ({ ...letterInitialValues(props), ...incomingLetterFields(props) });
+
 /**Wywoływana w ProjectsSelector jako props  */
-export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterContract | IncomingLetterContract>) {
+export function IncomingLetterModalBody(props: Props) {
     const initialData = props.initialData;
     const {
         register,
@@ -56,15 +68,8 @@ export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterContract 
     const numberRegistration = register("number");
 
     useEffect(() => {
-        setValue("_entitiesMain", initialData?._entitiesMain, { shouldDirty: false, shouldValidate: true });
-        setValue("number", initialData?.number || "", { shouldDirty: false, shouldValidate: true });
-        setValue("hasNoNumber", 0, { shouldDirty: false, shouldValidate: true });
-        setValue("numberConflictDetected", 0, { shouldDirty: false, shouldValidate: true });
-        setValue("duplicateNumberConfirmedFor", "", { shouldDirty: false, shouldValidate: true });
-        setValue("status", initialData?.status || MainSetup.IncomingLetterStatus.RESPONSE_REQUIRED, {
-            shouldDirty: false,
-            shouldValidate: true,
-        });
+        for (const [name, value] of Object.entries(incomingLetterFields(props)))
+            setValue(name, value, { shouldDirty: false, shouldValidate: true });
     }, [initialData, setValue]);
 
     useEffect(() => {

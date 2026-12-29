@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Form, Spinner, Alert } from "../../../View/ui";
-import { LetterModalBody } from "./LetterModalBody";
+import { LetterModalBody, letterInitialValues } from "./LetterModalBody";
 import { useFormContext } from "../../../View/Modals/FormContext";
 import { ModalBodyProps } from "../../../View/Modals/ModalsTypes";
 import { AiUsageInfo, IncomingLetterOffer, OurLetterOffer } from "../../../../Typings/bussinesTypes";
@@ -12,8 +12,16 @@ import MainSetup from "../../../React/MainSetupReact";
 import { EntityData } from "../../../../Typings/bussinesTypes";
 import { EntityInlineCreateDrawer } from "../../../View/Modals/InlineCreateDrawers";
 
+type Props = ModalBodyProps<OurLetterOffer | IncomingLetterOffer>;
+
+IncomingLetterModalBody.initialValues = (props: Props) => ({
+    ...letterInitialValues(props),
+    _entitiesMain: props.initialData?._entitiesMain,
+    number: props.initialData?.number || "",
+});
+
 /**Wywoływana w ProjectsSelector jako props  */
-export function IncomingLetterModalBody(props: ModalBodyProps<OurLetterOffer | IncomingLetterOffer>) {
+export function IncomingLetterModalBody(props: Props) {
     const initialData = props.initialData;
     const {
         register,
