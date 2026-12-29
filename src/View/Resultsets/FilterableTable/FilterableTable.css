@@ -34,8 +34,6 @@
 
 .state-active {
     background-color: var(--ps-surface-selected);
-    /* Niebieska plakietka nie znika na niebieskim tle */
-    --ps-info-bg: var(--ps-info-bg-on-selected);
 }
 
 /* Wskazanie sekcji, do której przewinął ekran */

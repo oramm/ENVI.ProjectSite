@@ -383,6 +383,8 @@ summary { display: list-item; cursor: pointer; }
     .ui-breadcrumb-item + .ui-breadcrumb-item::before { float: left; padding-right: .5rem; content: "/"; color: var(--ps-text-secondary); }
 
     /* Kolory: para tło + tekst dla kapsułek, komunikatów i dymków powiadomień; na końcu, bo mają wygrać z tłem elementu */
+    /* Niebieska plakietka nie znika w zaznaczonym wierszu, który ma to samo tło */
+    .tw-bg-ps-surface-selected, .state-active, .ui-table-active { --ps-info-bg: var(--ps-info-bg-on-selected); }
     .ui-tone-neutral { background-color: var(--ps-neutral-bg); color: var(--ps-neutral-fg); }
     .ui-tone-light { background-color: var(--ps-surface-subtle); color: var(--ps-text); }
     .ui-tone-dark { background-color: var(--ps-border-control); color: var(--ps-on-primary); }
