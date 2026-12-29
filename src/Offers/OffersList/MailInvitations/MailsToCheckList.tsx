@@ -42,14 +42,7 @@ export default function MailsToCheckList({ show, handleClose }: { show: boolean;
                 {isActive && (
                     <>
                         <div
-                            style={{
-                                marginLeft: "10px",
-                                padding: "10px",
-                                borderLeft: "solid 2pt rgb(241 146 146)",
-                                backgroundColor: "#ebf5f0",
-                                wordWrap: "break-word", // Łamanie długich słów
-                                whiteSpace: "pre-wrap", // Obsługa nowych linii w tekście
-                            }}
+                            className="tw-ml-2 tw-p-2 tw-rounded-ps-md tw-bg-ps-surface-subtle tw-break-words tw-whitespace-pre-wrap"
                         >
                             <p>Pierwsze 500 znaków maila:</p>
                             <div dangerouslySetInnerHTML={{ __html: activeMailBody?.substring(0, 300) + "..." }}></div>

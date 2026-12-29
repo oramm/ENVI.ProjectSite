@@ -12,7 +12,7 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 import { InvoiceRowContent } from "./InvoiceRowContent";
 
-const WARN = "rgb(143, 84, 6)"; // #8f5406 — jsdom normalizuje kolory do rgb()
+const WARN = "tw-text-ps-warning-fg";
 
 function invoice(overrides: any = {}) {
     return {
@@ -96,7 +96,7 @@ describe("InvoiceRowContent", () => {
         // Sprzedaż i wystawienie mają tu tę samą datę, stąd dwa trafienia.
         expect(screen.getAllByText("03-07-2026")).toHaveLength(2);
         const deadline = screen.getByText("04-07-2026");
-        expect(deadline).toHaveStyle({ color: WARN });
+        expect(deadline).toHaveClass(WARN);
     });
 
     it("stopka pokazuje właściciela i ostatni zapis, a brak edytora jako myślnik", () => {

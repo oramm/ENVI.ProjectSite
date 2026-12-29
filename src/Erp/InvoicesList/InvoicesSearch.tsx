@@ -6,6 +6,9 @@ import { Invoice } from "../../../Typings/bussinesTypes";
 import { invoicesRepository } from "./InvoicesController";
 import { InvoiceRowContent } from "./InvoiceRowContent";
 
+// Wiersze są gotowe po pobraniu; stała funkcja, bo nowa uruchamiałaby przygotowanie przy każdym rysowaniu.
+const ROWS_READY = { prepare: () => {} };
+
 export default function InvoicesSearch({ title }: { title: string }) {
     useEffect(() => {
         document.title = title;
@@ -18,6 +21,7 @@ export default function InvoicesSearch({ title }: { title: string }) {
             title={title}
             FilterBodyComponent={InvoicesFilterBody}
             searchOnMount={true}
+            incrementalRows={ROWS_READY}
             tableStructure={[
                 // Wszystkie kolumny zeszły do jednego bloku faktury (makieta
                 // `tmp/makieta-lista-faktur-v1.html`, wariant A, decyzja właściciela 2026-08-31):

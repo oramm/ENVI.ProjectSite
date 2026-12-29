@@ -35,11 +35,13 @@ const TEXT_CLASS_BY_VARIANT: Record<Variant, string> = {
     light: "tw-text-ps-text-secondary",
 };
 
+const SYNC_DATE_FORMAT = new Intl.DateTimeFormat("pl-PL", { dateStyle: "short", timeStyle: "short" });
+
 export function formatFidmanSyncDate(iso: string | null): string {
     if (!iso) return "data nieznana";
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return "data nieznana";
-    return date.toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
+    return SYNC_DATE_FORMAT.format(date);
 }
 
 function describeByStatus(sync: FidmanUserSyncStatus, when: string, disabling: boolean): FidmanUserSyncView {

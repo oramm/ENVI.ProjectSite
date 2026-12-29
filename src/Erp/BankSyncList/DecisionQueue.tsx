@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Badge, Button, Form, Table } from '../../View/ui';
 import { BankMatchingCandidate, BankStatement, PendingBankTransfer } from '../../../Typings/bussinesTypes';
-import { BankTransferDescription, fmt, fmtDate, fmtPeriod } from './BankSyncViews';
+import { BankTransferDescription, fmt, fmtDate, fmtPeriod, stackedCell, stackedRow } from './BankSyncViews';
 
 function category(transfer: PendingBankTransfer) {
     if (transfer.importNeedsReview) return 'review';
@@ -74,7 +74,7 @@ export default function DecisionQueue({
     for (const row of rows) counts[category(row)]++;
 
     return <>
-        <div className="tw-flex tw-flex-wrap tw-gap-4 tw-mb-4">
+        <div className="tw-grid sm:tw-flex sm:tw-flex-wrap tw-gap-4 tw-mb-4">
             <Form.Group controlId="bank-queue-kind">
                 <Form.Label>Pokaż</Form.Label>
                 <Form.Select size="sm" value={kind} onChange={event => setKind(event.target.value)}>
@@ -112,7 +112,7 @@ export default function DecisionQueue({
                 {' '}Najstarsza operacja z {fmtDate(rows[rows.length - 1].execDate)}.
             </p>
             <Table responsive hover>
-                <thead><tr>
+                <thead className="max-md:tw-sr-only"><tr>
                     <th>Przelew</th><th>Faktura, którą proponuje system</th><th><span className="tw-sr-only">Działania</span></th>
                 </tr></thead>
                 <tbody>{rows.map(transfer => <DecisionRow key={transfer.id} {...{
@@ -141,8 +141,8 @@ function DecisionRow({ transfer, statement, onManage, onApprove, onDismiss, disa
         ? transfer.matchingCandidates.find(item => item.invoiceId === selected)
         : kind === 'proposal' ? first : undefined;
 
-    return <tr>
-        <td className="tw-w-1/4">
+    return <tr className={stackedRow}>
+        <td className={`${stackedCell} md:tw-w-1/4`}>
             <BankTransferDescription transfer={transfer} amount={signedRemainingAmount(transfer)}>
                 <Badge bg={kind === 'none' ? 'secondary' : 'warning'} text={kind === 'none' ? undefined : 'dark'}>{labels[kind]}</Badge>
             </BankTransferDescription>
@@ -151,7 +151,7 @@ function DecisionRow({ transfer, statement, onManage, onApprove, onDismiss, disa
             </div>}
             {statement && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Wyciąg {fmtPeriod(statement)}</div>}
         </td>
-        <td>
+        <td className={stackedCell}>
             {kind === 'review' ? <div>Porównaj operację z wcześniejszymi wyciągami.</div> : kind === 'choice' ? <fieldset>
                 <legend className="tw-text-ps-lg">Pasuje kilka faktur. Wybierz, którą zapłacono.</legend>
                 {transfer.matchingCandidates.map(item => <Form.Check
@@ -167,7 +167,7 @@ function DecisionRow({ transfer, statement, onManage, onApprove, onDismiss, disa
                 {first && <div className="tw-mt-1">Najbliższe dopasowanie <CandidateDescription candidate={first} /></div>}
             </>}
         </td>
-        <td className="tw-text-right">
+        <td className={`${stackedCell} md:tw-text-right`}>
             {(kind === 'proposal' || kind === 'choice') && <Button size="sm" variant="success" disabled={disabled || !candidate}
                 onClick={() => candidate && onApprove(transfer, candidate)}>Zatwierdź</Button>}
             {kind === 'choice' && !candidate && <div className="tw-text-ps-text-secondary tw-text-ps-sm">Najpierw wybierz fakturę</div>}

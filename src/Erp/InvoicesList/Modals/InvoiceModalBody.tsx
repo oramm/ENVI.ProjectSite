@@ -63,7 +63,6 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
     }
 
     useEffect(() => {
-        console.log("InvoiceModalBody useEffect", initialData);
         const typedContextData = contextData as OurContract | undefined;
         const employer0 = typedContextData?._employers && typedContextData._employers[0];
         // F3: NOWA FV z umowy z Nabywcą FV → Nabywca=Nabywca FV (gmina), Odbiorca=Zamawiający (zakład, rola 8), zablokowane.
@@ -186,11 +185,11 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                     </div>
                 )}
             </Form.Group>
-            <Row className="tw-mt-2 ui-g-3 tw-flex-nowrap tw-overflow-auto tw-pb-1">
+            <Row className="tw-mt-2 tw-gap-y-1">
                 <Form.Group as={Col} xs="auto" className="tw-mb-0" controlId="isJstSubordinate">
                     <Form.Check
                         type="checkbox"
-                        label={<span className="tw-whitespace-nowrap">Dotyczy jednostki podrzędnej JST</span>}
+                        label="Dotyczy jednostki podrzędnej JST"
                         isInvalid={!!errors.isJstSubordinate}
                         disabled={isJstAutoFilled}
                         {...register("isJstSubordinate", {
@@ -202,7 +201,7 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                 <Form.Group as={Col} xs="auto" className="tw-mb-0" controlId="isGvMember">
                     <Form.Check
                         type="checkbox"
-                        label={<span className="tw-whitespace-nowrap">Dotyczy członka grupy VAT</span>}
+                        label="Dotyczy członka grupy VAT"
                         isInvalid={!!errors.isGvMember}
                         disabled={isJstAutoFilled}
                         {...register("isGvMember", {
@@ -214,7 +213,7 @@ export function InvoiceModalBody({ isEditing, initialData, contextData: contextD
                 <Form.Group as={Col} xs="auto" className="tw-mb-0" controlId="includeThirdParty">
                     <Form.Check
                         type="checkbox"
-                        label={<span className="tw-whitespace-nowrap">Dodaj podmiot 3 do faktury</span>}
+                        label="Dodaj podmiot 3 do faktury"
                         isInvalid={!!errors.includeThirdParty}
                         disabled={isJstAutoFilled}
                         {...register("includeThirdParty", {

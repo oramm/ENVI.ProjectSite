@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import FilterableTable from "../../View/Resultsets/FilterableTable/FilterableTable";
 import { offersRepository } from "./OffersController";
 import { OffersFilterBody } from "./OfferFilterBody";
@@ -55,7 +55,7 @@ export default function OffersSearch({ title }: { title?: string }) {
         if (!offer.submissionDeadline) throw new Error("Brak terminu składania oferty");
         return (
             <>
-                <div className="tw-flex tw-items-center tw-gap-1 tw-mb-2">
+                <div className="tw-flex tw-items-baseline tw-gap-1 tw-mb-2">
                     {renderIcons(offer)}
                     <h5 className="tw-mb-0">
                         {offer._type.name} {offer._city.name} | <OfferTenderLink offer={offer} />{" "}
@@ -68,9 +68,9 @@ export default function OffersSearch({ title }: { title?: string }) {
                     <span className="tw-text-ps-text-secondary">Termin składania:</span>{" "}
                     <span className="tw-font-ps-bold">{offer.submissionDeadline}</span>
                     <span> {renderDaysLeft(offer)}</span>
-                    <span className="ml-3"> Forma wysyłki:</span> <span className="tw-font-ps-bold">{offer.form}</span>
+                    <span className="tw-ml-4"> Forma wysyłki:</span> <span className="tw-font-ps-bold">{offer.form}</span>
                 </div>
-                <div className="tw-text-ps-text-secondary" style={{ whiteSpace: "pre-line" }}>
+                <div className="tw-text-ps-text-secondary tw-whitespace-pre-line">
                     <p>{offer.description}</p>
                     <p>{offer.comment}</p>
                 </div>
@@ -135,7 +135,7 @@ export default function OffersSearch({ title }: { title?: string }) {
                 )
             );
         return (
-            <Card className="tw-mt-2 tw-mb-2" style={{ whiteSpace: "pre-line" }}>
+            <Card className="tw-mt-2 tw-mb-2 tw-whitespace-pre-line">
                 <Card.Body>
                     <div className="ui-card-title tw-text-ps-md tw-font-ps-semibold">
                         Wadium {Tools.formatNumber(offer._offerBond.value)} {offer._city.name}
@@ -219,12 +219,6 @@ function StatusCell({ offer }: { offer: OurOffer | ExternalOffer }) {
 
 function ExportToPDFButtonWithError({ offer, isActive }: { offer: OurOffer; isActive: boolean }) {
     const [error, setError] = useState<Error | null>(null);
-
-    useEffect(() => {
-        if (error) {
-            console.log("Error zaktualizowany:", error.message);
-        }
-    }, [error]);
 
     if (!offer.isOur || !isActive) return null;
 

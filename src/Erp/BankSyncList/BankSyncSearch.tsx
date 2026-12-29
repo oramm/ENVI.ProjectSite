@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Container, Form, Modal, Spinner, Tab, Table, Tabs } from '../../View/ui';
 import { BankMatchingCandidate, BankTransfer, DuplicateGroup, PendingBankTransfer, WadiumMatchResult } from '../../../Typings/bussinesTypes';
 import FilterableTable from '../../View/Resultsets/FilterableTable/FilterableTable';
+import { IncrementalRows } from '../../View/Resultsets/FilterableTable/IncrementalRows';
 import ConfirmModal from '../../View/Modals/ConfirmModal';
 import AllocationModal from './AllocationModal';
 import BankStatementsTab from './BankStatementsTab';
@@ -13,7 +14,9 @@ import {
     fetchStatements, fetchWadiumMatches, restoreTransfer, StatementCoverage, UploadPreview, uploadBankStatement,
 } from './BankSyncController';
 import { BankTransferDescription, fmt, fmtDate, fmtPeriod, StatementGapAlert } from './BankSyncViews';
-import './BankSyncSearch.css';
+
+// Wiersze są gotowe po pobraniu; stała funkcja, bo nowa uruchamiałaby przygotowanie przy każdym rysowaniu.
+const ROWS_READY = { prepare: () => {} };
 
 function DirectionBadge({ direction }: { direction: BankTransfer['direction'] }) {
     return direction === 'IN' ? <Badge bg="success">Wpływ</Badge> : <Badge bg="secondary">Wydatek</Badge>;
@@ -58,6 +61,7 @@ function TransfersTab({ onManage, onRestore, refreshKey, busy }: {
         isCopyable={false}
         searchOnMount
         snapshotMode="criteria-only"
+        incrementalRows={ROWS_READY}
         tableStructure={[
             { header: 'Przelew', renderTdBody: transfer => <BankTransferDescription transfer={transfer} />, colMd: 6 },
             { header: 'Kierunek', renderTdBody: transfer => <DirectionBadge direction={transfer.direction} />, colMd: 2 },
@@ -71,8 +75,9 @@ function TransfersTab({ onManage, onRestore, refreshKey, busy }: {
     />;
 }
 
-function DuplicatesTab() {
-    const [groups, setGroups] = useState<DuplicateGroup[]>([]);
+// memo: zmiana zakładki rysuje cały ekran, a setki grup się przy tym nie zmieniają.
+const DuplicatesTab = React.memo(function DuplicatesTab() {
+    const [groups, setGroups] = useState<(DuplicateGroup & { id: number })[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const loaded = useRef(false);
@@ -82,7 +87,7 @@ function DuplicatesTab() {
         loaded.current = true;
         setLoading(true);
         fetchDuplicates()
-            .then(setGroups)
+            .then(items => setGroups(items.map((group, id) => ({ ...group, id }))))
             .catch(e => setError(e instanceof Error ? e.message : 'Błąd'))
             .finally(() => setLoading(false));
     }, []);
@@ -96,13 +101,15 @@ function DuplicatesTab() {
             <Alert variant="warning" className="tw-mb-4">
                 Znaleziono <strong>{groups.length}</strong> grup potencjalnych duplikatów.
             </Alert>
-            {groups.map(group => (
-                <div key={`${group.type}-${group.signal}`} className="tw-mb-6 tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4">
+            {/* content-visibility: ponowne pokazanie zakładki układa tylko grupy widoczne na ekranie, nie setki tabel. */}
+            <IncrementalRows id="bankDuplicates" rows={groups} prepare={ROWS_READY.prepare} searchPending={false}
+                resultNumber={1} activeRowId="" className="" renderRow={group => (
+                <div key={`${group.type}-${group.signal}`} className="tw-mb-6 tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4 [contain-intrinsic-size:auto_220px] [content-visibility:auto]">
                     <div className="tw-mb-2">
                         <Badge bg={group.type === 'COUNTERPARTY' ? 'primary' : 'warning'} className="tw-mr-2">
                             {group.type === 'COUNTERPARTY' ? 'Kontrahent + kwota' : 'Nr faktury'}
                         </Badge>
-                        <strong>{group.signal}</strong>
+                        <strong className="[overflow-wrap:anywhere]">{group.signal}</strong>
                         <span className="tw-text-ps-text-secondary tw-ml-2">({group.transfers.length} przelewy)</span>
                     </div>
                     <Table size="sm" className="tw-mb-0">
@@ -112,10 +119,10 @@ function DuplicatesTab() {
                         </tbody>
                     </Table>
                 </div>
-            ))}
+            )} />
         </div>
     );
-}
+});
 
 /* ------------------------------------------------------------------ */
 /* Wadium tab                                                           */
@@ -155,13 +162,13 @@ function WadiumTab() {
             {matches.map(m => {
                 const bond = m.bond;
                 return (
-                    <div key={bond.id} className={`tw-mb-6 tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4 ${m.isReturned ? 'tw-border-ps-success-fg' : 'tw-border-ps-warning-fg'}`}>
-                        <div className="tw-flex tw-justify-between tw-items-start tw-mb-2">
+                    <div key={bond.id} className="tw-mb-6 tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-4">
+                        <div className="tw-flex tw-flex-wrap tw-gap-2 tw-justify-between tw-items-start tw-mb-2">
                             <div>
                                 <strong>{bond.offerAlias ?? 'Oferta'}</strong>
                                 <span className="tw-ml-2 tw-text-ps-text-secondary">Wadium</span>
                             </div>
-                            <div className="tw-flex tw-gap-2 tw-items-center">
+                            <div className="tw-flex tw-flex-wrap tw-gap-2 tw-items-center">
                                 <span className="tw-font-ps-semibold">{fmt(bond.value)}</span>
                                 {m.isReturned
                                     ? <Badge bg="success">Zwrócone</Badge>
@@ -432,7 +439,7 @@ export default function BankSyncSearch({ title }: { title: string }) {
                         statementId={statementId} onStatementChange={setStatementId} onManage={setManaged}
                         onApprove={approve} onDismiss={setDismissal} busy={busy} />}
             </Tab>
-            <Tab eventKey="transfers" title="Wszystkie przelewy">
+            <Tab eventKey="transfers" title="Wszystkie przelewy" unmountOnExit>
                 <TransfersTab onManage={setManaged} onRestore={restore} refreshKey={refreshKey} busy={busy !== null} />
             </Tab>
             <Tab eventKey="statements" title="Wyciągi">

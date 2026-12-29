@@ -16,7 +16,7 @@ export default function ImportPreviewSkills({ items, selectedIds, onToggle }: Pr
             <Table size="sm" bordered hover>
                 <thead>
                     <tr>
-                        <th style={{ width: 30 }}></th>
+                        <th className="tw-w-[30px]"></th>
                         <th>Nazwa</th>
                         <th>Poziom</th>
                         <th>Lata</th>

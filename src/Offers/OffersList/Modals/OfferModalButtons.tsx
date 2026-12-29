@@ -15,10 +15,6 @@ export function OfferEditModalButton({
     modalProps: { onEdit, initialData, repository },
     buttonProps,
 }: SpecificEditModalButtonProps<OurOffer | ExternalOffer>) {
-    useEffect(() => {
-        console.log("OfferEditModalButton initialData", initialData);
-    }, [initialData]);
-
     return initialData.isOur ? (
         <OurOfferEditModalButton modalProps={{ onEdit, initialData, repository }} buttonProps={buttonProps} />
     ) : (

@@ -120,7 +120,7 @@ export default function PostalDispatchSection({
 
                             <div className="tw-flex tw-items-center tw-gap-2">
                                 <Form.Control
-                                    style={{ maxWidth: 120 }}
+                                    className="tw-max-w-[120px]"
                                     inputMode="decimal"
                                     placeholder="kwota"
                                     value={item.amount}

@@ -53,7 +53,6 @@ const FUEL_DESCRIPTION_PREFIX = "Paliwo ";
 const fuelDescription = (vehicle: Vehicle) =>
     `${FUEL_DESCRIPTION_PREFIX}${vehicleLabel(vehicle)}`;
 
-const FORM_WIDTH = 640;
 
 /**
  * Odnośnik do arkusza jako przycisk. Adres pochodzi z konfiguracji serwera, więc dopóki
@@ -412,17 +411,16 @@ export default function PettyCashEntryPage() {
             },
         };
     };
-    const feedback = (name: keyof FormValues) => (
-        <Form.Control.Feedback type="invalid">
-            {(errors[name] as any)?.message}
-        </Form.Control.Feedback>
-    );
+    const feedback = (name: keyof FormValues) =>
+        errors[name] && (
+            <Form.Control.Feedback type="invalid">{(errors[name] as any).message}</Form.Control.Feedback>
+        );
 
     const saved = result !== null && wroteAnything(result);
 
     return (
-        <Container style={{ maxWidth: 1180 }}>
-            <div style={{ maxWidth: FORM_WIDTH }} className="tw-mx-auto">
+        <Container className="tw-max-w-[1180px]">
+            <div className="tw-mx-auto tw-max-w-[640px]">
                 <div className="tw-flex tw-items-center tw-justify-between tw-flex-wrap tw-gap-2 tw-mb-4">
                     <ScreenTitle title="Nowy wpis do zaliczek" />
                     <div className="tw-flex tw-gap-2">
@@ -521,9 +519,9 @@ export default function PettyCashEntryPage() {
                                                 isInvalid={vatMessage !== null}
                                                 title="Pole pomocnicze — nie trafia do arkusza"
                                             />
-                                            <Form.Control.Feedback type="invalid">
-                                                {vatMessage}
-                                            </Form.Control.Feedback>
+                                            {vatMessage !== null && (
+                                                <Form.Control.Feedback type="invalid">{vatMessage}</Form.Control.Feedback>
+                                            )}
                                         </Form.Group>
                                         <Form.Group className="tw-flex-auto">
                                             <Form.Label className="tw-mb-1 tw-text-ps-sm tw-text-ps-text-secondary">Netto</Form.Label>
@@ -619,7 +617,7 @@ export default function PettyCashEntryPage() {
                 onItemChange={setItemField}
             />
 
-            <div style={{ maxWidth: FORM_WIDTH }} className="tw-mx-auto">
+            <div className="tw-mx-auto tw-max-w-[640px]">
                 {serverErrors.length > 0 && (
                     <Alert variant="danger" className="tw-py-2">
                         {serverErrors.map((message, index) => (

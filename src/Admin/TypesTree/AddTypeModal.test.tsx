@@ -213,6 +213,7 @@ describe("AddTypeModal", () => {
         );
 
         fireEvent.change(screen.getByRole("textbox"), { target: { value: "09" } });
+        expect(screen.queryByText("Wybierz typ kamienia.")).not.toBeInTheDocument();
         fireEvent.click(screen.getByText("Zapisz"));
 
         expect(onSubmit).not.toHaveBeenCalled();

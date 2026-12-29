@@ -18,7 +18,6 @@ export function InvoiceItemModalBody({ initialData }: ModalBodyProps<InvoiceItem
     const { invoice } = useInvoice();
     const descriptionLength = (watch("description") as string | undefined)?.length || 0;
     useEffect(() => {
-        console.log("InvoiceModalBody useEffect", initialData);
         const resetData = {
             _parent: initialData?._parent || invoice,
             description: initialData?.description || "",
@@ -52,7 +51,7 @@ export function InvoiceItemModalBody({ initialData }: ModalBodyProps<InvoiceItem
                 <ErrorMessage name="description" errors={errors} />
             </Form.Group>
             <Row>
-                <Form.Group as={Col} controlId="quantity">
+                <Form.Group as={Col} xs={12} sm={4} controlId="quantity">
                     <Form.Label>Ilość</Form.Label>
                     <Form.Control
                         type="number"
@@ -63,11 +62,11 @@ export function InvoiceItemModalBody({ initialData }: ModalBodyProps<InvoiceItem
                     />
                     <ErrorMessage name="quantity" errors={errors} />
                 </Form.Group>
-                <Form.Group as={Col} controlId="unitPrice">
+                <Form.Group as={Col} xs={12} sm={4} controlId="unitPrice">
                     <Form.Label>Cena jedn.</Form.Label>
                     <ValueInPLNInput name="unitPrice" />
                 </Form.Group>
-                <Form.Group as={Col} controlId="vatTax">
+                <Form.Group as={Col} xs={12} sm={4} controlId="vatTax">
                     <Form.Label>Stawka VAT</Form.Label>
                     <Form.Control
                         type="number"

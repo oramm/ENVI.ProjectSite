@@ -206,7 +206,7 @@ export function EntityGusPanel({
                             </Col>
                             <Col xs={6}>
                                 <div className="tw-text-ps-text-secondary tw-uppercase tw-text-ps-sm">{FIELD_LABELS[field]}</div>
-                                <div>{isDifferent ? <mark>{shown(inGus)}</mark> : shown(inGus)}</div>
+                                <div>{isDifferent ? <mark className="tw-rounded-ps-sm tw-bg-ps-alert-warning-bg tw-px-1 tw-text-ps-text">{shown(inGus)}</mark> : shown(inGus)}</div>
                             </Col>
                         </Row>
                     );

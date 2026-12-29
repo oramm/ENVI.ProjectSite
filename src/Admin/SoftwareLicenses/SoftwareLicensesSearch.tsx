@@ -19,10 +19,10 @@ export default function SoftwareLicensesSearch({ title }: { title: string }) {
         AddNewButtonComponents={[SoftwareLicenseAddNewModalButton]} EditButtonComponent={SoftwareLicenseEditModalButton} isDeletable
         RowActionMenuComponents={[SoftwareLicenseGoogleDriveAction]}
         tableStructure={[
-            { header: "Produkt", colMd: 3, renderTdBody: item => <div style={{ overflowWrap: "anywhere" }}><strong>{item.product}</strong><div>{item.manufacturer} {item.version}</div><small>{item.licenseType === "Subscription" ? "Subskrypcja" : item.licenseType}</small></div> },
+            { header: "Produkt", colMd: 3, renderTdBody: item => <div className="[overflow-wrap:anywhere]"><strong>{item.product}</strong><div>{item.manufacturer} {item.version}</div><small>{item.licenseType === "Subscription" ? "Subskrypcja" : item.licenseType}</small></div> },
             { header: "Stanowiska", colMd: 2, renderTdBody: item => <div>Kupione: {item.seatsPurchased}<br />Zajęte: {item.seatsUsed}<br /><strong>Wolne: {item.seatsFree}</strong></div> },
-            { header: "Wygaśnięcie / status", colMd: 2, renderTdBody: item => <div style={{ overflowWrap: "anywhere" }}>{date(item.expirationDate)}<div>{item.status}</div></div> },
-            { header: "Przypisanie", colMd: 2, renderTdBody: item => <div style={{ overflowWrap: "anywhere" }}>{item.assignment || "Nie podano"}</div> },
+            { header: "Wygaśnięcie / status", colMd: 2, renderTdBody: item => <div className="[overflow-wrap:anywhere]">{date(item.expirationDate)}<div>{item.status}</div></div> },
+            { header: "Przypisanie", colMd: 2, renderTdBody: item => <div className="[overflow-wrap:anywhere]">{item.assignment || "Nie podano"}</div> },
             { header: "Klucz", colMd: 2, renderTdBody: item => <SoftwareLicenseKey key={item.updatedAt} license={item} /> },
         ]} />;
 }

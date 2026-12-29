@@ -104,7 +104,7 @@ export function UploadSignedPanel({
             </Form.Group>
 
             {state.kind === "uploading" && (
-                <Alert variant="info" className="tw-flex tw-items-center" style={{ gap: "12px" }}>
+                <Alert variant="info" className="tw-flex tw-items-center tw-gap-3">
                     <Spinner animation="border" size="sm" role="status" aria-hidden="true" />
                     <span>
                         <strong>Sprawdzam podpis i zapisuję plik „{state.fileName}” na Dysku…</strong>

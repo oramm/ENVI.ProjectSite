@@ -55,8 +55,8 @@ export async function fetchPersonAccountV2(personId: number): Promise<PersonAcco
         });
         return result as PersonAccountV2Payload;
     } catch (error) {
-        // 404 lub brak danych -- zwracamy null
-        console.warn("fetchPersonAccountV2: brak account dla personId=%d: %o", validId, error);
+        // 404 = osoba nie ma konta (zwykły stan); ostrzegamy tylko o prawdziwym błędzie
+        if ((error as { status?: number }).status !== 404) console.warn("fetchPersonAccountV2: brak account dla personId=%d: %o", validId, error);
         return null;
     }
 }
@@ -77,8 +77,8 @@ export async function fetchPersonProfileV2(personId: number): Promise<PersonProf
         });
         return result as PersonProfileV2Record;
     } catch (error) {
-        // 404 lub brak danych -- zwracamy null
-        console.warn("fetchPersonProfileV2: brak profile dla personId=%d: %o", validId, error);
+        // 404 = osoba nie ma profilu (zwykły stan); ostrzegamy tylko o prawdziwym błędzie
+        if ((error as { status?: number }).status !== 404) console.warn("fetchPersonProfileV2: brak profile dla personId=%d: %o", validId, error);
         return null;
     }
 }

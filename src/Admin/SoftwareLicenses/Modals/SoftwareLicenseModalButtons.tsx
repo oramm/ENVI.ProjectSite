@@ -37,7 +37,7 @@ export function LicenseForm({ initialData, onSave, onClose }: {
     });
     const keyAction = watch("keyAction");
     const free = Number(watch("seatsPurchased")) - Number(watch("seatsUsed"));
-    const feedback = (name: string) => <Form.Control.Feedback type="invalid">{errors[name]?.message}</Form.Control.Feedback>;
+    const feedback = (name: string) => errors[name] && <Form.Control.Feedback type="invalid">{errors[name]?.message}</Form.Control.Feedback>;
     const input = (name: string, label: string, type = "text", limit?: number) => <Form.Group as={Col} md={6} controlId={`lic-${name}`} className="tw-mb-4" key={name}>
         <Form.Label>{label}</Form.Label>
         <Form.Control type={type} maxLength={limit} isInvalid={!!errors[name]} {...register(name)} />{feedback(name)}

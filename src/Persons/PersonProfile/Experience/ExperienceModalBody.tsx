@@ -18,8 +18,8 @@ export function ExperienceModalBody({ isEditing, initialData }: ModalBodyProps<P
             organizationName: initialData?.organizationName,
             positionName: initialData?.positionName,
             description: initialData?.description,
-            dateFrom: initialData?.dateFrom,
-            dateTo: initialData?.dateTo,
+            dateFrom: initialData?.dateFrom?.slice(0, 10),
+            dateTo: initialData?.dateTo?.slice(0, 10),
             isCurrent: initialData?.isCurrent || false,
         };
         reset(resetData);

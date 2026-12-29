@@ -17,7 +17,7 @@ export default function ImportPreviewExperiences({ items, selectedIds, onToggle 
             <Table size="sm" bordered hover>
                 <thead>
                     <tr>
-                        <th style={{ width: 30 }}></th>
+                        <th className="tw-w-[30px]"></th>
                         <th>Organizacja</th>
                         <th>Stanowisko</th>
                         <th>Od</th>

@@ -119,8 +119,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
         if (errorMessage)
             return (
                 <Alert
-                    style={{ whiteSpace: "pre-wrap" }}
-                    className="tw-mt-4"
+                    className="tw-mt-4 tw-whitespace-pre-wrap"
                     variant="danger"
                     onClose={() => setErrorMessage("")}
                     dismissible
@@ -129,7 +128,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                 </Alert>
             );
         return (
-            <>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1">
                 <ActionButton /> <CopyButton onError={handleError} />{" "}
                 <InvoiceEditModalButton
                     modalProps={{
@@ -152,7 +151,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                         buttonProps={{ layout: "horizontal" }}
                     />
                 )}
-            </>
+            </div>
         );
     }
 
@@ -177,10 +176,10 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                                     </Link>
                                 </h5>
                             </Col>
-                            <Col sm={2}>
+                            <Col sm="auto" className="tw-flex tw-flex-wrap tw-items-start tw-gap-1">
                                 <InvoiceStatusBadge status={invoice.status} />
                                 {invoice.correctedInvoiceId && (
-                                    <Badge bg="warning" text="dark" className="tw-ml-2">
+                                    <Badge bg="warning" text="dark">
                                         Korekta
                                     </Badge>
                                 )}
@@ -295,12 +294,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                         </Row>
                         <Row>
                             <Col>
-                                {invoice.description && (
-                                    <Alert variant="success">
-                                        {" "}
-                                        <p>Opis: {invoice.description}</p>{" "}
-                                    </Alert>
-                                )}
+                                {invoice.description && <p className="tw-my-2">Opis: {invoice.description}</p>}
                             </Col>
                         </Row>
 
@@ -384,7 +378,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                         />
                     ) : (
                         <>
-                            "Ładowanie pozycji faktury..." <SpinnerBootstrap />
+                            Ładowanie pozycji faktury... <SpinnerBootstrap />
                         </>
                     )}
 
@@ -395,7 +389,7 @@ export default function InvoiceDetails({ bankAccess = false }: { bankAccess?: bo
                         correctedInvoiceNumber={correctedInvoiceNumber}
                     />
 
-                    <p className="tekst-muted tw-text-ps-sm">
+                    <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                         Przygotował(a): {`${invoice._owner.name} ${invoice._owner.surname}`}
                         <br />
                         Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(invoice._lastUpdated!)}

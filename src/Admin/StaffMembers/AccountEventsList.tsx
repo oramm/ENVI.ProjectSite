@@ -110,7 +110,7 @@ export function AccountEventsList({ personId }: { personId?: number }) {
                 <div className="tw-text-ps-text-secondary tw-text-ps-sm">Brak zapisanych zmian.</div>
             )}
             {events !== null && events.length > 0 && (
-                <ul className="tw-list-none tw-pl-0 tw-text-ps-sm tw-mb-0" style={{ maxHeight: 220, overflowY: "auto" }}>
+                <ul className="tw-list-none tw-pl-0 tw-text-ps-sm tw-mb-0 tw-max-h-[220px] tw-overflow-y-auto">
                     {events.map((event) => {
                         const view = describeAccountEvent(event);
                         return (

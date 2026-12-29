@@ -79,7 +79,7 @@ export default function EagAccessModal({ onHide }: { onHide: () => void }) {
 
     return <Modal show size="lg" scrollable aria-labelledby="eag-title" onHide={busy ? undefined : onHide}>
         <Modal.Header closeButton={!busy}><Modal.Title id="eag-title">Dostęp do EAG</Modal.Title></Modal.Header>
-        <Modal.Body style={{ overflowWrap: "anywhere" }}>
+        <Modal.Body className="[overflow-wrap:anywhere]">
             <p>To ustawienie obowiązuje we wszystkich aplikacjach ENVI. Pracownicy mają dostęp domyślnie.
                 Zmiana nie przyznaje dostępu do Second Brain ani do danych w aplikacjach.</p>
             {error && <Alert variant="warning">{error}</Alert>}

@@ -19,7 +19,7 @@ function VersionLine({ state }: { state: ProgramState }) {
     if (state.status === "loading") {
         return (
             <Card.Text className="tw-text-ps-text-secondary tw-mb-0">
-                <Spinner animation="border" size="sm" className="tw-mr-2" aria-label="Sprawdzanie wersji" />
+                <Spinner as="span" animation="border" size="sm" className="tw-mr-2" aria-label="Sprawdzanie wersji" />
                 Sprawdzam wersję...
             </Card.Text>
         );
@@ -47,7 +47,7 @@ export default function EnviPodpisPage() {
     const unavailable = state.status === "ready" && !state.info.available;
 
     return (
-        <Container className="tw-py-6" style={{ maxWidth: 760 }}>
+        <Container className="tw-py-6 tw-max-w-[760px]">
             <ScreenTitle title="ENVI Podpis" className="tw-mb-2" />
             <p className="tw-text-ps-text-secondary">
                 ENVI Podpis to program na Twój komputer. Podpisuje pisma z PS podpisem kwalifikowanym z karty,

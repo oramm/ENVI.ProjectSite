@@ -107,13 +107,13 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
         <>
             <Modal.Body>
                 {children}
-                <h6 style={{ overflowWrap: "anywhere" }}>Miejsce grafiki — {fileName}</h6>
+                <h6 className="[overflow-wrap:anywhere]">Miejsce grafiki — {fileName}</h6>
                 <p className="tw-text-ps-sm tw-text-ps-text-secondary">
                     Kliknij w miejscu, w którym ma stanąć grafika podpisu. Gotowy PDF zobaczysz jeszcze przed wpisaniem PIN-u.
                     Bez myszy: przejdź klawiszem Tab na obraz strony, Enter postawi grafikę na środku, strzałki ją przesuną.
                 </p>
                 {search.pages.length > 1 && (
-                    <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-mb-2" style={{ gap: "8px" }}>
+                    <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-mb-2 tw-gap-2">
                         <Button size="sm" variant="outline-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
                             ‹ Poprzednia
                         </Button>
@@ -149,8 +149,7 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
                     </Alert>
                 ) : image?.page === page ? (
                     <div
-                        className="tw-relative"
-                        style={{ width: "100%" }}
+                        className="tw-relative tw-w-full"
                         tabIndex={0}
                         role="group"
                         aria-label={`Strona ${page}: Enter stawia grafikę na środku, strzałki ją przesuwają`}
@@ -159,8 +158,7 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
                         <img
                             src={image.url}
                             alt={`Strona ${page} dokumentu ${fileName}`}
-                            className="tw-block tw-border-ps tw-border-solid tw-border-ps-border"
-                            style={{ width: "100%", maxWidth: "100%", cursor: size.placeable ? "crosshair" : "default" }}
+                            className={`tw-block tw-w-full tw-max-w-full tw-border-ps tw-border-solid tw-border-ps-border ${size.placeable ? "tw-cursor-crosshair" : "tw-cursor-default"}`}
                             onClick={(event) => {
                                 if (!size.placeable) return;
                                 const bounds = event.currentTarget.getBoundingClientRect();
@@ -174,8 +172,8 @@ export function GraphicPlacePicker({ fileName, search, initial, initialPage, loa
                             <div
                                 ref={overlay}
                                 aria-label="Tu stanie grafika podpisu"
-                                className="tw-absolute tw-bg-ps-success-bg tw-border-ps tw-border-solid tw-border-ps-success-fg tw-text-ps-sm tw-text-ps-success-fg tw-flex tw-items-center tw-justify-center"
-                                style={{ ...placementToOverlay(placement, size), pointerEvents: "none", overflow: "hidden", whiteSpace: "nowrap", lineHeight: 1, fontSize: "clamp(.6rem, 1.6vw, .8rem)" }}
+                                className="tw-absolute tw-bg-ps-success-bg tw-border-ps tw-border-solid tw-border-ps-success-fg tw-pointer-events-none tw-overflow-hidden tw-whitespace-nowrap tw-text-[clamp(.6rem,1.6vw,.8rem)] tw-leading-none tw-text-ps-success-fg tw-flex tw-items-center tw-justify-center"
+                                style={placementToOverlay(placement, size)}
                             >
                                 tu stanie grafika
                             </div>

@@ -372,7 +372,7 @@ export function AddTypeModal({
                             </option>
                         ))}
                     </Form.Select>
-                    <Form.Control.Feedback type="invalid">{milestoneError}</Form.Control.Feedback>
+                    {wasSubmitted && milestoneError && <Form.Control.Feedback type="invalid">{milestoneError}</Form.Control.Feedback>}
                 </Form.Group>
             )}
 
@@ -386,7 +386,7 @@ export function AddTypeModal({
                         onChange={(event) => setName(event.target.value)}
                         autoFocus={!isNameLocked}
                     />
-                    <Form.Control.Feedback type="invalid">{nameError}</Form.Control.Feedback>
+                    {wasSubmitted && nameError && <Form.Control.Feedback type="invalid">{nameError}</Form.Control.Feedback>}
                 </Form.Group>
                 <Form.Group as={Col} md={col(12, 4)} className="tw-mb-4">
                     <Form.Label>Numer folderu</Form.Label>
@@ -397,7 +397,7 @@ export function AddTypeModal({
                         isInvalid={wasSubmitted && !!folderError}
                         onChange={(event) => setFolderNumber(event.target.value)}
                     />
-                    <Form.Control.Feedback type="invalid">{folderError}</Form.Control.Feedback>
+                    {wasSubmitted && folderError && <Form.Control.Feedback type="invalid">{folderError}</Form.Control.Feedback>}
                     <Form.Text muted>Maks. {maxFolderLength} znaki.</Form.Text>
                 </Form.Group>
             </Row>
@@ -411,7 +411,7 @@ export function AddTypeModal({
                     isInvalid={wasSubmitted && !!descriptionError}
                     onChange={(event) => setDescription(event.target.value)}
                 />
-                <Form.Control.Feedback type="invalid">{descriptionError}</Form.Control.Feedback>
+                {wasSubmitted && descriptionError && <Form.Control.Feedback type="invalid">{descriptionError}</Form.Control.Feedback>}
             </Form.Group>
 
             {/* Jeden przełącznik zamiast dwóch miejsc konfiguracji: zaznaczenie
@@ -600,10 +600,9 @@ export function AddTypeModal({
                             </Alert>
                         ) : (
                                 <div
-                                    className={`tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 ${
-                                        wasSubmitted && parentsError ? "tw-border-ps-danger" : ""
+                                    className={`tw-border-ps tw-border-solid tw-rounded-ps-md tw-p-2 tw-max-h-[180px] tw-overflow-y-auto ${
+                                        wasSubmitted && parentsError ? "tw-border-ps-danger" : "tw-border-ps-border"
                                     }`}
-                                    style={{ maxHeight: 180, overflowY: "auto" }}
                                 >
                                     {parentOptions.map((candidate) => (
                                         <Form.Check
@@ -669,7 +668,7 @@ export function AddTypeModal({
                         </option>
                     ))}
                 </Form.Select>
-                <Form.Control.Feedback type="invalid">{attachError}</Form.Control.Feedback>
+                {wasSubmitted && attachError && <Form.Control.Feedback type="invalid">{attachError}</Form.Control.Feedback>}
                 <Form.Text muted>
                     Lista pomija typy, które ten typ umowy już ma. Typy spraw jadą razem z kamieniem -
                     osobno się ich nie podpina.
@@ -682,7 +681,7 @@ export function AddTypeModal({
                     isInvalid={wasSubmitted && !!folderError}
                     onChange={(event) => setFolderNumber(event.target.value)}
                 />
-                <Form.Control.Feedback type="invalid">{folderError}</Form.Control.Feedback>
+                {wasSubmitted && folderError && <Form.Control.Feedback type="invalid">{folderError}</Form.Control.Feedback>}
                 <Form.Text muted>
                     Numer należy do tego typu umowy i nie musi być w nim niepowtarzalny - typ
                     wycofywany może zachować swój, a nowy przejąć ten sam.
