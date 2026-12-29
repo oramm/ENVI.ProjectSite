@@ -401,10 +401,13 @@ export function ValueInPLNInput({ showValidationInfo = true, name = "value" }: V
                             allowedDecimalSeparators={[".", ","]}
                             onPaste={(event) => {
                                 // Biblioteka zamienia tylko wpisany przecinek; we wklejonym „1 234,56” gubi go i kwota rośnie 100 razy.
-                                const amount = event.clipboardData.getData("text").replace(/zł|PLN|\s/gi, "");
-                                if (!/^[\d.]+,\d{1,2}$/.test(amount)) return;
+                                // „1,234.56” i „1,234,567” to zapis z przecinkiem tysięcy: biblioteka czyta go dobrze.
+                                const amount = event.clipboardData.getData("text").match(/(?<![\d,])(\d[\d\s.]*),(\d+)(?![\d,]|\.\d)/);
+                                if (!amount) return;
                                 event.preventDefault();
-                                setValue(name, Number(amount.replace(/\./g, "").replace(",", ".")));
+                                setValue(name, Number(Number(`${amount[1].replace(/[\s.]/g, "")}.${amount[2]}`).toFixed(2)));
+                                const input = event.currentTarget;
+                                setTimeout(() => input.setSelectionRange(input.value.length, input.value.length));
                             }}
                             decimalScale={2}
                             allowLeadingZeros={false}

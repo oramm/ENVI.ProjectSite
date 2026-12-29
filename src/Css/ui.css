@@ -127,6 +127,8 @@ summary { display: list-item; cursor: pointer; }
     .ui-btn:where(:disabled, .ui-disabled) { border-color: var(--ps-disabled-border); background-color: var(--ps-disabled-bg); color: var(--ps-disabled-text); cursor: not-allowed; }
     .ui-btn-link:where(:disabled, .ui-disabled) { border-color: transparent; background-color: transparent; text-decoration: none; opacity: .65; }
     .ui-btn:where(a.ui-disabled) { pointer-events: none; }
+    /* Wybrana opcja to stan stały, nie chwila wciśnięcia */
+    .ui-btn-check:checked + .ui-btn-primary { border-color: var(--ps-primary); background-color: var(--ps-primary); }
     .ui-btn-check { position: absolute; clip: rect(0, 0, 0, 0); pointer-events: none; }
 
     .ui-btn-group { position: relative; display: inline-flex; vertical-align: middle; }
