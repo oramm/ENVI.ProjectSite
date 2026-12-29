@@ -171,9 +171,10 @@ function pageFunctions(now) {
         return a.playState === "running" && t && timing?.iterations !== Infinity && (t.contains(el) || el.contains(t));
     });
     /** Okno jest uzywalne: pelna nieprzezroczystosc, bez animacji, a jego element przyjmuje klikniecie. */
-    const usable = (el, among = focusables(el)) => {
+    const usable = (el, among) => {
         if (el.getAttribute("role") === "tooltip") return !animated(el); // dymek jest tylko do czytania i bywa polprzezroczysty
-        const target = among.find((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && r.left >= 0 && r.left < innerWidth; }) || el;
+        const target = (among ?? focusables(el)).find((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && r.left >= 0 && r.left < innerWidth; }) || (among ? null : el);
+        if (!target) return false; // zadnego z oczekiwanych pol nie widac
         // Sam przycisk moze byc z zalozenia przygaszony (krzyzyk zamykania), wiec liczy sie to, w czym lezy.
         if (opacity(target === el ? el : target.parentElement) < 0.999 || animated(el)) return false;
         const r = target.getBoundingClientRect();
@@ -254,6 +255,7 @@ function pageFunctions(now) {
      * Mierzy od zdarzenia klikniecia do klatki, w ktorej cel jest narysowany i uzywalny (open), i do pelnych danych (data). Wynik: ui.result.
      * Okno i panel sa uzywalne z pierwszym polem albo dzialaniem poza zamykaniem (field). Dwa wyjatki: okno, ktore pokazuje „Ładuję…”,
      * liczy sie od stanu ladowania (waits: true), a okno bez pol i dzialan od chwili, gdy da sie je zamknac.
+     * Okno z formularzem albo dzialaniami, w ktorym zadne nie stalo sie dostepne, to blad, a nie szybkie otwarcie pustej ramki.
      */
     ui.armOpen = (kind, trigger, shows, timeout = 8000) => {
         const target = targetOf(kind, trigger, shows);
@@ -266,7 +268,11 @@ function pageFunctions(now) {
             // Wiadomosc wyslana w klatce wraca zaraz po jej narysowaniu.
             const painted = (fn) => { const c = new MessageChannel(); c.port1.onmessage = fn; c.port2.postMessage(0); };
             const tick = () => {
-                const result = (data) => ({ open: waits ? open : field ?? open, field, waits, data });
+                const result = (data) => {
+                    const scope = strict && field === undefined && ui.opened?.isConnected && scopeOf(ui.opened);
+                    if (scope && (scope.querySelector("form") || purpose(scope).length)) return { error: "okno bez dostępnego pola albo działania" };
+                    return { open: waits ? open : field ?? open, field, waits, data };
+                };
                 if (performance.now() > giveUp) return resolve(open === undefined ? { error: "nie otwarto" } : result(null));
                 const el = t0 !== undefined && (open === undefined || (strict && field === undefined)) && target();
                 // Ekran bez znaku rozpoznawczego: wystarczy, ze zastapil pulpit (caly #root zawiera tez animowane odnosniki menu).

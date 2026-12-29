@@ -75,6 +75,19 @@ describe("FilterableTable – źródło danych i wybór", () => {
         expect(snapshot().activeRowId).toBe(1);
     });
 
+    it("ponowny klik wybranego wiersza zapisuje rekord podmieniony w tej samej tablicy", () => {
+        const rows = items(1, 2);
+        const { update } = mount(rows);
+        update({ externalUpdate: 1 });
+        fireEvent.click(screen.getByText("Wpis 2"));
+        const write = vi.spyOn(Storage.prototype, "setItem");
+        fireEvent.click(screen.getByText("Wpis 2"));
+        expect(write).not.toHaveBeenCalled();
+        rows.splice(1, 1, { id: 2, name: "Nowy" });
+        fireEvent.click(screen.getByText("Wpis 2"));
+        expect(snapshot().storedObjects[1].name).toBe("Nowy");
+    });
+
     it("powrót na posortowaną listę ze wspólnym ID przywraca zaznaczenie i aktualne currentItems", () => {
         const first = mount(items(1, 2));
         fireEvent.click(screen.getByText("Wpis 2"));

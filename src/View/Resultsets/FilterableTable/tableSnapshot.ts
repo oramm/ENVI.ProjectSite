@@ -33,11 +33,17 @@ export const STORAGE_WARNING = "Zbyt dużo wyników. Zawęź kryteria wyszukiwan
 // Repozytorium podmienia rekordy w tej samej tablicy, więc zapamiętany tekst obowiązuje tylko dla tych samych rekordów.
 const savedRows = new WeakMap<RepositoryDataItem[], { rows: RepositoryDataItem[]; json: string }>();
 
+/** Czy lista ma dokładnie te rekordy, które trafiły do ostatniego zapisu. Nie zapisana jeszcze nigdy: nie. */
+export function hasSavedRows(rows: RepositoryDataItem[]) {
+    const saved = savedRows.get(rows)?.rows;
+    return saved?.length === rows.length && saved.every((row, index) => row === rows[index]);
+}
+
 function serialize<T extends RepositoryDataItem>({ storedObjects, ...rest }: FilterableTableSnapShot<T>, sameRows: boolean) {
     const head = JSON.stringify(rest);
     if (!storedObjects) return head;
-    let saved = sameRows ? savedRows.get(storedObjects) : undefined;
-    if (saved?.rows.length !== storedObjects.length || saved.rows.some((row, index) => row !== storedObjects[index])) {
+    let saved = sameRows && hasSavedRows(storedObjects) ? savedRows.get(storedObjects) : undefined;
+    if (!saved) {
         saved = { rows: [...storedObjects], json: JSON.stringify(storedObjects) };
         savedRows.set(storedObjects, saved);
     }

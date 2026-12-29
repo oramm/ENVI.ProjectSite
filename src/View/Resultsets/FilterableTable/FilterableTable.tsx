@@ -4,7 +4,7 @@ import { Alert, Card, Col, Container, Row } from "../../ui";
 import { RepositoryDataItem } from "../../../../Typings/bussinesTypes";
 import { FilterableTableProvider, useFilterableTableContext } from "./FilterableTableContext";
 import { FilterableTableProps, FilterableTableSnapShot } from "./FilterableTableTypes";
-import { useDataScope, loadSnapshot, writeSnapshot, STORAGE_WARNING } from "./tableSnapshot";
+import { useDataScope, hasSavedRows, loadSnapshot, writeSnapshot, STORAGE_WARNING } from "./tableSnapshot";
 import { FilterPanel } from "./FilterPanel";
 import { ResultSetTable, ResultSetTableProps } from "./ResultSetTable";
 import { Section, SectionNode } from "./Section";
@@ -164,9 +164,10 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
 
     function storeActiveRowId(id: number | string, sectionId = "") {
         setActiveRowId(id);
-        const { activeRowId, activeRowSectionId } = snapshot.current;
+        const { activeRowId, activeRowSectionId, storedObjects } = snapshot.current;
         // Przycisk w wybranym wierszu nic tu nie zmienia, a ponowny zapis długiej listy trwa do 20 ms.
-        if (snapshot.current === stored.current && activeRowId === id && activeRowSectionId === sectionId) return;
+        const sameRows = !storedObjects || hasSavedRows(storedObjects);
+        if (sameRows && snapshot.current === stored.current && activeRowId === id && activeRowSectionId === sectionId) return;
         updateSnapshot({ activeRowId: id, activeRowSectionId: sectionId });
     }
 
