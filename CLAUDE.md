@@ -32,6 +32,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Build:** Webpack 5.75 + ts-loader 9.x
 - **Backend API:** Node.js/Express (separate repo) at `https://api.envi.com.pl/` (Heroku app `erp-envi`) or `http://localhost:3000/`
 
+## Wygląd i szybkość
+
+- Przyciski, pola, okna, szuflady, menu, zakładki i karty bierz z `src/View/ui` (nazwy i propsy jak w react-bootstrap; samego Bootstrapa w repo nie ma). Układ klasami `tw-`, kolory, odstępy i rozmiary z tokenów `--ps-*` w `src/Css/ps-tokens.css`.
+- Okno i ekran mają się pokazać w 50 ms od kliknięcia. Najpierw układ, dane dochodzą potem. Długa lista rysuje się porcjami (`FilterableTable`, `IncrementalRows`).
+- Po zmianie wyglądu, części wspólnych albo okien uruchom test regresji: `scripts/ui-regression/README.md`. Nowe okno dopisz do `scripts/ui-regression/windows.js`.
+
 ## Architecture Overview
 
 ### Entry Points
