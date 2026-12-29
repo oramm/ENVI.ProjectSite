@@ -233,7 +233,7 @@ export function TopicForm({ details, letter, board, contracts, onCancel, onSaved
             {values.relations.map(relation => <Chip key={`${relation.topicId}|${relation.kind}|${relation.direction}`} name={`${relationName(relation)}: ${titles.get(relation.topicId) ?? "temat nr " + relation.topicId}`}
                 onRemove={() => set({ relations: values.relations.filter(item => item !== relation) })} />)}
             <div className="tw-grid tw-grid-cols-2 tw-gap-ps-8">
-                <select className="ui-form-select ui-control-sm" aria-label="Rodzaj powiązania" value={kind} onChange={event => setKind(event.target.value)}>
+                <select className="ui-form-select ui-control-sm !tw-text-ps-sm" aria-label="Rodzaj powiązania" value={kind} onChange={event => setKind(event.target.value)}>
                     {(Object.keys(RELATIONS) as RelationKind[]).flatMap(item => (item === "wspolne-pismo" ? ["out"] as const : ["out", "in"] as const)
                         .map(direction => <option key={item + direction} value={`${item}|${direction}`}>{RELATIONS[item][direction]}</option>))}
                 </select>

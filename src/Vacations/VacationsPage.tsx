@@ -45,7 +45,6 @@ export default function VacationsPage({ title }: { title?: string }) {
     // kalendarz, a nie liczniki; rozwinięte zjadają szerokość timeline'u.
     const [showBalances, setShowBalances] = useState(false);
     const [data, setData] = useState<ScrumboardVacationsData | null>(null);
-    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [draft, setDraft] = useState<AbsenceDraft | null>(null);
 
@@ -54,8 +53,6 @@ export default function VacationsPage({ title }: { title?: string }) {
             setData(await ScrumboardApi.getVacations(year));
         } catch (err) {
             setError(err instanceof Error ? err.message : String(err));
-        } finally {
-            setLoading(false);
         }
     }
 
@@ -166,16 +163,7 @@ export default function VacationsPage({ title }: { title?: string }) {
         );
     }
 
-    if (loading) return <div className="tw-flex tw-justify-center tw-items-center tw-min-h-screen"><SpinnerBootstrap /></div>;
-    if (error)
-        return (
-            <Alert variant="danger" dismissible onClose={() => setError(null)}>
-                {error}
-            </Alert>
-        );
-    if (!data) return null;
-
-    const persons = data.rows.map((r) => ({
+    const persons = (data?.rows ?? []).map((r) => ({
         personId: r.personId,
         personName: r.personName,
     }));
@@ -186,13 +174,13 @@ export default function VacationsPage({ title }: { title?: string }) {
                 <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-4">
                 <ScreenTitle title="Urlopy" className="tw-mr-4" />
                 <ButtonGroup size="sm">
-                    <Button variant="outline-secondary" onClick={() => setYear(year - 1)}>
+                    <Button variant="outline-secondary" aria-label="Poprzedni rok" onClick={() => setYear(year - 1)}>
                         ‹
                     </Button>
-                    <Button variant="outline-secondary" disabled>
+                    <span className="ui-btn ui-btn-secondary ui-btn-sm tw-pointer-events-none" aria-live="polite">
                         {year}
-                    </Button>
-                    <Button variant="outline-secondary" onClick={() => setYear(year + 1)}>
+                    </span>
+                    <Button variant="outline-secondary" aria-label="Następny rok" onClick={() => setYear(year + 1)}>
                         ›
                     </Button>
                 </ButtonGroup>
@@ -216,19 +204,17 @@ export default function VacationsPage({ title }: { title?: string }) {
                     <ButtonGroup size="sm">
                         <Button
                             variant="outline-secondary"
+                            aria-label="Poprzedni miesiąc"
                             onClick={() => setMonth0((month0 + 11) % 12)}
                         >
                             ‹
                         </Button>
-                        <Button
-                            variant="outline-secondary"
-                            disabled
-                            className="vacation-month-label"
-                        >
+                        <span className="ui-btn ui-btn-secondary ui-btn-sm tw-pointer-events-none vacation-month-label" aria-live="polite">
                             {MONTHS_PL_LONG[month0]}
-                        </Button>
+                        </span>
                         <Button
                             variant="outline-secondary"
+                            aria-label="Następny miesiąc"
                             onClick={() => setMonth0((month0 + 1) % 12)}
                         >
                             ›
@@ -241,7 +227,7 @@ export default function VacationsPage({ title }: { title?: string }) {
                 </Button>
 
                 <div className="tw-flex tw-flex-wrap tw-gap-2 tw-ml-auto vacation-legend">
-                    {data.types.map((t) => (
+                    {data?.types.map((t) => (
                         <span key={t.id} className="vacation-legend-item">
                             <span
                                 className="vacation-swatch"
@@ -253,7 +239,14 @@ export default function VacationsPage({ title }: { title?: string }) {
                 </div>
             </div>
 
-            {viewMode === "year" ? (
+            {error && (
+                <Alert variant="danger" dismissible={!!data} onClose={() => setError(null)}>
+                    {error}
+                </Alert>
+            )}
+            {!data ? !error && (
+                <div className="tw-flex tw-justify-center tw-py-ps-32"><SpinnerBootstrap /></div>
+            ) : viewMode === "year" ? (
                 <YearView
                     data={data}
                     showBalances={showBalances}
@@ -275,7 +268,7 @@ export default function VacationsPage({ title }: { title?: string }) {
                 />
             )}
 
-            <AbsenceModal
+            {data && <AbsenceModal
                 show={!!draft}
                 draft={draft}
                 persons={persons}
@@ -284,7 +277,7 @@ export default function VacationsPage({ title }: { title?: string }) {
                 onSave={handleSave}
                 onDelete={handleDelete}
                 onClose={() => setDraft(null)}
-            />
+            />}
             </Card.Body>
         </Card>
     );
