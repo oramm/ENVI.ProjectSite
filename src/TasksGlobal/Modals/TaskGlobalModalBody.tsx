@@ -20,7 +20,6 @@ export function TaskGlobalModalBody({ isEditing, initialData, contextData: conte
     const _case = initialData?._parent || contextData;
 
     useEffect(() => {
-        console.log("TaskModalBody useEffect", initialData);
         const resetData = {
             _case,
             name: initialData?.name,
@@ -96,15 +95,16 @@ export function TaskGlobalModalBody({ isEditing, initialData, contextData: conte
             </Form.Group>
             <Form.Group className="tw-mt-2">
                 <Form.Label>Czas rzeczywisty [h] (PO / WT / ŚR / CZ / PT)</Form.Label>
-                <div className="tw-flex tw-gap-2">
+                <div className="tw-grid tw-grid-cols-5 tw-gap-2">
                     {(["hoursMon", "hoursTue", "hoursWed", "hoursThu", "hoursFri"] as const).map((field, i) => (
                         <Form.Control
                             key={field}
                             type="number"
                             min={0}
                             step={0.25}
-                            style={{ minWidth: "4.5rem" }}
+                            className="tw-px-2"
                             placeholder={["PO", "WT", "ŚR", "CZ", "PT"][i]}
+                            aria-label={`Czas rzeczywisty [h]: ${["PO", "WT", "ŚR", "CZ", "PT"][i]}`}
                             {...register(field, { setValueAs: toNullableNumber })}
                         />
                     ))}

@@ -35,106 +35,10 @@ import {
     ContractTypeBadge,
     FidmanSyncBadge,
 } from "../../View/Resultsets/CommonComponents";
+import "./ContractRowContent.css";
 import { formatDate, isOverdue } from "../../Letters/LettersList/LetterRowContent";
 
 export type ContractRowContract = OurContract | OtherContract;
-
-/** Paleta z zatwierdzonej makiety — ta sama co w rejestrze pism (LetterRowContent.tsx). */
-const C = {
-    ink: "#16211c",
-    inkSoft: "#3c4c44",
-    muted: "#6b7c73",
-    faint: "#94a49b",
-    accent: "#166243",
-    warn: "#8f5406",
-    demoted: "#495057",
-    heroSep: "#c7ccd1",
-    rangeBg: "#f1f4f2",
-    rangeLine: "#e6ece9",
-};
-
-const S = {
-    line1: {
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "baseline",
-        gap: "8px",
-        fontSize: ".8rem",
-    } as React.CSSProperties,
-    /** Identyfikator umowy — drobny, wersalikowy, na drugim planie wobec „hero". */
-    cid: {
-        fontSize: ".72rem",
-        fontWeight: 700,
-        color: C.muted,
-        textTransform: "uppercase",
-        letterSpacing: ".05em",
-        fontVariantNumeric: "tabular-nums",
-    } as React.CSSProperties,
-    arrow: { color: C.accent, fontWeight: 700 } as React.CSSProperties,
-    /** Oznaczenie naszej umowy w osobnym elemencie — nie tylko dla stylu: jako samodzielny
-     *  węzeł daje się zaznaczyć i skopiować bez reszty identyfikatora. */
-    related: { color: C.inkSoft } as React.CSSProperties,
-    noRelation: { color: C.warn } as React.CSSProperties,
-    hero: { fontSize: "1.12rem", fontWeight: 700, color: C.ink, lineHeight: 1.2 } as React.CSSProperties,
-    heroSep: { color: C.heroSep, fontWeight: 400 } as React.CSSProperties,
-    nameDemoted: { fontSize: ".92rem", fontWeight: 400, color: C.demoted } as React.CSSProperties,
-    proj: {
-        color: C.muted,
-        fontSize: ".76rem",
-        fontVariantNumeric: "tabular-nums",
-        marginLeft: "auto",
-    } as React.CSSProperties,
-    under: { color: C.muted, fontSize: ".76rem" } as React.CSSProperties,
-    underStrong: { color: C.inkSoft, fontWeight: 600 } as React.CSSProperties,
-    bottom: {
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "8px",
-        marginTop: "10px",
-    } as React.CSSProperties,
-    ranges: { display: "flex", flexWrap: "wrap", gap: "5px" } as React.CSSProperties,
-    range: {
-        display: "inline-block",
-        borderRadius: "999px",
-        padding: "1px 9px",
-        fontSize: ".72rem",
-        backgroundColor: C.rangeBg,
-        color: C.inkSoft,
-        border: `1px solid ${C.rangeLine}`,
-    } as React.CSSProperties,
-    sideBox: { borderLeft: `1px solid ${C.rangeLine}`, paddingLeft: "14px" } as React.CSSProperties,
-    sideHead: {
-        fontSize: ".66rem",
-        textTransform: "uppercase",
-        letterSpacing: ".08em",
-        color: C.faint,
-        fontWeight: 700,
-        marginBottom: "3px",
-    } as React.CSSProperties,
-    sideRow: {
-        display: "flex",
-        justifyContent: "space-between",
-        gap: "10px",
-        fontSize: ".78rem",
-        padding: "1px 0",
-    } as React.CSSProperties,
-    sideKey: {
-        color: C.faint,
-        textTransform: "uppercase",
-        letterSpacing: ".06em",
-        fontSize: ".66rem",
-        fontWeight: 700,
-    } as React.CSSProperties,
-    sideValue: { color: C.inkSoft, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as React.CSSProperties,
-    sideValueOverdue: {
-        color: C.warn,
-        fontWeight: 600,
-        fontVariantNumeric: "tabular-nums",
-        whiteSpace: "nowrap",
-    } as React.CSSProperties,
-};
 
 function isOurContract(contract: ContractRowContract): contract is OurContract {
     return !!(contract as OurContract).ourId;
@@ -172,7 +76,7 @@ function LineTail({ contract }: { contract: ContractRowContract }) {
         <>
             <ContractTypeBadge type={contract._type} settlementMethod={contract.settlementMethod} />
             <ContractStatusBadge status={contract.status} />
-            {contract._project?.ourId && <span style={S.proj}>{contract._project.ourId}</span>}
+            {contract._project?.ourId && <span className="contract-row-project">{contract._project.ourId}</span>}
         </>
     );
 }
@@ -185,16 +89,16 @@ function OurContractBlock({ contract }: { contract: OurContract }) {
 
     return (
         <>
-            <div style={S.line1}>
-                <span style={S.cid}>{identifier}</span>
+            <div className="contract-row-line">
+                <span className="contract-row-id">{identifier}</span>
                 <LineTail contract={contract} />
             </div>
-            <div style={{ ...S.hero, whiteSpace: "pre-line" }}>{contract.name}</div>
+            <div className="contract-row-hero tw-whitespace-pre-line">{contract.name}</div>
             {(employers || coordinator || administrator) && (
-                <div style={S.under}>
+                <div className="contract-row-under">
                     {employers && (
                         <>
-                            <b style={S.underStrong}>{employers}</b> — Zamawiający
+                            <b className="contract-row-strong">{employers}</b> — Zamawiający
                         </>
                     )}
                     {(coordinator || administrator) && (
@@ -202,13 +106,13 @@ function OurContractBlock({ contract }: { contract: OurContract }) {
                             {employers && <br />}
                             {coordinator && (
                                 <>
-                                    koordynator: <b style={S.underStrong}>{coordinator}</b>
+                                    koordynator: <b className="contract-row-strong">{coordinator}</b>
                                 </>
                             )}
                             {coordinator && administrator && " · "}
                             {administrator && (
                                 <>
-                                    administrator: <b style={S.underStrong}>{administrator}</b>
+                                    administrator: <b className="contract-row-strong">{administrator}</b>
                                 </>
                             )}
                         </>
@@ -232,12 +136,12 @@ function OtherContractBlock({ contract }: { contract: OtherContract }) {
 
     return (
         <>
-            <div style={S.line1}>
-                <span style={S.hero}>
+            <div className="contract-row-line">
+                <span className="contract-row-hero">
                     {hasAnchor
                         ? heroParts.map((part, index) => (
                               <React.Fragment key={index}>
-                                  {index > 0 && <span style={S.heroSep}> · </span>}
+                                  {index > 0 && <span className="contract-row-hero-sep"> · </span>}
                                   {part}
                               </React.Fragment>
                           ))
@@ -245,27 +149,27 @@ function OtherContractBlock({ contract }: { contract: OtherContract }) {
                 </span>
                 <LineTail contract={contract} />
             </div>
-            <div style={S.cid}>
+            <div className="contract-row-id">
                 {[contract._type?.name, contract.number].filter(Boolean).join(" · ")}{" "}
-                <span style={S.arrow}>➔</span>{" "}
+                <span className="contract-row-arrow">➔</span>{" "}
                 {relatedOurId ? (
-                    <span style={S.related}>{relatedOurId}</span>
+                    <span className="contract-row-related">{relatedOurId}</span>
                 ) : (
-                    <span style={S.noRelation}>brak powiązania</span>
+                    <span className="contract-row-no-relation">brak powiązania</span>
                 )}
             </div>
-            {hasAnchor && <div style={{ ...S.nameDemoted, whiteSpace: "pre-line" }}>{contract.name}</div>}
+            {hasAnchor && <div className="contract-row-name tw-whitespace-pre-line">{contract.name}</div>}
             {(employers || engineers) && (
-                <div style={S.under}>
+                <div className="contract-row-under">
                     {employers && (
                         <>
-                            Zamawiający: <b style={S.underStrong}>{employers}</b>
+                            Zamawiający: <b className="contract-row-strong">{employers}</b>
                         </>
                     )}
                     {employers && engineers && " · "}
                     {engineers && (
                         <>
-                            Inżynier: <b style={S.underStrong}>{engineers}</b>
+                            Inżynier: <b className="contract-row-strong">{engineers}</b>
                         </>
                     )}
                 </div>
@@ -288,16 +192,16 @@ function ContractDates({ contract }: { contract: ContractRowContract }) {
     const endOverdue = isEndDateOverdue(contract);
 
     return (
-        <div style={S.sideBox}>
-            <div style={S.sideHead}>Terminy</div>
-            <div style={S.sideRow}>
-                <span style={S.sideKey}>rozpoczęcie</span>
-                <span style={S.sideValue}>{formatDate(contract.startDate)}</span>
+        <div className="contract-row-dates">
+            <div className="contract-row-dates-head">Terminy</div>
+            <div className="contract-row-dates-row">
+                <span className="contract-row-dates-key">rozpoczęcie</span>
+                <span className="contract-row-dates-value">{formatDate(contract.startDate)}</span>
             </div>
-            <div style={S.sideRow}>
-                <span style={S.sideKey}>zakończenie</span>
+            <div className="contract-row-dates-row">
+                <span className="contract-row-dates-key">zakończenie</span>
                 <span
-                    style={endOverdue ? S.sideValueOverdue : S.sideValue}
+                    className={`contract-row-dates-value ${endOverdue ? "contract-row-overdue" : ""}`}
                     title={endOverdue ? "Termin zakończenia minął, a umowa nie jest zamknięta" : undefined}
                 >
                     {formatDate(contract.endDate)}
@@ -306,9 +210,9 @@ function ContractDates({ contract }: { contract: ContractRowContract }) {
             {optional
                 .filter(([, value]) => !!value)
                 .map(([label, value]) => (
-                    <div key={label} style={S.sideRow}>
-                        <span style={S.sideKey}>{label}</span>
-                        <span style={S.sideValue}>{formatDate(value)}</span>
+                    <div key={label} className="contract-row-dates-row">
+                        <span className="contract-row-dates-key">{label}</span>
+                        <span className="contract-row-dates-value">{formatDate(value)}</span>
                     </div>
                 ))}
         </div>
@@ -338,10 +242,10 @@ function ContractRowBottomBar({ contract }: { contract: ContractRowContract }) {
     if (!names.length && !isIntegrated && !isDocumentMissing) return null;
 
     return (
-        <div style={S.bottom}>
-            <div style={S.ranges}>
+        <div className="contract-row-bottom">
+            <div className="contract-row-ranges">
                 {names.map((name, index) => (
-                    <span key={index} style={S.range}>
+                    <span key={index} className="contract-row-range">
                         {name}
                     </span>
                 ))}
@@ -389,7 +293,7 @@ export function ContractDocumentBadge({ contract }: { contract: ContractRowContr
             href={contract._contractDocumentFolderUrl}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ textDecoration: "none" }}
+            className="tw-no-underline"
         >
             {badge}
         </a>
@@ -398,22 +302,21 @@ export function ContractDocumentBadge({ contract }: { contract: ContractRowContr
 
 export function ContractRowContent({ contract }: { contract: ContractRowContract }) {
     return (
-        <div style={{ wordBreak: "break-word" }}>
+        <div className="contract-row">
             {/* 250px na terminy, reszta na treść; poniżej ~820px terminy schodzą pod treść.
                 Grid wewnątrz JEDNEJ komórki tabeli, a nie druga kolumna FilterableTable —
                 dzięki temu na wąskim ekranie terminy się zwijają, zamiast ściskać nazwę umowy. */}
             <div
-                className="tw-flex tw-flex-wrap"
-                style={{ gap: "18px", alignItems: "flex-start" }}
+                className="tw-flex tw-flex-wrap tw-items-start tw-gap-[18px]"
             >
-                <div className="tw-flex tw-flex-col" style={{ gap: "8px", flex: "1 1 340px", minWidth: 0 }}>
+                <div className="tw-flex tw-min-w-0 tw-flex-[1_1_340px] tw-flex-col tw-gap-2">
                     {isOurContract(contract) ? (
                         <OurContractBlock contract={contract} />
                     ) : (
                         <OtherContractBlock contract={contract as OtherContract} />
                     )}
                 </div>
-                <div style={{ flex: "0 1 250px", minWidth: "200px" }}>
+                <div className="tw-min-w-[200px] tw-flex-[0_1_250px]">
                     <ContractDates contract={contract} />
                 </div>
             </div>

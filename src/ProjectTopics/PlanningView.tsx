@@ -81,10 +81,11 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
     const first = nextProject(projects);
     useEffect(() => { if (data && !current && first) onProject(first.ourId, true); }, [data, current, first?.ourId]);
 
-    if (!data) return error ? <div className="feed-empty" role="alert"><h2>Nie udało się wczytać planowania</h2><p>{error.status === 403 ? "Nie masz do niego dostępu." : "Sprawdź połączenie i spróbuj ponownie."}</p>
-        <div><button type="button" className={button.primary} onClick={reload}>Ponów</button></div></div> : <p role="status" className="feed-empty">Wczytuję planowanie…</p>;
+    if (!data && error) return <div className="feed-empty" role="alert"><h2>Nie udało się wczytać planowania</h2><p>{error.status === 403 ? "Nie masz do niego dostępu." : "Sprawdź połączenie i spróbuj ponownie."}</p>
+        <div><button type="button" className={button.primary} onClick={reload}>Ponów</button></div></div>;
 
-    const names = new Map(data.people.map(person => [person.id, person.name]));
+    const people = data?.people ?? [];
+    const names = new Map(people.map(person => [person.id, person.name]));
     const coordinatorIds = new Set(all.flatMap(project => project.contracts.map(contract => contract.coordinatorId)));
     const doneOfAll = all.filter(project => projectState(project) === "done").length;
     const is = (state: ReturnType<typeof projectState>) => projects.filter(project => projectState(project) === state);
@@ -110,10 +111,10 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
         <div className="tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface tw-px-[24px] tw-py-ps-16">
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-12">
                 <ScreenTitle title="Planowanie" parent={<button type="button" className="feed-link" onClick={onLeave}>Tematy projektów</button>} />
-                <span className={muted}>{longDay(data.day)}</span>
+                {data && <span className={muted}>{longDay(data.day)}</span>}
                 <span className="push" />
-                <b className="tw-text-ps-xl tw-font-ps-semibold" role="status">Omówione {doneOfAll} z {all.length}</b>
-                {filtered && <Tag>wybrane osoby: {done.length} z {projects.length}</Tag>}<Tag>{queue.length} w kolejce</Tag>{later.length > 0 && <Tag tone="warning">{later.length} na później</Tag>}
+                <b className="tw-text-ps-xl tw-font-ps-semibold" role="status">{data ? `Omówione ${doneOfAll} z ${all.length}` : "Wczytuję planowanie…"}</b>
+                {filtered && <Tag>wybrane osoby: {done.length} z {projects.length}</Tag>}{data && <Tag>{queue.length} w kolejce</Tag>}{later.length > 0 && <Tag tone="warning">{later.length} na później</Tag>}
             </div>
             <div aria-hidden="true" className="tw-mt-ps-12 tw-h-[6px] tw-overflow-hidden tw-rounded-ps-pill tw-bg-ps-border"><div className="tw-h-full tw-bg-ps-primary" style={{ width: `${all.length ? doneOfAll / all.length * 100 : 0}%` }} /></div>
             {error && <p role="alert" className="feed-due !tw-mt-ps-8">Nie udało się odświeżyć planowania, widzisz poprzedni stan. <button type="button" className="feed-link" onClick={reload}>Ponów</button></p>}
@@ -124,9 +125,9 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
                 <Typeahead id="planning-jump" size="sm" placeholder="Skocz do umowy…" emptyLabel="Nie ma takiej umowy" inputProps={{ "aria-label": "Skocz do umowy" }} selected={[]}
                     options={all.flatMap(project => project.contracts.map(contract => ({ id: contract.id, label: [contractName(contract), contract.alias && contract.name].filter(Boolean).join(" · ") })))}
                     onChange={([item]) => { if (item) jumpTo((item as { id: number }).id); }} />
-                <People label="Filtruj po koordynatorach" options={data.people.filter(person => coordinatorIds.has(person.id))} selected={filter.coordinators} onChange={coordinators => choose({ ...filter, coordinators })} />
-                <People label="Filtruj po innych osobach" options={data.people} selected={filter.people} onChange={people => choose({ ...filter, people })} />
-                <select className="ui-form-select ui-control-sm" aria-label="Kolejność projektów" value={filter.byCoordinator ? "coordinator" : ""} onChange={event => setFilter({ ...filter, byCoordinator: !!event.target.value })}>
+                <People label="Filtruj po koordynatorach" options={people.filter(person => coordinatorIds.has(person.id))} selected={filter.coordinators} onChange={coordinators => choose({ ...filter, coordinators })} />
+                <People label="Filtruj po innych osobach" options={people} selected={filter.people} onChange={people => choose({ ...filter, people })} />
+                <select className="ui-form-select ui-control-sm !tw-text-ps-sm" aria-label="Kolejność projektów" value={filter.byCoordinator ? "coordinator" : ""} onChange={event => setFilter({ ...filter, byCoordinator: !!event.target.value })}>
                     <option value="">Kolejność: kod projektu</option><option value="coordinator">Kolejność: koordynator</option></select>
                 {(filtered || filter.byCoordinator) && <div className="tw-flex tw-items-center tw-gap-ps-8"><span className={muted}>Projekty: {projects.length}, umowy: {projects.flatMap(project => project.contracts).length}</span><span className="push" />
                     <button type="button" className={link + " tw-text-ps-sm"} onClick={() => setFilter(NO_FILTER)}>Wyczyść filtry</button></div>}
@@ -143,7 +144,7 @@ export function PlanningView({ projectId, board, onRetry, selected, allClosed, o
             </div>
             {current ? <Project key={current.ourId} project={current} whole={all.find(project => project.ourId === current.ourId)!} names={names} view={view} onView={setView} jump={jump}
                 filtered={filtered} next={nextProject(projects, current.ourId)} board={board} onRetry={onRetry} selected={selected} allClosed={allClosed} onAllClosed={onAllClosed} open={open} take={take} onNext={pick} onSaved={reload} />
-                : <p className={box + " tw-p-ps-24"}>{all.length ? "Wszystkie projekty są omówione." : "Brak umów w trakcie."}</p>}
+                : data && <p className={box + " tw-p-ps-24"}>{all.length ? "Wszystkie projekty są omówione." : "Brak umów w trakcie."}</p>}
         </div>
     </div>;
 }

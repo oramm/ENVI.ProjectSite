@@ -148,7 +148,7 @@ export function buildCaseHeaderBadge(milestone?: MilestoneData, parentCase?: Cas
     if (!label) return undefined;
 
     return (
-        <Badge bg="secondary" text="light" pill className="tw-break-words" style={{ whiteSpace: "normal" }}>
+        <Badge bg="secondary" text="light" pill className="tw-break-words">
             {label}
         </Badge>
     );
@@ -170,7 +170,7 @@ export function buildContractHeaderBadge(contract?: OurContract | OtherContract)
     if (!label) return undefined;
 
     return (
-        <Badge bg="secondary" text="light" pill className="tw-break-words" style={{ whiteSpace: "normal" }}>
+        <Badge bg="secondary" text="light" pill className="tw-break-words">
             {label}
         </Badge>
     );

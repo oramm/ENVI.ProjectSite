@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { startTransition, useEffect, useRef, useState } from "react";
 import { Dropdown } from "../View/ui";
 import { fetchSyncStatus, MailboxSyncStatus } from "../Correspondence/correspondenceApi";
 import { dispatchError } from "../Correspondence/dispatchApi";
@@ -95,7 +95,7 @@ function AssignMenu({ row, items: { board, assign } }: { row: FeedRow; items: It
     const groups = board?.contracts.filter(contract => !project || contract.projectOurId === project).map(contract => ({ contract, topics: board.topics.filter(topic => topic.contractId === contract.id && !taken.has(topic.id)) })).filter(group => group.topics.length) ?? [];
     if (row.kind === "dispatch" || !groups.length) return null;
     return <Dropdown className="feed-actions tw-inline-flex">
-        <Dropdown.Toggle as="button" type="button" className={link + " tw-text-ps-sm"}>Przypisz do tematu</Dropdown.Toggle>
+        <Dropdown.Toggle as="button" type="button" className={link + " ui-caret tw-text-ps-sm"}>Przypisz do tematu</Dropdown.Toggle>
         <Dropdown.Menu className="feed-menu tw-max-h-[50vh] tw-w-[min(360px,calc(100vw-24px))] tw-overflow-y-auto" popperConfig={{ strategy: "fixed" }}>
             {groups.map(({ contract, topics }) => <React.Fragment key={contract.id}><Dropdown.Header className="tw-whitespace-normal">{contractName(contract)}</Dropdown.Header>
                 {topics.map(topic => <Dropdown.Item key={topic.id} as="button" type="button" className="tw-whitespace-normal" onClick={() => assign(row, topic.id, true)}>{topic.title}</Dropdown.Item>)}</React.Fragment>)}
@@ -120,9 +120,14 @@ function RowTopics({ row, here, items }: { row: FeedRow; here?: number; items: I
     </div>;
 }
 
+const FIRST_ROWS = 8;
+
 export function ItemList({ criteria, here, items, empty }: { criteria: Criteria; here?: number; items: Items; empty: string }) {
     const feed = useFeed(criteria);
     const root = useRef<HTMLDivElement>(null);
+    // Pierwszy ekran listy rysuje się razem z panelem, dalsze wiersze zaraz po nim.
+    const [all, setAll] = useState(false);
+    useEffect(() => startTransition(() => setAll(true)), []);
     const { revision } = items;
     const seen = useRef(revision);
     useEffect(() => {
@@ -137,7 +142,7 @@ export function ItemList({ criteria, here, items, empty }: { criteria: Criteria;
         root.current?.focus({ preventScroll: true });
     }, [feed.rows]);
     return <div ref={root} tabIndex={-1} className="feed-embedded" onFocus={event => { if (event.target !== root.current) focused.current = event.target; }}>
-        <FeedResults source={feed}>{row => <FeedItem key={row.key} row={row} selected={false} actions={items.actions} place={<RowTopics row={row} here={here} items={items} />} />}</FeedResults>
+        <FeedResults source={feed}>{row => (all || feed.rows.indexOf(row) < FIRST_ROWS) && <FeedItem key={row.key} row={row} selected={false} actions={items.actions} place={<RowTopics row={row} here={here} items={items} />} />}</FeedResults>
         {!feed.busy && !feed.error && !feed.outdated && !feed.rows.length && <p className="feed-message">{empty}</p>}
     </div>;
 }

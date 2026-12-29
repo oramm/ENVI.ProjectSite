@@ -20,7 +20,6 @@ export function TaskModalBody({ isEditing, initialData, contextData: contextData
     const _parent = initialData?._parent || contextData;
 
     useEffect(() => {
-        console.log("TaskModalBody useEffect", initialData);
         const resetData = {
             _parent,
             name: initialData?.name,

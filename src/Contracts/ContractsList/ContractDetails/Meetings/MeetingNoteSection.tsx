@@ -91,7 +91,7 @@ export default function MeetingNoteSection({
                         <MenuExpandIconButton layout="horizontal" onClick={toggleMenu} />
                         {isMenuExpanded && (
                             <>
-                                <div className="tw-border-0 tw-border-l-ps tw-border-solid tw-border-ps-border tw-mx-1" style={{ height: "20px" }}></div>
+                                <div className="tw-border-0 tw-border-l-ps tw-border-solid tw-border-ps-border tw-mx-1 tw-h-5"></div>
                                 <MeetingNoteEditModalButton
                                     modalProps={{
                                         repository,

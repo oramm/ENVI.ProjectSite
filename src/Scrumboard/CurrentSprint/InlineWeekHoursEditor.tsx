@@ -94,14 +94,13 @@ export default function InlineWeekHoursEditor({ task, onSaved }: Props) {
                 </span>
             )}
             <div ref={containerRef} className={"scrum-week-hours" + (editing ? " open" : "")} onBlur={handleBlur}>
-                {DAYS.map((d, idx) => (
+                {editing && DAYS.map((d, idx) => (
                     <input
                         key={d.key}
                         ref={idx === todayIdx ? focusInputRef : undefined}
                         type="number"
                         min={0}
                         step={0.25}
-                        tabIndex={editing ? 0 : -1}
                         placeholder={d.placeholder}
                         className="ui-form-control ui-control-sm scrum-day-input"
                         value={values[d.key] ?? ""}

@@ -87,8 +87,7 @@ export default function Meetings() {
                             ) : (
                                 <Card className="tw-w-full tw-shadow-ps-surface tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface-subtle">
                                     <Card.Body
-                                        className="tw-flex tw-flex-col tw-justify-center tw-items-center tw-text-center tw-text-ps-text-secondary tw-px-6"
-                                        style={{ minHeight: "420px" }}
+                                        className="tw-flex tw-flex-col tw-justify-center tw-items-center tw-text-center tw-text-ps-text-secondary tw-px-6 tw-min-h-[420px]"
                                     >
                                         <div className="tw-uppercase tw-text-ps-sm tw-font-ps-semibold letter-spacing-1 tw-mb-2">
                                             Szczegóły spotkania

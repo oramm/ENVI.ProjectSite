@@ -123,4 +123,11 @@
 
 .scrum-status-toggle {
     cursor: pointer;
+    white-space: nowrap;
+}
+
+/* Ukryta zakładka zachowuje swój układ, więc powrót do niej nie układa całego drzewa od nowa. */
+.scrumboard-view [role="tabpanel"][hidden] {
+    display: block !important;
+    content-visibility: hidden;
 }

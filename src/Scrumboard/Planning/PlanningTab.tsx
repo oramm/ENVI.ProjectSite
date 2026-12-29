@@ -129,7 +129,7 @@ export default function PlanningTab() {
                                 : entry.personId}
                         </td>
                         {FIELDS.map((f) => (
-                            <td key={f.key} style={{ maxWidth: 90 }}>
+                            <td key={f.key} className="tw-min-w-[80px] tw-max-w-[90px]">
                                 <Form.Control
                                     type="number"
                                     min={0}

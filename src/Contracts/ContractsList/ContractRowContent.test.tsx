@@ -8,10 +8,16 @@
  *  - plakietka FIDman tylko przy faktycznie zintegrowanym kontrakcie;
  *  - przeterminowane zakończenie podświetlone, ale nie przy umowie zamkniętej.
  */
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { ContractRowContent } from "./ContractRowContent";
+
+// Vitest nie wczytuje CSS, a kolory wiersza są w pliku stylów.
+beforeAll(() => {
+    document.head.append(Object.assign(document.createElement("style"), { textContent: readFileSync("src/Contracts/ContractsList/ContractRowContent.css", "utf8") }));
+});
 
 const WARN = "rgb(143, 84, 6)"; // #8f5406 — jsdom normalizuje kolory do rgb()
 

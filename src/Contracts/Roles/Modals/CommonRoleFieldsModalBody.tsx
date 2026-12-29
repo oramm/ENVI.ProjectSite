@@ -66,7 +66,7 @@ export function CommonRoleFieldsModalBody({
                 <PersonSelector name="_person" />
             </Form.Group>
 
-            <div className="tw-border-ps tw-border-solid tw-border-ps-border tw-rounded-ps-md tw-p-2 tw-mb-4" style={{ background: "#f3f8ff", borderColor: "#b6d4fe" }}>
+            <div className="tw-border-ps tw-border-solid tw-border-ps-border tw-bg-ps-surface-subtle tw-rounded-ps-md tw-p-2 tw-mb-4">
                 <Form.Check
                     type="checkbox"
                     id="fidmanPhoneConsent"

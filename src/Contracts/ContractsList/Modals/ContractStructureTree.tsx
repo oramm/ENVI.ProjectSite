@@ -64,8 +64,7 @@ function CheckRow({
         <div className="tw-flex tw-items-start">
             {icon && (
                 <span
-                    className="tw-text-ps-text-secondary tw-mr-2"
-                    style={{ width: "1.1rem", display: "inline-block", textAlign: "center" }}
+                    className="tw-text-ps-text-secondary tw-mr-2 tw-inline-block tw-w-[1.1rem] tw-text-center"
                 >
                     <FontAwesomeIcon icon={icon} title="folder na Dysku" size="sm" />
                 </span>
@@ -377,11 +376,7 @@ export function ContractStructureTree() {
                                     <Button
                                         variant="link"
                                         size="sm"
-                                        className="tw-p-0 tw-mr-1 tw-text-ps-text-secondary"
-                                        style={{
-                                            width: "1.2rem",
-                                            visibility: node.caseTypes.length && current?.mode !== "shared" ? "visible" : "hidden",
-                                        }}
+                                        className={`tw-p-0 tw-mr-1 tw-w-[1.2rem] tw-text-ps-text-secondary ${node.caseTypes.length && current?.mode !== "shared" ? "" : "tw-invisible"}`}
                                         onClick={() => toggleExpanded(node.milestoneTypeId)}
                                         aria-label={isExpanded ? "Zwiń" : "Rozwiń"}
                                         aria-expanded={isExpanded}

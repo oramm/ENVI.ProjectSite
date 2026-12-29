@@ -306,7 +306,7 @@ export default function AbsenceModal({
                 {isPartial ? (
                     <>
                         <div className="tw-flex tw-gap-2 tw-mb-1 tw-flex-wrap">
-                            <Form.Group className="tw-flex-auto" style={{ minWidth: 140 }}>
+                            <Form.Group className="tw-flex-auto tw-min-w-[140px]">
                                 <Form.Label>Dzień</Form.Label>
                                 <Form.Control
                                     type="date"
@@ -317,7 +317,7 @@ export default function AbsenceModal({
                                     }}
                                 />
                             </Form.Group>
-                            <Form.Group className="tw-flex-auto" style={{ minWidth: 110 }}>
+                            <Form.Group className="tw-flex-auto tw-min-w-[110px]">
                                 <Form.Label>Od</Form.Label>
                                 <Form.Control
                                     type="time"
@@ -327,7 +327,7 @@ export default function AbsenceModal({
                                     onChange={(e) => setStartTime(e.target.value)}
                                 />
                             </Form.Group>
-                            <Form.Group className="tw-flex-auto" style={{ minWidth: 110 }}>
+                            <Form.Group className="tw-flex-auto tw-min-w-[110px]">
                                 <Form.Label>Do</Form.Label>
                                 <Form.Control
                                     type="time"
@@ -342,7 +342,7 @@ export default function AbsenceModal({
                     </>
                 ) : (
                     <div className="tw-flex tw-gap-2 tw-mb-2 tw-flex-wrap">
-                        <Form.Group className="tw-flex-auto" style={{ minWidth: 140 }}>
+                        <Form.Group className="tw-flex-auto tw-min-w-[140px]">
                             <Form.Label>Od</Form.Label>
                             <Form.Control
                                 type="date"
@@ -354,7 +354,7 @@ export default function AbsenceModal({
                                 }}
                             />
                         </Form.Group>
-                        <Form.Group className="tw-flex-auto" style={{ minWidth: 140 }}>
+                        <Form.Group className="tw-flex-auto tw-min-w-[140px]">
                             <Form.Label>Do</Form.Label>
                             <Form.Control
                                 type="date"

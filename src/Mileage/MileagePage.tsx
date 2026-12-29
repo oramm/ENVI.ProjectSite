@@ -127,7 +127,7 @@ export default function MileagePage() {
     if (vehicleId) {
         if (selectedVehicle) return <MileageForm key={selectedVehicle.id} vehicle={selectedVehicle} />;
         return (
-            <Container className="tw-py-4" style={{ maxWidth: 640 }}>
+            <Container className="tw-max-w-[640px] tw-py-4">
                 {loadingVehicles ? (
                     <div className="tw-text-center tw-py-12">
                         <Spinner />
@@ -140,7 +140,7 @@ export default function MileagePage() {
     }
 
     return (
-        <Container className="tw-py-4" style={{ maxWidth: 720 }}>
+        <Container className="tw-max-w-[720px] tw-py-4">
             <style>{`
                 ::view-transition-old(root) {
                     animation: 1500ms cubic-bezier(0.4, 0, 0.2, 1) both mileageSlideOut;
@@ -556,9 +556,9 @@ function MileageForm({ vehicle }: { vehicle: Vehicle }) {
     );
 
     return (
-        <Container className="tw-py-4" style={{ maxWidth: 640 }}>
+        <Container className="tw-max-w-[640px] tw-py-4">
             <div className="tw-flex tw-justify-between tw-items-center tw-mb-4">
-                <h4 className="tw-mb-0 tw-truncate" style={{ maxWidth: "70%" }}>
+                <h4 className="tw-mb-0 tw-max-w-[70%] tw-truncate">
                     {datedSheetUrl ? (
                         <a
                             href={datedSheetUrl}
@@ -576,18 +576,10 @@ function MileageForm({ vehicle }: { vehicle: Vehicle }) {
                 {isTouchOrApp && (
                     <div
                         title="Pełny formularz"
-                        className="tw-flex tw-items-center"
-                        style={{ gap: "0.5rem" }}
+                        className="tw-flex tw-items-center tw-gap-2"
                     >
                         <span
-                            className="tw-text-ps-sm tw-text-ps-text-secondary"
-                            style={{
-                                overflow: "hidden",
-                                whiteSpace: "nowrap",
-                                maxWidth: switchCollapsed ? 0 : "10rem",
-                                opacity: switchCollapsed ? 0 : 1,
-                                transition: "max-width 0.7s ease, opacity 0.7s ease",
-                            }}
+                            className={`tw-overflow-hidden tw-whitespace-nowrap tw-text-ps-sm tw-text-ps-text-secondary tw-transition-[max-width,opacity] tw-duration-700 ${switchCollapsed ? "tw-max-w-0 tw-opacity-0" : "tw-max-w-[10rem] tw-opacity-100"}`}
                         >
                             Pełny formularz
                         </span>

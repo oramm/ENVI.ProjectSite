@@ -5,6 +5,19 @@ import MainSetup from "../../React/MainSetupReact";
 import { TaskStatusBadge } from "../../View/Resultsets/CommonComponents";
 import ScrumboardApi from "../ScrumboardApi";
 
+/** Plakietka statusu otwierająca listę. Leży też w przycisku nagłówka sekcji, więc nie może być <button>; klawisze dostaje tutaj. */
+export const statusToggle = {
+    as: "span",
+    role: "button",
+    tabIndex: 0,
+    className: "scrum-status-toggle",
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.currentTarget.click();
+    },
+} as const;
+
 interface Props {
     task: Task;
     onSaved: (status: string) => void;
@@ -32,7 +45,7 @@ export default function InlineStatusDropdown({ task, onSaved }: Props) {
 
     return (
         <Dropdown onClick={(e) => e.stopPropagation()}>
-            <Dropdown.Toggle as="span" role="button" className="scrum-status-toggle">
+            <Dropdown.Toggle {...statusToggle}>
                 <TaskStatusBadge status={task.status} />
                 {saving && " …"}
             </Dropdown.Toggle>

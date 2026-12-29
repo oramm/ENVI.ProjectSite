@@ -1,13 +1,17 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
-import React, { useState, useEffect } from "react";
+import React, { memo, useState, useEffect } from "react";
 import { Alert, Button, Card, Modal, Tab, Tabs } from "../View/ui";
 import { useSearchParams } from "react-router-dom";
 import MainSetup from "../React/MainSetupReact";
-import MyTasksTab from "./MyTasks/MyTasksTab";
-import PlanningTab from "./Planning/PlanningTab";
+import MyTasks from "./MyTasks/MyTasksTab";
+import Planning from "./Planning/PlanningTab";
 import ScrumboardApi from "./ScrumboardApi";
 import TimesSummaryTab from "./TimesSummary/TimesSummaryTab";
 import "./Scrumboard.css";
+
+// Zmiana zakładki zmienia adres i rysuje cały ekran; drzewo zadań od niej nie zależy.
+const MyTasksTab = memo(MyTasks);
+const PlanningTab = memo(Planning);
 
 interface ConfirmState {
     title: string;

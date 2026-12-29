@@ -3,6 +3,7 @@ import { Dropdown } from "../View/ui";
 import { Case } from "../../Typings/bussinesTypes";
 import MainSetup from "../React/MainSetupReact";
 import { CaseStatusBadge } from "../View/Resultsets/CommonComponents";
+import { statusToggle } from "../Scrumboard/CurrentSprint/InlineStatusDropdown";
 import { casesRepository } from "./TasksGlobalController";
 import { useFilterableTableContext } from "../View/Resultsets/FilterableTable/FilterableTableContext";
 
@@ -40,7 +41,7 @@ export default function CaseInlineStatusDropdown({ caseItem }: Props) {
 
     return (
         <Dropdown onClick={(e) => e.stopPropagation()}>
-            <Dropdown.Toggle as="span" role="button" className="scrum-status-toggle">
+            <Dropdown.Toggle {...statusToggle}>
                 {status && <CaseStatusBadge status={status} />}
                 {saving && " …"}
             </Dropdown.Toggle>

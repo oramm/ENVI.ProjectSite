@@ -123,7 +123,7 @@ export default function ContractsListPanel({
                 <div className="tw-flex tw-gap-2 tw-items-center tw-flex-wrap">
                     <Form.Select
                         size="sm"
-                        style={{ width: "auto" }}
+                        className="tw-w-auto"
                         value={sortKey}
                         onChange={(e) => setSortKey(e.target.value as SortKey)}
                     >

@@ -455,7 +455,6 @@ function makeContractTitleHeader(contract: OurContract | OtherContract) {
 }
 
 function contractNodeEditHandler(node: SectionNode<Task>) {
-    console.log("contractNodeEditHandler", node);
     const contract = {
         ...(node.dataItem as OurContract | OtherContract),
     };
@@ -463,7 +462,6 @@ function contractNodeEditHandler(node: SectionNode<Task>) {
 }
 
 function milestoneNodeEditHandler(node: SectionNode<Task>) {
-    console.log("milestoneNodeEditHandler", node);
     const milestone = {
         ...(node.dataItem as MilestoneData),
     };
@@ -485,7 +483,7 @@ function makeMilestoneTitleLabel(milestone: MilestoneData) {
                     <UniquenessIcon isUnique={milestone._type.isUniquePerContract} />
                 </span>
                 {milestone._dates && milestone._dates.length > 0 && (
-                    <div className="tw-flex tw-items-center tw-gap-2 tw-text-ps-text-secondary tw-text-ps-sm" style={{ lineHeight: "1" }}>
+                    <div className="tw-flex tw-items-center tw-gap-2 tw-text-ps-text-secondary tw-text-ps-sm tw-leading-none">
                         <FontAwesomeIcon icon={faCalendarAlt} className="tw-text-ps-text-secondary" />
                         {milestone._dates.map((d, index) => {
                             const startDate = d.startDate ? d.startDate.toString().split("T")[0] : "⚠️ brak daty";

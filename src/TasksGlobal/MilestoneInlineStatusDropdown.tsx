@@ -3,6 +3,7 @@ import { Dropdown } from "../View/ui";
 import { MilestoneData } from "../../Typings/bussinesTypes";
 import MainSetup from "../React/MainSetupReact";
 import { MilestoneStatusBadge } from "../View/Resultsets/CommonComponents";
+import { statusToggle } from "../Scrumboard/CurrentSprint/InlineStatusDropdown";
 import { milestonesRepository } from "./TasksGlobalController";
 import { useFilterableTableContext } from "../View/Resultsets/FilterableTable/FilterableTableContext";
 
@@ -40,7 +41,7 @@ export default function MilestoneInlineStatusDropdown({ milestone }: Props) {
 
     return (
         <Dropdown onClick={(e) => e.stopPropagation()}>
-            <Dropdown.Toggle as="span" role="button" className="scrum-status-toggle">
+            <Dropdown.Toggle {...statusToggle}>
                 {status && <MilestoneStatusBadge status={status} />}
                 {saving && " …"}
             </Dropdown.Toggle>

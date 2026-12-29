@@ -22,20 +22,7 @@ export default function RolesSearch({ title }: { title: string }) {
                     {role.groupName}: <strong>{role.name}</strong> | {role._person?._nameSurnameEmail} |{" "}
                     {isProjectRole(role) && "rola projektowa"}
                     {role.fidmanPhoneConsent && (
-                        <span
-                            className="tw-ml-1"
-                            style={{
-                                padding: "2px 8px",
-                                borderRadius: 10,
-                                background: "#cfe2ff",
-                                color: "#052c65",
-                                fontSize: 12,
-                                fontWeight: 400,
-                                whiteSpace: "nowrap",
-                            }}
-                        >
-                            telefon widoczny w FIDmanie
-                        </span>
+                        <span className="ui-badge ui-tone-info tw-ml-1 tw-whitespace-nowrap">telefon widoczny w FIDmanie</span>
                     )}
                 </h6>
                 <div className="tw-text-ps-text-secondary">{role.description}</div>
