@@ -198,6 +198,15 @@ h3.panel-subject { margin: 8px 0 14px; }
 .mail-address [role="option"] { padding: 6px 12px; cursor: pointer; overflow-wrap: anywhere; }
 .mail-address [role="option"][aria-selected="true"] { background: var(--ps-surface-hover); }
 .mail-address [role="option"] small { display: block; color: var(--ps-sb-muted); }
+.mail-address { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 0; }
+.mail-line .mail-address > input { flex: 1 1 140px; width: 0; padding: 2px 0; }
+.mail-recipients { display: contents; margin: 0; padding: 0; list-style: none; }
+.mail-recipients li { display: inline-flex; max-width: 100%; border: 1px solid #9db9dc; border-radius: 999px; background: #eef4fc; color: var(--ps-link); }
+.mail-recipients li.wrong { border-color: var(--ps-danger); background: var(--ps-error-bg); color: var(--ps-danger-active); text-decoration: underline wavy; }
+.mail-recipients button { padding: 2px 4px 2px 10px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: .8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-recipients button + button { flex-shrink: 0; padding: 2px 9px 2px 5px; }
+.mail-recipients button:hover:enabled { text-decoration: underline; }
+.mail-address-error { flex-basis: 100%; color: var(--ps-danger); }
 .mail-sheet textarea { display: block; width: 100%; padding: 14px 0 0; border: 0; background: transparent; resize: none; overflow: hidden; field-sizing: content; }
 .feed-split .mail-sheet :is(input, textarea):focus-visible { outline-width: 2px; outline-offset: 2px; border-radius: 1px; }
 .mail-sheet textarea.panel-subject { margin-top: 10px; padding: 20px 0 4px; border-top: 1px solid var(--ps-border); }
@@ -243,6 +252,7 @@ h3.panel-subject { margin: 8px 0 14px; }
     .mail-line { min-height: 44px; }
     .mail-line input, .mail-body { font-size: 1rem; }
     .mail-address [role="option"] { min-height: 44px; }
+    .mail-recipients button + button { min-width: 40px; }
 }
 /* Przeglądarka bez dopasowania pola do treści dostaje przewijane pole. */
 @supports not (field-sizing: content) {
