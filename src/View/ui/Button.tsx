@@ -10,6 +10,8 @@ export type ButtonProps = {
     active?: boolean;
     disabled?: boolean;
     href?: string;
+    target?: string;
+    rel?: string;
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "disabled">;
 
 const sizes = { sm: "ui-btn-sm", lg: "ui-btn-lg" };

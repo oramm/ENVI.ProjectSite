@@ -60,24 +60,6 @@ summary { display: list-item; cursor: pointer; }
     @media (min-width: 1200px) { .ui-container { max-width: 1140px; } }
     @media (min-width: 1400px) { .ui-container { max-width: 1320px; } }
 
-    /* Kolory: para tło + tekst dla kapsułek, komunikatów i dymków powiadomień */
-    .ui-tone-neutral { background-color: var(--ps-neutral-bg); color: var(--ps-neutral-fg); }
-    .ui-tone-light { background-color: var(--ps-surface-subtle); color: var(--ps-text); }
-    .ui-tone-dark { background-color: var(--ps-border-control); color: var(--ps-on-primary); }
-    .ui-tone-warning { background-color: var(--ps-warning-bg); color: var(--ps-warning-fg); }
-    .ui-tone-info { background-color: var(--ps-info-bg); color: var(--ps-info-fg); }
-    .ui-tone-success { background-color: var(--ps-success-bg); color: var(--ps-success-fg); }
-    .ui-tone-error { background-color: var(--ps-error-bg); color: var(--ps-error-fg); }
-    .ui-tone-draft { background-color: var(--ps-status-draft-bg); color: var(--ps-status-draft-fg); }
-    .ui-tone-queued { background-color: var(--ps-status-queued-bg); color: var(--ps-status-queued-fg); }
-    .ui-tone-sending { background-color: var(--ps-status-sending-bg); color: var(--ps-status-sending-fg); }
-    .ui-tone-sent { background-color: var(--ps-status-sent-bg); color: var(--ps-status-sent-fg); }
-    .ui-tone-failed { background-color: var(--ps-status-failed-bg); color: var(--ps-status-failed-fg); }
-    .ui-tone-received { background-color: var(--ps-status-received-bg); color: var(--ps-status-received-fg); }
-    .ui-tone-attention { background-color: var(--ps-status-attention-bg); color: var(--ps-status-attention-fg); }
-    .ui-tone-clarify { background-color: var(--ps-status-clarify-bg); color: var(--ps-status-clarify-fg); }
-    .ui-tone-alert-warning { background-color: var(--ps-alert-warning-bg); color: var(--ps-alert-warning-fg); }
-
     .ui-badge {
         display: inline-flex; align-items: center; gap: var(--ps-space-4); max-width: 100%; padding: var(--ps-space-1) var(--ps-space-8);
         border-radius: var(--ps-radius-pill); font-family: var(--ps-font-sans); font-size: var(--ps-text-xs); font-weight: var(--ps-weight-normal);
@@ -381,6 +363,28 @@ summary { display: list-item; cursor: pointer; }
     .ui-toast-body { padding: .75rem; overflow-wrap: break-word; }
     .ui-toast-container { position: absolute; z-index: 1090; width: max-content; max-width: 100%; pointer-events: none; }
     .ui-toast-bottom-end { right: 0; bottom: 0; }
+
+    .ui-breadcrumb { display: flex; flex-wrap: wrap; padding: 0; list-style: none; }
+    .ui-breadcrumb-item + .ui-breadcrumb-item { padding-left: .5rem; }
+    .ui-breadcrumb-item + .ui-breadcrumb-item::before { float: left; padding-right: .5rem; content: "/"; color: var(--ps-text-secondary); }
+
+    /* Kolory: para tło + tekst dla kapsułek, komunikatów i dymków powiadomień; na końcu, bo mają wygrać z tłem elementu */
+    .ui-tone-neutral { background-color: var(--ps-neutral-bg); color: var(--ps-neutral-fg); }
+    .ui-tone-light { background-color: var(--ps-surface-subtle); color: var(--ps-text); }
+    .ui-tone-dark { background-color: var(--ps-border-control); color: var(--ps-on-primary); }
+    .ui-tone-warning { background-color: var(--ps-warning-bg); color: var(--ps-warning-fg); }
+    .ui-tone-info { background-color: var(--ps-info-bg); color: var(--ps-info-fg); }
+    .ui-tone-success { background-color: var(--ps-success-bg); color: var(--ps-success-fg); }
+    .ui-tone-error { background-color: var(--ps-error-bg); color: var(--ps-error-fg); }
+    .ui-tone-draft { background-color: var(--ps-status-draft-bg); color: var(--ps-status-draft-fg); }
+    .ui-tone-queued { background-color: var(--ps-status-queued-bg); color: var(--ps-status-queued-fg); }
+    .ui-tone-sending { background-color: var(--ps-status-sending-bg); color: var(--ps-status-sending-fg); }
+    .ui-tone-sent { background-color: var(--ps-status-sent-bg); color: var(--ps-status-sent-fg); }
+    .ui-tone-failed { background-color: var(--ps-status-failed-bg); color: var(--ps-status-failed-fg); }
+    .ui-tone-received { background-color: var(--ps-status-received-bg); color: var(--ps-status-received-fg); }
+    .ui-tone-attention { background-color: var(--ps-status-attention-bg); color: var(--ps-status-attention-fg); }
+    .ui-tone-clarify { background-color: var(--ps-status-clarify-bg); color: var(--ps-status-clarify-fg); }
+    .ui-tone-alert-warning { background-color: var(--ps-alert-warning-bg); color: var(--ps-alert-warning-fg); }
 }
 
 /* Pole z podpowiedziami (react-bootstrap-typeahead): klasy nadaje biblioteka, więc są poza warstwą usuwającą nieużywane nazwy. */

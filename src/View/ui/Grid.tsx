@@ -2,7 +2,8 @@ import React from "react";
 import { Breakpoint, breakpoints, cx, polymorphic } from "./core";
 
 type Span = boolean | "auto" | number | string;
-export type ColProps = { [key in Breakpoint]?: Span } & React.HTMLAttributes<HTMLElement>;
+type ColSizes = { [key in Breakpoint]?: Span };
+export type ColProps = ColSizes & { as?: React.ElementType } & React.HTMLAttributes<HTMLElement>;
 type RowProps = { [key in Breakpoint]?: "auto" | number | string };
 
 const infix = (size: Breakpoint) => (size === "xs" ? "" : `-${size}`);
@@ -24,7 +25,7 @@ export function colClasses(props: Record<string, any>) {
     return { classes: classes.length ? classes : ["ui-col"], rest, sized: classes.length > 0 };
 }
 
-export const Col = polymorphic<"div", ColProps>("Col", ({ as: Component = "div", className, ...props }, ref) => {
+export const Col = polymorphic<"div", ColSizes>("Col", ({ as: Component = "div", className, ...props }, ref) => {
     const { classes, rest } = colClasses(props);
     return <Component {...rest} ref={ref} className={cx(...classes, className)} />;
 });

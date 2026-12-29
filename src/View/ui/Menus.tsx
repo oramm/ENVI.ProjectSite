@@ -31,15 +31,15 @@ const DropdownToggle = polymorphic<"button">("Dropdown.Toggle", ({ as: Component
 
 type DropdownMenuProps = Pick<UseDropdownMenuOptions, "popperConfig"> & React.HTMLAttributes<HTMLDivElement>;
 
-/** Lista istnieje w DOM tylko wtedy, gdy jest otwarta; w pasku głównym ustawia ją arkusz, poza nim popper. */
+/** Lista powstaje przy pierwszym otwarciu i zostaje ukryta, bo jej pozycje trzymają własne okna; w pasku głównym ustawia ją arkusz, poza nim popper. */
 function DropdownMenu({ popperConfig, className, style, ...props }: DropdownMenuProps) {
     const inNavbar = !!useContext(NavbarContext);
     const alignEnd = useContext(MenuAlign) === "end";
-    const [menuProps, { show }] = useDropdownMenu({
+    const [menuProps, { show, hasShown }] = useDropdownMenu({
         flip: true, offset: [0, 2], usePopper: !inNavbar, placement: alignEnd ? "bottom-end" : "bottom-start", popperConfig,
     });
-    if (!show) return null;
-    return <div {...props} {...menuProps} data-ui-open="" style={{ ...style, ...(!inNavbar && menuProps.style) }}
+    if (!hasShown) return null;
+    return <div {...props} {...menuProps} hidden={!show} data-ui-open={show ? "" : undefined} style={{ ...style, ...(!inNavbar && menuProps.style) }}
         className={cx("ui-dropdown-menu", inNavbar && "ui-navbar-menu", inNavbar && alignEnd && "ui-navbar-menu-end", className)} />;
 }
 
@@ -71,13 +71,13 @@ const NavLink = polymorphic<"a", NavLinkProps>("Nav.Link", ({ as: Component = An
     return <Component {...props} {...itemProps} disabled={disabled} ref={ref} className={cx("ui-nav-link", isActive && "ui-active", disabled && "ui-disabled", className)} />;
 });
 
-export const Nav = Object.assign(NavRoot, { Item: styled("Nav.Item", "div", "ui-nav-item"), Link: NavLink });
+export const Nav = Object.assign(NavRoot, { Item: styled("Nav.Item", "div", ""), Link: NavLink });
 
 type NavDropdownProps = { title: React.ReactNode; id?: string; active?: boolean; align?: "end" } & Omit<React.HTMLAttributes<HTMLDivElement>, "title">;
 
 function NavDropdownRoot({ title, id, active, align, className, children, ...props }: NavDropdownProps) {
     return (
-        <Dropdown {...props} align={align} className={cx("ui-nav-item", className)}>
+        <Dropdown {...props} align={align} className={className}>
             <DropdownToggle as={NavLink} id={id} active={active} className="ui-caret">{title}</DropdownToggle>
             <DropdownMenu>{children}</DropdownMenu>
         </Dropdown>
@@ -148,7 +148,7 @@ export function Tabs({ id, activeKey, defaultActiveKey, onSelect, mountOnEnter, 
             mountOnEnter={mountOnEnter} unmountOnExit={unmountOnExit}>
             <NavRoot as="ul" id={id} role="tablist" variant="tabs" className={className}>
                 {tabs.map(({ props: { eventKey, title, disabled } }) => (
-                    <li key={eventKey} role="presentation" className="ui-nav-item">
+                    <li key={eventKey} role="presentation">
                         <NavLink as="button" type="button" eventKey={eventKey} disabled={disabled}>{title}</NavLink>
                     </li>
                 ))}

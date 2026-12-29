@@ -97,7 +97,7 @@ export function ProgressBar({ now, label, variant: _variant, className, ...props
     );
 }
 
-export const Placeholder = polymorphic<"span", ColProps & { animation?: "glow" }>("Placeholder", ({ as: Component = "span", animation, className, ...props }, ref) => {
+export const Placeholder = polymorphic<"span", Pick<ColProps, "xs"> & { animation?: "glow" }>("Placeholder", ({ as: Component = "span", animation, className, ...props }, ref) => {
     const { classes, rest, sized } = colClasses(props);
     return <Component {...rest} ref={ref} className={cx(animation ? "ui-placeholder-glow" : "ui-placeholder", ...(sized ? classes : []), className)} />;
 });
@@ -150,7 +150,7 @@ type AccordionProps = AccordionState & Omit<React.HTMLAttributes<HTMLDivElement>
 function AccordionRoot({ activeKey, alwaysOpen, onSelect, className, ...props }: AccordionProps) {
     return (
         <AccordionContext.Provider value={{ activeKey, alwaysOpen, onSelect }}>
-            <div {...props} className={cx("ui-accordion", className)} />
+            <div {...props} className={className} />
         </AccordionContext.Provider>
     );
 }
