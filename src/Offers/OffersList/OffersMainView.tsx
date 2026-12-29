@@ -18,15 +18,21 @@ export default function OffersMainView({ title }: { title: string }) {
         setActiveKeys(mails.length > 0 ? ["0", "1"] : ["1"]);
     }, [mails]);
 
-    function handleSelect(keys: AccordionEventKey) {
-        if (Array.isArray(keys)) setActiveKeys(keys);
+    function handleSelect(eventKey: AccordionEventKey) {
+        if (typeof eventKey !== "string") return;
+
+        setActiveKeys((prevActiveKeys) =>
+            prevActiveKeys.includes(eventKey)
+                ? prevActiveKeys.filter((key) => key !== eventKey)
+                : [...prevActiveKeys, eventKey]
+        );
     }
 
     return (
         <>
             <Container>
                 <ScreenTitle title={title} />
-                <Accordion className="tw-mt-4 tw-mb-4" alwaysOpen activeKey={activeKeys} onSelect={handleSelect}>
+                <Accordion className="tw-mt-4 tw-mb-4" activeKey={activeKeys} onSelect={handleSelect}>
                     <Accordion.Item eventKey="0">
                         <Accordion.Header>
                             <h3>Oczekujące maile z zaproszeniami</h3>
