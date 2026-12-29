@@ -99,6 +99,7 @@ describe("edycja uprawnień z przeglądu", () => {
         await screen.findByRole("dialog");
         fireEvent.click(screen.getByRole("button", { name: "Anuluj" }));
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole("button", { name: "Zmień uprawnienia" })).toHaveFocus());
         mocks.row.mockResolvedValueOnce({ ...row, _systemEmail: "nowy@envi.pl" });
         fireEvent.click(screen.getByRole("button", { name: "Zmień uprawnienia" }));
         expect(await screen.findByRole("dialog")).toHaveTextContent("nowy@envi.pl");

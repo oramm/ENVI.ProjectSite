@@ -38,6 +38,7 @@ export function PersonAccessPanel({ personId, onBack, onChanged }: Props) {
     const [editRow, setEditRow] = useState<StaffMemberData | null>(null);
     const [loadingEdit, setLoadingEdit] = useState(false);
     const currentPersonId = useRef<number | null>(personId);
+    const editButton = useRef<HTMLButtonElement>(null);
 
     const load = () => fetchPersonAccess(personId).then(setPerson).catch(() => setPerson(null));
     useEffect(() => {
@@ -111,13 +112,17 @@ export function PersonAccessPanel({ personId, onBack, onChanged }: Props) {
                 <Button variant="link" className="tw-p-0" onClick={onBack}>← Przegląd</Button>
                 <h5 className="tw-mb-0">{person.name} {person.surname}</h5>
                 <span className="tw-text-ps-text-secondary">{person.entityName}</span>
-                <Button size="sm" className="tw-ml-auto" disabled={loadingEdit} onClick={openEdit}>
+                <Button ref={editButton} size="sm" className="tw-ml-auto" disabled={loadingEdit} onClick={openEdit}>
                     {loadingEdit ? <><Spinner size="sm" /> Wczytywanie…</> : "Zmień uprawnienia"}
                 </Button>
             </div>
             {editRow && <StaffMemberEditModalButton
                 show={true}
-                onClose={() => setEditRow(null)}
+                onClose={() => {
+                    setEditRow(null);
+                    // Przycisk wyłączony na czas wczytywania zgubił fokus, więc okno nie ma dokąd go oddać.
+                    setTimeout(() => editButton.current?.focus());
+                }}
                 modalProps={{ initialData: editRow, onEdit: () => { load(); onChanged(); } }}
             />}
             {error && <Alert variant="danger" className="tw-py-1 tw-text-ps-sm">{error}</Alert>}
