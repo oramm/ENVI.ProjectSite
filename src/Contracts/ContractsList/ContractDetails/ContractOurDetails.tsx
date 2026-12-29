@@ -272,7 +272,7 @@ export default function ContractOurDetails() {
                     )}
                 </Container>
 
-                <p className="tekst-muted tw-text-ps-sm">
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                     Koordynator(ka): {renderCoordinatorData()}
                     <br />
                     Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(contract._lastUpdated)}

@@ -138,13 +138,13 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         return new Set(path || []);
     }, [activeSectionId, sections]);
 
-    function save(next: Snapshot) {
+    function save(next: Snapshot, sameRows = false) {
         const entry = { ...next, scope };
         if (snapshotMode === "criteria-only") delete entry.storedObjects;
         // Tylko wybór wyprzedza zapis. Kryteria i wyniki pozostają ostatnią zapisaną parą.
         const { activeRowId, activeRowSectionId } = entry;
         snapshot.current = { ...snapshot.current, activeRowId, activeRowSectionId };
-        snapshot.current = writeSnapshot(snapshotName, entry);
+        snapshot.current = writeSnapshot(snapshotName, entry, sameRows);
         return snapshot.current;
     }
 
@@ -152,7 +152,7 @@ function TableInstance<LeafDataItemType extends RepositoryDataItem>({
         try {
             const entry = { ...snapshot.current, ...changes };
             if (changes.storedObjects) entry.criteria = appliedCriteria.current;
-            const saved = save(entry);
+            const saved = save(entry, !changes.storedObjects);
             if (snapshotMode !== "criteria-only" && entry.storedObjects && !saved.storedObjects)
                 setStorageWarning(true);
         } catch (error) {

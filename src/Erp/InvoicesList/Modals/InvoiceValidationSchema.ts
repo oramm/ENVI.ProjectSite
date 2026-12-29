@@ -8,6 +8,7 @@ const commonFields = {
     _entity: Yup.object()
         .required('Wybierz podmiot'),
     daysToPay: Yup.number()
+        .typeError('To pole jest wymagane')
         .required('To pole jest wymagane')
         .min(1, 'Liczba musi być większa lub równa 0')
         .max(60, 'Liczba musi być mniejsza lub równa 60'),

@@ -57,7 +57,7 @@ export default function Tasks() {
                         },
                     ]}
                 />
-                <p className="tekst-muted tw-text-ps-sm">
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                     {"_manager" in contract && <>Koordynator(ka): {contract._manager?.name} {contract._manager?.surname}<br /></>}
                     {contract._lastUpdated && <>Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(contract._lastUpdated)}</>}
                 </p>

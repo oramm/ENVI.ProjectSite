@@ -31,7 +31,7 @@ export default function ContractOtherDetails() {
                     </Row>
                 </Container>
 
-                <p className="tekst-muted tw-text-ps-sm">
+                <p className="tw-text-ps-text-secondary tw-text-ps-sm">
                     Aktualizacja: {ToolsDate.dateToDDmmmYYYYHHMM(contract._lastUpdated)}
                 </p>
             </Card.Body>

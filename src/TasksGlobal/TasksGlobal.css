@@ -84,11 +84,3 @@
     font-size: var(--section-text-xs);
     line-height: 1.15;
 }
-
-/* ===== Drzewo sekcji (tu i w „Godzinach zespołu”) =====
-   Przeglądarka układa i rysuje tylko sekcje blisko widocznego obszaru; Ctrl+F i wydruk obejmują całość.
-   Sekcja z fokusem albo otwartym menu jest z tego wyłączona, bo menu wystaje poza jej ramkę. */
-.section-accordion .ui-accordion-item:not(:focus-within):not(:has([data-ui-open])) {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 300px;
-}

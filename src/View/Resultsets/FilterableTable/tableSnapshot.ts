@@ -29,10 +29,23 @@ function parse(raw: string | null): Record<string, unknown> {
 
 export const STORAGE_WARNING = "Zbyt dużo wyników. Zawęź kryteria wyszukiwania.";
 
+// Wybór wiersza nie zmienia wyników, więc nie składa całej listy od nowa (do ok. 25 ms przy 600 wierszach).
+const savedRows = new WeakMap<RepositoryDataItem[], string>();
+
+function serialize<T extends RepositoryDataItem>({ storedObjects, ...rest }: FilterableTableSnapShot<T>, sameRows: boolean) {
+    const head = JSON.stringify(rest);
+    if (!storedObjects) return head;
+    const rows = (sameRows && savedRows.get(storedObjects)) || JSON.stringify(storedObjects);
+    savedRows.set(storedObjects, rows);
+    return `${head.slice(0, -1)},"storedObjects":${rows}}`;
+}
+
 // Jeden ostatni zakres pod historycznym kluczem. setItem zastępuje wpis atomowo.
-export function writeSnapshot<T extends RepositoryDataItem>(name: string, next: FilterableTableSnapShot<T>): FilterableTableSnapShot<T> {
+export function writeSnapshot<T extends RepositoryDataItem>(
+    name: string, next: FilterableTableSnapShot<T>, sameRows = false
+): FilterableTableSnapShot<T> {
     try {
-        sessionStorage.setItem(name, JSON.stringify(next));
+        sessionStorage.setItem(name, serialize(next, sameRows));
         return next;
     } catch (error) {
         if (!(error instanceof DOMException && error.name === "QuotaExceededError") || !next.storedObjects)
