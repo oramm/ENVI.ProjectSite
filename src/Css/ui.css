@@ -241,6 +241,7 @@ summary { display: list-item; cursor: pointer; }
     .ui-list-group-item:where(:disabled, .ui-disabled) { color: var(--ps-disabled-text); pointer-events: none; }
     .ui-list-group-numbered { counter-reset: ui-section; }
     .ui-list-group-numbered > :where(.ui-list-group-item)::before { content: counters(ui-section, ".") ". "; counter-increment: ui-section; }
+    .ui-card > :where(.ui-list-group:last-child) > :where(:last-child) { border-bottom: 0; border-radius: 0 0 var(--ps-radius-lg) var(--ps-radius-lg); }
 
     .ui-accordion-item { border: 1px solid var(--ps-border); background-color: var(--ps-surface); color: var(--ps-text); }
     .ui-accordion-item:where(:first-of-type) { border-top-left-radius: var(--ps-radius-md); border-top-right-radius: var(--ps-radius-md); }
