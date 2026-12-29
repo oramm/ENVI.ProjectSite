@@ -36,7 +36,7 @@ function asWindow(screen, links) {
     return { id: screen.id, screen: HOME.id, kind: "screen", hash, inMenu: !!menu, each: menu ? [menu] : [], open: { css: `a[href$="${hash}"]` }, shows: screen.mark };
 }
 
-/** Kolejne okna tego samego ekranu mierzymy bez ponownego wczytywania strony; po bledzie zawsze od nowa. */
+/** Kolejne okna tego samego ekranu mierzymy bez ponownego wczytywania strony. Po bledzie i przy zakladkach zawsze od nowa: otwarta zakladka zostawia ekran w innym stanie i spowalnia nastepne. */
 let ready = null;
 async function prepare(page, item) {
     const place = JSON.stringify([item.screen, item.steps]);
@@ -61,7 +61,7 @@ async function measure(page, item) {
         if (item.kind === "screen") { await page.evaluate(() => { location.hash = "#/"; }); await settle(page, 200, 20000).catch(() => {}); }
         else await close(page, item);
     }
-    ready = place;
+    ready = ["tab", "panel"].includes(item.kind) ? null : place;
     const [first, ...rest] = list, opens = rest.map((r) => r.open), data = rest.map((r) => r.data).filter((x) => x != null);
     return { first: round(first.open), median: round(quantile(opens, 0.5)), p90: round(quantile(opens, 0.9)), firstData: round(first.data), data: round(quantile(data, 0.5)), all: opens.map(round) };
 }
