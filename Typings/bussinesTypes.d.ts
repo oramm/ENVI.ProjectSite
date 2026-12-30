@@ -1284,6 +1284,7 @@ export interface MailAttachmentInfo {
 
 /** Wiersz listy wątków (`POST /correspondenceMessages`) - najnowsza widoczna wiadomość wątku. */
 export interface MailMessageData extends RepositoryDataItem {
+    confidential?: boolean;
     subject: string;
     from: string;
     to: string;

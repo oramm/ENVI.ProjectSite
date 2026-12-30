@@ -43,7 +43,7 @@ export function FeedScreen() {
 }
 
 type Panel = { row?: FeedRow } & (
-    | { kind: "row"; row: FeedRow; assignCase?: boolean }
+    | { kind: "row"; row: FeedRow; assignCase?: boolean; privacy?: number }
     | { kind: "dispatch"; id: number; full?: boolean; route?: boolean }
     | { kind: "notice"; row: LetterRow; problem: SendProblem }
 );
@@ -157,6 +157,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
         return () => request.abort();
     }, [letterId]);
 
+    const privacyRequest = useRef(0);
     function show(next?: Panel) {
         if (letterId !== null) {
             const rest = new URLSearchParams(params);
@@ -204,9 +205,9 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const actions: FeedActions = {
         mail, readOnly,
         ...mailStarts({ boxes, start, problem, openDispatch }),
-        select: (row, assignCase) => {
+        select: (row, assignCase, privacy) => {
             if (row.kind === "dispatch" && !row.dispatch.deletedAt) openDispatch(row.id, row);
-            else void leaveThen(() => show({ kind: "row", row, assignCase }));
+            else void leaveThen(() => show({ kind: "row", row, assignCase, privacy: privacy ? ++privacyRequest.current : undefined }));
         },
         openDispatch,
         related: row => void leaveThen(() => {
@@ -468,7 +469,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
                         if (document.activeElement === document.body) focusPanel();
                     }} context={current?.place ? <PanelPlace row={current.place} /> : undefined} />
                     : panel.kind === "notice" ? <SendNotice row={panel.row} problem={panel.problem} actions={actions} onClose={close} />
-                    : row ? <RowPreview key={row.key} row={row} assignCase={panel.assignCase} actions={actions} relatedCount={current?.count} onClose={close} />
+                    : row ? <RowPreview key={row.key + ":" + (panel.privacy ?? "")} privacy={!!panel.privacy} row={row} assignCase={panel.assignCase} actions={actions} relatedCount={current?.count} onClose={close} />
                     : <PanelFrame title="" onClose={close} />}
             </OpenDispatch>
         </aside>}

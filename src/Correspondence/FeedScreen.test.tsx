@@ -427,8 +427,8 @@ it("menu pisma ma czynności rejestru i poczty; prawy przycisk otwiera to samo m
 it("menu maila: odpowiedzi tylko ze skrzynki, z której wolno wysyłać", async () => {
     showRows([message, { ...message, key: "mail:9", id: 9, mail: { ...mail, mailboxId: 6 } }]);
     await screen.findByText("Odśwież pocztę");
-    await waitFor(async () => expect((await menu("mail:1201")).names).toEqual(["Odpowiedz", "Odpowiedz wszystkim", "Przekaż", "Pokaż powiązane", "Ukryj"]));
-    expect((await menu("mail:9")).names).toEqual(["Pokaż powiązane", "Ukryj"]);
+    await waitFor(async () => expect((await menu("mail:1201")).names).toEqual(["Odpowiedz", "Odpowiedz wszystkim", "Przekaż", "Pokaż powiązane", "Oznacz jako poufne", "Ukryj"]));
+    expect((await menu("mail:9")).names).toEqual(["Pokaż powiązane", "Oznacz jako poufne", "Ukryj"]);
 });
 
 // --- Wysyłka pisma ---
@@ -1130,4 +1130,42 @@ it.each(["abc", "0", "44"])("błędny link lub brak pisma %s pozostawia działaj
     await screen.findByText(id === "44" ? /Nie udało się otworzyć pisma/ : /Nieprawidłowy numer identyfikacyjny/);
     await open(letter.key);
     await heading("Pismo K-1");
+});
+
+it("po potwierdzeniu oznacza rozmowę i odświeża wątek", async () => {
+    let confidential = false;
+    const mark = vi.spyOn(api, "setConfidential").mockImplementation(async (_, value) => { confidential = value; });
+    vi.spyOn(api, "fetchThread").mockImplementation(async () => [{ ...mail, id: 1201, date, confidential, body: "Tekst" }] as any);
+    showRows([message]);
+    await open(message.key);
+    fireEvent.click(await panel().findByText("Oznacz jako poufne"));
+    expect(mark).not.toHaveBeenCalled();
+    fireEvent.click(panel().getByText("Oznacz jako poufne"));
+    expect(await panel().findByText("Poufne")).toBeInTheDocument();
+    expect(mark).toHaveBeenCalledWith(1201, true);
+});
+
+it("menu pozwala zdjąć poufność po potwierdzeniu", async () => {
+    vi.spyOn(api, "fetchThread").mockResolvedValue([{ ...mail, id: 1201, date, confidential: true, body: "Tekst" }] as any);
+    showRows([{ ...message, mail: { ...mail, confidential: true } }]);
+    await (await menu(message.key)).click("Zdejmij poufność");
+    expect(await panel().findByText("Zdjąć poufność z całej rozmowy?")).toBeInTheDocument();
+    expect(rowOf(message.key).getByText("Poufne")).toBeInTheDocument();
+    fireEvent.click(panel().getByText("Anuluj"));
+    await (await menu(message.key)).click("Zdejmij poufność");
+    expect(await panel().findByText("Zdjąć poufność z całej rozmowy?")).toBeInTheDocument();
+});
+
+it("współpracownik nie ma polecenia oznaczania", async () => {
+    role("ENVI_COOPERATOR");
+    showRows([message]);
+    expect((await menu(message.key)).names).not.toContain("Oznacz jako poufne");
+});
+
+it("odpowiedź w poufnej rozmowie ma zablokowane pole", async () => {
+    showRows([draftRow], { "/mailDispatches/71": () => ({ ...dispatch, kind: "REPLY", confidential: true, confidentialityLocked: true }) });
+    await open(draftRow.key);
+    const field = await screen.findByLabelText("Poufne");
+    expect(field).toBeChecked();
+    expect(field).toBeDisabled();
 });
