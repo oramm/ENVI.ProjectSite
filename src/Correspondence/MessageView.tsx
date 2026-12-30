@@ -237,8 +237,8 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
         <Alert variant="secondary">
             <strong>{message.confidential ? "Zdjąć poufność z całej rozmowy?" : "Oznaczyć całą rozmowę jako poufną?"}</strong>
             <p className="tw-py-ps-8">{message.confidential
-                ? "Rozmowę zobaczą także pozostałe osoby z dostępem do skrzynki. Powiązane pisma wrócą do ich rejestru."
-                : "Rozmowę zobaczą tylko pracownicy i kierownicy ENVI oraz administratorzy. Dotyczy to też wcześniejszych wiadomości, przyszłych odpowiedzi, kopii w Wysłanych i pism z tej rozmowy."}</p>
+                ? "Rozmowę zobaczą także pozostałe osoby z dostępem do skrzynki. Powiązane pisma wrócą do ich rejestru. Przekazania zachowają własne oznaczenia."
+                : "Rozmowę zobaczą tylko pracownicy i kierownicy ENVI oraz administratorzy. Dotyczy to też wcześniejszych wiadomości, przyszłych odpowiedzi, kopii w Wysłanych i pism z tej rozmowy. Oznaczymy też wysłane przekazania, dalsze przekazania i ich szkice."}</p>
             <div className="tw-flex tw-gap-2">
                 <Button size="sm" disabled={busy} onClick={() => void run(async () => {
                     await setConfidential(message.id, !message.confidential);
