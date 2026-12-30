@@ -35,6 +35,8 @@ export interface DispatchSummary {
 export type Pin = {
     kind: "DRIVE"; unavailable?: boolean; source?: "LETTER" | "CASE" | "CONTRACT"; gdFileId: string; name: string; mimeType: string; size: number;
     md5Checksum: string; version: string; modifiedTime: string;
+} | {
+    kind: "UPLOAD"; uploadId: string; filename: string; contentType: string; size: number;
 } | (MailAttachmentInfo & {
     kind: "MAIL"; sourceMailId: number; mailboxId: number; folder: string; uidValidity: string; uid: number;
 });

@@ -4,8 +4,8 @@ import { AttachmentPreview } from "./AttachmentPreview";
 import { fetchAttachmentBlob, isPreviewable, saveBlob } from "./correspondenceApi";
 import { attachmentPath, Dispatch, DispatchFiles, Pin, Selection } from "./dispatchApi";
 
-const pinKey = (p: Pin) => p.kind === "DRIVE" ? "DRIVE:" + p.gdFileId : "MAIL:" + p.part;
-const source = (p: Pin) => p.kind === "MAIL" ? "Wiadomość" :
+const pinKey = (p: Pin) => p.kind === "UPLOAD" ? "UPLOAD:" + p.uploadId : p.kind === "DRIVE" ? "DRIVE:" + p.gdFileId : "MAIL:" + p.part;
+const source = (p: Pin) => p.kind === "UPLOAD" ? "Z urządzenia" : p.kind === "MAIL" ? "Wiadomość" :
     ({ LETTER: "Pismo", CASE: "Sprawa", CONTRACT: "Kontrakt" })[p.source ?? "LETTER"];
 const filename = (p: Pin) => p.kind === "DRIVE" ? p.name : p.filename;
 const previewable = (p: Pin) => isPreviewable(p.kind === "DRIVE" ? p.mimeType : p.contentType);
