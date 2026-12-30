@@ -9,7 +9,7 @@ const source = (p: Pin) => p.kind === "UPLOAD" ? "Z urządzenia" : p.kind === "M
     ({ LETTER: "Pismo", CASE: "Sprawa", CONTRACT: "Kontrakt" })[p.source ?? "LETTER"];
 const filename = (p: Pin) => p.kind === "DRIVE" ? p.name : p.filename;
 const previewable = (p: Pin) => isPreviewable(p.kind === "DRIVE" ? p.mimeType : p.contentType);
-const size = (n: number) => (n / 1048576).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " MiB";
+const size = (n: number) => n < 1048576 ? (n / 1000).toLocaleString("pl-PL") + " KB" : (n / 1048576).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " MiB";
 
 export function FileKind({ name }: { name: string }) {
     const kind = /\.([a-z0-9]{1,4})$/i.exec(name)?.[1].toUpperCase() ?? "PLIK";

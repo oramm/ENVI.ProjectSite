@@ -50,6 +50,7 @@ describe("DispatchEditor", () => {
     it("odłącza plik z urządzenia i zachowuje plik z Dysku", async () => {
         await open({ ...draft, attachments: [file, { kind: "UPLOAD", uploadId: "test", filename: "foto.jpg", contentType: "image/jpeg", size: 12 }] });
         expect(screen.getByText("foto.jpg")).toBeTruthy();
+        expect(screen.getByText("Z urządzenia · 0,012 KB")).toBeInTheDocument();
         answer({ ...draft, version: 5 });
         fireEvent.click(screen.getAllByRole("button", { name: "Odłącz" })[1]);
         await tick(1200);
