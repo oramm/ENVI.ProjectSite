@@ -10,7 +10,16 @@ const ACTIVE: MailboxRecord = { id: 3, code: "chc-01", address: "chc.01@envi.com
     contractId: null, agentCopyStatus: "PENDING", agentCopyLastError: null, statusCode: "ACTIVE", lastError: null };
 
 describe("stan skrzynki i jednorazowe hasło", () => {
-    beforeEach(() => { vi.clearAllMocks(); });
+    beforeEach(() => {
+        vi.clearAllMocks();
+        sessionStorage.setItem("Current User", JSON.stringify({ userName: "Tester", systemRoleName: "ENVI_EMPLOYEE" }));
+    });
+    it.each(["ENVI_COOPERATOR", "EXTERNAL_USER"])("%s pracuje bez haseł i zarządzania kopią", role => {
+        sessionStorage.setItem("Current User", JSON.stringify({ userName: "Tester", systemRoleName: role }));
+        render(<MailboxStatus initialMailbox={{ ...ACTIVE, contractId: 7 }} showInitialPassword />);
+        expect(mocks.action).not.toHaveBeenCalled();
+        expect(screen.queryByText(/Zmień hasło|Przenieś skrzynkę|Ponów/)).toBeNull();
+    });
     it("po rejestracji pobiera hasło raz, także przy powtórzeniu efektu React", async () => {
         mocks.action.mockResolvedValue({ password: "Jednorazowe12345" });
         const { rerender } = render(<StrictMode><MailboxStatus initialMailbox={ACTIVE} showInitialPassword /></StrictMode>);
