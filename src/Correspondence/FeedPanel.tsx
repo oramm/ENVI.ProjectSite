@@ -10,7 +10,7 @@ import { DeliveryBadges } from "./DeliveryBadges";
 import { DeliveryProof } from "./DeliveryProof";
 import { Dispatch, dispatchApi, dispatchError, DispatchSummary } from "./dispatchApi";
 import { RestoreDraft } from "./DraftActions";
-import { Delivery, FeedRow, fetchLetter, LetterRow, rowDelivery } from "./feed";
+import { Delivery, FeedRow, fetchLetter, LetterRow, MailLetterRole, rowDelivery } from "./feed";
 import { PanelPlace, PlaceFields } from "./FeedContext";
 import { documentUrl, FeedActions, LetterStatusEdit, RowMenu, RowPills } from "./FeedItem";
 import { eventLabel, formatStamp, isApproved, isSent, letterNumber, rowSubject, senderName } from "./feedText";
@@ -29,6 +29,9 @@ type PreviewProps = { row: FeedRow; actions: FeedActions; relatedCount?: number;
 const primary = () => psButtonClass("primary") + " panel-send";
 
 type Entry = { key: string; date?: string | null; subject: string; pill: React.ReactNode; note?: string; open: () => void };
+
+/** Dlaczego mail stoi przy piśmie. */
+const reasons: Record<MailLetterRole, string> = { CARRIES: "Zawiera to pismo", ABOUT: "Dotyczy tego pisma", THREAD: "Ta sama rozmowa" };
 
 /** Szkice, wysyłki i wiadomości związane z pismem. */
 function useLetterMails(row: LetterRow, actions: FeedActions) {
@@ -62,11 +65,11 @@ function useLetterMails(row: LetterRow, actions: FeedActions) {
             pill: <span className={`${psStatusBase} ${psTone.draft}`}>Roboczy</span>, open: () => actions.openDispatch(item.id, row) })),
         ...(sent ?? []).filter(item => item.id !== merged?.id).map(item => ({ key: "dispatch:" + item.id, date: item.sentAt, subject: item.subject,
             pill: <DeliveryBadges delivery={item} />, open: () => actions.openDispatch(item.id, row) })),
-        ...[...(envelope ? [envelope] : []), ...(source.regardingMails ?? [])].map(mail => {
-            const proof = mail === envelope ? merged : undefined;
+        ...[...(envelope ? [{ ...envelope, role: "CARRIES" as const }] : []), ...(source.regardingMails ?? [])].map((mail, index) => {
+            const proof = envelope && !index ? merged : undefined;
             return { key: "mail:" + mail.id, date: proof?.sentAt ?? mail.date, subject: mail.subject,
                 pill: proof ? <DeliveryBadges delivery={proof} /> : <span className={`${psStatusBase} ${psTone.neutral}`}>{mail.direction === "IN" ? "Odebrany" : "Wychodzący"}</span>,
-                note: mail.direction === "IN" ? "Od: " + senderName(mail.from) : [mail.to && "Do: " + mail.to, mail.cc && "DW: " + mail.cc].filter(Boolean).join(" · "),
+                note: [reasons[mail.role], mail.direction === "IN" ? "Od: " + senderName(mail.from) : [mail.to && "Do: " + mail.to, mail.cc && "DW: " + mail.cc].filter(Boolean).join(" · ")].filter(Boolean).join(" · "),
                 open: () => actions.select(mailRow(mail, proof)) };
         }),
     ] : [];
@@ -126,7 +129,7 @@ function LetterPreview({ row, actions, relatedCount, onClose }: PreviewProps & {
     const button = (key: string, label: string, onClick: () => void) => shown.includes(key)
         && <button type="button" className={key === main ? primary() : "panel-ghost link"} onClick={onClick}>{label}</button>;
 
-    return <PanelFrame title={"Pismo " + letterNumber(letter.number)} context={<PanelPlace row={row} />} onClose={onClose} tools={<RowMenu row={row} actions={actions} inPanel onExported={files.refresh} />} footer={<>
+    return <PanelFrame title={"Pismo " + letterNumber(letter.number)} context={<PanelPlace row={row} />} onClose={onClose} tools={<RowMenu row={row} actions={actions} inPanel refreshFiles={files.refresh} />} footer={<>
         {/* Okna podpisu zostają zamontowane także po podpisie, żeby osoba zobaczyła jego wynik. */}
         {files.canSign && <SignPdfRowAction source={signing} trigger={open => button("sign", "Podpisz", open)} />}
         {files.canSign && <UploadSignedRowAction source={signing} trigger={open => button("upload", "Wgraj podpisany", open)} />}

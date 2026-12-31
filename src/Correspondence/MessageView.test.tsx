@@ -1,7 +1,8 @@
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RepositoryReact from "../React/RepositoryReact";
+import * as api from "./correspondenceApi";
 import { MessageView } from "./MessageView";
 import { dispatchApi, Dispatch } from "./dispatchApi";
 
@@ -156,6 +157,21 @@ describe("MessageView", () => {
         await act(async () => resolveOld([{ ...base, subject: "Stara", body: "stara" }]));
         expect(screen.queryByText("Stara")).toBeNull();
         expect(screen.getByText("Nowa")).toBeInTheDocument();
+    });
+
+    it.each([["CARRIES", "Mail zawiera pismo"], ["ABOUT", "Mail dotyczy pisma"]])("przypisuje pismo z wybranym powodem: %s", async (role, label) => {
+        vi.spyOn(RepositoryReact, "request").mockImplementation(async route => (route === "contractsLetters" ? [{ id: 9, number: "7093", isOur: true }] : []) as never);
+        const save = vi.spyOn(api, "setMessageLetter").mockResolvedValue({} as never);
+        mocks.fetchThread.mockResolvedValue([{ ...base, body: "x" }]);
+        render(<MessageView messageId={5} scope={base._mailbox} onChanged={vi.fn()} />);
+        const select = await screen.findByLabelText("Jak mail wiąże się z pismem");
+        fireEvent.change(select, { target: { value: role } });
+        expect(select).toHaveDisplayValue(label);
+        const picker = screen.getByLabelText("Przypisz pismo…");
+        fireEvent.focus(picker);
+        fireEvent.change(picker, { target: { value: "7093" } });
+        fireEvent.click(await screen.findByRole("option", { name: "7093" }));
+        await waitFor(() => expect(save).toHaveBeenCalledWith(5, 9, { role }));
     });
 
     it("pkt 19: sprawy z pisma nie da się odpiąć w mailu", async () => {

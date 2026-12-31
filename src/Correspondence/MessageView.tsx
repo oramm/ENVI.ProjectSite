@@ -1,6 +1,6 @@
 import { canManagePrivacy, ConfidentialBadge } from "./MailPrivacy";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Badge, Button, Card, Spinner } from "../View/ui";
+import { Alert, Badge, Button, Card, Form, Spinner } from "../View/ui";
 import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
 import RepositoryReact from "../React/RepositoryReact";
 import { AttachmentPreview } from "./AttachmentPreview";
@@ -9,6 +9,7 @@ import { dispatchApi, dispatchError, ReplyKind } from "./dispatchApi";
 import { useMailAccess } from "./MailAccess";
 import { useOpenDispatch } from "./PanelFrame";
 import { FileKind } from "./DispatchAttachments";
+import { letterNumber, mailLettersText, messageLetters } from "./feedText";
 import { RecordPicker } from "./RecordPicker";
 import { ContactSuggestions } from "./ContactSuggestions";
 import { buildMailSrcDoc } from "./sanitizeMailHtml";
@@ -136,6 +137,10 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
         if (confirmPrivacy) confirmation.current?.scrollIntoView?.({ block: "nearest" });
     }, [confirmPrivacy]);
     const [replyError, setReplyError] = useState("");
+    const [role, setRole] = useState<"CARRIES" | "ABOUT">("CARRIES");
+    const linked = messageLetters(message);
+    // Kopertą pisma wysłanego z PS zarządza wysyłka.
+    const locked = new Set(message._letters?.filter(letter => letter.envelopeLocked).map(letter => letter.id));
     // Kierunek tylko z aktywnych polozen w ogladanej skrzynce i tylko gdy jednoznaczny.
     const directions = new Set((message.locations ?? []).filter(l => !l.deletedAt && (!mailboxId || l.mailboxId === mailboxId)).map(l => l.direction));
     const statusPills = [
@@ -211,14 +216,21 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
                     {match?.level === "CONFLICT" && <Alert variant="warning" className="tw-mt-2 tw-mb-2">Ten mail może pasować do kilku pism - przypisz właściwe ręcznie poniżej.</Alert>}
     </>;
     const letterLinks = <>
-        {message._regardingLetter && <div>Dotyczy pisma {message._regardingLetter.number || "bez numeru"}</div>}
-                        Pismo formalne: {message._letters?.length ? message._letters.map(letter => <Badge key={letter.id} bg="secondary" className="tw-mr-1">
-                            {letter.number} {!letter.envelopeLocked && <button type="button" className="tw-border-0 tw-bg-transparent tw-text-inherit" aria-label={`Odepnij pismo ${letter.number}`} title="Odepnij"
-                                onClick={() => void run(() => setMessageLetter(message.id, letter.id, true))}>×</button>}
-                        </Badge>) : <span className="tw-text-ps-text-secondary">brak</span>}
-                        <RecordPicker options={letters} placeholder="Przypisz pismo…" disabled={busy}
-                            label={item => `${item.number}${item.description ? ` - ${item.description}` : ""}`}
-                            onPick={item => void run(() => setMessageLetter(message.id, item.id))} />
+        {linked.length ? <ul className="tw-list-none tw-p-0 tw-m-0 tw-grid tw-gap-ps-4">{linked.filter(letter => letter.role !== "THREAD").map(letter => <li key={letter.id}>
+            {mailLettersText([letter])[0]}
+            {!locked.has(letter.id) && <Button size="sm" variant="link" disabled={busy} aria-label={`Odepnij pismo ${letterNumber(letter.number)}`}
+                onClick={() => void run(() => setMessageLetter(message.id, letter.id, { unlink: true }))}>Odepnij</Button>}
+        </li>)}{mailLettersText(linked.filter(letter => letter.role === "THREAD")).map(text => <li key={text}>{text}</li>)}</ul> : <p className="tw-text-ps-text-secondary tw-m-0">Ten mail nie jest powiązany z żadnym pismem.</p>}
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-ps-8 tw-mt-ps-12">
+            <Form.Select size="sm" className="tw-w-auto tw-text-ps-sm" aria-label="Jak mail wiąże się z pismem" value={role} disabled={busy}
+                onChange={event => setRole(event.target.value as typeof role)}>
+                <option value="CARRIES">Mail zawiera pismo</option>
+                <option value="ABOUT">Mail dotyczy pisma</option>
+            </Form.Select>
+            <div className="tw-min-w-0 tw-flex-1"><RecordPicker options={letters} placeholder="Przypisz pismo…" disabled={busy}
+                label={item => `${item.number}${item.description ? ` - ${item.description}` : ""}`}
+                onPick={item => void run(() => setMessageLetter(message.id, item.id, { role }))} /></div>
+        </div>
     </>;
     const casePicker = <RecordPicker options={cases} placeholder="Przypisz sprawę…" disabled={busy} label={caseLabel} autoFocus={panel?.assignCase}
         onPick={item => void run(() => setMessageCase(message.id, item.id))} />;

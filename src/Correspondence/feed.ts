@@ -22,7 +22,10 @@ export type RegisterLetter = OurLetterContract | IncomingLetterContract;
 export type RowContext = { projectOurId?: string | null; contract?: OurContract | OtherContract; case?: Case; attachmentCount?: number };
 /** Kto i kiedy zdjął pozycję z „Do przejrzenia” wszystkim. */
 type Reviewed = { confidential?: boolean; reviewedAt?: string | null; reviewedByName?: string | null };
-type Mail = Reviewed & { to?: string | null; cc?: string | null; regardingLetterNumber?: string | null; regardingLetterId?: number | null; subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
+/** CARRIES: mail zawiera pismo, ABOUT: dotyczy pisma, THREAD: jest w tej samej rozmowie co powiązany mail (liczy to serwer). */
+export type MailLetterRole = "CARRIES" | "ABOUT" | "THREAD";
+export type MailLetter = { id: number; number?: string | number | null; role: MailLetterRole };
+type Mail = Reviewed & { to?: string | null; cc?: string | null; letters?: MailLetter[]; subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
 export type DispatchInfo = Pick<DispatchSummary, "state" | "copyState" | "mailboxId" | "letterId" | "subject"> & {
     confidential?: boolean; fromAddress?: string; caseName?: string | null; caseNumber?: number | string | null;
     contractNumber?: string | null; contractName?: string | null;
@@ -44,7 +47,8 @@ export type LetterRow = Identity & {
     envelope?: Mail & Identity;
     draftCount?: number;
     drafts?: (DispatchInfo & Identity)[];
-    regardingMails?: (Mail & Identity)[];
+    /** Maile pisma poza kopertą. */
+    regardingMails?: (Mail & Identity & { role: MailLetterRole })[];
     draft?: DispatchInfo & Identity;
     item?: RegisterLetter;
 };

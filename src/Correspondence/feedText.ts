@@ -1,6 +1,7 @@
 import MainSetup from "../React/MainSetupReact";
 import { formatDate } from "../Letters/LettersList/LetterRowContent";
-import type { FeedRow } from "./feed";
+import type { MailMessageData } from "../../Typings/bussinesTypes";
+import type { FeedRow, MailLetter, MailLetterRole } from "./feed";
 
 /** „21-12-2026, 10:20”, zawsze w czasie polskim. */
 export function formatStamp(value?: string | null) {
@@ -23,6 +24,16 @@ export function plural(n: number, one: string, few: string, many: string) {
 export const rowSubject = (row: FeedRow) =>
     (row.kind === "letter" ? row.letter.description || "Bez opisu" : (row.kind === "mail" ? row.mail : row.dispatch).subject?.trim() || "(bez tematu)");
 
+const mailLetterText: Record<MailLetterRole, [one: string, many: string]> = {
+    CARRIES: ["Zawiera pismo", "Zawiera pisma"], ABOUT: ["Dotyczy pisma", "Dotyczy pism"], THREAD: ["Rozmowa o piśmie", "Rozmowa o pismach"],
+};
+/** Pisma maila pogrupowane powodem, od najmocniejszego: „Zawiera pismo 12 · Rozmowa o pismach 3, 4”. */
+export const mailLettersText = (letters: MailLetter[] = []) => (Object.keys(mailLetterText) as MailLetterRole[]).flatMap(role => {
+    const numbers = letters.filter(letter => letter.role === role).map(letter => letterNumber(letter.number));
+    return numbers.length ? [mailLetterText[role][numbers.length > 1 ? 1 : 0] + " " + numbers.join(", ")] : [];
+});
+export const messageLetters = ({ _letters = [], _aboutLetters = [] }: Pick<MailMessageData, "_letters" | "_aboutLetters">): MailLetter[] =>
+    [..._letters.map(letter => ({ ...letter, role: "CARRIES" as const })), ..._aboutLetters];
 export const letterNumber = (number?: string | number | null) => number || "bez numeru";
 
 export function rowName(row: FeedRow) {
