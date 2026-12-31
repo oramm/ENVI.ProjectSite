@@ -84,8 +84,11 @@ function NoteRow({ note, project, options, day, whole, onTopic }: { note: Note; 
     const badge = "tw-mt-ps-4 tw-inline-block tw-max-w-full tw-truncate tw-rounded-full tw-border-0 tw-px-ps-10 tw-py-ps-2 tw-text-left tw-text-ps-sm tw-font-ps-semibold ";
     return <li className="tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-py-ps-8 last:tw-border-b-0">
         {day && <h3 className="!tw-mb-ps-8 !tw-mt-ps-8 tw-text-ps-sm tw-font-ps-semibold tw-text-ps-text-secondary">{day}</h3>}
+        <div className={note.fromInspector ? "tw-rounded-ps-md tw-bg-ps-surface-hover tw-p-ps-8" : undefined}>
         <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-ps-8">
             <b className="tw-text-ps-sm">{note.personName}</b>
+            {note.fromInspector && <span className="tw-inline-flex tw-items-center tw-gap-ps-4 tw-self-center tw-rounded-full tw-bg-ps-surface tw-px-ps-10 tw-py-ps-2 tw-text-ps-sm tw-font-ps-semibold tw-text-ps-info-fg">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 16a9 9 0 0 1 6-9M15 7a9 9 0 0 1 6 9M9 12V5h6v7M2 16h20v3H2z" /></svg>Inspektor</span>}
             <span className={muted}>{whole ? formatStamp(note.createdAt).split(", ")[1] : formatStamp(note.createdAt)}{note.isByAgent && " · przez agenta"}{isTidying(note) && <span role="status"> · porządkuję zapis…</span>}</span>
             {mine && !mode && <span className="push tw-flex tw-gap-ps-10 tw-text-ps-sm">
                 <button type="button" className={link} onClick={() => change({ text: note.body, place: placeOf(note), version: note.version })}>Popraw</button>
@@ -107,6 +110,7 @@ function NoteRow({ note, project, options, day, whole, onTopic }: { note: Note; 
         {!mode && long && <button type="button" className={link + " tw-block tw-text-ps-sm"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Zwiń" : "Rozwiń"}</button>}
         {!mode && whole && (note.topicId && onTopic ? <button type="button" title={where} className={badge + "tw-bg-ps-primary-subtle tw-text-ps-link hover:tw-underline"} onClick={() => onTopic(note.topicId!)}>{where}</button>
             : <span title={where} className={badge + "tw-bg-ps-neutral-bg tw-text-ps-text-secondary"}>{where}</span>)}
+        </div>
     </li>;
 }
 

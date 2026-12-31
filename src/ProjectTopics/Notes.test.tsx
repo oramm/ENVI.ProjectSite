@@ -62,6 +62,14 @@ it("lista projektu mówi przy każdej notatce, czego dotyczy, otwiera jej kartę
     expect(screen.getByText("O terminie")).toBeVisible();
     expect(screen.queryByText("O umowie")).toBeNull();
 });
+it("notatkę inspektora z telefonu widać od razu, także gdy serwer nie zna jeszcze oznaczenia przy innych", async () => {
+    notes = [note({ id: 2, personId: 20, personName: "Iwo Próbny", fromInspector: true, contractId: 10, contractName: "Roboty", body: "Wykop zalany" }), note()];
+    await open();
+    const rows = within(screen.getByRole("list", { name: "Notatki robocze" })).getAllByRole("listitem");
+    expect(within(rows[0]).getByText("Inspektor")).toBeVisible();
+    expect(within(rows[0]).queryByRole("button", { name: "Popraw" })).toBeNull();
+    expect(within(rows[1]).queryByText("Inspektor")).toBeNull();
+});
 it("tekst przeżywa zamknięcie i błąd, a ponowienie wysyła ten sam requestId", async () => {
     let broken = true;
     answer = (_path, method) => { if (method === "POST" && broken) throw new TypeError("sieć"); return undefined; };

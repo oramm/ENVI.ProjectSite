@@ -7,7 +7,7 @@ import { useRead } from "./useBoard";
 /** Kształt odpowiedzi serwera: PS-nodeJS/src/topics/NoteRepository.ts. */
 export type Note = {
     id: number; projectOurId: string; contractId: number | null; topicId: number | null; contractName: string | null; topicTitle: string | null;
-    personId: number; personName: string; isByAgent: boolean; body: string; tidyState: "PENDING" | "TIDIED" | "KEPT";
+    personId: number; personName: string; isByAgent: boolean; fromInspector?: boolean; body: string; tidyState: "PENDING" | "TIDIED" | "KEPT";
     version: number; createdAt: string; updatedAt: string; photoIds: number[];
 };
 type NotePage = { notes: Note[]; total: number; speech: boolean };
