@@ -101,7 +101,8 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onRemove
     const [unsignedOk, setUnsignedOk] = useState<Dispatch["unsigned"]>(null);
     const unsigned = editable && draft.letterId ? draft.unsigned : null;
     // Pismo mogło dostać podpis poza tym szkicem; serwer dołącza wtedy podpisany PDF.
-    const catchUp = () => { if (unsigned) void refreshState(); };
+    // Niezapisany tekst zostaje w polach; zapis i tak przyniesie podpisany plik.
+    const catchUp = () => { if (unsigned && !dirty && !conflict) void refreshState(); };
     useSignatureChange(draft.letterId ?? undefined, catchUp);
     useReturn(catchUp);
     const mounted = React.useRef(false);

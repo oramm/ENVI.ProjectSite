@@ -222,7 +222,7 @@ export function TopicsBoard({ board, scope, selected, letterOpen, open, allClose
             {total !== undefined && <button type="button" className={button.outline} onClick={open.notes}>Notatki · {total}</button>}
             {!planning && <button type="button" className={button.primary} onClick={open.create}>+ Nowy temat</button>}
             {project && <AgentButton small label="Przejrzyj projekt" prompt={projectPrompt(project)} />}
-            {(!termsOn || tucked) && <button type="button" className={button.plain} onClick={() => { setTerms("1"); setPeek(tight); }}>Pokaż terminy · {dated.length}</button>}
+            {(!termsOn || tucked && !(planning && topic)) && <button type="button" className={button.plain} onClick={() => { setTerms("1"); setPeek(tight); }}>Pokaż terminy · {dated.length}</button>}
             {contracts.length > 0 && <button type="button" className={link} onClick={() => setFolded(new Set(allFolded ? [] : contracts.map(contract => contract.id)))}>{allFolded ? "Rozwiń wszystkie" : "Zwiń wszystkie"}</button>}
         </div>
         <div className={"tw-relative tw-mt-ps-16 tw-flex tw-flex-col md:tw-flex-row " + (terms && topic ? "tw-gap-[64px]" : "tw-gap-[24px]")}>

@@ -70,7 +70,7 @@ export function useItems({ board, open, place, openDispatch, onOpen, onGone, onC
                 const draft = await create();
                 if (!draft) return;
                 if (placeNow.current === place) openDispatch(draft.id, row);
-                else changed("Szkic maila jest gotowy. Znajdziesz go przy piśmie.");
+                else changed("Szkic maila jest gotowy. Znajdziesz go na ekranie „Pisma”, w „Robocze”.");
             }),
             problem: (row, problem) => { setNotice({ row, problem }); onOpen(row); },
         }),

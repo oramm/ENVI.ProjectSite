@@ -1,5 +1,5 @@
 import React, { useEffect, useReducer, useRef, useState } from "react";
-import { useLetterSignatures } from "../Letters/Signing/letterSignaturesStore";
+import { invalidateLetterSignatures, useLetterSignatures } from "../Letters/Signing/letterSignaturesStore";
 import MainSetup from "../React/MainSetupReact";
 import { psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
 import { AttachmentPreview } from "./AttachmentPreview";
@@ -52,7 +52,9 @@ export function useLetterFiles(row: LetterRow, onSigned: () => void) {
     const inFiles = files.data?.files.some(file => file.signature?.isLetter);
     /** Czy pismo ma podpis w PS; `undefined` = jeszcze nie wiadomo. */
     const signed = !isOur ? undefined : inFiles || signatures?.signatures.some(item => item.sourceType === "LETTER")
-        || (canSign ? signatures === undefined ? undefined : false : files.data ? false : undefined);
+        || (files.data && !(canSign && signatures === undefined) ? false : undefined);
+    // Podpis złożony na innym komputerze: magazyn podpisów pyta ponownie, a to odświeża też status pisma.
+    useEffect(() => { if (canSign && inFiles && signatures === null) invalidateLetterSignatures(row.id); }, [files.data]);
     useReturn(() => { if (listed) reload(); });
     useEffect(() => {
         if (!listed) return;

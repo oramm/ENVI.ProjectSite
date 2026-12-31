@@ -46,7 +46,7 @@ beforeEach(() => {
     signed = false;
     role("ENVI_EMPLOYEE");
     system("Mozilla/5.0 (Windows NT 10.0)");
-    fetch.mockClear();
+    fetch.mockReset();
     vi.stubGlobal("fetch", fetch);
     URL.createObjectURL = vi.fn(() => "blob:test");
     URL.revokeObjectURL = vi.fn();
@@ -88,7 +88,26 @@ it("dopóki nie wiadomo o podpisie, żaden przycisk nie jest główny", async ()
     await show();
     expect(main()).toBeUndefined();
     expect(finish).toBeDefined();
-    fetch.mockReset();
+});
+
+it("nieudany odczyt podpisów i plików nie wygląda jak brak podpisu", async () => {
+    fetch.mockImplementation(async url => /access$/.test(url) ? Response.json({ myDraftCount: 0 }) : Response.json({ errorMessage: "x" }, { status: 502 }));
+    await show();
+    expect(await screen.findByText(/Nie udało się odczytać plików z Dysku/)).toBeVisible();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 80)); });
+    expect(screen.queryByText(/nie jest jeszcze podpisane/)).toBeNull();
+    expect(main()).toBeUndefined();
+});
+
+it("podpis złożony na innym komputerze odświeża pismo po powrocie do PS", async () => {
+    const given = actions();
+    await show(letterRow(), given);
+    await waitFor(() => expect(main()).toBe("Podpisz"));
+    files = [signedPdf, source];
+    signed = true;
+    await act(async () => { fireEvent.blur(window); fireEvent.focus(window); });
+    await waitFor(() => expect(given.changed).toHaveBeenCalled());
+    expect(main()).toBe("Wyślij mailem");
 });
 
 it("poza Windows proponuje wgranie podpisanego pliku", async () => {

@@ -238,6 +238,31 @@ describe("DispatchEditor", () => {
         expect(button("Wyślij")).toBeEnabled();
     });
 
+    it("powrót do PS po nieudanym zapisie nie cofa wpisanego tekstu", async () => {
+        await open({ ...draft, unsigned: "NO_SIGNATURE" });
+        fireEvent.click(screen.getByLabelText(/Wysyłam bez podpisu/));
+        answer({}, 503);
+        change("Temat", "Mój nowy temat");
+        await tick(1100);
+        const calls = http.mock.calls.length;
+        await act(async () => { fireEvent.blur(window); fireEvent.focus(window); });
+        expect(http).toHaveBeenCalledTimes(calls);
+        expect(screen.getByLabelText("Temat")).toHaveValue("Mój nowy temat");
+        expect(button("Wyślij")).toBeDisabled();
+    });
+
+    it("autozapis po podpisie: podpisany PDF jest wymianą, a nie utraconym plikiem", async () => {
+        await open({ ...draft, unsigned: "NO_SIGNATURE" });
+        const signed = { ...file, gdFileId: "podpisany", name: "Pismo podpisane.pdf" };
+        answer({ ...draft, version: 5, subject: "Inny", attachments: [signed], unsigned: null });
+        answer({ ...catalog, version: 5, files: [{ ...signed, key: "DRIVE:podpisany" }] });
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(screen.queryByText(/Odłączono/)).toBeNull();
+        expect(screen.queryByText(/Brak pliku w tym folderze/)).toBeNull();
+        expect(button("Wyślij")).toBeEnabled();
+    });
+
     it("po konflikcie zachowuje tekst do skopiowania i nie ponawia zapisu", async () => {
         await open();
         answer({ errorMessage: "Stan lub wersja zlecenia uległy zmianie. Odśwież widok." }, 409);

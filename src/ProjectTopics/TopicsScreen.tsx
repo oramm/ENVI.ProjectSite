@@ -87,7 +87,7 @@ export function TopicsScreen() {
         dirty.current = false;
         return true;
     }
-    const { leave: draftLeave, leaveThen, setBlocked, notice: blockedNotice } = useDraftLeave();
+    const { leave: draftLeave, turn, leaveThen, setBlocked, notice: blockedNotice } = useDraftLeave();
     function stay() {
         dirty.current ||= dropped.current;
         dropped.current = false;
@@ -95,7 +95,12 @@ export function TopicsScreen() {
     useLayoutEffect(() => {
         const own = asked.current;
         asked.current = false;
-        if (url.toString() === params.toString()) return;
+        if (url.toString() === params.toString()) {
+            // Osoba wróciła tu, zanim zapis szkicu się skończył, więc przejście już nie obowiązuje.
+            turn.current++;
+            setBlocked(undefined);
+            return;
+        }
         const apply = () => {
             dropped.current = false;
             setParams(url);
