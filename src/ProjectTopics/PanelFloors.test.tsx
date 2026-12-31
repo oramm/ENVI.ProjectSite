@@ -2,6 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import * as api from "../Correspondence/correspondenceApi";
 import MainSetup from "../React/MainSetupReact";
 import { TopicsScreen } from "./TopicsScreen";
 
@@ -46,7 +47,7 @@ beforeEach(() => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
     vi.spyOn(MainSetup, "currentUser", "get").mockReturnValue({ enviId: 7, systemRoleName: "ENVI_EMPLOYEE" } as any);
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); sessionStorage.clear(); });
 
 it("umowa, pismo i z powrotem: adres prowadzi, a powrót trafia w ten sam wiersz", async () => {
     await open("/?projekt=PR.1");
@@ -69,6 +70,21 @@ it("odnośnik wprost do maila wczytuje go bez listy", async () => {
     await open("/?projekt=PR.1&pismo=mail:7");
     expect(await heading(/^Mail od/)).toBeVisible();
     expect(feeds).toEqual([{ related: { kind: "mail", id: 7, mode: "DIRECT" }, topics: "ALL" }]);
+});
+it("„Oznacz jako poufne” z menu maila od razu pyta o potwierdzenie, także drugi raz", async () => {
+    sessionStorage.setItem("Current User", JSON.stringify({ enviId: 7, userName: "Tester", systemRoleName: "ENVI_EMPLOYEE" }));
+    vi.spyOn(api, "fetchThread").mockResolvedValue([{ id: 8, subject: "Drugi mail", from: "a@example.org", to: "b@example.org", date: today + "T10:00:00.000Z", body: "Tekst" }] as any);
+    await open("/?projekt=PR.1&umowa=10");
+    const mark = async () => {
+        await click(await screen.findByRole("button", { name: /^Akcje: .*Drugi mail/, hidden: true }));
+        await click(within(document.querySelector<HTMLElement>(".ui-dropdown-menu")!).getByText("Oznacz jako poufne"));
+    };
+    for (let i = 0; i < 2; i++) {
+        await mark();
+        expect(await top().findByText("Oznaczyć całą rozmowę jako poufną?")).toBeVisible();
+        await click(top().getByRole("button", { name: "Anuluj" }));
+        expect(screen.queryByText("Oznaczyć całą rozmowę jako poufną?")).toBeNull();
+    }
 });
 it("przypisuje mail jednym wyborem i zdejmuje go z listy „Bez tematu”", async () => {
     await open("/?projekt=PR.1&umowa=10&pisma=bez-sprawy");

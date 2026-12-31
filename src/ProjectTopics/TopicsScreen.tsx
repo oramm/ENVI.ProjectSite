@@ -1,11 +1,14 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { DispatchEditor } from "../Correspondence/DispatchEditor";
 import type { FeedRow } from "../Correspondence/feed";
+import { PanelPlace } from "../Correspondence/FeedContext";
 import { rowName } from "../Correspondence/feedText";
-import { Icon, PanelFrame, Resizer, usePanelWidth } from "../Correspondence/PanelFrame";
+import { Icon, OpenDispatch, PanelFrame, Resizer, usePanelWidth } from "../Correspondence/PanelFrame";
 import { FavoriteProjects, ProjectPicker, useFavorites } from "../Correspondence/ProjectBar";
 import { useNarrow, useSplitTop } from "../Correspondence/splitLayout";
+import { useDraftLeave } from "../Correspondence/useDraftLeave";
 import MainSetup from "../React/MainSetupReact";
 import { useSbAccess } from "../SecondBrain/sbAccessApi";
 import { hasOpenOverlay } from "../View/ui";
@@ -26,8 +29,8 @@ import { useBoard } from "./useBoard";
 import "../Correspondence/FeedScreen.css";
 
 const FILTERS = [["", "all", "Wszystkie"], ["moj-ruch", "mine", "Mój ruch"], ["czekamy", "waiting", "Czekamy"], ["po-terminie", "overdue", "Po terminie"]] as const;
-/** Piętra panelu mieszkają w adresie: umowa › temat › pismo albo mail, osobno wszystkie notatki projektu. */
-const NO_PANEL = { umowa: undefined, pisma: undefined, sprawa: undefined, pismo: undefined, notatki: undefined };
+/** Piętra panelu mieszkają w adresie: umowa › temat › pismo albo mail › wysyłka, osobno wszystkie notatki projektu. */
+const NO_PANEL = { umowa: undefined, pisma: undefined, sprawa: undefined, pismo: undefined, wysylka: undefined, notatki: undefined };
 /** Formularz otwarty w panelu; nie ma go w adresie. */
 type Side = { kind: "new"; letter?: BoardLetter } | { kind: "assign"; letter: BoardLetter } | { kind: "step" | "done"; step: Step };
 
@@ -55,6 +58,7 @@ export function TopicsScreen() {
     }
     const contractId = Number(params.get("umowa")) || undefined;
     const itemKey = /^(letter|mail|dispatch):\d+$/.test(params.get("pismo") ?? "") ? params.get("pismo")! : undefined;
+    const dispatchId = Number(params.get("wysylka")) || undefined;
     const allNotes = params.has("notatki");
 
     const favorites = useFavorites(true);
@@ -75,21 +79,43 @@ export function TopicsScreen() {
     const dirty = useRef(false);
     useLeaveGuard(dirty);
     const closeForm = useRef<() => void>();
+    /** Zgoda na porzucenie formularza tematu; wraca, gdy osoba zostaje w szkicu nad nim. */
+    const dropped = useRef(false);
     function leave() {
         if (dirty.current && !window.confirm(UNSAVED)) return false;
+        dropped.current = dirty.current;
         dirty.current = false;
         return true;
+    }
+    const { leave: draftLeave, turn, leaveThen, setBlocked, notice: blockedNotice } = useDraftLeave();
+    function stay() {
+        dirty.current ||= dropped.current;
+        dropped.current = false;
     }
     useLayoutEffect(() => {
         const own = asked.current;
         asked.current = false;
-        if (url.toString() === params.toString()) return;
+        if (url.toString() === params.toString()) {
+            // Osoba wróciła tu, zanim zapis szkicu się skończył, więc przejście już nie obowiązuje.
+            turn.current++;
+            setBlocked(undefined);
+            return;
+        }
+        const apply = () => {
+            dropped.current = false;
+            setParams(url);
+        };
         // Pismo otwiera się nad tematem, więc jego formularz zostaje; znika dopiero z innym tematem, widokiem albo projektem.
         if (!own && (side || ["projekt", "widok", "sprawa"].some(key => url.get(key) !== params.get(key)))) {
             if (!leave()) { setUrl(params); return; }
             setSide(undefined);
         }
-        setParams(url);
+        if (url.get("wysylka") === params.get("wysylka")) apply();
+        else void leaveThen(() => {
+            apply();
+            // Wysyłka mogła zmienić pismo, kolejkę i krok na tablicy.
+            if (dispatchId) { items.refresh(); reload(); }
+        }, false, () => { stay(); setUrl(params); });
     }, [url]);
 
     useEffect(() => { document.title = "Tematy projektów"; }, []);
@@ -119,9 +145,11 @@ export function TopicsScreen() {
     }
     function openSide(next: Side) {
         if (!leave()) return;
-        change(NO_PANEL);
-        setSide(next);
-        setNotice("");
+        void leaveThen(() => {
+            change(NO_PANEL);
+            setSide(next);
+            setNotice("");
+        }, false, stay);
     }
     function closePanel() {
         if (!leave()) return;
@@ -132,10 +160,10 @@ export function TopicsScreen() {
     /** Jedno piętro wyżej; z najwyższego wraca się na tablicę. */
     function up() {
         if (side || floors.length < 2) return closePanel();
-        if (!itemKey && !leave()) return;
+        if (!dispatchId && !itemKey && !leave()) return;
         clearMessage();
         clearNotice();
-        change(itemKey ? { pismo: undefined } : { sprawa: undefined });
+        change(dispatchId ? { wysylka: undefined } : itemKey ? { pismo: undefined } : { sprawa: undefined });
     }
     function show(next: string) {
         // Otwarty temat z innego projektu zabiera ze sobą swoją tablicę.
@@ -157,10 +185,13 @@ export function TopicsScreen() {
 
     // --- Piętra panelu ---
     const rows = useRef(new Map<string, FeedRow>());
+    /** Pozycja, z której otwarto wysyłkę: z niej jest umowa i sprawa w nagłówku. */
+    const dispatchRows = useRef(new Map<number, FeedRow>());
+    const openDispatch = (id: number, row?: FeedRow) => { if (row) dispatchRows.current.set(id, row); clearMessage(); change({ wysylka: String(id) }); };
     const [, redraw] = useState(0);
     const { items, message, clearMessage, notice: sendNotice, clearNotice } = useItems({
-        board, open: !!(contractId || selected || itemKey), leave,
-        onOpen: row => { rows.current.set(row.key, row); change({ pismo: row.key }); },
+        board, open: !!(contractId || selected || itemKey), place: url.toString(), openDispatch,
+        onOpen: row => { rows.current.set(row.key, row); change({ pismo: row.key, wysylka: undefined }); },
         onGone: () => { if (itemKey) change({ pismo: undefined }); },
         onChanged: () => { setNotice(""); reload(); },
         openTopic: id => openTopic(id, false, { umowa: params.get("umowa") ?? undefined }),
@@ -168,6 +199,7 @@ export function TopicsScreen() {
     const topicContract = [...board?.topics ?? [], ...board?.closedTopics ?? []].find(topic => topic.id === selected);
     const shownContract = board?.contracts.find(contract => contract.id === (contractId ?? topicContract?.contractId));
     const itemRow = itemKey ? rows.current.get(itemKey) : undefined;
+    const dispatchRow = dispatchId ? dispatchRows.current.get(dispatchId) ?? itemRow : undefined;
     const panelProject = shownContract?.projectOurId ?? projectId;
     // Każde piętro zostaje zamontowane pod następnym, więc powrót trafia w ten sam wiersz i przewinięcie.
     const floors = side ? [] : [
@@ -179,11 +211,14 @@ export function TopicsScreen() {
             onContract={(id, loose) => openContract(id, loose ? "bez-sprawy" : undefined)} onNotes={openNotes} onChanged={() => { setNotice(""); reload(); }} onClose={closePanel} formOpen={closeForm} /> },
         itemKey && { key: itemKey, label: itemRow ? rowName(itemRow) : "Pismo lub mail", node: <ItemPreview itemKey={itemKey} known={itemRow} notice={sendNotice} items={items} onNoticeClose={clearNotice} onClose={closePanel}
             onRow={row => { rows.current.set(row.key, row); redraw(n => n + 1); }} /> },
+        dispatchId && { key: "dispatch-" + dispatchId, label: "Mail", node: <DispatchEditor id={dispatchId} leave={draftLeave} onDiscarded={() => setBlocked(undefined)} onClose={closePanel} onRemoved={() => change({ wysylka: undefined })}
+            tools={itemKey && <button type="button" className="panel-ghost" onClick={up}>{itemKey.startsWith("letter") ? "Wróć do pisma" : "Wróć do maila"}</button>}
+            onLoaded={() => { if (document.activeElement === document.body) focusPanel(); }} context={dispatchRow && <PanelPlace row={dispatchRow} />} /> },
     ].filter((floor): floor is { key: string; label: string; node: JSX.Element } => !!floor);
     const path = [
         panelProject && { label: panelProject, go: closePanel },
         shownContract && !allNotes && { label: contractName(shownContract), go: () => openContract(shownContract.id), here: floors.length === 1 && !!contractId },
-        ...floors.filter(floor => floor.label).map(floor => ({ label: floor.label, go: () => { clearMessage(); clearNotice(); change({ pismo: undefined }); }, here: floor === floors[floors.length - 1] })),
+        ...floors.filter(floor => floor.label).map(floor => ({ label: floor.label, go: () => { clearMessage(); clearNotice(); change({ ...(floor.key !== itemKey && { pismo: undefined }), wysylka: undefined }); }, here: floor === floors[floors.length - 1] })),
     ].filter((step): step is { label: string; go: () => void; here?: boolean } => !!step);
 
     // --- Fokus i Escape ---
@@ -191,13 +226,18 @@ export function TopicsScreen() {
     const aside = useRef<HTMLElement>(null);
     const panelKey = side ? side.kind : floors[floors.length - 1]?.key;
     const floorFocus = useRef(new Map<string, HTMLElement>());
-    const [width, setWidth] = usePanelWidth("ps-topics-panel", 27);
+    const topicWidth = usePanelWidth("ps-topics-panel", 27);
+    const letterWidth = usePanelWidth("ps-topics-letter-panel", 40);
+    // Pismo i mail czyta się w szerszym panelu; temat zachowuje swoją szerokość.
+    const letterOpen = !side && !!(itemKey || dispatchId);
+    const [width, setWidth] = letterOpen ? letterWidth : topicWidth;
+    const focusPanel = () => aside.current?.querySelector<HTMLElement>("#panel-title")?.focus({ preventScroll: true });
     const [wide, setWide] = useState(false);
     const before = useRef<HTMLElement | null>();
     useEffect(() => {
         if (panelKey) {
             const kept = floorFocus.current.get(panelKey);
-            (kept?.isConnected ? kept : aside.current?.querySelector<HTMLElement>("#panel-title"))?.focus({ preventScroll: true });
+            if (kept?.isConnected) kept.focus({ preventScroll: true }); else focusPanel();
         }
         else if (before.current) {
             const { topic } = before.current.dataset;
@@ -206,7 +246,7 @@ export function TopicsScreen() {
     }, [panelKey]);
     const escape = useRef<() => void>();
     escape.current = panelKey ? () => {
-        if (closeForm.current && !itemKey) { if (leave()) closeForm.current(); }
+        if (closeForm.current && !itemKey && !dispatchId) { if (leave()) closeForm.current(); }
         else if (full) setWide(false);
         else up();
     } : undefined;
@@ -240,11 +280,13 @@ export function TopicsScreen() {
     const latest = useRef({ open, go });
     latest.current = { open, go };
     const boardTopic = side ? undefined : selected;
+    // Najpierw rysuje się pismo, a tablica składa terminy zaraz po nim.
+    const boardLetter = useDeferredValue(letterOpen);
     const boardView = useMemo(() => {
         const now = () => latest.current.open;
-        return board && !view && !planning && <TopicsBoard key={projectId} board={board} scope={{ filter, lead, me }} selected={boardTopic} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)}
+        return board && !view && !planning && <TopicsBoard key={projectId} board={board} scope={{ filter, lead, me }} selected={boardTopic} letterOpen={boardLetter} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)}
             open={{ topic: (...args) => now().topic(...args), item: (...args) => now().item(...args), assign: letter => now().assign(letter), create: () => now().create(), feed: id => now().feed(id), notes: () => now().notes() }} />;
-    }, [board, view, planning, projectId, filter, lead, me, boardTopic, allClosed]);
+    }, [board, view, planning, projectId, filter, lead, me, boardTopic, boardLetter, allClosed]);
     const picker = useMemo(() => <ProjectPicker required project={project} favorites={favorites} onPick={picked => { if (picked) latest.current.go({ ...NO_PANEL, projekt: picked.ourId }); }} />,
         [project?.id, project?.ourId, project?.alias, project?.name, favorites.items, favorites.busy]);
 
@@ -270,10 +312,10 @@ export function TopicsScreen() {
 
     return <DirtyContext.Provider value={dirty}><AgentProvider value={{ choice: agent, setChoice: setAgent, denied: access.state === "denied" }}>
         <main ref={split as React.RefObject<HTMLElement> as React.RefObject<HTMLDivElement>} className={"feed-split tw-font-ps tw-text-ps-text" + (panelKey ? " open" : "")}
-            style={{ "--feed-top": top + "px", "--feed-panel": width + "%" } as React.CSSProperties}><DictationProvider project={panelProject} board={board} onShow={(ourId, place) => { if (place === "p") openNotes(ourId); else openTopic(Number(place.slice(1))); }}>
+            style={{ "--feed-top": top + "px" } as React.CSSProperties}><DictationProvider project={panelProject} board={board} onShow={(ourId, place) => { if (place === "p") openNotes(ourId); else openTopic(Number(place.slice(1))); }}>
             <section ref={list} className="feed-pane tw-bg-ps-surface-subtle" aria-label="Tematy projektów" onFocus={event => { if (event.target.dataset.topic || !panelKey) before.current = event.target; }}>
                 {planning && notice && <p role="status" className="feed-message">{notice}</p>}
-                {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} open={open} take={take} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} onLeave={() => go({ widok: undefined })}
+                {planning ? <PlanningView projectId={projectId} board={board} onRetry={error && reload} selected={side ? undefined : selected} letterOpen={letterOpen} open={open} take={take} allClosed={allClosed} onAllClosed={() => setClosedOf(projectId)} onLeave={() => go({ widok: undefined })}
                     onProject={(ourId, replace) => { if (replace) change({ projekt: ourId }, true); else go({ ...NO_PANEL, projekt: ourId }); }} /> : <>
                 <div className="feed-tools tw-border-0 tw-border-b tw-border-solid tw-border-ps-border tw-bg-ps-surface !tw-px-[24px]">
                     <div className="feed-line">
@@ -307,7 +349,7 @@ export function TopicsScreen() {
                     : boardView))}
                 </>}
             </section>
-            {panelKey && <aside ref={aside} className={"feed-side" + (full ? " full" : "")} {...(side ? { "aria-labelledby": "panel-title" } : { "aria-label": path[path.length - 1]?.label ?? "Panel" })}>
+            {panelKey && <aside ref={aside} className={"feed-side" + (full ? " full" : "")} style={{ "--feed-panel": width + "%" } as React.CSSProperties} {...(side ? { "aria-labelledby": "panel-title" } : { "aria-label": path[path.length - 1]?.label ?? "Panel" })}>
                 {!narrow && !full && <Resizer width={width} setWidth={setWidth} />}
                 {side ? sidePanel : <>
                     <nav className="panel-path" aria-label="Miejsce w projekcie">
@@ -317,8 +359,9 @@ export function TopicsScreen() {
                         {!narrow && <button type="button" className="panel-ghost" aria-pressed={full} aria-label="Cały ekran" title={full ? "Zmniejsz panel" : "Cały ekran"} onClick={() => setWide(!full)}><Icon name="full" /></button>}
                     </nav>
                     {message && <p role={message.failed ? "alert" : "status"} className={"feed-message panel-message" + (message.failed ? " feed-due" : "")}>{message.text}</p>}
-                    <div className="feed-layers">{[...floors].reverse().map((floor, index) => <div key={floor.key} className="feed-layer" ref={layer => { layer?.toggleAttribute("inert", index > 0); }}
-                        onFocus={event => { floorFocus.current.set(floor.key, event.target as HTMLElement); }}>{floor.node}</div>)}</div>
+                    {blockedNotice}
+                    <OpenDispatch value={openDispatch}><div className="feed-layers">{[...floors].reverse().map((floor, index) => <div key={floor.key} className="feed-layer" ref={layer => { layer?.toggleAttribute("inert", index > 0); }}
+                        onFocus={event => { floorFocus.current.set(floor.key, event.target as HTMLElement); }}>{floor.node}</div>)}</div></OpenDispatch>
                 </>}
             </aside>}
         </DictationProvider></main>

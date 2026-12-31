@@ -12,7 +12,7 @@ const unavailable = (e: unknown) => (e as { status?: number }).status === 404;
 export function mailStarts({ boxes, start, problem, openDispatch }: {
     boxes?: MailboxSyncStatus[]; start: (row: FeedRow, create: () => Promise<{ id: number } | undefined>) => void;
     problem: (row: LetterRow, kind: SendProblem) => void; openDispatch: FeedActions["openDispatch"];
-}): Pick<FeedActions, "canSendFrom" | "sendLetter" | "resend" | "writeAbout" | "replyToLetter" | "reply"> {
+}): Pick<FeedActions, "canSendFrom" | "hasMailbox" | "sendLetter" | "resend" | "writeAbout" | "replyToLetter" | "reply"> {
     const senders = (row: FeedRow) => boxes?.filter(box => box.canDispatch && box.projectOurId && box.projectOurId === projectOf(row)) ?? [];
     /** Projekt może mieć kilka skrzynek, a skrzynka może obsługiwać tylko jeden kontrakt, więc bierzemy pierwszą przyjętą przez serwer. */
     async function newMail(row: LetterRow, extra: object = {}) {
@@ -31,6 +31,7 @@ export function mailStarts({ boxes, start, problem, openDispatch }: {
     }
     return {
         canSendFrom: mailboxId => !!boxes?.some(box => box.id === mailboxId && box.canDispatch),
+        hasMailbox: row => boxes && senders(row).length > 0,
         sendLetter: row => {
             const { delivery } = row;
             if (delivery) openDispatch(delivery.id, row);

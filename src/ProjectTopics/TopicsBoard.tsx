@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Arrows, Target } from "./Arrows";
 import { contractName, counted, distance, humanDates, projectPrompt, relationName, shortDay, weekRange, warsawDay } from "./boardText";
 import { allItems, boardItems, groupByDate, Item, Scope, visibleTopics } from "./boardView";
@@ -135,14 +135,31 @@ function Queue<T>({ title, items, tone, action, empty, children }: { title: stri
 /** Tablica w trybie planowania: umowy zaczynają zwinięte, a w ich nagłówku jest odhaczanie omówienia. */
 export type PlanningMode = { contractIds: number[]; actions: (contractId: number) => React.ReactNode; coordinator: (contractId: number) => React.ReactNode; jump?: { contractId: number } };
 
-export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClosed, planning }: {
+/** Poniżej tej szerokości trzy kolumny i terminy obok nich są nieczytelne. */
+const ROOM_FOR_TERMS = 1000;
+
+export function TopicsBoard({ board, scope, selected, letterOpen, open, allClosed, onAllClosed, planning }: {
     board: Board; scope: Scope; selected?: number; open: Open; allClosed: boolean; onAllClosed: () => void; planning?: PlanningMode;
+    /** Obok otwarte jest pismo albo mail w szerszym panelu. */
+    letterOpen?: boolean;
 }) {
     const { today } = board;
     const { total } = useDictation();
     const [termsOn, setTerms] = useStored("ps-topics-deadlines", "");
     const [folded, setFolded] = useState<ReadonlySet<number>>(() => new Set(planning && board.contracts.map(contract => contract.id)));
     const root = useRef<HTMLDivElement>(null);
+    // Przy piśmie terminy składają się do przycisku, a wracają same; zapamiętany wybór osoby się nie zmienia.
+    const [tight, setTight] = useState(false);
+    const [peek, setPeek] = useState(false);
+    useLayoutEffect(() => {
+        if (!letterOpen) return;
+        const measure = () => setTight(root.current!.clientWidth < ROOM_FOR_TERMS);
+        const observer = new ResizeObserver(measure);
+        observer.observe(root.current!);
+        measure();
+        return () => { observer.disconnect(); setTight(false); setPeek(false); };
+    }, [letterOpen]);
+    const tucked = tight && !peek;
     const jump = planning?.jump;
     useEffect(() => {
         if (!jump) return;
@@ -162,7 +179,7 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
 
     const topic = topics.find(item => item.id === selected);
     // W planowaniu miejsce zajmuje lista projektów; przy otwartym temacie jego terminy są w panelu obok.
-    const terms = planning && topic ? "" : termsOn;
+    const terms = planning && topic || tucked ? "" : termsOn;
     const links = topicLinks(board, topic?.id);
     const targets: Target[] = !topic ? [] : [
         ...linkTargets(board, links.filter(item => shown.has(item.id))),
@@ -205,11 +222,11 @@ export function TopicsBoard({ board, scope, selected, open, allClosed, onAllClos
             {total !== undefined && <button type="button" className={button.outline} onClick={open.notes}>Notatki · {total}</button>}
             {!planning && <button type="button" className={button.primary} onClick={open.create}>+ Nowy temat</button>}
             {project && <AgentButton small label="Przejrzyj projekt" prompt={projectPrompt(project)} />}
-            {!termsOn && <button type="button" className={button.plain} onClick={() => setTerms("1")}>Pokaż terminy · {dated.length}</button>}
+            {(!termsOn || tucked && !(planning && topic)) && <button type="button" className={button.plain} onClick={() => { setTerms("1"); setPeek(tight); }}>Pokaż terminy · {dated.length}</button>}
             {contracts.length > 0 && <button type="button" className={link} onClick={() => setFolded(new Set(allFolded ? [] : contracts.map(contract => contract.id)))}>{allFolded ? "Rozwiń wszystkie" : "Zwiń wszystkie"}</button>}
         </div>
         <div className={"tw-relative tw-mt-ps-16 tw-flex tw-flex-col md:tw-flex-row " + (terms && topic ? "tw-gap-[64px]" : "tw-gap-[24px]")}>
-            {terms && <Terms board={board} items={dated} selected={topic?.id} open={open} onHide={() => setTerms("")} />}
+            {terms && <Terms board={board} items={dated} selected={topic?.id} open={open} onHide={() => { if (tight) setPeek(false); else setTerms(""); }} />}
             <div className="tw-min-w-0 tw-flex-1">
                 {topics.length > 0 && <ColumnHeads topics={topics} />}
                 {!topics.length && <div className={box + " tw-grid tw-justify-items-start tw-gap-ps-8 tw-p-ps-24"}>

@@ -12,6 +12,8 @@ import { Icon, PanelFrame } from "./PanelFrame";
 import { RecordPicker } from "./RecordPicker";
 import { useMailAccess } from "./MailAccess";
 import { useDispatch } from "./useDispatch";
+import { useSignatureChange } from "./LetterFiles";
+import { useReturn } from "./useReturn";
 import { psButtonClass } from "../View/psAppearance";
 
 const letterLabel = (letter: LetterSummary) => [letter.number, letter.description].filter(Boolean).join(" - ") || "bez numeru";
@@ -25,6 +27,10 @@ type Props = {
     /** Brak = panel i tak zajmuje cały ekran. */
     onFull?: (full: boolean) => void;
     onClose: () => void;
+    /** Szkic trafił do kosza; bez tego panel się zamyka. */
+    onRemoved?: () => void;
+    /** Czynności w nagłówku obok zamknięcia. */
+    tools?: React.ReactNode;
     onDiscarded?: () => void;
     leave?: React.MutableRefObject<LeaveDraft | undefined>;
     onLoaded?: (dispatch: Dispatch) => void;
@@ -73,7 +79,7 @@ function sendEffect({ letterId, regardingLetterId }: Dispatch) {
     return letterId ? "Po wysłaniu pismo dostanie status „Wysłany”." : regardingLetterId ? "Pismo zachowa swój status." : "";
 }
 
-function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscarded, leave, onLoaded, context }: LoadedProps & { initial: Dispatch }) {
+function DispatchView({ initial, reload, notice, full, onFull, onClose, onRemoved = onClose, tools, onDiscarded, leave, onLoaded, context }: LoadedProps & { initial: Dispatch }) {
     const { hold, flush, kept, filesRevision, detached, discard, draft, changes, recovery, refreshState, dirty, editable, edit, busy, locked, savedAt, error, conflict, canSend,
         pollError, resume, save, send, resolve, copy } = useDispatch(initial);
     const { refresh: refreshCount } = useMailAccess();
@@ -92,6 +98,14 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
     const [deleting, setDeleting] = useState(false);
     const [removeError, setRemoveError] = useState("");
     const [showCc, setShowCc] = useState(false);
+    // Zgoda dotyczy tego, co osoba właśnie przeczytała: podpis albo inny powód ją unieważnia.
+    const [unsignedOk, setUnsignedOk] = useState<Dispatch["unsigned"]>(null);
+    const unsigned = editable && draft.letterId ? draft.unsigned : null;
+    // Pismo mogło dostać podpis poza tym szkicem; serwer dołącza wtedy podpisany PDF.
+    // Niezapisany tekst zostaje w polach; zapis i tak przyniesie podpisany plik.
+    const catchUp = () => { if (unsigned && !dirty && !conflict) void refreshState(); };
+    useSignatureChange(draft.letterId ?? undefined, catchUp);
+    useReturn(catchUp);
     const mounted = React.useRef(false);
     useEffect(() => {
         mounted.current = true;
@@ -121,7 +135,7 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
         try {
             await dispatchApi.remove(draft);
             refreshCount();
-            if (mounted.current) onClose();
+            if (mounted.current) onRemoved();
         } catch (e) {
             setDeleting(false);
             if ((e as { status?: number }).status === 409) {
@@ -142,14 +156,14 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
     const status = busy === "save" ? "Zapisuję…" : dirty ? "Niezapisane zmiany" : savedAt ? `Zapisano ${savedAt}` : "Szkic";
 
     return <PanelFrame title={panelTitle(draft)} context={context} onClose={onClose}
-        tools={onFull && <button type="button" className="panel-ghost" onClick={() => onFull(!full)}><Icon name="full" />{full ? "Zmniejsz do panelu" : "Pełny ekran"}</button>}
+        tools={onFull ? <button type="button" className="panel-ghost" onClick={() => onFull(!full)}><Icon name="full" />{full ? "Zmniejsz do panelu" : "Pełny ekran"}</button> : tools}
         footer={editable && <>
             <button type="button" className={psButtonClass("primary") + " panel-send"}
-                disabled={!canSend || deleting || !catalog || checking || !!filesError || hasChangedFiles(draft, catalog)} onClick={() => void send()}><Icon name="send" />Wyślij</button>
+                disabled={!canSend || (!!unsigned && unsigned !== unsignedOk) || deleting || !catalog || checking || !!filesError || hasChangedFiles(draft, catalog)} onClick={() => void send()}><Icon name="send" />Wyślij</button>
             <div className="feed-muted tw-min-w-0 tw-flex-1">
                 <b role="status" className="tw-block">{status}</b>
                 {dirty && error ? <span className="tw-text-ps-danger">Nie zapisano zmian. Sprawdź komunikat u góry.</span>
-                    : !draft.to.length ? "Wpisz adres w polu Do." : !draft.subject.trim() ? "Wpisz temat." : sendEffect(draft)}
+                    : !draft.to.length ? "Wpisz adres w polu Do." : !draft.subject.trim() ? "Wpisz temat." : unsigned && unsigned !== unsignedOk ? "Potwierdź wysyłkę bez podpisu." : sendEffect(draft)}
             </div>
             <button type="button" className="panel-ghost danger" aria-label="Usuń szkic" disabled={disabled || !!recovery} onClick={remove}><Icon name="trash" />Usuń</button>
         </>}>
@@ -218,6 +232,11 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onDiscar
                 <DispatchAttachments key={draft.id}
                     draft={draft} catalog={catalog} disabled={disabled || checking || !!filesError} allowDetach={!disabled && !checking && !!filesError}
                     reload={() => setRefresh(n => n + 1)} select={selection => save({ selection })} />
+                {unsigned && <Alert variant="warning" className="tw-mt-2">
+                    <p>{unsigned === "NO_SIGNATURE" ? "Brak podpisu w PS. Gdy podpiszesz pismo, PDF dołączy się do tego szkicu sam." : "Pismo ma podpis, ale podpisany PDF nie jest dołączony."}</p>
+                    <Form.Check id="unsignedAck" disabled={disabled} checked={unsigned === unsignedOk} onChange={e => setUnsignedOk(e.target.checked ? unsigned : null)}
+                        label={unsigned === "NO_SIGNATURE" ? "Wysyłam bez podpisu. PS zapisze, kto i kiedy to potwierdził." : "Wysyłam bez podpisanego PDF-a. PS zapisze, kto i kiedy to potwierdził."} />
+                </Alert>}
                 {editable && draft.pdfOlderToken && <Form.Check id="pdfAck" className="tw-mt-2" disabled={disabled}
                     checked={draft.pdfOlderToken === draft.pdfOlderAck} label="Chcę wysłać ten PDF mimo późniejszych zmian dokumentu."
                     onChange={e => save({ pdfOlderAck: e.target.checked ? draft.pdfOlderToken : null })} />}

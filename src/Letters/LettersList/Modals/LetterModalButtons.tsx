@@ -123,9 +123,12 @@ export function IncomingLetterAddNewModalButton({
  * podmiot (odbiorca ↔ nadawca) oraz relatedLetterNumber (powiązanie ze źródłem). */
 export function RespondToLetterButton({
     dataObject,
-    layout,
+    layout = "menu",
     onAdded,
-}: RowActionMenuItemProps<OurLetterContract | IncomingLetterContract> & {
+    trigger,
+}: Pick<RowActionMenuItemProps<OurLetterContract | IncomingLetterContract>, "dataObject"> & Partial<Pick<RowActionMenuItemProps, "layout">> & {
+    /** Własny przycisk zamiast ikony z menu. */
+    trigger?: (open: () => void) => React.ReactNode;
     onAdded: (letter: OurLetterContract | IncomingLetterContract) => void;
 }) {
     const [showForm, setShowForm] = useState(false);
@@ -155,7 +158,7 @@ export function RespondToLetterButton({
 
     return (
         <>
-            <ReplyIconButton layout={layout} onClick={() => setShowForm(true)} />
+            {trigger ? trigger(() => setShowForm(true)) : <ReplyIconButton layout={layout} onClick={() => setShowForm(true)} />}
             <GeneralModal<OurLetterContract | IncomingLetterContract>
                 show={showForm}
                 onClose={() => setShowForm(false)}
