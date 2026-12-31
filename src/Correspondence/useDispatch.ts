@@ -94,7 +94,10 @@ export function useDispatch(initial: Dispatch) {
         const updated = await dispatchApi.save(draft, delta);
         if (updated.id !== draft.id || updated.version !== draft.version + 1 || updated.state !== "DRAFT")
             throw Object.assign(new Error("Szkic zmienił się. Sprawdź aktualną wersję."), { status: 409 });
-        setDetached(draft.attachments.flatMap(pin =>
+        // Bez wyboru plików nowy może być tylko PDF, który serwer dołączył po podpisie: to wymiana, nie strata.
+        const swapped = !delta.selection && updated.attachments.some(p => p.kind === "DRIVE" && !draft.attachments.some(pin => pin.kind === "DRIVE" && pin.gdFileId === p.gdFileId));
+        if (swapped) refreshFiles(n => n + 1);
+        setDetached(swapped ? [] : draft.attachments.flatMap(pin =>
             pin.kind === "DRIVE" && (!delta.selection || delta.selection.some(item => item.key === "DRIVE:" + pin.gdFileId)) &&
             !updated.attachments.some(p => p.kind === "DRIVE" && p.gdFileId === pin.gdFileId) ? [pin.name] : []));
         return updated;

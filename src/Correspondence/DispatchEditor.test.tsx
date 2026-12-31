@@ -222,6 +222,57 @@ describe("DispatchEditor", () => {
         expect(http).toHaveBeenCalledTimes(7);
     });
 
+    it("brak podpisu nie blokuje, ale wymaga potwierdzenia, a serwer dostaje dokładnie ten powód", async () => {
+        await open({ ...draft, unsigned: "NO_SIGNATURE" });
+        expect(screen.getByText(/Brak podpisu w PS/)).toBeVisible();
+        expect(button("Wyślij")).toBeDisabled();
+        fireEvent.click(screen.getByLabelText(/Wysyłam bez podpisu/));
+        expect(button("Wyślij")).toBeEnabled();
+        answer({ version: 5, state: "SENDING", attempt: 1 }, 202);
+        await click("Wyślij");
+        expect(payload(2)).toEqual({ version: 4, unsignedConfirmed: "NO_SIGNATURE" });
+    });
+
+    it("podpis złożony poza szkicem widać po powrocie do PS, a stara zgoda nie przechodzi na inny powód", async () => {
+        await open({ ...draft, unsigned: "NO_SIGNATURE" });
+        fireEvent.click(screen.getByLabelText(/Wysyłam bez podpisu/));
+        answer({ ...draft, unsigned: "NOT_ATTACHED" });
+        answer(catalog);
+        await act(async () => { fireEvent.blur(window); fireEvent.focus(window); });
+        expect(screen.getByLabelText(/bez podpisanego PDF-a/)).not.toBeChecked();
+        expect(button("Wyślij")).toBeDisabled();
+        answer({ ...draft, unsigned: null });
+        answer(catalog);
+        await act(async () => { fireEvent.blur(window); fireEvent.focus(window); });
+        expect(screen.queryByText(/podpisany PDF nie jest dołączony/)).toBeNull();
+        expect(button("Wyślij")).toBeEnabled();
+    });
+
+    it("powrót do PS po nieudanym zapisie nie cofa wpisanego tekstu", async () => {
+        await open({ ...draft, unsigned: "NO_SIGNATURE" });
+        fireEvent.click(screen.getByLabelText(/Wysyłam bez podpisu/));
+        answer({}, 503);
+        change("Temat", "Mój nowy temat");
+        await tick(1100);
+        const calls = http.mock.calls.length;
+        await act(async () => { fireEvent.blur(window); fireEvent.focus(window); });
+        expect(http).toHaveBeenCalledTimes(calls);
+        expect(screen.getByLabelText("Temat")).toHaveValue("Mój nowy temat");
+        expect(button("Wyślij")).toBeDisabled();
+    });
+
+    it("autozapis po podpisie: podpisany PDF jest wymianą, a nie utraconym plikiem", async () => {
+        await open({ ...draft, unsigned: "NO_SIGNATURE" });
+        const signed = { ...file, gdFileId: "podpisany", name: "Pismo podpisane.pdf" };
+        answer({ ...draft, version: 5, subject: "Inny", attachments: [signed], unsigned: null });
+        answer({ ...catalog, version: 5, files: [{ ...signed, key: "DRIVE:podpisany" }] });
+        change("Temat", "Inny");
+        await tick(1100);
+        expect(screen.queryByText(/Odłączono/)).toBeNull();
+        expect(screen.queryByText(/Brak pliku w tym folderze/)).toBeNull();
+        expect(button("Wyślij")).toBeEnabled();
+    });
+
     it("po konflikcie zachowuje tekst do skopiowania i nie ponawia zapisu", async () => {
         await open();
         answer({ errorMessage: "Stan lub wersja zlecenia uległy zmianie. Odśwież widok." }, 409);
@@ -538,7 +589,7 @@ describe("DispatchEditor", () => {
         URL.revokeObjectURL = vi.fn();
         http.mockResolvedValueOnce({ ok: true, blob: async () => new Blob(["%PDF"], { type: "application/pdf" }) });
         await click("Podgląd");
-        expect(screen.getByTitle("Pismo.pdf")).toHaveAttribute("src", "blob:first");
+        expect(screen.getByTitle("Pismo.pdf")).toHaveAttribute("src", "blob:first#navpanes=0&view=FitH");
         answer({}, 409);
         answer({ ...draft, version: 5, attachments: [{ ...file, name: "Nowy.pdf", md5Checksum: "x" }] });
         change("Temat", "Inny");

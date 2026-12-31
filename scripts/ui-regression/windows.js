@@ -253,6 +253,7 @@ const uncovered = [
     ["Rozwijanie sekcji i wybor wiersza listy", "uzywane jako kroki przed oknami, bez osobnego pomiaru"],
     ["Erp/PettyCash: dopisany wiersz listu, zdjecie dokumentu, skaner potwierdzen", "wiersz usuwa sie przyciskiem Usuń; zdjecie i skaner wymagaja pliku albo kamery"],
     ["Correspondence/AttachmentPreview", "zalacznik pochodzi ze skrzynki albo z Dysku, a test nie ma do nich dostepu"],
+    ["ProjectTopics: pismo i jego wysylka w panelu tematu", "podglad pliku pochodzi z Dysku, a test nie ma do niego dostepu"],
     ["Signing/GraphicPlacePicker", "wymaga pliku PDF z Dysku"],
     ["Mailboxes/MailboxStatus, SecondBrain: wynik zmiany hasel", "okno pokazuje wynik zapisu"],
     ["Admin/StaffMembers: zakonczenie wspolpracy", "potwierdzenie pojawia sie dopiero po kliknieciu Zatwierdź"],

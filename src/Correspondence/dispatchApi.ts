@@ -71,6 +71,8 @@ export interface Dispatch extends DispatchSummary {
     estimatedSize: number;
     pdfOlderToken: string | null;
     pdfOlderAck: string | null;
+    /** Formalna wysyłka bez podpisu w PS albo bez podpisanego PDF-a; wymaga potwierdzenia. */
+    unsigned?: "NO_SIGNATURE" | "NOT_ATTACHED" | null;
     needsReplyChoice: boolean;
     sentAt: string | null;
     incomingMailId?: number | null;
@@ -127,8 +129,8 @@ export const dispatchApi = {
     files: (id: number) => request<DispatchFiles>(`mailDispatches/${id}/files`),
     save: ({ id, version }: Dispatch, changes: DraftChanges) =>
         request<Dispatch>(`mailDispatches/${id}`, "PUT", { version, ...changes }),
-    send: ({ id, version }: Dispatch) =>
-        request<Pick<Dispatch, "version" | "attempt"> & { state: "SENDING" }>(`mailDispatches/${id}/send`, "POST", { version }),
+    send: ({ id, version, unsigned }: Dispatch) =>
+        request<Pick<Dispatch, "version" | "attempt"> & { state: "SENDING" }>(`mailDispatches/${id}/send`, "POST", { version, ...(unsigned && { unsignedConfirmed: unsigned }) }),
     resolve: ({ id, version }: Dispatch, choice: Resolution) =>
         request<Dispatch>(`mailDispatches/${id}/resolve`, "POST", { version, ...choice }),
     copy: (id: number) => request<{ copyState: "PENDING" }>(`mailDispatches/${id}/copy`, "POST", {}),

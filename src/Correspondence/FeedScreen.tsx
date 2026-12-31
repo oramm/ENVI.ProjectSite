@@ -1,6 +1,6 @@
 import { ScreenTitle } from "../React/MainWindow/ScreenTitle";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Dropdown, hasOpenOverlay } from "../View/ui";
+import { Dropdown, hasOpenOverlay } from "../View/ui";
 import { FieldValues, useForm } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { IncomingLetterAddNewModalButton, OurLetterAddNewModalButton } from "../Letters/LettersList/Modals/LetterModalButtons";
@@ -10,7 +10,7 @@ import { psButtonClass } from "../View/psAppearance";
 import { fetchSyncStatus, formatSyncTime, MailboxSyncStatus, setMessageHidden, syncMailboxes } from "./correspondenceApi";
 import CorrespondencePage from "./CorrespondencePage";
 import { Dispatch, dispatchApi, dispatchError, ReplyKind } from "./dispatchApi";
-import { DispatchEditor, LeaveDraft } from "./DispatchEditor";
+import { DispatchEditor } from "./DispatchEditor";
 import { NewMessage } from "./DraftActions";
 import { FeedRow, fetchFeed, fetchLetter, LetterRow, mailRoles, RegisterLetter, RelatedMode, rowDelivery, setReviewed } from "./feed";
 import { PanelPlace, projectOf } from "./FeedContext";
@@ -24,6 +24,7 @@ import type { Project } from "./ProjectBar";
 import { FeedResults } from "./FeedResults";
 import { hideMail, mailStarts } from "./mailStarts";
 import { useNarrow, useSplitTop } from "./splitLayout";
+import { useDraftLeave } from "./useDraftLeave";
 import { useFeed } from "./useFeed";
 import "./FeedScreen.css";
 
@@ -75,15 +76,13 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
 
     const [panel, setPanel] = useState<Panel | undefined>(dispatchId ? { kind: "dispatch", id: dispatchId, full: true, route: true } : undefined);
     const [width, setWidth] = usePanelWidth("ps-letters-panel", 43);
-    const leave = useRef<LeaveDraft>();
-    const [blocked, setBlocked] = useState<{ next: () => unknown; kept?: boolean }>();
+    const { leave, turn, leaveThen, setBlocked, notice: blockedNotice } = useDraftLeave();
     const [notice, setNotice] = useState<React.ReactNode>("");
     const [error, setError] = useState("");
     const starting = useRef<string>();
     // Odpowiedź serwera przychodzi po czasie, więc porównujemy ją z panelem otwartym teraz.
     const panelNow = useRef(panel);
     panelNow.current = panel;
-    const turn = useRef(0);
 
     useEffect(() => { document.title = "Pisma"; }, []);
 
@@ -122,14 +121,6 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     }
 
     // --- Panel ---
-    /** Zapisuje otwarty szkic i dopiero wtedy przechodzi dalej. Gdy zapis się nie uda, zostajemy w szkicu. */
-    async function leaveThen(next: () => unknown, retry = false) {
-        const mine = ++turn.current;
-        const saved = !leave.current || await leave.current.save(retry);
-        if (mine !== turn.current) return;
-        if (saved) { setBlocked(undefined); await next(); }
-        else setBlocked({ next, kept: leave.current?.kept });
-    }
     const wasDispatch = panel?.kind === "dispatch";
     const [params, setParams] = useSearchParams();
     const letterId = dispatchId ? null : params.get("letterId");
@@ -446,21 +437,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
         </section>
         {panel && <aside ref={aside} className={"feed-side" + (full ? " full" : "")} aria-labelledby="panel-title">
             {!narrow && !full && <Resizer width={width} setWidth={setWidth} />}
-            {blocked && <Alert variant="danger" className="feed-blocked">
-                <p>{blocked.kept ? "Twoich zmian nie ma w zapisanym szkicu. Są niżej, pod „Niezapisane zmiany do skopiowania”. Skopiuj je, zanim przejdziesz dalej."
-                    : "Nie udało się zapisać zmian. Tekst jest nadal w tym oknie, nie przechodzę do innego wiersza."}</p>
-                <div className="feed-line">
-                    {!blocked.kept && <button type="button" className={psButtonClass("primary")} onClick={() => void leaveThen(blocked.next, true)}>Ponów zapis</button>}
-                    <button type="button" className="feed-button" onClick={() => setBlocked(undefined)}>Zostań w szkicu</button>
-                    <button type="button" className={psButtonClass("outline-danger")} onClick={() => {
-                        turn.current++;
-                        leave.current?.discard();
-                        leave.current = undefined;
-                        setBlocked(undefined);
-                        void blocked.next();
-                    }}>Odrzuć zmiany</button>
-                </div>
-            </Alert>}
+            {blockedNotice}
             <OpenDispatch value={openDispatch}>
                 {panel.kind === "dispatch" ? <DispatchEditor key={panel.id} id={panel.id} full={full} onFull={narrow ? undefined : setFull} onDiscarded={() => setBlocked(undefined)} onClose={close} leave={leave}
                     onLoaded={loaded => {

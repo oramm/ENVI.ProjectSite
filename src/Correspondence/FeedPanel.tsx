@@ -1,19 +1,20 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Alert } from "../View/ui";
-import { useLetterSignatures } from "../Letters/Signing/letterSignaturesStore";
+import { letterSigningSource } from "../Letters/Signing/letterSigningSource";
 import { entitiesLabel, formatDate } from "../Letters/LettersList/LetterRowContent";
+import { RespondToLetterButton } from "../Letters/LettersList/Modals/LetterModalButtons";
 import MainSetup from "../React/MainSetupReact";
-import { SignableFile, SigningApi } from "../Signing/SigningApi";
+import { SignPdfRowAction, UploadSignedRowAction } from "../Signing/SigningRowActions";
 import { psButtonClass, psStatusBase, psTone } from "../View/psAppearance";
 import { DeliveryBadges } from "./DeliveryBadges";
 import { DeliveryProof } from "./DeliveryProof";
-import { FileKind } from "./DispatchAttachments";
 import { Dispatch, dispatchApi, dispatchError, DispatchSummary } from "./dispatchApi";
 import { RestoreDraft } from "./DraftActions";
 import { Delivery, FeedRow, fetchLetter, LetterRow, rowDelivery } from "./feed";
 import { PanelPlace, PlaceFields } from "./FeedContext";
-import { documentUrl, FeedActions, folderUrl, LetterStatusEdit, RowPills } from "./FeedItem";
-import { eventLabel, formatStamp, isApproved, letterNumber, rowSubject, senderName } from "./feedText";
+import { documentUrl, FeedActions, LetterStatusEdit, RowMenu, RowPills } from "./FeedItem";
+import { eventLabel, formatStamp, isApproved, isSent, letterNumber, rowSubject, senderName } from "./feedText";
+import { driveUrl, LetterComments, LetterFiles, LetterFilesState, openComments, Section, useLetterFiles } from "./LetterFiles";
 import { useMailAccess } from "./MailAccess";
 import { MessageView } from "./MessageView";
 import { PanelFrame } from "./PanelFrame";
@@ -25,44 +26,7 @@ function ReviewButton({ row, actions }: { row: FeedRow; actions: FeedActions }) 
 }
 
 type PreviewProps = { row: FeedRow; actions: FeedActions; relatedCount?: number; onClose: () => void };
-const driveUrl = (id: string) => "https://drive.google.com/open?id=" + encodeURIComponent(id);
 const primary = () => psButtonClass("primary") + " panel-send";
-
-function Section({ title, count, children }: React.PropsWithChildren<{ title: string; count?: number }>) {
-    return <section aria-label={title}><div className="panel-section"><h3>{title}{!!count && <span> {count}</span>}</h3></div>{children}</section>;
-}
-
-/** Pliki naszego pisma z Dysku, a gdy ich listy nie ma, dokument i folder. */
-function LetterFiles({ row }: { row: LetterRow }) {
-    const listed = !!row.letter.isOur && MainSetup.isRoleAllowed(MainSetup.STAFF_ROLES);
-    const [files, setFiles] = useState<SignableFile[]>();
-    const [failed, setFailed] = useState(false);
-    const signed = new Set(useLetterSignatures(listed ? row.id : undefined)?.signatures.map(item => item.signedGdFileId));
-    useEffect(() => {
-        if (!listed) return;
-        let current = true;
-        SigningApi.listSignableFiles(row.id).then(result => { if (current) setFiles(result.files ?? []); })
-            .catch(() => { if (current) setFailed(true); });
-        return () => { current = false; };
-    }, [row.id, listed]);
-    const document = documentUrl(row);
-    const folder = folderUrl(row);
-    if (!document && !folder && !files?.length) return null;
-    return <Section title="Pliki" count={files?.length}>
-        {files?.map(file => <div key={file.gdFileId} className="panel-file">
-            <FileKind name={file.kind === "LETTER_DOC" ? "pismo.doc" : file.name} />
-            <span className="tw-min-w-0 tw-flex-1"><a href={driveUrl(file.gdFileId)} target="_blank" rel="noopener noreferrer"><strong>{file.name}</strong></a>
-                <span className="feed-muted tw-block">{file.kind === "LETTER_DOC" ? "Dokument pisma" : file.folderPath || "Folder pisma"}</span></span>
-            {signed.has(file.gdFileId) && <span className={`${psStatusBase} ${psTone.success}`}>podpisane</span>}
-        </div>)}
-        {listed && !files && !failed && <p role="status" className="feed-muted">Ładuję pliki…</p>}
-        {failed && <p className="feed-muted">Nie udało się odczytać listy plików.</p>}
-        <div className="feed-line">
-            {!files?.length && document && <a href={document} target="_blank" rel="noopener noreferrer">Otwórz dokument</a>}
-            {folder && <a href={folder} target="_blank" rel="noopener noreferrer">Otwórz folder</a>}
-        </div>
-    </Section>;
-}
 
 type Entry = { key: string; date?: string | null; subject: string; pill: React.ReactNode; note?: string; open: () => void };
 
@@ -109,30 +73,83 @@ function useLetterMails(row: LetterRow, actions: FeedActions) {
     return { entries, drafts, delivery, error, loading: actions.mail && !detail && !error };
 }
 
+/** Podpisuje program ENVI Podpis z czytnikiem kart, a on działa tylko w Windows. */
+const signsHere = () => /Windows/.test(navigator.userAgent);
+
+function Unsigned({ files, canWrite, hasDraft }: { files: LetterFilesState; canWrite: boolean; hasDraft: boolean }) {
+    const { data: comments, failed } = files.comments ?? {};
+    return <div className="panel-warn tw-grid tw-gap-ps-6" role="note">
+        <p>To pismo nie jest jeszcze podpisane. {signsHere() ? `Podpisz je, a PDF dołączy się sam${hasDraft ? " także do szkicu" : ""}.`
+            : "Podpis kartą działa tylko na komputerze z Windows. Plik podpisany gdzie indziej możesz wgrać tutaj."}</p>
+        {canWrite && <p>Możesz też wysłać projekt bez podpisu w mailu roboczym. Wybierz „Napisz o piśmie”.</p>}
+        {!!comments?.length && <p><b>{openComments(comments.length)}. W PDF-ie do podpisu ich nie widać.</b></p>}
+        {failed && <p><b>Nie sprawdzono komentarzy w dokumencie.</b></p>}
+    </div>;
+}
+
 function LetterPreview({ row, actions, relatedCount, onClose }: PreviewProps & { row: LetterRow }) {
     const { item, letter } = row;
     const isOur = !!letter.isOur;
     const { entries, drafts, delivery, error, loading } = useLetterMails(row, actions);
+    const files = useLetterFiles(row, () => actions.changed());
+    const signing = useMemo(() => letterSigningSource(row.id, letter.number), [row.id, letter.number]);
+    const { access } = useMailAccess();
     const event = item?._lastEvent;
     const document = documentUrl(row);
+    const approved = isApproved(letter.status);
     const history = [
         item?.creationDate && "utworzono " + formatDate(item.creationDate),
         !isOur && item?.registrationDate && "wpłynęło " + formatDate(item.registrationDate),
         event && [`${eventLabel(event.eventType).toLowerCase()} ${formatStamp(event._lastUpdated)}`, event._editor?.name && `${event._editor.name} ${event._editor.surname ?? ""}`.trim()].filter(Boolean).join(", "),
         delivery?.state === "SENT" && delivery.sentAt && "wysłano mailem " + formatStamp(delivery.sentAt),
     ].filter(Boolean).join(" · ");
-    const main = !actions.mail ? document && <a className={primary()} href={document} target="_blank" rel="noopener noreferrer">Otwórz dokument</a>
-        : delivery?.state === "TO_CLARIFY" ? <button type="button" className={primary()} onClick={() => actions.openDispatch(delivery.id, row)}>Sprawdź wynik</button>
-        : drafts.length ? <button type="button" className={primary()} onClick={() => actions.openDispatch(drafts[0].id, row)}>Otwórz szkic</button>
-        : isOur && isApproved(letter.status) && !delivery ? <button type="button" className={primary()} onClick={() => actions.sendLetter(row)}>Wyślij mailem</button>
-        : !isOur ? <button type="button" className={primary()} onClick={() => actions.replyToLetter(row)}>Odpowiedz mailem</button> : null;
-    return <PanelFrame title={"Pismo " + letterNumber(letter.number)} context={<PanelPlace row={row} />} onClose={onClose} footer={<>
-        {main}
-        {actions.mail && <button type="button" className={main ? "panel-ghost link" : primary()} onClick={() => actions.writeAbout(row)}>Napisz o piśmie</button>}
+
+    const waits = !isSent(letter.status) && (!delivery || delivery.state === "DRAFT");
+    const toSign = files.canSign && waits && files.signed === false;
+    /** Z PS nie da się wysłać maila w tym projekcie. */
+    const noMailbox = files.listed && (access === "denied" || actions.mail && actions.hasMailbox?.(row) === false);
+    const canWrite = actions.mail && !noMailbox;
+    const toMark = isOur && approved && waits && noMailbox && !!item && !actions.readOnly;
+    const shown = [
+        toSign && (signsHere() ? "sign" : "upload"),
+        !isOur && files.listed && !actions.readOnly && !!item?._cases?.length && "respond",
+        actions.mail && delivery?.state === "TO_CLARIFY" && "clarify",
+        drafts.length > 0 && "draft",
+        isOur && canWrite && approved && !delivery && !drafts.length && "send",
+        toMark && "mark",
+        !isOur && canWrite && "reply",
+        !actions.mail && document && !files.listed && "document",
+        canWrite && "write",
+    ].filter(Boolean);
+    // Główny jest pierwszy. Zanim wiadomo, czy pismo ma podpis, nie wyróżniamy żadnego, żeby przycisk nie zmienił się pod palcem.
+    const main = files.canSign && waits && files.signed === undefined ? undefined : shown[0];
+    const button = (key: string, label: string, onClick: () => void) => shown.includes(key)
+        && <button type="button" className={key === main ? primary() : "panel-ghost link"} onClick={onClick}>{label}</button>;
+
+    return <PanelFrame title={"Pismo " + letterNumber(letter.number)} context={<PanelPlace row={row} />} onClose={onClose} tools={<RowMenu row={row} actions={actions} inPanel />} footer={<>
+        {/* Okna podpisu zostają zamontowane także po podpisie, żeby osoba zobaczyła jego wynik. */}
+        {files.canSign && <SignPdfRowAction source={signing} trigger={open => button("sign", "Podpisz", open)} />}
+        {files.canSign && <UploadSignedRowAction source={signing} trigger={open => button("upload", "Wgraj podpisany", open)} />}
+        {!isOur && item && <RespondToLetterButton dataObject={item} trigger={open => button("respond", "Odpowiedz pismem", open)}
+            onAdded={added => actions.changed(`Dodano pismo ${letterNumber(added.number)}.`)} />}
+        {button("clarify", "Sprawdź wynik", () => actions.openDispatch(delivery!.id, row))}
+        {button("draft", "Otwórz szkic", () => actions.openDispatch(drafts[0].id, row))}
+        {button("send", "Wyślij mailem", () => actions.sendLetter(row))}
+        {toMark && <LetterStatusEdit item={item} status={MainSetup.OurLetterStatus.SENT} onChanged={() => actions.changed()}>
+            <button type="button" className={main === "mark" ? primary() : "panel-ghost link"}>Oznacz jako wysłane</button></LetterStatusEdit>}
+        {button("reply", "Odpowiedz mailem", () => actions.replyToLetter(row))}
+        {shown.includes("document") && <a className={primary()} href={document} target="_blank" rel="noopener noreferrer">Otwórz dokument</a>}
+        {button("write", "Napisz o piśmie", () => actions.writeAbout(row))}
         <ReviewButton row={row} actions={actions} />
         {actions.related && <button type="button" className="panel-ghost link push" onClick={() => actions.related!(row)}>Pokaż powiązane{relatedCount != null && ` (${relatedCount})`}</button>}
     </>}>
-        <div className="feed-line"><RowPills row={row} actions={actions} /></div>
+        {toSign && <Unsigned files={files} canWrite={canWrite} hasDraft={drafts.length > 0} />}
+        {toMark && !toSign && <div className="panel-warn tw-grid tw-gap-ps-6" role="note">
+            <p><b>W tym projekcie nie wyślesz maila z PS.</b> Projekt nie ma jeszcze skrzynki w PS albo nie masz do niej dostępu.</p>
+            <p>Pobierz {files.signedFile ? "podpisany PDF" : "pismo"} z Dysku i wyślij z Outlooka. Potem wróć tutaj i wybierz „Oznacz jako wysłane”.</p>
+            {files.signedFile && <p><a href={driveUrl(files.signedFile.gdFileId)} target="_blank" rel="noopener noreferrer">Otwórz podpisany PDF na Dysku</a></p>}
+        </div>}
+        <div className="feed-line"><span className={`${psStatusBase} ${psTone.neutral}`}>{isOur ? "Nasze pismo" : "Pismo przychodzące"}</span><RowPills row={row} actions={actions} /></div>
         <h3 className="panel-subject">{rowSubject(row)}</h3>
         <dl className="panel-fields">
             <dt>{isOur ? "Do" : "Od"}</dt><dd>{entitiesLabel(item?._entitiesMain) || "brak"}</dd>
@@ -142,7 +159,8 @@ function LetterPreview({ row, actions, relatedCount, onClose }: PreviewProps & {
             {item?.responseDueDate && <><dt>Odpowiedź do</dt><dd>{formatDate(item.responseDueDate)}</dd></>}
             <PlaceFields row={row} />
         </dl>
-        <LetterFiles row={row} />
+        <LetterFiles row={row} state={files} />
+        <LetterComments row={row} state={files} />
         {actions.mail && <Section title="Maile tego pisma" count={entries.length}>
             {error && <p role="alert">{error}</p>}
             {loading && <p role="status" className="feed-muted">Sprawdzam maile…</p>}

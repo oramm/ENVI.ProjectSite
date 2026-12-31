@@ -36,7 +36,8 @@ export function AttachmentPreview({ url, filename, onClose }: { url: string; fil
         {!error && !objectUrl && <Spinner animation="border" size="sm" />}
         {objectUrl && (blob?.type.startsWith("image/")
             ? <img src={objectUrl} alt={filename} style={{ maxWidth: "100%" }} />
-            : <iframe src={objectUrl} title={filename} style={{ width: "100%", height: "70vh", border: 0 }} />)}
+            // W wąskim panelu pasek miniatur zabrałby pół miejsca.
+            : <iframe src={onClose ? objectUrl : objectUrl + "#navpanes=0&view=FitH"} title={filename} style={{ width: "100%", height: "70vh", border: 0 }} />)}
     </>;
     if (!onClose) return preview;
     return (

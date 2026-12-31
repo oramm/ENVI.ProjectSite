@@ -9,7 +9,7 @@ import { RowPreview, SendNotice, SendProblem } from "../Correspondence/FeedPanel
 import { FeedResults } from "../Correspondence/FeedResults";
 import { hideMail, mailStarts } from "../Correspondence/mailStarts";
 import { useMailAccess } from "../Correspondence/MailAccess";
-import { PanelFrame, useOpenDispatch } from "../Correspondence/PanelFrame";
+import { PanelFrame } from "../Correspondence/PanelFrame";
 import { useFeed } from "../Correspondence/useFeed";
 import { contractName } from "./boardText";
 import { Board, topicsApi } from "./topicsApi";
@@ -20,9 +20,11 @@ const REASONS: Record<RowTopic["by"], string> = {
     DIRECT: "", LETTER: "dotyczy pisma tego tematu", THREAD: "ta sama rozmowa mailowa", REPLY: "odpowiedź na pismo tego tematu", CASE: "ta sama sprawa rejestrowa w PS",
 };
 
-/** Wszystko, co pozycja listy umie na tym ekranie; pisanie maila otwiera szkic w „Pismach”. */
+/** Wszystko, co pozycja listy umie na tym ekranie. */
 export type Items = {
     actions: FeedActions;
+    /** Czynność z menu wiersza, którą panel ma od razu otworzyć; `turn` ponawia ją w otwartym już mailu. */
+    asked?: { key: string; turn: number; assignCase?: boolean; privacy?: boolean };
     assign: (row: FeedRow, topicId: number, assigned: boolean) => void;
     openTopic: (id: number) => void;
     board?: Board;
@@ -31,15 +33,19 @@ export type Items = {
     refresh: () => void;
 };
 
-export function useItems({ board, open, leave, onOpen, onGone, onChanged, openTopic }: {
-    board?: Board; open: boolean; leave: () => boolean; onOpen: (row: FeedRow) => void; onGone: () => void; onChanged: () => void; openTopic: (id: number) => void;
+export function useItems({ board, open, place, openDispatch, onOpen, onGone, onChanged, openTopic }: {
+    board?: Board; open: boolean; openDispatch: FeedActions["openDispatch"]; onOpen: (row: FeedRow) => void; onGone: () => void; onChanged: () => void; openTopic: (id: number) => void;
+    /** Adres ekranu: szkic gotowy po przejściu gdzie indziej nie otwiera się sam. */
+    place: string;
 }) {
     const mail = typeof useMailAccess().access === "number";
-    const go = useOpenDispatch();
+    const placeNow = useRef(place);
+    placeNow.current = place;
     const [boxes, setBoxes] = useState<MailboxSyncStatus[]>();
     const [message, setMessage] = useState<{ text: string; failed?: boolean }>();
     const [notice, setNotice] = useState<{ row: LetterRow; problem: SendProblem }>();
     const [revision, setRevision] = useState(0);
+    const [asked, setAsked] = useState<Items["asked"]>();
     const running = useRef(false);
     useEffect(() => {
         if (!mail || !open || boxes) return;
@@ -59,18 +65,23 @@ export function useItems({ board, open, leave, onOpen, onGone, onChanged, openTo
         setRevision(n => n + 1);
         onChanged();
     }
-    const openDispatch = (id: number) => { if (leave()) go(id); };
     const actions: FeedActions = {
         mail, readOnly: false, openDispatch,
         ...mailStarts({
             boxes, openDispatch,
-            start: (_, create) => void run(async () => { const draft = leave() && await create(); if (draft) go(draft.id); }),
+            start: (row, create) => void run(async () => {
+                const draft = await create();
+                if (!draft) return;
+                if (placeNow.current === place) openDispatch(draft.id, row);
+                else changed("Szkic maila jest gotowy. Znajdziesz go na ekranie „Pisma”, w „Robocze”.");
+            }),
             problem: (row, problem) => { setNotice({ row, problem }); onOpen(row); },
         }),
-        select: row => {
-            if (row.kind === "dispatch" && !row.dispatch.deletedAt) return openDispatch(row.id);
+        select: (row, assignCase, privacy) => {
+            if (row.kind === "dispatch" && !row.dispatch.deletedAt) return openDispatch(row.id, row);
             setNotice(undefined);
             setMessage(undefined);
+            setAsked(last => assignCase || privacy ? { key: row.key, turn: (last?.turn ?? 0) + 1, assignCase, privacy } : undefined);
             onOpen(row);
         },
         setHidden: (row, hidden) => void run(async () => changed(await hideMail(row.id, hidden))),
@@ -78,7 +89,7 @@ export function useItems({ board, open, leave, onOpen, onGone, onChanged, openTo
         removed: (_, text) => { onGone(); changed(text); },
     };
     const items: Items = {
-        actions, openTopic, board, revision, refresh: () => setRevision(n => n + 1),
+        actions, asked, openTopic, board, revision, refresh: () => setRevision(n => n + 1),
         assign: (row, topicId, assigned) => void run(async () => {
             await topicsApi.setItem(topicId, { kind: row.kind as "letter" | "mail", id: row.id, assigned });
             const title = board?.topics.find(topic => topic.id === topicId)?.title ?? row.topics?.find(topic => topic.id === topicId)?.title;
@@ -193,8 +204,9 @@ export function ItemPreview({ itemKey, known, notice, items, onRow, onNoticeClos
         : error.status === 404 || error.status === 400 ? <p role="alert">Nie ma takiej pozycji albo nie masz do niej dostępu.</p>
         : <p role="alert">Nie udało się wczytać pozycji. <button type="button" className={link} onClick={reload}>Ponów</button></p>}</PanelFrame>;
     if (notice?.row.key === itemKey) return <SendNotice row={notice.row} problem={notice.problem} actions={items.actions} onClose={onNoticeClose} />;
+    const asked = items.asked?.key === itemKey ? items.asked : undefined;
     return <>
         {row.topics && <div className="feed-topics"><RowTopics row={row} items={items} /></div>}
-        <RowPreview key={itemKey} row={row} actions={items.actions} onClose={onClose} />
+        <RowPreview key={itemKey + ":" + (asked?.turn ?? "")} assignCase={asked?.assignCase} privacy={asked?.privacy} row={row} actions={items.actions} onClose={onClose} />
     </>;
 }
