@@ -1,3 +1,4 @@
+import { canManagePrivacy } from "../Correspondence/MailPrivacy";
 import React, { useEffect, useRef, useState } from "react";
 import { fetchSyncStatus, MailboxSyncStatus, syncLabel } from "../Correspondence/correspondenceApi";
 import { useMailAccess } from "../Correspondence/MailAccess";
@@ -36,7 +37,7 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false, syn
     }
 
     useEffect(() => {
-        if (showInitialPassword && mailbox.statusCode === "ACTIVE" && !managed && !initialPasswordRequested.current) {
+        if (canManagePrivacy() && showInitialPassword && mailbox.statusCode === "ACTIVE" && !managed && !initialPasswordRequested.current) {
             initialPasswordRequested.current = true;
             void changePassword();
         }
@@ -61,7 +62,7 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false, syn
             <div><strong>{mailbox.address}</strong></div>
             <div>{mailbox.statusCode === "ACTIVE" ? "Założona" : mailbox.statusCode === "PENDING"
                 ? `Do założenia${mailbox.lastError ? `: ${mailbox.lastError}` : ""}` : "Nieaktywna"}{managed && " · hasło wydaje PS"}</div>
-            {mailbox.statusCode === "ACTIVE" && mailbox.agentCopyStatus !== "NONE" && <div>
+            {mailbox.statusCode === "ACTIVE" && canManagePrivacy() && mailbox.agentCopyStatus !== "NONE" && <div>
                 {mailbox.agentCopyStatus === "SET" ? "Kopia dla agenta: ustawiona"
                     : `Kopia dla agenta nie ustawiona: ${mailbox.agentCopyLastError || "oczekuje na ustawienie"}`}
                 {mailbox.agentCopyStatus !== "SET" && <> <Button size="sm" variant="outline-primary" disabled={busy}
@@ -69,14 +70,14 @@ export function MailboxStatus({ initialMailbox, showInitialPassword = false, syn
             </div>}
             {sync && <div>{syncLabel(sync)}{sync.error && <span className="tw-text-ps-danger">. Błąd: {sync.error}</span>}</div>}
             {mailbox.statusCode === "ACTIVE" && typeof access === "number" && <div><a href={`#/correspondence?mailboxId=${mailbox.id}`}>Korespondencja</a></div>}
-            <div className="tw-flex tw-gap-2 tw-flex-wrap tw-mt-1">
+            {canManagePrivacy() && <div className="tw-flex tw-gap-2 tw-flex-wrap tw-mt-1">
                 {mailbox.statusCode === "PENDING" && <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={() => void act("provision")}>Ponów</Button>}
                 {mailbox.statusCode === "ACTIVE" && <Button size="sm" variant="outline-primary" disabled={busy}
                     onClick={() => managed ? setConfirming(true) : void changePassword()}>Zmień hasło</Button>}
                 {mailbox.contractId && <Button size="sm" variant="outline-secondary" disabled={busy}
                     onClick={() => void act("project")}>Przenieś skrzynkę do projektu</Button>}
-            </div>
+            </div>}
             {busy && <div role="status" className="tw-text-ps-sm tw-text-ps-text-secondary">Zapisuję zmianę skrzynki…</div>}
             {error && <Alert variant="warning" className="tw-mt-2">{error}</Alert>}
             {password !== null && <Alert variant="warning" className="tw-mt-2">

@@ -12,7 +12,7 @@ import CorrespondencePage from "./CorrespondencePage";
 import { Dispatch, dispatchApi, dispatchError, ReplyKind } from "./dispatchApi";
 import { DispatchEditor, LeaveDraft } from "./DispatchEditor";
 import { NewMessage } from "./DraftActions";
-import { FeedRow, fetchFeed, LetterRow, mailRoles, RegisterLetter, RelatedMode, rowDelivery, setReviewed } from "./feed";
+import { FeedRow, fetchFeed, fetchLetter, LetterRow, mailRoles, RegisterLetter, RelatedMode, rowDelivery, setReviewed } from "./feed";
 import { PanelPlace, projectOf } from "./FeedContext";
 import { FeedActions, FeedItem } from "./FeedItem";
 import { RowPreview, SendNotice, SendProblem } from "./FeedPanel";
@@ -43,7 +43,7 @@ export function FeedScreen() {
 }
 
 type Panel = { row?: FeedRow } & (
-    | { kind: "row"; row: FeedRow; assignCase?: boolean }
+    | { kind: "row"; row: FeedRow; assignCase?: boolean; privacy?: number }
     | { kind: "dispatch"; id: number; full?: boolean; route?: boolean }
     | { kind: "notice"; row: LetterRow; problem: SendProblem }
 );
@@ -131,7 +131,39 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
         else setBlocked({ next, kept: leave.current?.kept });
     }
     const wasDispatch = panel?.kind === "dispatch";
+    const [params, setParams] = useSearchParams();
+    const letterId = dispatchId ? null : params.get("letterId");
+    useEffect(() => {
+        if (letterId === null) return;
+        const request = new AbortController();
+        void leaveThen(async () => {
+            if (request.signal.aborted) return;
+            setPanel(undefined);
+            setError("");
+            const id = Number(letterId);
+            if (!/^[1-9]\d*$/.test(letterId) || id > 2147483647) {
+                setError("Nieprawidłowy numer identyfikacyjny pisma w linku.");
+                return;
+            }
+            const mine = turn.current;
+            try {
+                const row = await fetchLetter(id, request.signal);
+                if (!request.signal.aborted && mine === turn.current) setPanel({ kind: "row", row });
+            } catch {
+                if (!request.signal.aborted && mine === turn.current)
+                    setError("Nie udało się otworzyć pisma. Sprawdź link i dostęp do pisma.");
+            }
+        });
+        return () => request.abort();
+    }, [letterId]);
+
+    const privacyRequest = useRef(0);
     function show(next?: Panel) {
+        if (letterId !== null) {
+            const rest = new URLSearchParams(params);
+            rest.delete("letterId");
+            setParams(rest, { replace: true });
+        }
         setError("");
         setPanel(next);
         // Szkic mógł zmienić temat, adresatów albo stan wysyłki.
@@ -173,9 +205,9 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
     const actions: FeedActions = {
         mail, readOnly,
         ...mailStarts({ boxes, start, problem, openDispatch }),
-        select: (row, assignCase) => {
+        select: (row, assignCase, privacy) => {
             if (row.kind === "dispatch" && !row.dispatch.deletedAt) openDispatch(row.id, row);
-            else void leaveThen(() => show({ kind: "row", row, assignCase }));
+            else void leaveThen(() => show({ kind: "row", row, assignCase, privacy: privacy ? ++privacyRequest.current : undefined }));
         },
         openDispatch,
         related: row => void leaveThen(() => {
@@ -437,7 +469,7 @@ function LettersScreen({ folder, dispatchId }: { folder: string | null; dispatch
                         if (document.activeElement === document.body) focusPanel();
                     }} context={current?.place ? <PanelPlace row={current.place} /> : undefined} />
                     : panel.kind === "notice" ? <SendNotice row={panel.row} problem={panel.problem} actions={actions} onClose={close} />
-                    : row ? <RowPreview key={row.key} row={row} assignCase={panel.assignCase} actions={actions} relatedCount={current?.count} onClose={close} />
+                    : row ? <RowPreview key={row.key + ":" + (panel.privacy ?? "")} privacy={!!panel.privacy} row={row} assignCase={panel.assignCase} actions={actions} relatedCount={current?.count} onClose={close} />
                     : <PanelFrame title="" onClose={close} />}
             </OpenDispatch>
         </aside>}

@@ -87,6 +87,9 @@ export async function fetchThread(id: number, mailboxId?: number): Promise<MailT
     return Array.isArray(result) ? result : result.messages ?? [];
 }
 
+export const setConfidential = (id: number, confidential: boolean) =>
+    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/confidential`, json("PUT", { confidential }));
+
 export const setMessageCase = (id: number, caseId: number | null) =>
     ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/case`, json("PUT", { caseId }));
 

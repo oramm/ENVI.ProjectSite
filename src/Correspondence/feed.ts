@@ -21,10 +21,10 @@ export type Criteria = {
 export type RegisterLetter = OurLetterContract | IncomingLetterContract;
 export type RowContext = { projectOurId?: string | null; contract?: OurContract | OtherContract; case?: Case; attachmentCount?: number };
 /** Kto i kiedy zdjął pozycję z „Do przejrzenia” wszystkim. */
-type Reviewed = { reviewedAt?: string | null; reviewedByName?: string | null };
+type Reviewed = { confidential?: boolean; reviewedAt?: string | null; reviewedByName?: string | null };
 type Mail = Reviewed & { to?: string | null; cc?: string | null; regardingLetterNumber?: string | null; regardingLetterId?: number | null; subject: string; from: string; snippet: string; direction: "IN" | "OUT"; mailboxId: number };
 export type DispatchInfo = Pick<DispatchSummary, "state" | "copyState" | "mailboxId" | "letterId" | "subject"> & {
-    fromAddress?: string; caseName?: string | null; caseNumber?: number | string | null;
+    confidential?: boolean; fromAddress?: string; caseName?: string | null; caseNumber?: number | string | null;
     contractNumber?: string | null; contractName?: string | null;
     letterDescription?: string | null; regardingLetterDescription?: string | null;
     author?: string | null; editor?: string | null; createdBy?: number; updatedBy?: number; isByAgent?: number;
