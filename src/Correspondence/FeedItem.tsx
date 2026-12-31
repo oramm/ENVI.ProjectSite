@@ -1,3 +1,4 @@
+import { canManagePrivacy, ConfidentialBadge } from "./MailPrivacy";
 import React, { useState } from "react";
 import { Dropdown } from "../View/ui";
 import { lettersRepository } from "../Letters/LettersList/LettersController";
@@ -24,7 +25,7 @@ export type FeedActions = {
     canSendFrom: (mailboxId: number) => boolean;
     /** Czy projekt pozycji ma skrzynkę, z której ta osoba wyśle maila; `undefined` = jeszcze nie wiadomo. */
     hasMailbox?: (row: FeedRow) => boolean | undefined;
-    select: (row: FeedRow, assignCase?: boolean) => void;
+    select: (row: FeedRow, assignCase?: boolean, privacy?: boolean) => void;
     openDispatch: (id: number, row?: FeedRow) => void;
     /** Bez tej czynności pozycja nie ma „Pokaż powiązane”. */
     related?: (row: FeedRow) => void;
@@ -223,6 +224,9 @@ function MailMenu({ row, actions }: { row: Extract<FeedRow, { kind: "mail" }>; a
         <Related row={row} actions={actions} />
         {!row.context?.case && <Item onClick={() => actions.select(row, true)}>Przypisz do sprawy</Item>}
         {row.delivery && <Item onClick={() => actions.openDispatch(row.delivery!.id, row)}>Szczegóły wysyłki</Item>}
+        {canManagePrivacy() && <Item onClick={() => actions.select(row, false, true)}>
+            {row.mail.confidential ? "Zdejmij poufność" : "Oznacz jako poufne"}
+        </Item>}
         <Item onClick={() => actions.setHidden(row, !row.hiddenAt)}>{row.hiddenAt ? "Przywróć" : "Ukryj"}</Item>
     </>;
 }
@@ -287,6 +291,7 @@ export function FeedItem({ row, selected, relatedCount, actions, timeline, place
             <div className="feed-line">
                 <strong>{rowName(row)}</strong>
                 <RowPills row={row} actions={actions} />
+                <ConfidentialBadge confidential={row.kind === "mail" ? row.mail.confidential : row.kind === "letter" ? row.letter.confidential : row.dispatch.confidential} />
                 <span className="feed-muted">{rowPeople(row)}</span>
             </div>
             <button type="button" className="feed-title" data-row-key={row.key} aria-pressed={selected} onClick={() => actions.select(row)}>{rowSubject(row)}</button>

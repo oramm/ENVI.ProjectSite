@@ -1,9 +1,10 @@
+import { canManagePrivacy, ConfidentialBadge } from "./MailPrivacy";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, Spinner } from "../View/ui";
 import { MailMessageData, MailThreadMessage } from "../../Typings/bussinesTypes";
 import RepositoryReact from "../React/RepositoryReact";
 import { AttachmentPreview } from "./AttachmentPreview";
-import { setMessageHidden, attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
+import { setConfidential, setMessageHidden, attachmentUrl, confirmSent, fetchAttachmentBlob, fetchThread, isPreviewable, LetterOption, mailboxLetters, saveBlob, setMessageCase, setMessageLetter } from "./correspondenceApi";
 import { dispatchApi, dispatchError, ReplyKind } from "./dispatchApi";
 import { useMailAccess } from "./MailAccess";
 import { useOpenDispatch } from "./PanelFrame";
@@ -26,7 +27,7 @@ export function MessageView({ messageId, scope, viewedMailboxId, onChanged, pane
     olderCardMailboxId?: number;
     messageId: number; scope?: MailMessageData["_mailbox"]; viewedMailboxId?: number; onChanged: () => void;
     /** Otwarta wiadomość wypełnia panel obok listy: działania stoją w stopce, starsze wiadomości pod spodem. */
-    panel?: { footer: HTMLElement | null; assignCase?: boolean };
+    panel?: { footer: HTMLElement | null; assignCase?: boolean; privacy?: boolean };
     deliveryAt?: string | null;
     /** kontekst folderu ATTENTION dla wiadomosci otwartej z listy */
     needsAction?: boolean;
@@ -115,7 +116,7 @@ export function MessageView({ messageId, scope, viewedMailboxId, onChanged, pane
 
 function MessageCard({ message, panel, open: initiallyOpen, letters, cases, viewedMailboxId, onChanged, needsAction, visibility }: {
     visibility?: "hide" | "restore";
-    panel?: { footer: HTMLElement | null; assignCase?: boolean }; needsAction?: boolean;
+    panel?: { footer: HTMLElement | null; assignCase?: boolean; privacy?: boolean }; needsAction?: boolean;
     message: MailThreadMessage; open: boolean; letters: LetterOption[]; cases: CaseOption[]; viewedMailboxId?: number; onChanged: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(initiallyOpen);
@@ -129,6 +130,11 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
     const replyFrom = message.replyFrom;
     const mailboxId = viewedMailboxId ?? message._mailbox?.id;
     const available = mailboxId && (!message.locations?.length || message.locations.some(l => l.mailboxId === mailboxId && !l.deletedAt));
+    const [confirmPrivacy, setConfirmPrivacy] = useState(!!panel?.privacy);
+    const confirmation = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (confirmPrivacy) confirmation.current?.scrollIntoView?.({ block: "nearest" });
+    }, [confirmPrivacy]);
     const [replyError, setReplyError] = useState("");
     // Kierunek tylko z aktywnych polozen w ogladanej skrzynce i tylko gdy jednoznaczny.
     const directions = new Set((message.locations ?? []).filter(l => !l.deletedAt && (!mailboxId || l.mailboxId === mailboxId)).map(l => l.direction));
@@ -227,10 +233,28 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
     </>;
     const dialogs = preview && <AttachmentPreview {...preview} onClose={() => setPreview(null)} />;
 
+    const privacyPrompt = canManagePrivacy() && confirmPrivacy && <div ref={confirmation} className="tw-my-ps-16">
+        <Alert variant="secondary">
+            <strong>{message.confidential ? "Zdjąć poufność z całej rozmowy?" : "Oznaczyć całą rozmowę jako poufną?"}</strong>
+            <p className="tw-py-ps-8">{message.confidential
+                ? "Rozmowę zobaczą także pozostałe osoby z dostępem do skrzynki. Powiązane pisma wrócą do ich rejestru. Przekazania zachowają własne oznaczenia."
+                : "Rozmowę zobaczą tylko pracownicy i kierownicy ENVI oraz administratorzy. Dotyczy to też wcześniejszych wiadomości, przyszłych odpowiedzi, kopii w Wysłanych i pism z tej rozmowy. Oznaczymy też wysłane przekazania, dalsze przekazania i ich szkice."}</p>
+            <div className="tw-flex tw-gap-2">
+                <Button size="sm" disabled={busy} onClick={() => void run(async () => {
+                    await setConfidential(message.id, !message.confidential);
+                    setConfirmPrivacy(false);
+                })}>{message.confidential ? "Zdejmij poufność" : "Oznacz jako poufne"}</Button>
+                <Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => setConfirmPrivacy(false)}>Anuluj</Button>
+            </div>
+        </Alert>
+    </div>;
+
     if (panel) {
         const footer = <>
             {replyFrom && actions.map(([kind, label], index) => <button key={kind} type="button" disabled={busy} title={`Ze skrzynki ${replyFrom.address}`}
                 className={index ? "panel-ghost link" : psButtonClass("primary") + " panel-send"} onClick={() => void reply(kind)}>{label}</button>)}
+            {canManagePrivacy() && !confirmPrivacy && <button type="button" className="panel-ghost link" disabled={busy}
+                onClick={() => setConfirmPrivacy(true)}>{message.confidential ? "Zdejmij poufność" : "Oznacz jako poufne"}</button>}
             {canChangeVisibility && <button type="button" className="panel-ghost push" disabled={busy}
                 title={visibility === "hide" ? "Ukryjesz ten mail dla wszystkich w PS. Na serwerze pocztowym nic się nie zmieni." : "Przywrócisz ten mail dla wszystkich w PS."}
                 onClick={changeVisibility}>{visibility === "hide" ? "Ukryj" : "Przywróć"}</button>}
@@ -248,6 +272,7 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
             <ContactSuggestions key={message.id} messageId={message.id} />
             <h3 className="panel-subject">{message.subject || "(bez tematu)"}</h3>
             <div className="tw-flex tw-flex-wrap tw-gap-ps-6 tw-my-ps-8">
+                <ConfidentialBadge confidential={message.confidential} />
                 {statusPills.map(([tone, label]) => <span key={label} className={`${psStatusBase} ${psTone[tone]}`}>{label}</span>)}
             </div>
             {deletedFromServer && <Alert variant="secondary" className="tw-py-1">Ta wiadomość została usunięta z serwera poczty. PS zachował jej treść.</Alert>}
@@ -268,6 +293,7 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
                 <div className="tw-my-2">{letterLinks}</div>
                 {message._case && <div className="tw-my-2">{caseLink}</div>}
             </section>
+            {privacyPrompt}
             {panel.footer && createPortal(footer, panel.footer)}
             {dialogs}
         </article>;
@@ -275,13 +301,16 @@ function MessageCard({ message, panel, open: initiallyOpen, letters, cases, view
     return (
         <Card className="tw-mb-2" style={{ overflowWrap: "anywhere" }}>
             <Card.Header as="button" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="tw-flex tw-flex-wrap tw-justify-between tw-gap-2 tw-text-left tw-border-0">
-                <span><strong>{message.subject || "(bez tematu)"}</strong><br /><small className="tw-text-ps-text-secondary">{message.from}</small>
+                <span><ConfidentialBadge confidential={message.confidential} /> <strong>{message.subject || "(bez tematu)"}</strong><br /><small className="tw-text-ps-text-secondary">{message.from}</small>
                     {statusPills.length > 0 && <span className="tw-mt-ps-4 tw-flex tw-flex-wrap tw-gap-ps-6">
                         {statusPills.map(([tone, text]) => <span key={text} className={`${psStatusBase} ${psTone[tone]}`}>{text}</span>)}
                     </span>}</span>
                 <small className="tw-text-ps-text-secondary tw-whitespace-nowrap">{formatDate(message.date)}</small>
             </Card.Header>
             {open && <Card.Body>
+                {canManagePrivacy() && !confirmPrivacy && <Button size="sm" variant="outline-secondary" disabled={busy}
+                    onClick={() => setConfirmPrivacy(true)}>{message.confidential ? "Zdejmij poufność" : "Oznacz jako poufne"}</Button>}
+                {privacyPrompt}
                 <div className="tw-text-ps-sm tw-mb-2">
                     <div><strong>Do:</strong> {message.to}</div>
                     {message.cc && <div><strong>DW:</strong> {message.cc}</div>}

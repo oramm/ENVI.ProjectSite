@@ -197,7 +197,7 @@ function MailDelivery({ delivery, mailId, open }: { delivery: Delivery; mailId: 
     </div>;
 }
 
-function MailPreview({ row, actions, assignCase, onClose }: PreviewProps & { row: Extract<FeedRow, { kind: "mail" }>; assignCase?: boolean }) {
+function MailPreview({ row, actions, assignCase, privacy, onClose }: PreviewProps & { row: Extract<FeedRow, { kind: "mail" }>; assignCase?: boolean; privacy?: boolean }) {
     const [footer, setFooter] = useState<HTMLElement | null>(null);
     const { mail, delivery } = row;
     return <PanelFrame title={mail.direction === "IN" ? "Mail od: " + senderName(mail.from) : "Mail wychodzący"} context={<PanelPlace row={row} />} onClose={onClose}
@@ -207,14 +207,14 @@ function MailPreview({ row, actions, assignCase, onClose }: PreviewProps & { row
         <MessageView messageId={row.id} viewedMailboxId={delivery?.state !== "SENDING" ? delivery?.mailboxId ?? mail.mailboxId : mail.mailboxId}
             olderCardMailboxId={delivery && delivery.state !== "SENDING" ? mail.mailboxId : undefined}
             deliveryAt={delivery?.state === "SENDING" ? undefined : delivery?.sentAt}
-            panel={{ footer, assignCase }} needsAction={row.attention} onChanged={() => actions.changed()} />
+            panel={{ footer, assignCase, privacy }} needsAction={row.attention} onChanged={() => actions.changed()} />
     </PanelFrame>;
 }
 
-export function RowPreview({ assignCase, ...props }: PreviewProps & { assignCase?: boolean }) {
+export function RowPreview({ assignCase, privacy, ...props }: PreviewProps & { assignCase?: boolean; privacy?: boolean }) {
     const { row, actions, onClose } = props;
     if (row.kind === "letter") return <LetterPreview {...props} row={row} />;
-    if (row.kind === "mail") return <MailPreview {...props} row={row} assignCase={assignCase} />;
+    if (row.kind === "mail") return <MailPreview {...props} row={row} assignCase={assignCase} privacy={privacy} />;
     return <PanelFrame title="Szkic w koszu" context={<PanelPlace row={row} />} onClose={onClose}>
         <RestoreDraft id={row.id} item={row.dispatch} onChanged={message => { actions.changed(message); onClose(); }} />
     </PanelFrame>;

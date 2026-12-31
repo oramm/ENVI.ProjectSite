@@ -1,3 +1,4 @@
+import { canManagePrivacy, ConfidentialBadge } from "./MailPrivacy";
 import React, { useEffect, useState } from "react";
 import { Alert, Button, Form, Spinner } from "../View/ui";
 import { fetchThread, LetterOption, mailboxLetters } from "./correspondenceApi";
@@ -196,7 +197,8 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onRemove
                     <dt>Do</dt><dd>{addressList(draft.to)}</dd>
                     {!!draft.cc.length && <><dt>DW</dt><dd>{addressList(draft.cc)}</dd></>}
                 </dl>
-                <h3 className="panel-subject">{draft.subject || "(bez tematu)"}</h3>
+                <ConfidentialBadge confidential={draft.confidential} />
+            <h3 className="panel-subject">{draft.subject || "(bez tematu)"}</h3>
                 {draft.regardingLetter && <div>Dotyczy pisma {letterLabel(draft.regardingLetter)}</div>}
                 {draft.letter && <div>Pismo formalne {letterLabel(draft.letter)}</div>}
                 {draft.repliesToLetter && <div>Odpowiedź na pismo {draft.repliesToLetter.number}</div>}
@@ -209,6 +211,14 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onRemove
                     {!ccVisible && <button type="button" className="panel-ghost link" onClick={() => setShowCc(true)}>+ DW</button>}
                 </div>
                 {ccVisible && <div className="mail-line"><label htmlFor="cc">DW</label><AddressInput {...addressInput("cc")} autoFocus={showCc} /></div>}
+                {canManagePrivacy() && <div className="mail-line">
+                    <span />
+                    <div>
+                        <Form.Check id={"confidential-" + draft.id} label="Poufne" checked={!!draft.confidential}
+                            disabled={disabled || !!draft.confidentialityLocked} onChange={event => save({ confidential: event.target.checked })} />
+                        {draft.confidentialityLocked && <small className="feed-muted">Odpowiedź w poufnej rozmowie pozostaje poufna.</small>}
+                    </div>
+                </div>}
                 <textarea {...input("subject")} aria-label="Temat" placeholder="Temat" rows={1} maxLength={200} className="panel-subject"
                     onChange={e => edit({ subject: e.target.value.replace(/[\r\n]+/g, " ") })} />
                 <textarea {...input("bodyText")} aria-label="Treść wiadomości" placeholder="Treść wiadomości" rows={6} className="mail-body" />
@@ -251,7 +261,7 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onRemove
                 {editable && draft.kind === "NEW" && <details className="tw-mt-ps-16" open={!draft.regardingLetterId && !draft.caseId}>
                     <summary>Kontrakt, sprawa i pismo</summary>
                     <DraftLinks draft={draft} disabled={disabled} save={save} />
-                    <p className="feed-muted">{!!draft.isByAgent && "Szkic przygotował agent. "}Szkic widzą osoby z dostępem do tej skrzynki.</p>
+                    <p className="feed-muted">{!!draft.isByAgent && "Szkic przygotował agent. "}{"Szkic widzą " + (draft.confidential ? "tylko osoby z ENVI z dostępem do tej skrzynki." : "osoby z dostępem do tej skrzynki.")}</p>
                 </details>}
             </div>
         </div>

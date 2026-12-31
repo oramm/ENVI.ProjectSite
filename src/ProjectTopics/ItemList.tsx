@@ -23,6 +23,8 @@ const REASONS: Record<RowTopic["by"], string> = {
 /** Wszystko, co pozycja listy umie na tym ekranie. */
 export type Items = {
     actions: FeedActions;
+    /** Czynność z menu wiersza, którą panel ma od razu otworzyć; `turn` ponawia ją w otwartym już mailu. */
+    asked?: { key: string; turn: number; assignCase?: boolean; privacy?: boolean };
     assign: (row: FeedRow, topicId: number, assigned: boolean) => void;
     openTopic: (id: number) => void;
     board?: Board;
@@ -43,6 +45,7 @@ export function useItems({ board, open, place, openDispatch, onOpen, onGone, onC
     const [message, setMessage] = useState<{ text: string; failed?: boolean }>();
     const [notice, setNotice] = useState<{ row: LetterRow; problem: SendProblem }>();
     const [revision, setRevision] = useState(0);
+    const [asked, setAsked] = useState<Items["asked"]>();
     const running = useRef(false);
     useEffect(() => {
         if (!mail || !open || boxes) return;
@@ -74,10 +77,11 @@ export function useItems({ board, open, place, openDispatch, onOpen, onGone, onC
             }),
             problem: (row, problem) => { setNotice({ row, problem }); onOpen(row); },
         }),
-        select: row => {
+        select: (row, assignCase, privacy) => {
             if (row.kind === "dispatch" && !row.dispatch.deletedAt) return openDispatch(row.id, row);
             setNotice(undefined);
             setMessage(undefined);
+            setAsked(last => assignCase || privacy ? { key: row.key, turn: (last?.turn ?? 0) + 1, assignCase, privacy } : undefined);
             onOpen(row);
         },
         setHidden: (row, hidden) => void run(async () => changed(await hideMail(row.id, hidden))),
@@ -85,7 +89,7 @@ export function useItems({ board, open, place, openDispatch, onOpen, onGone, onC
         removed: (_, text) => { onGone(); changed(text); },
     };
     const items: Items = {
-        actions, openTopic, board, revision, refresh: () => setRevision(n => n + 1),
+        actions, asked, openTopic, board, revision, refresh: () => setRevision(n => n + 1),
         assign: (row, topicId, assigned) => void run(async () => {
             await topicsApi.setItem(topicId, { kind: row.kind as "letter" | "mail", id: row.id, assigned });
             const title = board?.topics.find(topic => topic.id === topicId)?.title ?? row.topics?.find(topic => topic.id === topicId)?.title;
@@ -200,8 +204,9 @@ export function ItemPreview({ itemKey, known, notice, items, onRow, onNoticeClos
         : error.status === 404 || error.status === 400 ? <p role="alert">Nie ma takiej pozycji albo nie masz do niej dostępu.</p>
         : <p role="alert">Nie udało się wczytać pozycji. <button type="button" className={link} onClick={reload}>Ponów</button></p>}</PanelFrame>;
     if (notice?.row.key === itemKey) return <SendNotice row={notice.row} problem={notice.problem} actions={items.actions} onClose={onNoticeClose} />;
+    const asked = items.asked?.key === itemKey ? items.asked : undefined;
     return <>
         {row.topics && <div className="feed-topics"><RowTopics row={row} items={items} /></div>}
-        <RowPreview key={itemKey} row={row} actions={items.actions} onClose={onClose} />
+        <RowPreview key={itemKey + ":" + (asked?.turn ?? "")} assignCase={asked?.assignCase} privacy={asked?.privacy} row={row} actions={items.actions} onClose={onClose} />
     </>;
 }

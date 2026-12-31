@@ -1,3 +1,4 @@
+import { ConfidentialBadge } from "./MailPrivacy";
 import { NewMessage } from "./DraftActions";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Col, Nav, Row } from "../View/ui";
@@ -126,7 +127,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                             onRowClick={setSelected}
                             tableStructure={[{
                                 renderTdBody: item => <div>
-                                    <div className="tw-flex tw-justify-between tw-gap-2"><strong className="tw-truncate">{item.subject || "(bez tematu)"}</strong>
+                                    <div className="tw-flex tw-justify-between tw-gap-2"><strong className="tw-truncate"><ConfidentialBadge confidential={item.confidential} /> {item.subject || "(bez tematu)"}</strong>
                                         <small className="tw-text-ps-text-secondary tw-whitespace-nowrap">{new Date(item.date).toLocaleDateString("pl-PL")}</small></div>
                                     <small className="tw-block tw-truncate">{folder === "SENT" ? `Do: ${item.to}` : item.from}</small>
                                     <small className="tw-text-ps-text-secondary">
@@ -176,7 +177,7 @@ function Drafts({ boxes, scope, refreshStatus }: { boxes?: MailboxSyncStatus[]; 
             : <div className="ui-list-group" style={{ overflowWrap: "anywhere" }}>
                 {visible.map(d => <Link key={d.id} to={dispatchPath(d.id)} state={{ scope }}
                     className="ui-list-group-item ui-list-group-action tw-flex tw-flex-wrap tw-gap-2 tw-justify-between">
-                    <span><strong>{d.subject || "(bez tematu)"}</strong><br />
+                    <span><ConfidentialBadge confidential={d.confidential} /> <strong>{d.subject || "(bez tematu)"}</strong><br />
                         <small>{d.fromAddress || boxes?.find(b => b.id === d.mailboxId)?.address}</small>
                         {d.regardingLetter && <small className="tw-block">Dotyczy pisma {d.regardingLetter.number || d.regardingLetter.description || "bez numeru"}</small>}
                         {d.letter && <small className="tw-block">Pismo formalne {d.letter.number || d.letter.description || "bez numeru"}</small>}

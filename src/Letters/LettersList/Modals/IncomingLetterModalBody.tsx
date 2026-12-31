@@ -337,7 +337,7 @@ export function IncomingLetterModalBody(props: Props) {
                                 ? "Pismo o tym numerze jest już w rejestrze"
                                 : numberCheck.conflicts.length > 1
                                   ? "Pisma o tym numerze lub z jego sufiksem są już w rejestrze"
-                                  : "Taki numer występuje już w rejestrze"}
+                                  : "Numer zajęty"}
                         </Alert.Heading>
                         {numberCheck.conflicts.length > 0 && (
                             <p>
@@ -364,11 +364,7 @@ export function IncomingLetterModalBody(props: Props) {
                                     </div>
                                 ))}
                             </div>
-                        ) : (
-                            <p className="tw-mb-2">
-                                Pismo o tym numerze lub z jego sufiksem znajduje się poza Twoim zakresem dostępu.
-                            </p>
-                        )}
+                        ) : null}
                         <Form.Check
                             type="checkbox"
                             label={`Sprawdziłem: to nie jest duplikat. Dodaj jako ${numberCheck.suggestedNumber}`}

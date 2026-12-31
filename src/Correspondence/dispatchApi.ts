@@ -24,6 +24,8 @@ export interface DispatchSummary {
     mailboxId: number;
     letterId: number | null;
     sourceMailId: number | null;
+    confidential?: boolean;
+    confidentialityLocked?: boolean;
     subject: string;
     state: "DRAFT" | "SENDING" | "SENT" | "TO_CLARIFY";
     clarifyReason: "UNKNOWN" | "PARTIAL" | "REJECTED" | null;
@@ -33,6 +35,8 @@ export interface DispatchSummary {
 export type Pin = {
     kind: "DRIVE"; unavailable?: boolean; source?: "LETTER" | "CASE" | "CONTRACT"; gdFileId: string; name: string; mimeType: string; size: number;
     md5Checksum: string; version: string; modifiedTime: string;
+} | {
+    kind: "UPLOAD"; uploadId: string; filename: string; contentType: string; size: number;
 } | (MailAttachmentInfo & {
     kind: "MAIL"; sourceMailId: number; mailboxId: number; folder: string; uidValidity: string; uid: number;
 });
@@ -87,6 +91,7 @@ export type DraftChanges = TextChanges & Pick<DispatchSummary, "contractId" | "c
     letterId?: number | null;
     repliesToLetterId?: number | null;
     pdfOlderAck?: string | null;
+    confidential?: boolean;
     selection?: Selection;
 };
 export type Resolution = { action: "BACK_TO_DRAFT"; confirmPossibleDuplicate?: true } | { action: "RESEND"; confirmPossibleDuplicate: true }
