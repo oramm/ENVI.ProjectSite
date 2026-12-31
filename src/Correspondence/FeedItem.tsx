@@ -22,6 +22,8 @@ export type FeedActions = {
     /** Tylko odczyt pism (użytkownik zewnętrzny). */
     readOnly: boolean;
     canSendFrom: (mailboxId: number) => boolean;
+    /** Czy projekt pozycji ma skrzynkę, z której ta osoba wyśle maila; `undefined` = jeszcze nie wiadomo. */
+    hasMailbox?: (row: FeedRow) => boolean | undefined;
     select: (row: FeedRow, assignCase?: boolean) => void;
     openDispatch: (id: number, row?: FeedRow) => void;
     /** Bez tej czynności pozycja nie ma „Pokaż powiązane”. */
@@ -235,6 +237,27 @@ function DispatchMenu({ row, actions }: { row: Extract<FeedRow, { kind: "dispatc
     </>;
 }
 
+/** Menu „•••” pozycji, to samo na liście i w nagłówku panelu. */
+export function RowMenu({ row, actions, inPanel }: { row: FeedRow; actions: FeedActions; inPanel?: boolean }) {
+    const [menu, setMenu] = useState(false);
+    const [opened, setOpened] = useState(false);
+    const name = `${rowName(row)}: ${rowSubject(row)}`;
+    function toggle(show: boolean) {
+        if (show) {
+            if (row.kind === "letter" && row.item) pickLetter(row.item);
+            setOpened(true);
+        }
+        setMenu(show);
+    }
+    return <Dropdown align="end" show={menu} onToggle={toggle} className={inPanel ? "feed-actions" : undefined}>
+        <Dropdown.Toggle as="button" type="button" className={inPanel ? "panel-ghost" : "feed-button"} aria-label={(inPanel ? "Działania: " : "Akcje: ") + name}>•••</Dropdown.Toggle>
+        <Dropdown.Menu className="feed-menu" popperConfig={{ strategy: "fixed" }}>
+            {opened && (row.kind === "letter" ? <LetterMenu row={row} actions={actions} />
+                : row.kind === "mail" ? <MailMenu row={row} actions={actions} /> : <DispatchMenu row={row} actions={actions} />)}
+        </Dropdown.Menu>
+    </Dropdown>;
+}
+
 /** Klawisz albo kliknięcie w oknie otwartym z wiersza przechodzi przez drzewo Reacta, ale nie leży w wierszu. */
 const inside = (event: React.SyntheticEvent) => event.currentTarget.contains(event.target as Node);
 
@@ -243,25 +266,17 @@ export function FeedItem({ row, selected, relatedCount, actions, timeline, place
     /** Zastępuje kontrakt i sprawę rejestrową tam, gdzie całą listę otwarto z jednej umowy. */
     place?: React.ReactNode;
 }) {
-    const [menu, setMenu] = useState(false);
-    const [opened, setOpened] = useState(false);
     const name = `${rowName(row)}: ${rowSubject(row)}`;
     const delivery = rowDelivery(row);
     const document = documentUrl(row);
-    function toggle(show: boolean) {
-        if (show) {
-            if (row.kind === "letter" && row.item) pickLetter(row.item);
-            setOpened(true);
-        }
-        setMenu(show);
-    }
     return <li className={"feed-row" + (selected ? " selected" : "") + (timeline ? " timeline" : "")}
         onContextMenu={event => {
             if (!inside(event) || (event.target as Element).closest("a")) return;
             event.preventDefault();
-            toggle(true);
             // Strzałki i Escape działają w menu tylko przy fokusie na jego przycisku.
-            event.currentTarget.querySelector<HTMLElement>(".feed-actions [aria-expanded]")?.focus({ preventScroll: true });
+            const toggle = event.currentTarget.querySelector<HTMLElement>(".feed-actions [aria-expanded]");
+            toggle?.focus({ preventScroll: true });
+            if (toggle?.getAttribute("aria-expanded") !== "true") toggle?.click();
         }}
         onClick={event => {
             if (!inside(event) || (event.target as Element).closest("a, button, .feed-actions") || window.getSelection()?.toString()) return;
@@ -290,13 +305,7 @@ export function FeedItem({ row, selected, relatedCount, actions, timeline, place
                 ? <button type="button" className={psButtonClass("outline-primary")} onClick={() => actions.openDispatch(delivery.id, row)}>Sprawdź wynik</button>
                 : isApproved(row.letter.status) && (!delivery || delivery.state === "DRAFT") &&
                     <button type="button" className={psButtonClass("outline-primary")} onClick={() => actions.sendLetter(row)}>Wyślij mailem</button>)}
-            <Dropdown align="end" show={menu} onToggle={toggle}>
-                <Dropdown.Toggle as="button" type="button" className="feed-button" aria-label={"Akcje: " + name}>•••</Dropdown.Toggle>
-                <Dropdown.Menu className="feed-menu" popperConfig={{ strategy: "fixed" }}>
-                    {opened && (row.kind === "letter" ? <LetterMenu row={row} actions={actions} />
-                        : row.kind === "mail" ? <MailMenu row={row} actions={actions} /> : <DispatchMenu row={row} actions={actions} />)}
-                </Dropdown.Menu>
-            </Dropdown>
+            <RowMenu row={row} actions={actions} />
         </div>
     </li>;
 }

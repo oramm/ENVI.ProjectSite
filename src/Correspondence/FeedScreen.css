@@ -178,6 +178,13 @@ h3.panel-subject { margin: 8px 0 14px; }
 .panel-file { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--ps-border); }
 .panel-file a { color: var(--ps-text); text-decoration: none; }
 .panel-file a:hover { color: var(--ps-link-hover); text-decoration: underline; }
+.panel-file.active { margin-inline: -10px; padding-inline: 10px; border-radius: 6px; background: var(--ps-surface-selected); }
+.panel-file-name { padding: 0; border: 0; background: transparent; color: var(--ps-text); text-align: left; }
+.panel-file-name:hover, .panel-file.active .panel-file-name { color: var(--ps-link-hover); }
+.panel-file-name:hover { text-decoration: underline; }
+.panel-preview { margin-top: 8px; padding: 6px; border: 1px solid var(--ps-border); border-radius: 6px; background: var(--ps-surface-muted); }
+.panel-comment { padding: 10px 0; border-top: 1px solid var(--ps-border); }
+.panel-reply { margin: 8px 0 0 20px; }
 .panel-kind { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 34px; height: 38px; border-radius: 4px; background: var(--ps-surface-muted); color: var(--ps-text-secondary); font-size: .625rem; font-weight: 700; letter-spacing: .04em; }
 .panel-kind.pdf { background: var(--ps-error-bg); color: var(--ps-danger); }
 .panel-mail { display: block; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--ps-border); background: transparent; color: var(--ps-text); text-align: left; }

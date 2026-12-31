@@ -9,7 +9,7 @@ import { RowPreview, SendNotice, SendProblem } from "../Correspondence/FeedPanel
 import { FeedResults } from "../Correspondence/FeedResults";
 import { hideMail, mailStarts } from "../Correspondence/mailStarts";
 import { useMailAccess } from "../Correspondence/MailAccess";
-import { PanelFrame, useOpenDispatch } from "../Correspondence/PanelFrame";
+import { PanelFrame } from "../Correspondence/PanelFrame";
 import { useFeed } from "../Correspondence/useFeed";
 import { contractName } from "./boardText";
 import { Board, topicsApi } from "./topicsApi";
@@ -20,7 +20,7 @@ const REASONS: Record<RowTopic["by"], string> = {
     DIRECT: "", LETTER: "dotyczy pisma tego tematu", THREAD: "ta sama rozmowa mailowa", REPLY: "odpowiedź na pismo tego tematu", CASE: "ta sama sprawa rejestrowa w PS",
 };
 
-/** Wszystko, co pozycja listy umie na tym ekranie; pisanie maila otwiera szkic w „Pismach”. */
+/** Wszystko, co pozycja listy umie na tym ekranie. */
 export type Items = {
     actions: FeedActions;
     assign: (row: FeedRow, topicId: number, assigned: boolean) => void;
@@ -31,11 +31,14 @@ export type Items = {
     refresh: () => void;
 };
 
-export function useItems({ board, open, leave, onOpen, onGone, onChanged, openTopic }: {
-    board?: Board; open: boolean; leave: () => boolean; onOpen: (row: FeedRow) => void; onGone: () => void; onChanged: () => void; openTopic: (id: number) => void;
+export function useItems({ board, open, place, openDispatch, onOpen, onGone, onChanged, openTopic }: {
+    board?: Board; open: boolean; openDispatch: FeedActions["openDispatch"]; onOpen: (row: FeedRow) => void; onGone: () => void; onChanged: () => void; openTopic: (id: number) => void;
+    /** Adres ekranu: szkic gotowy po przejściu gdzie indziej nie otwiera się sam. */
+    place: string;
 }) {
     const mail = typeof useMailAccess().access === "number";
-    const go = useOpenDispatch();
+    const placeNow = useRef(place);
+    placeNow.current = place;
     const [boxes, setBoxes] = useState<MailboxSyncStatus[]>();
     const [message, setMessage] = useState<{ text: string; failed?: boolean }>();
     const [notice, setNotice] = useState<{ row: LetterRow; problem: SendProblem }>();
@@ -59,16 +62,20 @@ export function useItems({ board, open, leave, onOpen, onGone, onChanged, openTo
         setRevision(n => n + 1);
         onChanged();
     }
-    const openDispatch = (id: number) => { if (leave()) go(id); };
     const actions: FeedActions = {
         mail, readOnly: false, openDispatch,
         ...mailStarts({
             boxes, openDispatch,
-            start: (_, create) => void run(async () => { const draft = leave() && await create(); if (draft) go(draft.id); }),
+            start: (row, create) => void run(async () => {
+                const draft = await create();
+                if (!draft) return;
+                if (placeNow.current === place) openDispatch(draft.id, row);
+                else changed("Szkic maila jest gotowy. Znajdziesz go przy piśmie.");
+            }),
             problem: (row, problem) => { setNotice({ row, problem }); onOpen(row); },
         }),
         select: row => {
-            if (row.kind === "dispatch" && !row.dispatch.deletedAt) return openDispatch(row.id);
+            if (row.kind === "dispatch" && !row.dispatch.deletedAt) return openDispatch(row.id, row);
             setNotice(undefined);
             setMessage(undefined);
             onOpen(row);
