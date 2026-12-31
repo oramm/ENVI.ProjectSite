@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { invalidateLetterSignatures, resetLetterSignaturesStore } from "../Letters/Signing/letterSignaturesStore";
@@ -115,6 +115,26 @@ it("poza Windows proponuje wgranie podpisanego pliku", async () => {
     await show();
     await waitFor(() => expect(main()).toBe("Wgraj podpisany"));
     expect(screen.getByText(/działa tylko na komputerze z Windows/)).toBeVisible();
+});
+
+it("po „Eksportuj do PDF” nowy plik sam pojawia się na liście", async () => {
+    await show();
+    await screen.findByRole("button", { name: "Załącznik 1.pdf" });
+    fireEvent.click(screen.getByRole("button", { name: /^Działania: / }));
+    files = [source, extra, { ...extra, gdFileId: "eksport", name: "7124 eksport.pdf", folderPath: null }];
+    await act(async () => { fireEvent.click(await screen.findByText("Eksportuj do PDF")); });
+    expect(await screen.findByRole("button", { name: "7124 eksport.pdf" })).toBeVisible();
+});
+
+it("gdy Chrome pobiera PDF-y, mówi, jak włączyć podgląd, a w telefonie nie", async () => {
+    vi.stubGlobal("navigator", Object.create(navigator, { pdfViewerEnabled: { value: false }, userAgent: { value: "Mozilla/5.0 (Windows NT 10.0)" } }));
+    await show();
+    expect(await screen.findByText("chrome://settings/content/pdfDocuments")).toBeVisible();
+    cleanup();
+    vi.stubGlobal("navigator", Object.create(navigator, { pdfViewerEnabled: { value: false }, userAgent: { value: "Mozilla/5.0 (Linux; Android 16) Mobile" } }));
+    await show();
+    expect(await screen.findByText(/nie pokazuje PDF-ów/)).toBeVisible();
+    expect(screen.queryByText("chrome://settings/content/pdfDocuments")).toBeNull();
 });
 
 it("nieudany odczyt komentarzy nie wygląda jak ich brak", async () => {

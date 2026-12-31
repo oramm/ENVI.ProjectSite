@@ -126,7 +126,7 @@ function LetterPreview({ row, actions, relatedCount, onClose }: PreviewProps & {
     const button = (key: string, label: string, onClick: () => void) => shown.includes(key)
         && <button type="button" className={key === main ? primary() : "panel-ghost link"} onClick={onClick}>{label}</button>;
 
-    return <PanelFrame title={"Pismo " + letterNumber(letter.number)} context={<PanelPlace row={row} />} onClose={onClose} tools={<RowMenu row={row} actions={actions} inPanel />} footer={<>
+    return <PanelFrame title={"Pismo " + letterNumber(letter.number)} context={<PanelPlace row={row} />} onClose={onClose} tools={<RowMenu row={row} actions={actions} inPanel onExported={files.refresh} />} footer={<>
         {/* Okna podpisu zostają zamontowane także po podpisie, żeby osoba zobaczyła jego wynik. */}
         {files.canSign && <SignPdfRowAction source={signing} trigger={open => button("sign", "Podpisz", open)} />}
         {files.canSign && <UploadSignedRowAction source={signing} trigger={open => button("upload", "Wgraj podpisany", open)} />}

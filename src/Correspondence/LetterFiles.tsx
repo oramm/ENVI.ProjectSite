@@ -104,7 +104,8 @@ function Preview({ row, file, state }: { row: LetterRow; file: LetterFile; state
             {!(google && file.isDocument) && <Outside url={driveUrl(file.gdFileId)}>{file.mimeType === "application/pdf" ? "Otwórz PDF na Dysku" : "Otwórz na Dysku"}</Outside>}
         </div>
         <div className="panel-preview">
-            {isPdf && navigator.pdfViewerEnabled === false ? <p className="feed-muted">Ta przeglądarka nie pokazuje PDF-ów wewnątrz strony. Otwórz plik na Dysku.</p>
+            {isPdf && navigator.pdfViewerEnabled === false ? <p className="feed-muted">Ta przeglądarka nie pokazuje PDF-ów wewnątrz strony. Otwórz plik na Dysku.
+                {!/Mobi|Android/.test(navigator.userAgent) && <> Żeby widzieć podgląd tutaj, wpisz w pasku adresu Chrome <code>chrome://settings/content/pdfDocuments</code>, wybierz „Otwieraj pliki PDF w Chrome” i odśwież PS.</>}</p>
                 // Dokument mógł się zmienić w Google, więc po powrocie do PS czytamy go od nowa.
                 : <AttachmentPreview key={[file.gdFileId, state.forced, google && state.round].join()} url={letterFileUrl(row.id, file.gdFileId)} filename={file.name} />}
         </div>

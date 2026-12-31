@@ -184,8 +184,9 @@ export function RespondToLetterButton({
 export function ExportOurLetterContractToPDFButton({
     dataObject,
     layout,
-}: RowActionMenuItemProps<OurLetterContract | IncomingLetterContract>) {
-    return <ExportOurLetterToPDFAction dataObject={dataObject} layout={layout} repository={lettersRepository} />;
+    onExported,
+}: RowActionMenuItemProps<OurLetterContract | IncomingLetterContract> & { onExported?: () => void }) {
+    return <ExportOurLetterToPDFAction dataObject={dataObject} layout={layout} repository={lettersRepository} onExported={onExported} />;
 }
 
 /**
@@ -196,10 +197,12 @@ export function ExportOurLetterToPDFAction({
     dataObject,
     layout,
     repository,
+    onExported,
 }: {
     dataObject: Letter & { isOur: boolean };
     layout: RowActionMenuItemProps["layout"];
     repository: { fetch: (actionRoute: string, item?: any) => Promise<unknown> };
+    onExported?: () => void;
 }) {
     const [requestPending, setRequestPending] = useState(false);
     const [showSuccessToast, setShowSuccessToast] = useState(false);
@@ -213,6 +216,7 @@ export function ExportOurLetterToPDFAction({
             await repository.fetch("exportOurLetterToPDF", dataObject);
             setRequestPending(false);
             setShowSuccessToast(true);
+            onExported?.();
         } catch (error) {
             setRequestPending(false);
             if (error instanceof Error) setErrorMessage(error.message);
