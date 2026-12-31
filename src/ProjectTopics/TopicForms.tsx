@@ -94,10 +94,11 @@ function stepInput({ who, party, ...rest }: Partial<StepValues>, all: StepValues
 }
 type Done = { onCancel: () => void; onSaved: (message: string) => void; onStale: () => void };
 
-export function StepForm({ step, contractId, topicId = null, letters, onCancel, onSaved, onStale }: Done & {
-    step?: Step; contractId: number; topicId?: number | null; letters: Pick<LetterOption, "id" | "number" | "description">[];
+export function StepForm({ step, start, contractId, topicId = null, letters, onCancel, onSaved, onStale }: Done & {
+    /** Wartości wpisane za osobę w nowym kroku, np. z ustalenia ze spotkania. */
+    step?: Step; start?: StepInput; contractId: number; topicId?: number | null; letters: Pick<LetterOption, "id" | "number" | "description">[];
 }) {
-    const { values, base, version, clash, set, busy, error, save } = useEditor(stepValues(step), step?.version ?? 0, stepValues, onStale);
+    const { values, base, version, clash, set, busy, error, save } = useEditor(step || !start ? stepValues(step) : { ...stepValues(), action: start.action ?? "", dueDate: start.dueDate ?? "", dueKind: start.dueKind ?? "", sourceText: start.sourceText ?? "" }, step?.version ?? 0, stepValues, onStale);
     const people = useLookup(lookups.people);
     const parties = useLookup(() => lookups.parties(contractId));
     const persons = withCurrent((people.items ?? []).map(person => ({ id: person.id, name: fullName(person) })), step?.personId ? { id: step.personId, name: step.performerName } : undefined);
@@ -249,8 +250,8 @@ export function TopicForm({ details, letter, board, contracts, onCancel, onSaved
     </Form>;
 }
 
-export function CloseForm({ topic, onCancel, onSaved, onStale }: Done & { topic: TopicRecord }) {
-    const start = { basis: "" };
+export function CloseForm({ topic, basis = "", onCancel, onSaved, onStale }: Done & { topic: TopicRecord; basis?: string }) {
+    const start = { basis };
     const { values, version, set, busy, error, save } = useEditor(start, topic.version, () => start, onStale);
     async function submit() {
         if (await save(requestId => topicsApi.closeTopic(topic.id, { basis: values.basis, version, requestId }))) onSaved("Zamknięto temat.");

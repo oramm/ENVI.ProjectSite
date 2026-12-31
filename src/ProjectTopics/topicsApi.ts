@@ -55,6 +55,12 @@ export type TopicDetails = {
     history: TopicEvent[];
 };
 
+/** Ustalenie z wydanej notatki ze spotkania w FIDmanie (PS-nodeJS/src/topics/topicMeetings.ts). */
+export type MeetingArrangement = {
+    id: string; number: string; meetingNumber: number; meetingAt: string; kind: string; text: string; side: string | null; person: string;
+    due: string | null; doneOn: string | null; closes: boolean; withdrawn: boolean; url: string | null;
+};
+
 /** Omówienie umowy na planowaniu w tym tygodniu; null = jeszcze nie. */
 export type ReviewState = "discussed" | "later" | null;
 export type PlanningProject = {
@@ -77,6 +83,7 @@ export const topicsApi = {
     board: (projects: string[], allClosed: boolean, signal?: AbortSignal) =>
         request<Board>(`v2/topics/board?projects=${projects.map(encodeURIComponent).join(",")}${allClosed ? "&closed=all" : ""}`, "GET", undefined, signal),
     details: (id: number, signal?: AbortSignal) => request<TopicDetails>(`v2/topics/${id}`, "GET", undefined, signal),
+    meetings: (id: number, signal?: AbortSignal) => request<{ available: boolean; arrangements: MeetingArrangement[] }>(`v2/topics/${id}/meetings`, "GET", undefined, signal),
     createTopic: (input: TopicInput & Write & { contractId: number }) => request<TopicRecord>("v2/topics", "POST", input),
     updateTopic: (id: number, input: TopicInput & Edit) => request<TopicRecord>(`v2/topics/${id}`, "PUT", input),
     /** Jedno pismo albo mail; nie wymaga wersji, bo niczego nie nadpisuje. */

@@ -4,12 +4,13 @@ import { PanelFrame } from "../Correspondence/PanelFrame";
 import { contractName, distance, eventText, relationName, shortDay, topicPrompt, warsawDay } from "./boardText";
 import { ItemList, Items } from "./ItemList";
 import { ActionButton, CloseForm, DoneForm, StepForm, TakeTopic, TopicForm } from "./TopicForms";
-import { Board, Step, topicsApi } from "./topicsApi";
+import { Board, Step, StepInput, topicsApi } from "./topicsApi";
+import { Meetings, useMeetings } from "./Meetings";
 import { Notes } from "./Notes";
 import { AgentButton, button, ContractLink, ContractLinks, DirtyContext, link, Move, muted, Outside, Tag, UNSAVED } from "./ui";
 import { useTopic } from "./useBoard";
 
-type Edit = { kind: "topic" | "step" | "close" } | { kind: "done"; step: Step } | { kind: "step"; step?: Step };
+type Edit = { kind: "topic" } | { kind: "close"; basis?: string } | { kind: "done"; step: Step } | { kind: "step"; step?: Step; start?: StepInput };
 const HISTORY = 10;
 const Section = ({ title, action, children }: React.PropsWithChildren<{ title: string; action?: React.ReactNode }>) =>
     <section aria-label={title} className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
@@ -25,6 +26,7 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
 }) {
     const { data, error, reload } = useTopic(id);
     const [edit, setEdit] = useState<Edit | undefined>(startEditing ? { kind: "topic" } : undefined);
+    const meetings = useMeetings(id, data?.cases.length ?? 0);
     const [notice, setNotice] = useState("");
     const dirty = useContext(DirtyContext);
     const [allHistory, setAllHistory] = useState(false);
@@ -116,10 +118,14 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
         <Section title="Notatki tego tematu" action={<button type="button" className={link + " tw-text-ps-sm"} onClick={() => onNotes(contract.projectOurId)}>Wszystkie notatki projektu</button>}>
             <div className="tw-mt-ps-8"><Notes project={contract.projectOurId} place={"t" + topic.id} label={topic.title} short={3} /></div></Section>
         <Section title="Terminy tematu" action={!closed && <button type="button" className={button.outline} onClick={() => start({ kind: "step" })}>Dodaj krok</button>}>
-            {edit?.kind === "step" && <div className="tw-mt-ps-10"><StepForm key={("step" in edit && edit.step?.id) || "new"} step={"step" in edit ? edit.step : undefined} contractId={contract.id} topicId={topic.id} letters={letters} {...form} /></div>}
+            {edit?.kind === "step" && <div className="tw-mt-ps-10"><StepForm key={edit.step?.id ?? edit.start?.sourceText ?? "new"} step={edit.step} start={edit.start} contractId={contract.id} topicId={topic.id} letters={letters} {...form} /></div>}
             {!steps.length && <p className={muted}>Temat nie ma jeszcze kroków.</p>}
             {[...active, ...later, ...finished].map(deadline)}
         </Section>
+        {(meetings.items.length > 0 || meetings.failed) && <Section title="Ustalenia ze spotkań">
+            <Meetings {...meetings} steps={steps} closed={closed} contractId={contract.id} topicId={topic.id} today={today} onSaved={done} onStale={refresh}
+                onStep={value => start({ kind: "step", start: value })} onCloseTopic={basis => start({ kind: "close", basis })} />
+        </Section>}
         <Section title="Powiązane tematy">
             {!relations.length && <p className={muted}>Brak powiązań. Dodasz je przyciskiem „Zmień temat”.</p>}
             {relations.map(relation => <div key={`${relation.topicId}${relation.kind}${relation.direction}`} className="tw-mt-ps-8 tw-grid tw-grid-cols-[130px_minmax(0,1fr)_auto] tw-gap-ps-10">
@@ -140,7 +146,7 @@ export function TopicPanel({ id, board, today, startEditing, items, onOpen, onCo
         <section aria-label="Zamknięcie tematu" className="tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-py-ps-16">
             {closed ? <ActionButton label="Otwórz temat ponownie" className={button.outline} onSaved={() => saved("Temat jest znów otwarty.")} onStale={refresh}
                 send={requestId => topicsApi.reopenTopic(topic.id, { version: topic.version, requestId })} />
-                : edit?.kind === "close" ? <CloseForm topic={topic} {...form} />
+                : edit?.kind === "close" ? <CloseForm key={edit.basis} topic={topic} basis={edit.basis} {...form} />
                 : <><button type="button" className={button.plain} onClick={() => start({ kind: "close" })}>Zamknij temat</button> <span className={muted}>Wymaga podstawy: dokument albo decyzja.</span></>}
         </section>
     </PanelFrame>;
