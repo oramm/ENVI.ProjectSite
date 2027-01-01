@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { json } from "../../Correspondence/correspondenceApi";
 import { formatStamp, plural } from "../../Correspondence/feedText";
 import { useSave } from "../../ProjectTopics/topicsApi";
@@ -9,7 +9,7 @@ import { ScreenTitle } from "../../React/MainWindow/ScreenTitle";
 import ToolsFetch from "../../React/Tools/ToolsFetch";
 
 /** Kształt odpowiedzi serwera: PS-nodeJS/src/ai/aiTasks.ts, aiOverview. */
-type Task = { task: string; name: string; group: string; model: string; changedBy: string | null; changedAt: string | null; uses: number; usd: number; models: { id: string; label: string; ready: boolean }[] };
+type Task = { task: string; name: string; group: string; model: string; changedBy: string | null; changedAt: string | null; uses: number; usd: number; models: { id: string; label: string; provider: string; ready: boolean }[] };
 type Group = { id: string; name: string; limitUsd: number | null; spentUsd: number };
 type Overview = { groups: Group[]; tasks: Task[] };
 
@@ -35,58 +35,93 @@ const NOTE: Record<string, string> = {
     MEETING: "Kto z tego korzysta, ustawia się w FIDmanie, przy uprawnieniach użytkownika.",
     HELP: "Limit kosztów Pomocy jest w zasadach firmy w Second Brain, a nie na tym ekranie.",
 };
-const columns = "md:tw-grid md:tw-grid-cols-[minmax(0,1fr)_280px_140px] md:tw-gap-x-ps-24";
+const columns = "md:tw-grid md:tw-grid-cols-[minmax(0,1fr)_260px_120px] md:tw-gap-x-ps-24";
+
+/** Kto obsługuje ile czynności: widać, czy wszystko nie wisi na jednym dostawcy. */
+function Summary({ groups, tasks }: Overview) {
+    const providers = new Map<string, number>();
+    for (const item of tasks) {
+        const name = item.models.find(model => model.id === item.model)?.provider ?? "wyłączone";
+        providers.set(name, (providers.get(name) ?? 0) + 1);
+    }
+    return <p className="tw-mb-ps-24">
+        W tym miesiącu razem <b className="tw-font-ps-semibold tw-tabular-nums">{cost(groups.reduce((sum, group) => sum + group.spentUsd, 0))}</b>.
+        {" "}Czynności według dostawcy: {[...providers].sort(([a], [b]) => a.localeCompare(b)).map(([name, count]) => `${name} ${count}`).join(", ")}.
+    </p>;
+}
 
 function TaskRow({ item, onSaved }: { item: Task; onSaved: () => void }) {
     const { busy, error, save } = useSave(onSaved);
     const [saved, setSaved] = useState(false);
+    const [picked, setPicked] = useState<string>();
+    const wanted = useRef<string>();
+    useEffect(() => { if (!wanted.current) setPicked(undefined); }, [item.model, item.changedAt]);
     const chosen = item.models.find(model => model.id === item.model);
     const id = "ai-" + item.task;
     const [does, without] = ABOUT[item.task] ?? ["", ""];
     async function choose(model: string) {
+        setPicked(model);
         setSaved(false);
-        if (await save(() => send("/" + item.task, json("PUT", { model })))) { setSaved(true); onSaved(); }
+        const running = wanted.current;
+        wanted.current = model;
+        if (running) return;
+        // Strzałki na klawiaturze zmieniają wybór kilka razy z rzędu; zostać ma ostatni.
+        let sent: string, done;
+        do {
+            sent = wanted.current;
+            done = await save(() => send("/" + item.task, json("PUT", { model: sent })));
+        } while (done && sent !== wanted.current);
+        wanted.current = undefined;
+        if (done) setSaved(true); else setPicked(undefined);
+        onSaved();
     }
-    return <li className={"tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-px-ps-16 tw-py-ps-12 first:tw-border-t-0 md:tw-items-start " + columns}>
-        <div>
-            <label htmlFor={id} className="tw-text-ps-md tw-font-ps-semibold">{item.name}</label>
-            {does && <p className={muted + " tw-mb-0"}>{does}</p>}
+    return <li className={"tw-border-0 tw-border-t tw-border-solid tw-border-ps-border tw-px-ps-16 tw-py-ps-12 md:tw-items-start " + columns}>
+        <div className="tw-min-w-0">
+            <label htmlFor={id} className="tw-font-ps-semibold">{item.name}</label>
+            <p className={muted + " tw-mb-0"}>{does}{item.model === "off" && <> <b className="tw-font-semibold">Teraz wyłączone.</b> {without}</>}</p>
         </div>
         <div className="tw-mt-ps-8 md:tw-mt-0">
-            <select id={id} className="ui-form-select" value={item.model} disabled={busy} onChange={event => void choose(event.target.value)}>
+            <select id={id} name={id} autoComplete="off" className="ui-form-select" value={picked ?? item.model} aria-busy={busy} onChange={event => void choose(event.target.value)}>
                 {!chosen && item.model !== "off" && <option value={item.model}>{item.model} (wycofany)</option>}
-                {item.models.map(model => <option key={model.id} value={model.id}>{model.label}{!model.ready && " (brak klucza)"}</option>)}
+                {[...new Set(item.models.map(model => model.provider))].map(provider => <optgroup key={provider} label={provider}>
+                    {item.models.filter(model => model.provider === provider).map(model => <option key={model.id} value={model.id}>{model.label}{!model.ready && " (brak klucza)"}</option>)}
+                </optgroup>)}
                 <option value="off">Wyłączone</option>
             </select>
-            <p role="status" className={muted + " tw-mb-0 tw-mt-ps-4 empty:tw-hidden"}>{busy ? "Zapisuję…" : saved && !error ? "Zapisano." : item.changedAt ? `Wybór: ${item.changedBy ?? "osoba spoza PS"}, ${formatStamp(item.changedAt)}` : ""}</p>
+            <p className={muted + " tw-mb-0 tw-mt-ps-4"}>
+                <span role="status">{busy ? "Zapisuję…" : saved && !error ? "Zapisano." : ""}</span>
+                {!busy && !(saved && !error) && item.changedAt && `Wybór: ${item.changedBy ?? "osoba spoza PS"}, ${formatStamp(item.changedAt)}`}
+            </p>
         </div>
         <p className="tw-mb-0 tw-mt-ps-8 tw-tabular-nums md:tw-mt-0 md:tw-pt-ps-6 md:tw-text-right">
             {item.uses ? <>{cost(item.usd)}<span className={muted + " tw-ml-ps-8 md:tw-ml-0 md:tw-block"}>{plural(item.uses, "użycie", "użycia", "użyć")}</span></> : <span className={muted}>Bez użyć</span>}
         </p>
-        {error ? <p role="alert" className="panel-warn tw-mb-0 tw-mt-ps-8 md:tw-col-span-3">Nie udało się potwierdzić zapisu. Odśwież stronę i sprawdź, który model jest wybrany.</p>
-            : item.model === "off" ? <p className={muted + " tw-mb-0 tw-mt-ps-4 md:tw-col-span-3"}>{without}</p>
-            : !chosen?.ready && <p className="panel-warn tw-mb-0 tw-mt-ps-8 md:tw-col-span-3">{chosen ? "Na serwerze nie ma klucza tego dostawcy, więc czynność nie działa." : "Tego modelu nie ma już na liście, więc czynność nie działa."} {without}</p>}
+        {error ? <p role="alert" className="panel-warn tw-mb-0 tw-mt-ps-8 md:tw-col-span-3">Nie udało się potwierdzić zapisu. Sprawdź, czy lista pokazuje właściwy model, i w razie potrzeby wybierz go ponownie.</p>
+            : item.model !== "off" && !chosen?.ready && <p className="panel-warn tw-mb-0 tw-mt-ps-8 md:tw-col-span-3">{chosen ? "Na serwerze nie ma klucza tego dostawcy, więc czynność nie działa." : "Tego modelu nie ma już na liście, więc czynność nie działa."} {without}</p>}
     </li>;
 }
 
 function GroupSection({ group, tasks, onSaved }: { group: Group; tasks: Task[]; onSaved: () => void }) {
     const { limitUsd: limit, spentUsd: spent } = group;
     const full = limit !== null && spent >= limit;
-    return <section aria-labelledby={"ai-group-" + group.id} className="tw-mb-ps-24">
-        <div className="tw-mb-ps-8 tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-x-ps-24 tw-gap-y-ps-8">
+    return <section aria-labelledby={"ai-group-" + group.id} className="tw-mb-8">
+        <div className="tw-mb-ps-10 tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-x-ps-24 tw-gap-y-ps-8">
             <div>
                 <h2 id={"ai-group-" + group.id} className="tw-mb-ps-2 tw-text-ps-lg">{group.name}</h2>
                 <p className={muted + " tw-mb-0"}>{NOTE[group.id]}</p>
             </div>
-            <div className="tw-w-full tw-tabular-nums sm:tw-w-[240px] sm:tw-text-right">
-                <span className={full ? "tw-font-ps-semibold tw-text-ps-danger" : ""}>{cost(spent)}{limit !== null && ` z ${usd(limit)}`}</span> <span className={muted}>w tym miesiącu</span>
-                {limit !== null && <div aria-hidden="true" className="tw-mt-ps-4 tw-h-[4px] tw-overflow-hidden tw-rounded-ps-pill tw-bg-ps-surface-muted">
+            {limit !== null && <div className="tw-w-full tw-whitespace-nowrap tw-tabular-nums sm:tw-w-[260px] sm:tw-text-right">
+                <span className={muted}>Limit miesięczny:</span> <span className={full ? "tw-font-ps-semibold tw-text-ps-danger" : ""}>{cost(spent)} z {usd(limit)}</span>
+                <div aria-hidden="true" className="tw-mt-ps-4 tw-h-[4px] tw-overflow-hidden tw-rounded-ps-pill tw-bg-ps-surface-muted">
                     <div className={"tw-h-full " + (full ? "tw-bg-ps-danger" : "tw-bg-ps-primary")} style={{ width: `${Math.min(100, spent / limit * 100)}%` }} />
-                </div>}
-            </div>
+                </div>
+            </div>}
         </div>
         {full && <p role="alert" className="panel-warn">Limit na ten miesiąc jest wyczerpany. Te czynności wrócą pierwszego dnia następnego miesiąca.</p>}
-        <ul className={box + " tw-mb-0 tw-list-none tw-p-0"}>{tasks.map(item => <TaskRow key={item.task} item={item} onSaved={onSaved} />)}</ul>
+        <div className={box + " tw-overflow-hidden"}>
+            <div aria-hidden="true" className={muted + " tw-hidden tw-bg-ps-surface-subtle tw-px-ps-16 tw-py-ps-6 " + columns}><span>Czynność</span><span>Model</span><span className="tw-text-right">Ten miesiąc</span></div>
+            <ul className="tw-mb-0 tw-list-none tw-p-0 max-md:[&>li:first-child]:tw-border-t-0">{tasks.map(item => <TaskRow key={item.task} item={item} onSaved={onSaved} />)}</ul>
+        </div>
     </section>;
 }
 
@@ -94,10 +129,11 @@ function GroupSection({ group, tasks, onSaved }: { group: Group; tasks: Task[]; 
 export default function AiModelsPage({ title }: { title: string }) {
     const { data, error, reload } = useRead<Overview>("ai", signal => send("", { ...json("GET"), signal }));
     useEffect(() => { document.title = title; }, [title]);
-    return <div className="ui-container tw-py-ps-16">
-        <ScreenTitle title={title} className="tw-mb-ps-20" />
+    return <div className="ui-container tw-py-ps-16"><div className="tw-max-w-[1000px]">
+        <ScreenTitle title={title} className="tw-mb-ps-12" />
         {error && <p role="alert" className="panel-warn">Nie udało się wczytać ustawień. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
         {!data && !error && <p role="status" className={muted}>Wczytuję…</p>}
+        {data && <Summary {...data} />}
         {data?.groups.map(group => <GroupSection key={group.id} group={group} tasks={data.tasks.filter(item => item.group === group.id)} onSaved={reload} />)}
-    </div>;
+    </div></div>;
 }
