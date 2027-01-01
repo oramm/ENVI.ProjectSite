@@ -15,7 +15,8 @@ type Overview = { limitUsd: number; spentUsd: number; tasks: Task[] };
 const send = <T,>(path: string, init: RequestInit): Promise<T> => ToolsFetch.fetchJsonWithSafeError(`${MainSetup.serverUrl}admin/ai-models${path}`, { ...init, cache: "no-store" });
 const usd = (value: number) => value.toLocaleString("pl-PL", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 /** Bez modelu ekran notatek działa dalej; tu mówimy, czego osoba nie dostanie. */
-const WITHOUT: Record<string, string> = { SPEECH: "Mikrofon znika z notatek.", TIDY: "Notatki zostają tak, jak je zapisano." };
+const WITHOUT: Record<string, string> = { SPEECH: "Mikrofon znika z notatek.", TIDY: "Notatki zostają tak, jak je zapisano.",
+    MEETING_STYLE: "W FIDmanie nie działa poprawa stylu notatki ze spotkania.", MEETING_CASES: "W FIDmanie nie działa sprawdzanie, czy punkty spotkań mają właściwe sprawy." };
 
 function TaskRow({ item, onSaved }: { item: Task; onSaved: () => void }) {
     const { busy, error, save } = useSave(onSaved);
@@ -46,7 +47,7 @@ export default function AiModelsPage({ title }: { title: string }) {
         {error && <p role="alert" className="panel-warn">Nie udało się wczytać ustawień. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
         {!data && !error && <p role="status" className={muted}>Wczytuję…</p>}
         {data && <>
-            <p>Koszt w tym miesiącu: <b>{usd(data.spentUsd)}</b> z {usd(data.limitUsd)}. Po wyczerpaniu limitu notatki działają dalej, tylko bez dyktowania i porządkowania.</p>
+            <p>Koszt w tym miesiącu: <b>{usd(data.spentUsd)}</b> z {usd(data.limitUsd)}. Po wyczerpaniu limitu notatki i spotkania działają dalej, tylko bez pomocy modeli. Kto korzysta z AI w spotkaniach, ustawia się w FIDmanie, przy uprawnieniach użytkownika.</p>
             <ul className={box + " tw-list-none tw-px-ps-16 tw-py-0"}>{data.tasks.map(item => <TaskRow key={item.task} item={item} onSaved={reload} />)}</ul>
         </>}
     </div>;
