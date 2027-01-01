@@ -10,7 +10,7 @@ import ToolsFetch from "../../React/Tools/ToolsFetch";
 
 /** Kształt odpowiedzi serwera: PS-nodeJS/src/ai/aiTasks.ts, aiOverview. */
 type Task = { task: string; name: string; model: string; changedBy: string | null; changedAt: string | null; uses: number; usd: number; models: { id: string; label: string; ready: boolean }[] };
-type Overview = { limitUsd: number; spentUsd: number; tasks: Task[] };
+type Overview = { limitUsd: number; spentUsd: number; meetingLimitUsd: number; meetingSpentUsd: number; tasks: Task[] };
 
 const send = <T,>(path: string, init: RequestInit): Promise<T> => ToolsFetch.fetchJsonWithSafeError(`${MainSetup.serverUrl}admin/ai-models${path}`, { ...init, cache: "no-store" });
 const usd = (value: number) => value.toLocaleString("pl-PL", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
@@ -47,7 +47,8 @@ export default function AiModelsPage({ title }: { title: string }) {
         {error && <p role="alert" className="panel-warn">Nie udało się wczytać ustawień. <button type="button" className={link} onClick={reload}>Ponów</button></p>}
         {!data && !error && <p role="status" className={muted}>Wczytuję…</p>}
         {data && <>
-            <p>Koszt w tym miesiącu: <b>{usd(data.spentUsd)}</b> z {usd(data.limitUsd)}. Po wyczerpaniu limitu notatki i spotkania działają dalej, tylko bez pomocy modeli. Kto korzysta z AI w spotkaniach, ustawia się w FIDmanie, przy uprawnieniach użytkownika.</p>
+            <p>Koszt w tym miesiącu: <b>{usd(data.spentUsd)}</b> z {usd(data.limitUsd)}. Po wyczerpaniu limitu notatki działają dalej, tylko bez dyktowania i porządkowania.</p>
+            <p>Spotkania w FIDmanie mają osobny limit: <b>{usd(data.meetingSpentUsd)}</b> z {usd(data.meetingLimitUsd)}. Kto korzysta tam z AI, ustawia się w FIDmanie, przy uprawnieniach użytkownika.</p>
             <ul className={box + " tw-list-none tw-px-ps-16 tw-py-0"}>{data.tasks.map(item => <TaskRow key={item.task} item={item} onSaved={reload} />)}</ul>
         </>}
     </div>;
