@@ -678,12 +678,13 @@ it("tekst dopisany podczas tworzenia kolejnego szkicu zapisuje się przed zmian�
 
 it("szkice i maile pisma pobiera dopiero podgląd", async () => {
     const detail = vi.spyOn(feedApi, "fetchLetter").mockResolvedValue({ ...letter, envelope: undefined, drafts: [{ ...working, id: 71, date }],
-        regardingMails: [{ ...mail, id: 81, snippet: "", date }] } as any);
+        regardingMails: [{ ...mail, id: 81, snippet: "", date, role: "ABOUT" }, { ...mail, id: 82, subject: "Odpowiedź", date, role: "THREAD" }] } as any);
     showRows([{ ...letter, envelope: undefined, draftCount: 1 }], { "/mailDispatches/71": () => dispatch });
     await screen.findByText("Szkice (1)");
     expect(detail).not.toHaveBeenCalled();
     await open("letter:1201");
-    expect(await panel().findByText("Termin wizji")).toBeVisible();
+    expect((await panel().findByText("Termin wizji")).closest("button")).toHaveTextContent(/Dotyczy tego pisma · Od:/);
+    expect(panel().getByText("Odpowiedź").closest("button")).toHaveTextContent(/Ta sama rozmowa · Od:/);
     await act(async () => { fireEvent.click(panel().getByText("Projekt uwag")); });
     await heading("Mail o piśmie K-1");
 });
@@ -693,7 +694,7 @@ it("trwająca wysyłka pisma i starsza koperta to osobne pozycje podglądu", asy
     showRows([{ ...letter, delivery }], { "/letters/1201": () => ({ ...letter, delivery }), "/mailDispatches": () => [delivery] });
     await open("letter:1201");
     expect(await panel().findByText("Nowa próba")).toBeVisible();
-    expect(panel().getByText("Termin wizji")).toBeVisible();
+    expect(panel().getByText("Termin wizji").closest("button")).toHaveTextContent("Zawiera to pismo");
 });
 
 it("wysłane pismo pokazuje jedną pozycję z dowodem, a nie kopię i wysyłkę osobno", async () => {
@@ -711,10 +712,12 @@ const thread = (...items: object[]) => vi.spyOn(api, "fetchThread").mockResolved
     ({ ...mail, id: 1201, date, to: "biuro@example.org", body: "Pierwsza treść", replyFrom: { mailboxId: 5, address: "a@example.org" },
         locations: [{ mailboxId: 5, direction: "IN", folder: "Inbox" }], ...value })) as any);
 
-it("mail pokazuje treść raz, pełnego nadawcę i osobno pismo robocze oraz formalne", async () => {
+it("mail pokazuje treść raz, pełnego nadawcę i pisma z powodem", async () => {
     const from = "Anna Nowak | Firma Projektowa <anna@example.org>";
-    thread({ from, _regardingLetter: { id: 4, number: "R-4" }, _letters: [{ id: 7, number: "P7", envelopeLocked: true }] });
-    showRows([{ ...message, mail: { ...mail, from } }]);
+    thread({ from, _aboutLetters: [{ id: 4, number: "R-4", role: "ABOUT" }, { id: 5, number: "R-5", role: "THREAD" }], _letters: [{ id: 7, number: "P7", envelopeLocked: true }] });
+    const letters = [{ id: 7, number: "P7", role: "CARRIES" }, { id: 5, number: "R-5", role: "THREAD" }, { id: 6, number: "R-6", role: "THREAD" }];
+    showRows([{ ...message, mail: { ...mail, from, letters } }]);
+    expect((await screen.findByText(/Zawiera pismo P7 · Rozmowa o pismach R-5, R-6/)).closest("li")).toBe(title("mail:1201").closest("li"));
     await waitFor(() => expect(title("mail:1201").closest("li")).toHaveTextContent("Od: Anna Nowak"));
     expect(screen.queryByText(/Firma Projektowa/)).toBeNull();
     await open("mail:1201");
@@ -722,8 +725,10 @@ it("mail pokazuje treść raz, pełnego nadawcę i osobno pismo robocze oraz for
     expect(await screen.findAllByText("Pierwsza treść")).toHaveLength(1);
     expect(panel().getByText(from)).toBeVisible();
     expect(panel().getByText("Dotyczy pisma R-4")).toBeVisible();
-    expect(panel().getByText(/Pismo formalne:/)).toHaveTextContent("P7");
-    expect(screen.queryByLabelText("Odepnij pismo P7")).toBeNull();
+    expect(panel().getByText("Zawiera pismo P7")).toBeVisible();
+    expect(panel().getByText("Rozmowa o piśmie R-5")).toBeVisible();
+    // Odpina się tylko własne powiązanie maila: nie dziedziczone i nie kopertę wysyłki z PS.
+    expect(panel().getAllByLabelText(/^Odepnij pismo/).map(button => button.getAttribute("aria-label"))).toEqual(["Odepnij pismo R-4"]);
 });
 
 it("mail bez sprawy ma na górze pole do przypisania, także z menu wiersza", async () => {

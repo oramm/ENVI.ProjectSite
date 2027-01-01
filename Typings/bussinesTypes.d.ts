@@ -1293,7 +1293,9 @@ export interface MailMessageData extends RepositoryDataItem {
     messagesInThread?: number;
     hasAttachments?: boolean;
     _mailbox?: MailMessageMailbox;
-    _regardingLetter?: { id: number; number?: string | number | null };
+    /** Pisma, których mail dotyczy (ABOUT) albo o których jest jego rozmowa (THREAD). */
+    _aboutLetters?: { id: number; number?: string | number | null; role: "ABOUT" | "THREAD" }[];
+    /** Pisma, które mail zawiera. */
     _letters?: { id: number; number: string | number; envelopeLocked?: boolean }[];
     /** `fromLetter`: sprawa wynika z powiązanego pisma - odpina się ją w piśmie, nie w mailu. */
     _case?: { id: number; name?: string; _typeFolderNumber_TypeName_Number_Name?: string; fromLetter?: boolean } | null;

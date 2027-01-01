@@ -8,6 +8,7 @@ import { MailMessageData } from "../../Typings/bussinesTypes";
 import FilterableTable from "../View/Resultsets/FilterableTable/FilterableTable";
 import { CorrespondenceRepository, fetchSyncStatus, formatSyncTime, MailboxScope, MailboxSyncStatus, MailFolder, syncMailboxes } from "./correspondenceApi";
 import { makeCorrespondenceFilterBody } from "./CorrespondenceFilterBody";
+import { mailLettersText, messageLetters } from "./feedText";
 import { MessageView } from "./MessageView";
 
 const FOLDERS: { key: MailFolder | "DRAFTS"; label: string }[] = [
@@ -134,8 +135,7 @@ export default function CorrespondencePage({ embedded = false, contractId }: { e
                                         {item._mailbox?.projectOurId ?? item._mailbox?.address}
                                         {item.hasAttachments && " · załącznik"}
                                         {!!item.messagesInThread && item.messagesInThread > 1 && ` · ${item.messagesInThread} wiadomości`}
-                                        {item._regardingLetter && ` · Dotyczy pisma ${item._regardingLetter.number || "bez numeru"}`}
-                                        {item._letters?.map(letter => ` · Pismo formalne ${letter.number}`)}
+                                        {mailLettersText(messageLetters(item)).map(text => " · " + text)}
                                         {item._case && " · sprawa"}
                                     </small>
                                 </div>,

@@ -14,7 +14,7 @@ import { DeliveryBadges } from "./DeliveryBadges";
 import type { ReplyKind } from "./dispatchApi";
 import { DispatchInfo, FeedRow, LetterRow, RegisterLetter, reviewedOf, rowDelivery } from "./feed";
 import { RowPlace } from "./FeedContext";
-import { eventLabel, formatStamp, isApproved, isSent, letterNumber, plural, rowName, rowSubject, senderName } from "./feedText";
+import { eventLabel, formatStamp, isApproved, isSent, letterNumber, mailLettersText, plural, rowName, rowSubject, senderName } from "./feedText";
 
 /** Czynności na pozycji listy. Wykonuje je ekran, bo każda może wymagać zapisania otwartego szkicu. */
 export type FeedActions = {
@@ -146,7 +146,7 @@ function RowMeta({ row }: { row: FeedRow }) {
         const files = context?.attachmentCount;
         parts.push(formatStamp(delivery?.sentAt ?? row.date), files ? plural(files, "załącznik", "załączniki", "załączników") : "bez załączników",
             messagesInThread > 1 && plural(messagesInThread, "wiadomość", "wiadomości", "wiadomości") + " w wątku",
-            mail.regardingLetterId && "Dotyczy pisma " + letterNumber(mail.regardingLetterNumber),
+            ...mailLettersText(mail.letters),
             hiddenAt && `Ukryto ${formatStamp(hiddenAt)}${hiddenByName ? ", " + hiddenByName : ""}`);
     } else {
         const { dispatch } = row;
@@ -180,13 +180,14 @@ function ReviewItem({ row, actions }: { row: Extract<FeedRow, { kind: "letter" |
     return reviewedOf(row).reviewedAt ? <Item onClick={() => setReviewed(row, false)}>Cofnij „Przejrzane”</Item> : null;
 }
 
-function LetterMenu({ row, actions, onExported }: { row: LetterRow; actions: FeedActions; onExported?: () => void }) {
+function LetterMenu({ row, actions, refreshFiles }: { row: LetterRow; actions: FeedActions; refreshFiles?: () => void }) {
     const { item } = row;
     const isOur = !!row.letter.isOur;
     const sent = isSent(row.letter.status) || row.delivery?.state === "SENT";
     const edit = item && !actions.readOnly ? item : undefined;
     const common = edit && { dataObject: edit, layout: "menu" as const };
-    const changed = () => actions.changed();
+    // Okno edycji dodaje też pliki, więc panel pisma czyta je od nowa.
+    const changed = () => { actions.changed(); refreshFiles?.(); };
     const write = actions.mail && <Item onClick={() => actions.writeAbout(row)}>Napisz o piśmie</Item>;
     return <>
         {isOur && (sent ? write : actions.mail && <Item onClick={() => actions.sendLetter(row)}>Wyślij mailem</Item>)}
@@ -202,7 +203,7 @@ function LetterMenu({ row, actions, onExported }: { row: LetterRow; actions: Fee
         <Open url={folderUrl(row)}>Otwórz folder</Open>
         {isOur && common && <>
             <RespondToLetterButton {...common} onAdded={letter => actions.changed(`Dodano pismo ${letterNumber(letter.number)}.`)} />
-            <ExportOurLetterContractToPDFButton {...common} onExported={onExported} />
+            <ExportOurLetterContractToPDFButton {...common} onExported={refreshFiles} />
             <UploadSignedLetterButton {...common} />
         </>}
         {edit && <div className="danger"><GeneralDeleteModalButton<RegisterLetter> buttonProps={{ layout: "menu" }} modalProps={{
@@ -242,7 +243,7 @@ function DispatchMenu({ row, actions }: { row: Extract<FeedRow, { kind: "dispatc
 }
 
 /** Menu „•••” pozycji, to samo na liście i w nagłówku panelu. */
-export function RowMenu({ row, actions, inPanel, onExported }: { row: FeedRow; actions: FeedActions; inPanel?: boolean; onExported?: () => void }) {
+export function RowMenu({ row, actions, inPanel, refreshFiles }: { row: FeedRow; actions: FeedActions; inPanel?: boolean; refreshFiles?: () => void }) {
     const [menu, setMenu] = useState(false);
     const [opened, setOpened] = useState(false);
     const name = `${rowName(row)}: ${rowSubject(row)}`;
@@ -256,7 +257,7 @@ export function RowMenu({ row, actions, inPanel, onExported }: { row: FeedRow; a
     return <Dropdown align="end" show={menu} onToggle={toggle} className={inPanel ? "feed-actions" : undefined}>
         <Dropdown.Toggle as="button" type="button" className={inPanel ? "panel-ghost" : "feed-button"} aria-label={(inPanel ? "Działania: " : "Akcje: ") + name}>•••</Dropdown.Toggle>
         <Dropdown.Menu className="feed-menu" popperConfig={{ strategy: "fixed" }}>
-            {opened && (row.kind === "letter" ? <LetterMenu row={row} actions={actions} onExported={onExported} />
+            {opened && (row.kind === "letter" ? <LetterMenu row={row} actions={actions} refreshFiles={refreshFiles} />
                 : row.kind === "mail" ? <MailMenu row={row} actions={actions} /> : <DispatchMenu row={row} actions={actions} />)}
         </Dropdown.Menu>
     </Dropdown>;

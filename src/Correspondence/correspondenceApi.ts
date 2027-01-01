@@ -93,8 +93,8 @@ export const setConfidential = (id: number, confidential: boolean) =>
 export const setMessageCase = (id: number, caseId: number | null) =>
     ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/case`, json("PUT", { caseId }));
 
-export const setMessageLetter = (id: number, letterId: number, unlink = false) =>
-    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/letter`, json("PUT", unlink ? { letterId, unlink: true } : { letterId }));
+export const setMessageLetter = (id: number, letterId: number, change: { unlink: true } | { role: "CARRIES" | "ABOUT" }) =>
+    ToolsFetch.fetchJsonWithSafeError(`${base()}/${id}/letter`, json("PUT", { letterId, ...change }));
 
 /** `locationId` = kopia w Wysłanych z propozycji; serwer odmawia, gdy sam wskazałby inną. */
 export const confirmSent = (id: number, letterId: number, locationId: number, mailboxId?: number) =>

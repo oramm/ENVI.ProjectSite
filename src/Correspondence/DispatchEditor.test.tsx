@@ -489,6 +489,14 @@ describe("DispatchEditor", () => {
         boxes.mockRestore();
     });
 
+    it("przekazanie maila z pismem pozwala odłączyć podpowiedziane pismo", async () => {
+        await open({ ...draft, kind: "FORWARD", sourceMailId: 31, letterId: null, letter: null, regardingLetterId: 6, regardingLetter: draft.letter, attachments: [] });
+        answer({ ...draft, version: 5, kind: "FORWARD", sourceMailId: 31, letterId: null, letter: null, regardingLetterId: null, regardingLetter: null, attachments: [] });
+        await click("Odłącz pismo");
+        expect(payload(2)).toEqual({ version: 4, regardingLetterId: null });
+        expect(screen.queryByText("Odłącz pismo")).toBeNull();
+    });
+
     it("po próbie przenosi do kosza tylko po potwierdzeniu i z bieżącą wersją", async () => {
         await open({ ...draft, attempt: 2 });
         const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);

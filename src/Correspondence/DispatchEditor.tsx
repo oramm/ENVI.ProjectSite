@@ -258,6 +258,8 @@ function DispatchView({ initial, reload, notice, full, onFull, onClose, onRemove
                 </>}
                 {editable && draft.sourceMailId && !draft.attempt && !draft.regardingLetterId &&
                     <AttachLetter draft={draft} disabled={disabled} onPick={letterId => save({ letterId })} />}
+                {editable && draft.sourceMailId && draft.regardingLetter && <div className="tw-mt-ps-8">Dotyczy pisma {letterLabel(draft.regardingLetter)}{" "}
+                    <Button variant="link" size="sm" disabled={disabled} onClick={() => save({ regardingLetterId: null })}>Odłącz pismo</Button></div>}
                 {editable && draft.kind === "NEW" && <details className="tw-mt-ps-16" open={!draft.regardingLetterId && !draft.caseId}>
                     <summary>Kontrakt, sprawa i pismo</summary>
                     <DraftLinks draft={draft} disabled={disabled} save={save} />
